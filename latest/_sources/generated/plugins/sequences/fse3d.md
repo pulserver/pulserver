@@ -1,19 +1,20 @@
 # `fse3d`
 
-pypulseqpp's 3D fast spin echo bound to the scanner UI, its partitions counted by the number of slices.
+Scanner sequence plugin for 3D fast spin echo, implemented in pypulseqpp.
 
-One echo train, in play order: the slab-selective excitation with the read
-prephaser; then, per echo, the refocusing pulse at its flip in the train, the
-phase and partition encodes, the readout and the encode rewinders.
+The console slice count specifies the number of partitions. Each echo train
+starts with slab-selective excitation and the readout prephaser. Each echo
+comprises the refocusing pulse at its prescribed flip angle, phase and
+partition encoding gradients, the readout and encoding rewinders.
 
 Sequence function: `pypulseqpp.sequences.sequence.fse3D_sequence.fse3d`.
-Reconstruction a console pairs it with: [`pics_train_wave`](../recon/pics_train_wave.md).
+Paired reconstruction plugin: [`pics_train_wave`](../recon/pics_train_wave.md).
 
 ## Protocol
 
-The console entries this plugin offers, at the sequence function's
-defaults. *Minimum* on the TE or TR menu asks for the shortest the plugin
-can play.
+Console parameters exposed by this plugin and their default values.
+Selecting *Minimum* for TE or TR requests the shortest duration achievable
+by the sequence design.
 
 | Entry | Argument | Default | Range or choices | Unit |
 | --- | --- | --- | --- | --- |

@@ -1,20 +1,20 @@
 # `gre_spiral2d`
 
-pypulseqpp's 2D spiral gradient echo bound to the scanner UI.
+Scanner sequence plugin for 2D spiral gradient echo, implemented in pypulseqpp.
 
-One shot, in play order: the slice-selective excitation; the spiral
-interleaf with its rewinder; the slice spoiler; the wait to the next shot. Each
-interleaf is its own waveform, built before the loop. The shots of the slices
-in a packet fill one TR.
+Each shot comprises slice-selective excitation, the spiral interleaf and its
+rewinder, the slice spoiler and the delay before the next shot. Each interleaf
+has its own waveform, constructed before the loop. Shots for all slices in a
+packet occupy one TR.
 
 Sequence function: `pypulseqpp.sequences.sequence.gre_spiral2D_sequence.gre_spiral2d`.
-Reconstruction a console pairs it with: [`pics_noncart`](../recon/pics_noncart.md).
+Paired reconstruction plugin: [`pics_noncart`](../recon/pics_noncart.md).
 
 ## Protocol
 
-The console entries this plugin offers, at the sequence function's
-defaults. *Minimum* on the TE or TR menu asks for the shortest the plugin
-can play.
+Console parameters exposed by this plugin and their default values.
+Selecting *Minimum* for TE or TR requests the shortest duration achievable
+by the sequence design.
 
 | Entry | Argument | Default | Range or choices | Unit |
 | --- | --- | --- | --- | --- |

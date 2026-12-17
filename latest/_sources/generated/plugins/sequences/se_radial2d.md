@@ -1,20 +1,20 @@
 # `se_radial2d`
 
-pypulseqpp's 2D radial spin echo bound to the scanner UI.
+Scanner sequence plugin for 2D radial spin echo, implemented in pypulseqpp.
 
-One shot, in play order: the slice-selective excitation; the slice
-rephaser; the slice-selective refocusing pulse; the wait to the echo; the
-spoke; the wait to the next shot. Each spoke is its own waveform, built before
-the loop. The shots of the slices in a packet fill one TR.
+Each shot comprises slice-selective excitation, slice rephasing,
+slice-selective refocusing, the delay before the echo, a radial spoke and the
+delay before the next shot. Each spoke has its own waveform, constructed
+before the loop. Shots for all slices in a packet occupy one TR.
 
 Sequence function: `pypulseqpp.sequences.sequence.se_radial2D_sequence.se_radial2d`.
-Reconstruction a console pairs it with: [`pics_noncart`](../recon/pics_noncart.md).
+Paired reconstruction plugin: [`pics_noncart`](../recon/pics_noncart.md).
 
 ## Protocol
 
-The console entries this plugin offers, at the sequence function's
-defaults. *Minimum* on the TE or TR menu asks for the shortest the plugin
-can play.
+Console parameters exposed by this plugin and their default values.
+Selecting *Minimum* for TE or TR requests the shortest duration achievable
+by the sequence design.
 
 | Entry | Argument | Default | Range or choices | Unit |
 | --- | --- | --- | --- | --- |

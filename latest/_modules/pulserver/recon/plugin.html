@@ -526,19 +526,19 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">ReconResult</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""A reconstructed image array, packaged by the runtime as an MRD image or DICOM.</span>
 
-<span class="sd">    The runtime builds the image header, so a plugin builds none; plugins may</span>
-<span class="sd">    return ``ismrmrd.Image`` objects instead. The field of view and matrix are</span>
-<span class="sd">    those of the unit's own encoding space; position, orientation, table position</span>
-<span class="sd">    and physiology time stamps are those of ``reference``; the acquisition time</span>
-<span class="sd">    stamp is the earliest of the unit's imaging acquisitions.</span>
+<span class="sd">    The runtime constructs the image header; plugins may also return ``ismrmrd.Image``</span>
+<span class="sd">    directly. Field of view and matrix dimensions derive from the unit's encoding space.</span>
+<span class="sd">    Position, orientation, table position and physiological timestamps derive from</span>
+<span class="sd">    ``reference``, and the earliest imaging acquisition supplies the acquisition</span>
+<span class="sd">    timestamp.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    data</span>
 <span class="sd">        NumPy array or Torch tensor, on any device.</span>
 <span class="sd">    reference</span>
-<span class="sd">        Acquisition the geometry is taken from, such as an element of</span>
-<span class="sd">        ``headers``; ``None``: :attr:`~pulserver.recon.ReconBuffer.reference`.</span>
+<span class="sd">        Reference acquisition for image geometry, e.g. an element of ``headers``; ``None``</span>
+<span class="sd">        uses :attr:`~pulserver.recon.ReconBuffer.reference`.</span>
 <span class="sd">    series_index</span>
 <span class="sd">        MRD ``image_series_index``, which also selects the DICOM series.</span>
 <span class="sd">    image_index</span>
@@ -553,17 +553,17 @@
 
 <span class="sd">    Notes</span>
 <span class="sd">    -----</span>
-<span class="sd">    - A ``(z, y, x)`` ``data`` array becomes one image per partition, each stating</span>
-<span class="sd">      the smallest and largest value of the array, of its magnitude when complex,</span>
-<span class="sd">      in its meta attributes ``ArrayMinimum`` and ``ArrayMaximum``.</span>
-<span class="sd">    - An RGB result is a ``(y, x, 3)`` array of values from 0 to 255 and becomes a DICOM secondary capture. In a DICOM image</span>
-<span class="sd">      ``RescaleSlope`` and ``RescaleIntercept`` state the mapping</span>
-<span class="sd">      ``value = stored * slope + intercept`` of its stored integers.</span>
-<span class="sd">    - The MRD image holds the values of ``data`` unchanged, in ``float32`` for real</span>
-<span class="sd">      floating-point data and ``complex64`` for complex data; wider types are</span>
-<span class="sd">      downcast and integer types are kept. Integers are made only where DICOM is</span>
-<span class="sd">      written, from the floating-point values, by one rescale mapping per</span>
-<span class="sd">      ``series_index``.</span>
+<span class="sd">    - A ``(z, y, x)`` array produces one image per partition. The MRD meta attributes</span>
+<span class="sd">      ``ArrayMinimum`` and ``ArrayMaximum`` contain the array extrema (magnitude for</span>
+<span class="sd">      complex data).</span>
+<span class="sd">    - An RGB result is a ``(y, x, 3)`` array with values in [0, 255] encoded as a DICOM</span>
+<span class="sd">      secondary capture. In DICOM images, ``RescaleSlope`` and ``RescaleIntercept`` define</span>
+<span class="sd">      the mapping from stored integers to image values: ``value = stored * slope +</span>
+<span class="sd">      intercept``.</span>
+<span class="sd">    - MRD images preserve integer data types; real floating-point and complex arrays are</span>
+<span class="sd">      represented as ``float32`` and ``complex64``, respectively. Wider types are</span>
+<span class="sd">      downcast. Conversion to integer pixels is performed for DICOM only, with one rescale</span>
+<span class="sd">      mapping per ``series_index``.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
@@ -629,27 +629,25 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">ExamCache</span><span class="p">(</span><span class="n">MutableMapping</span><span class="p">[</span><span class="n">Hashable</span><span class="p">,</span> <span class="n">Any</span><span class="p">]):</span>
 <span class="w">    </span><span class="sd">"""Thread-safe store of artifacts shared by the series of one exam.</span>
 
-<span class="sd">    A value is disposed when replaced by another object, deleted, cleared, or</span>
-<span class="sd">    when the cache closes: through the ``cleanup`` stored with it, else its</span>
-<span class="sd">    ``close()`` method when it has one. Disposal errors are logged, not raised.</span>
+<span class="sd">    Replacing, deleting or clearing a value, or closing the cache, invokes its ``cleanup``</span>
+<span class="sd">    callback (otherwise its ``close()`` method, if defined). Disposal errors are logged.</span>
 <span class="sd">    Reads and writes after :meth:`~pulserver.recon.ExamCache.close` raise</span>
-<span class="sd">    ``RuntimeError``. With a ``directory``, every value stored is also written</span>
-<span class="sd">    there with pickle, and a key this cache does not hold is read from there, so</span>
-<span class="sd">    the caches of one exam in different processes share their values.</span>
+<span class="sd">    ``RuntimeError``. If a ``directory`` is specified, values are pickled there and</span>
+<span class="sd">    missing local keys are loaded from disk, enabling sharing between processes in the</span>
+<span class="sd">    same exam.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    exam_id : Hashable</span>
 <span class="sd">        Identifier of the owning exam.</span>
 <span class="sd">    directory : Path | str, default=None</span>
-<span class="sd">        Directory the exam's caches share; ``None`` holds values in memory</span>
-<span class="sd">        only.</span>
+<span class="sd">        Shared cache directory; ``None`` keeps values in memory only.</span>
 
 <span class="sd">    Notes</span>
 <span class="sd">    -----</span>
-<span class="sd">    - A value read back from the directory is a copy, without the ``cleanup``</span>
-<span class="sd">      stored with it; a key or value that cannot be pickled is held by this cache</span>
-<span class="sd">      alone. Closing leaves the directory as it is.</span>
+<span class="sd">    - Deserialization creates a copy without the associated ``cleanup`` callback.</span>
+<span class="sd">      Unpicklable keys or values remain local to the cache. Closing does not remove the</span>
+<span class="sd">      directory.</span>
 <span class="sd">    - The directory's files are unpickled, so only the processes sharing the exam</span>
 <span class="sd">      may write to it; the proxy creates it under a directory only its own user can</span>
 <span class="sd">      open.</span>
@@ -785,7 +783,7 @@
 <span class="sd">        key : Hashable</span>
 <span class="sd">            Artifact name.</span>
 <span class="sd">        factory : Callable[[], Any]</span>
-<span class="sd">            Creates the artifact; not called when ``key`` is held.</span>
+<span class="sd">            Creates the artifact if ``key`` is absent.</span>
 <span class="sd">        cleanup : Callable[[Any], None], default=None</span>
 <span class="sd">            Stored with a value the factory created; see :meth:`set`.</span>
 
@@ -865,7 +863,7 @@
 <div class="viewcode-block" id="ExamCache.clear">
 <a class="viewcode-back" href="../../../generated/pulserver.recon.ExamCache.clear.html#pulserver.recon.ExamCache.clear">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">clear</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Dispose and remove every cached artifact, the directory's included.</span>
+<span class="w">        </span><span class="sd">"""Dispose and remove all cached artifacts, including those on disk.</span>
 
 <span class="sd">        Examples</span>
 <span class="sd">        --------</span>
@@ -892,7 +890,7 @@
 <div class="viewcode-block" id="ExamCache.close">
 <a class="viewcode-back" href="../../../generated/pulserver.recon.ExamCache.close.html#pulserver.recon.ExamCache.close">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">close</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Dispose every artifact and retire the cache; repeated calls do nothing.</span>
+<span class="w">        </span><span class="sd">"""Dispose local artifacts and close the cache; subsequent calls have no effect.</span>
 
 <span class="sd">        Examples</span>
 <span class="sd">        --------</span>
@@ -996,38 +994,32 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">ReconContext</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Scan context passed to every hook of a plugin.</span>
 
-<span class="sd">    The maps the series of an exam share are attributes of the context: a hook</span>
-<span class="sd">    reads ``b0_map``, ``b1_map`` and ``coil_sensitivities`` from it and assigns to</span>
-<span class="sd">    them what it measures, and a later series of the exam reads what was assigned,</span>
-<span class="sd">    whichever proxy reconstructs it. Each is ``None`` until some series of the</span>
-<span class="sd">    exam has measured it. Those three names are the whole vocabulary, so a</span>
-<span class="sd">    misspelt one raises. A plugin carrying an artifact of its own puts it in</span>
-<span class="sd">    :attr:`~pulserver.recon.ReconContext.exam` under a key it chooses.</span>
+<span class="sd">    The context exposes exam-wide calibration as ``b0_map``, ``b1_map`` and</span>
+<span class="sd">    ``coil_sensitivities``. Assigning a map makes it available to subsequent series of the</span>
+<span class="sd">    exam, even on another proxy. Each is initially ``None``. These are the only supported</span>
+<span class="sd">    calibration attribute names; other artifacts can be stored under custom keys in</span>
+<span class="sd">    :attr:`~pulserver.recon.ReconContext.exam`.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    header</span>
 <span class="sd">        Parsed MRD XML header; offline, ``None`` or any header-like object.</span>
 <span class="sd">    exam</span>
-<span class="sd">        Artifact cache shared by the series of the exam, for artifacts the</span>
-<span class="sd">        three names do not cover.</span>
+<span class="sd">        Cache shared by series of the same exam, including custom artifacts.</span>
 <span class="sd">    config</span>
 <span class="sd">        Configuration payload the client sent with the stream.</span>
 <span class="sd">    device</span>
-<span class="sd">        The GPU the proxy gave this series, as a torch device such as</span>
-<span class="sd">        ``"cuda:0"``; ``None`` on the host, and offline.</span>
+<span class="sd">        GPU assigned to the series (e.g. ``"cuda:0"``); ``None`` for CPU or offline use.</span>
 
 <span class="sd">    Notes</span>
 <span class="sd">    -----</span>
-<span class="sd">    - The calibration helpers keep the state of one stream on the context, empty</span>
-<span class="sd">      when the stream starts and not shared with other series. :attr:`coil_maps`</span>
-<span class="sd">      maps a slice counter to the ``CoilSensitivities`` the stream holds for it,</span>
-<span class="sd">      and ``(slice, set)`` to those estimated from calibration readouts of a later</span>
-<span class="sd">      set, such as a FLEET calibration's reversed phase encode; :attr:`noise` is</span>
-<span class="sd">      the prewhitening a :class:`Prewhiten` applies, :attr:`coil_compressions` the</span>
-<span class="sd">      bases a :class:`CoilCompression` holds by slice location and</span>
-<span class="sd">      :attr:`coil_compression` the one it applied last; the noise and the applied</span>
-<span class="sd">      basis are ``None`` until the stream has them. A hook may assign them.</span>
+<span class="sd">    - Series-local calibration state is initialized for each stream and is not shared</span>
+<span class="sd">      across series. :attr:`coil_maps` maps a slice counter (or ``(slice, set)`` for a</span>
+<span class="sd">      later set, e.g. reversed phase encoding in FLEET calibration) to</span>
+<span class="sd">      ``CoilSensitivities``. :attr:`noise` stores the prewhitening calibration from</span>
+<span class="sd">      :class:`Prewhiten`. :attr:`coil_compressions` stores compression bases by slice</span>
+<span class="sd">      location; :attr:`coil_compression` stores the most recently applied basis. Noise and</span>
+<span class="sd">      the applied basis are initially ``None``. Hooks may assign these calibration fields.</span>
 <span class="sd">    - The scan context itself does not change once built: assigning to</span>
 <span class="sd">      :attr:`header`, :attr:`~pulserver.recon.ReconContext.exam`, :attr:`config`</span>
 <span class="sd">      or :attr:`device` raises.</span>
@@ -1065,24 +1057,23 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">memoized</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="n">Hashable</span><span class="p">,</span> <span class="n">compute</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[],</span> <span class="n">Any</span><span class="p">],</span> <span class="o">*</span><span class="p">,</span> <span class="n">what</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return what this stream computed for ``key``, calling ``compute`` the first time.</span>
+<span class="w">        </span><span class="sd">"""Return the cached value for ``key``, evaluating ``compute`` on the first request.</span>
 
-<span class="sd">        The calibration of a series -- coil maps, a density compensation, the</span>
-<span class="sd">        largest eigenvalue of an encoding -- is the same for every unit that</span>
-<span class="sd">        shares what it was computed from, so it is computed for the first such</span>
-<span class="sd">        unit and reused for the rest of the stream. ``key`` names everything the value depends on; an array</span>
-<span class="sd">        enters it as a digest of its bytes. The values live in</span>
-<span class="sd">        :attr:`memos`, on the host, for the stream alone.</span>
+<span class="sd">        Quantities such as coil sensitivities, density compensation weights and the</span>
+<span class="sd">        largest encoding-operator eigenvalue can be reused by units with the same</span>
+<span class="sd">        dependencies. Encode all dependencies in ``key``; arrays are represented by a</span>
+<span class="sd">        digest of their bytes. Values are retained on the host in :attr:`memos` for the</span>
+<span class="sd">        duration of this stream.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
 <span class="sd">        key : Hashable</span>
-<span class="sd">            What the value depends on.</span>
+<span class="sd">            Identifier containing all computational dependencies.</span>
 <span class="sd">        compute : Callable[[], Any]</span>
 <span class="sd">            Computes the value.</span>
 <span class="sd">        what : str, default=None</span>
-<span class="sd">            Names the value in the ``INFO`` record logged, with the time it</span>
-<span class="sd">            took, when it is computed; ``None`` logs nothing.</span>
+<span class="sd">            Name in the ``INFO`` timing log for the computation; ``None`` disables</span>
+<span class="sd">            logging.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
@@ -1183,11 +1174,10 @@
 <div class="viewcode-block" id="Gadget">
 <a class="viewcode-back" href="../../../generated/pulserver.recon.Gadget.html#pulserver.recon.Gadget">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">Gadget</span><span class="p">(</span><span class="n">ABC</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""One per-acquisition step of a plugin's ``gadgets``.</span>
+<span class="w">    </span><span class="sd">"""Per-acquisition processing step of a reconstruction plugin.</span>
 
-<span class="sd">    A gadget keeps what it learns from earlier acquisitions of its stream, such as</span>
-<span class="sd">    a noise covariance or a coil basis, on ``self``. :meth:`ReconPlugin.spawn`</span>
-<span class="sd">    copies the gadgets, so each stream has its own.</span>
+<span class="sd">    A gadget can retain stream-local state, such as a noise covariance matrix or coil</span>
+<span class="sd">    compression basis. :meth:`ReconPlugin.spawn` copies its gadgets for each stream.</span>
 
 <span class="sd">    Attributes</span>
 <span class="sd">    ----------</span>
@@ -1196,14 +1186,12 @@
 
 <span class="sd">    Notes</span>
 <span class="sd">    -----</span>
-<span class="sd">    - A gadget that changes the samples of a readout states where its echo lies in</span>
-<span class="sd">      the readout it returns by assigning ``center_sample``, ``discard_pre`` and</span>
-<span class="sd">      ``discard_post`` of the acquisition it was given, as Gadgetron's gadgets</span>
-<span class="sd">      update the header they pass on. The next gadget and the buffers read them,</span>
-<span class="sd">      and the length of the returned array is the readout's number of samples.</span>
-<span class="sd">    - The plugin gives each gadget a copy of the received acquisition, so an</span>
-<span class="sd">      assignment changes neither the acquisition the stream delivered nor what</span>
-<span class="sd">      :attr:`ReconData.acquisitions` lists.</span>
+<span class="sd">    - A gadget that changes readout samples updates the acquisition's ``center_sample``,</span>
+<span class="sd">      ``discard_pre`` and ``discard_post`` to describe the resulting echo, as in</span>
+<span class="sd">      Gadgetron. Subsequent gadgets and buffers use the updated metadata and the returned</span>
+<span class="sd">      array length as the sample count.</span>
+<span class="sd">    - Gadgets modify a copy of the acquisition, leaving the original record and</span>
+<span class="sd">      :attr:`ReconData.acquisitions` unchanged.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
@@ -1269,7 +1257,7 @@
 <div class="viewcode-block" id="Gadget.release">
 <a class="viewcode-back" href="../../../generated/pulserver.recon.Gadget.release.html#pulserver.recon.Gadget.release">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">release</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
-<span class="w">        </span><span class="sd">"""Return the ``(acquisition, readout)`` pairs still held when the stream ends; the default holds none.</span>
+<span class="w">        </span><span class="sd">"""Return buffered ``(acquisition, readout)`` pairs at the end of the stream; the default returns none.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
@@ -1296,11 +1284,10 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">ReconPlugin</span><span class="p">(</span><span class="n">ABC</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Base class for reconstruction plugins.</span>
 
-<span class="sd">    The runtime drives one MRD stream through three hooks: :meth:`startup` once,</span>
-<span class="sd">    before any acquisition; :meth:`recon` for each reconstruction unit as it</span>
-<span class="sd">    closes; and :meth:`~pulserver.recon.ReconPlugin.finish` once, after the last</span>
-<span class="sd">    unit. Only :meth:`recon` is abstract; the framework method :meth:`receive` is</span>
-<span class="sd">    not overridden.</span>
+<span class="sd">    The runtime calls three hooks for each MRD stream: :meth:`startup` before the first</span>
+<span class="sd">    acquisition, :meth:`recon` for each completed reconstruction unit, and</span>
+<span class="sd">    :meth:`~pulserver.recon.ReconPlugin.finish` after the last unit. Only :meth:`recon` is</span>
+<span class="sd">    abstract. The framework method :meth:`receive` must not be overridden.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -1311,19 +1298,19 @@
 <span class="sd">        ``{branch: flag}``: the :class:`~pulserver.mrd.AcquisitionFlag` (``|``</span>
 <span class="sd">        for either) closing a unit; default ``{"imaging": LAST_IN_MEASUREMENT}``.</span>
 <span class="sd">    axes : Sequence[str], default=()</span>
-<span class="sd">        Counters laid out along k-space axes and awaited by the closing flag:</span>
-<span class="sd">        ``repetition``, ``phase``, ``slice``, ``contrast``, ``set``, ``average``, ``segment``.</span>
+<span class="sd">        K-space counter axes required for closure: ``repetition``, ``phase``,</span>
+<span class="sd">        ``slice``, ``contrast``, ``set``, ``average``, ``segment``.</span>
 <span class="sd">    merge : Sequence[str], default=()</span>
-<span class="sd">        Counters awaited by the closing flag and laid out along no axis:</span>
+<span class="sd">        Counters required for closure but not represented by k-space axes:</span>
 <span class="sd">        ``repetition``, ``phase``, ``slice``, ``contrast``, ``set``, ``average``.</span>
 <span class="sd">    require_flags : tuple[int | str, ...] | AcquisitionFlag, default=()</span>
-<span class="sd">        Flags an acquisition must all carry to be accepted. A combined</span>
-<span class="sd">        :class:`~pulserver.mrd.AcquisitionFlag` counts as its members.</span>
+<span class="sd">        Required acquisition flags. A combined :class:`~pulserver.mrd.AcquisitionFlag` is</span>
+<span class="sd">        interpreted as its constituent flags.</span>
 <span class="sd">    reject_flags : tuple[int | str, ...] | AcquisitionFlag, default=()</span>
 <span class="sd">        Flags any one of which excludes an acquisition.</span>
 <span class="sd">    buffered : bool, default=True</span>
-<span class="sd">        Place readouts in :attr:`ReconData.data` and :attr:`ReconData.ref`;</span>
-<span class="sd">        disable where the header does not describe the encoding spaces.</span>
+<span class="sd">        Buffer readouts in :attr:`ReconData.data` and :attr:`ReconData.ref`; disable if</span>
+<span class="sd">        encoding spaces are unavailable.</span>
 
 <span class="sd">    Attributes</span>
 <span class="sd">    ----------</span>
@@ -1344,39 +1331,34 @@
 <span class="sd">    - Each stream runs on its own :meth:`spawn` of the module-level ``PLUGIN``, so</span>
 <span class="sd">      state set in the hooks belongs to one stream. ``context.exam`` is shared</span>
 <span class="sd">      across the series of an exam; a plugin adds to it and never clears it.</span>
-<span class="sd">    - A *unit* is the set of readouts reconstructed together: those of one branch</span>
-<span class="sd">      and encoding space that share every image counter (slice, contrast, phase,</span>
-<span class="sd">      repetition, set, average) not listed in ``axes`` or ``merge``. The counters</span>
-<span class="sd">      in ``axes`` are axes of the unit's k-space instead, and those in ``merge``</span>
-<span class="sd">      are laid out along none; ``segment`` and the user counters separate no units</span>
-<span class="sd">      unless ``segment`` is listed.</span>
-<span class="sd">    - Each accepted acquisition runs through the ``gadgets``, then joins the unit</span>
-<span class="sd">      of the branch :meth:`branch_for` names, which places it by its flags (see</span>
-<span class="sd">      :class:`ReconData`). A unit closes when the flag ``triggers`` names for its</span>
-<span class="sd">      branch has arrived for every combination of the counters in ``axes`` and</span>
-<span class="sd">      ``merge``. It leaves the plugin before :meth:`recon` runs, so its buffers are</span>
-<span class="sd">      freed once :meth:`recon` returns; the memory a stream holds is bounded by the</span>
-<span class="sd">      units open at once, and those waiting for the worker. Units still open at</span>
-<span class="sd">      ``LAST_IN_MEASUREMENT`` or at the end of the stream are reconstructed then,</span>
-<span class="sd">      in the order they opened and under their own branches.</span>
-<span class="sd">    - With ``recon_in_worker`` true, :meth:`recon` runs in one worker thread, one</span>
-<span class="sd">      unit at a time in the order they closed, while the readouts that follow run</span>
-<span class="sd">      through the gadgets and into their units. What a unit returns is emitted, in</span>
-<span class="sd">      that order, by the first :meth:`receive` after it is done, or by</span>
-<span class="sd">      :meth:`flush`, which waits for every unit before</span>
-<span class="sd">      :meth:`~pulserver.recon.ReconPlugin.finish` runs. At most ``RECON_BACKLOG``</span>
-<span class="sd">      closed units wait for the worker; one closing beyond them waits for the</span>
-<span class="sd">      oldest. An exception raised in :meth:`recon` is raised by the :meth:`receive`</span>
-<span class="sd">      or :meth:`flush` that would have emitted the unit's output, and the units</span>
-<span class="sd">      behind it are dropped.</span>
-<span class="sd">    - The first branch of ``triggers`` receives the readouts :meth:`branch_for` does</span>
-<span class="sd">      not route elsewhere. The extents of ``axes`` and ``merge`` are the header's</span>
-<span class="sd">      encoding limits. A readout is placed by its other counters whatever its value</span>
-<span class="sd">      of a merged counter, so readouts that share them replace one another, with a</span>
-<span class="sd">      warning; the echoes of one train, which fill phase encodes of their own, do</span>
-<span class="sd">      not. A buffer holds one k-space however many values a merged counter takes.</span>
-<span class="sd">      A plugin that is not ``buffered`` reads :attr:`ReconData.acquisitions`, and a</span>
-<span class="sd">      unit closes at the first flag, whatever its ``axes``.</span>
+<span class="sd">    - A reconstruction unit comprises the readouts of a common branch, encoding space and</span>
+<span class="sd">      combination of image counters (slice, contrast, phase, repetition, set, average),</span>
+<span class="sd">      excluding counters in ``axes`` or ``merge``. Counters in ``axes`` define k-space</span>
+<span class="sd">      axes; counters in ``merge`` do not. Segment and user counters do not distinguish</span>
+<span class="sd">      units, unless segment is explicitly included in the layout.</span>
+<span class="sd">    - Each accepted acquisition is processed by the gadgets, routed using</span>
+<span class="sd">      :meth:`branch_for` and placed in its reconstruction unit according to its flags (see</span>
+<span class="sd">      :class:`ReconData`). A unit closes after receiving its branch trigger for every</span>
+<span class="sd">      combination of the counters in ``axes`` and ``merge``. Closed units are removed from</span>
+<span class="sd">      the plugin before :meth:`recon` and their buffers are released when reconstruction</span>
+<span class="sd">      returns. Stream memory is bounded by open units and units queued for reconstruction.</span>
+<span class="sd">      The end-of-measurement flag or end of stream closes remaining units in opening</span>
+<span class="sd">      order, preserving their branch assignments.</span>
+<span class="sd">    - With ``recon_in_worker=True``, one worker thread processes closed units sequentially</span>
+<span class="sd">      in closure order, concurrently with acquisition processing. Completed outputs are</span>
+<span class="sd">      emitted in order on the next :meth:`receive` or by :meth:`flush`. Flushing waits for</span>
+<span class="sd">      all units before :meth:`~pulserver.recon.ReconPlugin.finish`. At most</span>
+<span class="sd">      ``RECON_BACKLOG`` closed units wait for the worker; further closures block until the</span>
+<span class="sd">      oldest queued reconstruction completes. Reconstruction exceptions propagate through</span>
+<span class="sd">      the call that would have emitted the failed unit, and later queued units are</span>
+<span class="sd">      discarded.</span>
+<span class="sd">    - The first branch in ``triggers`` is the default for readouts not routed elsewhere by</span>
+<span class="sd">      :meth:`branch_for`. Counter extents derive from the MRD encoding limits. Merged</span>
+<span class="sd">      counters do not participate in placement; otherwise identical indices cause</span>
+<span class="sd">      replacement with a warning, whereas distinct phase encodes (e.g. echoes in one echo</span>
+<span class="sd">      train) do not collide. A buffer stores one k-space regardless of the merged counter</span>
+<span class="sd">      extent. If buffering is disabled, use :attr:`ReconData.acquisitions`; a unit closes</span>
+<span class="sd">      at its first trigger regardless of ``axes``.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
@@ -1444,11 +1426,11 @@
 <div class="viewcode-block" id="ReconPlugin.spawn">
 <a class="viewcode-back" href="../../../generated/pulserver.recon.ReconPlugin.spawn.html#pulserver.recon.ReconPlugin.spawn">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">spawn</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ReconPlugin</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return the instance one stream runs on.</span>
+<span class="w">        </span><span class="sd">"""Return an independent plugin instance for one MRD stream.</span>
 
-<span class="sd">        A shallow copy holding its own copy of each gadget, so resources the</span>
-<span class="sd">        configured plugin holds -- a loaded network, a compiled operator -- are</span>
-<span class="sd">        shared. Override to isolate anything else a shallow copy would share.</span>
+<span class="sd">        Return a shallow copy of the plugin with a copy of each gadget. Other plugin</span>
+<span class="sd">        resources (e.g. a loaded network or compiled operator) are shared. Override if</span>
+<span class="sd">        those resources require isolation.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
@@ -1474,7 +1456,7 @@
 <div class="viewcode-block" id="ReconPlugin.startup">
 <a class="viewcode-back" href="../../../generated/pulserver.recon.ReconPlugin.startup.html#pulserver.recon.ReconPlugin.startup">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">startup</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">ReconContext</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Start every gadget and lay out the units' encoding spaces from the header.</span>
+<span class="w">        </span><span class="sd">"""Initialize gadgets and unit encoding-space layouts from the MRD header.</span>
 
 <span class="sd">        Nothing is allocated until a readout is placed. Overrides call</span>
 <span class="sd">        ``super().startup(context)``.</span>
@@ -1526,8 +1508,8 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">gadget</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">kind</span><span class="p">:</span> <span class="nb">type</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Return this stream's first gadget of type ``kind``.</span>
 
-<span class="sd">        Hooks reach gadgets through this rather than through ``PLUGIN``, whose gadgets</span>
-<span class="sd">        :meth:`spawn` copied.</span>
+<span class="sd">        Use this method from hooks to access the stream-local gadget copies created by</span>
+<span class="sd">        :meth:`spawn`, rather than the module-level ``PLUGIN``.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -1565,9 +1547,9 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">branch_for</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">acquisition</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Return the branch an acquisition belongs to, or ``None`` to drop it.</span>
 
-<span class="sd">        Noise measurements belong to none. Navigator readouts belong to</span>
-<span class="sd">        ``"navigator"`` when ``triggers`` declares it, else to none. Anything</span>
-<span class="sd">        else belongs to the first branch ``triggers`` declares.</span>
+<span class="sd">        The default implementation drops noise measurements. Navigator readouts use the</span>
+<span class="sd">        ``"navigator"`` branch if defined in ``triggers``, and are otherwise dropped. All</span>
+<span class="sd">        other acquisitions use the first branch in ``triggers``.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -1613,11 +1595,11 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">receive</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span> <span class="n">acquisition</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">ReconContext</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">ReconData</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
-<span class="w">        </span><span class="sd">"""Take in one acquisition and reconstruct the units it completes.</span>
+<span class="w">        </span><span class="sd">"""Process one acquisition and reconstruct any units it completes.</span>
 
-<span class="sd">        An acquisition carrying ``LAST_IN_MEASUREMENT`` closes every open unit, as</span>
-<span class="sd">        :meth:`flush` does, whether or not it has samples: the stream's end marker has</span>
-<span class="sd">        none. Readouts a gadget still holds are placed by :meth:`flush`.</span>
+<span class="sd">        An acquisition flagged ``LAST_IN_MEASUREMENT`` closes all open units via</span>
+<span class="sd">        :meth:`flush`, including a sample-free end marker. Flushing also places any</span>
+<span class="sd">        readouts still buffered by gadgets.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -1629,18 +1611,18 @@
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
 <span class="sd">        list</span>
-<span class="sd">            ``(data, output)`` for each unit :meth:`recon` returned something</span>
-<span class="sd">            for, ``data`` being what it was given.</span>
+<span class="sd">            One ``(data, output)`` pair per unit with non-None reconstruction output;</span>
+<span class="sd">            ``data`` is its input unit.</span>
 
 <span class="sd">        Notes</span>
 <span class="sd">        -----</span>
 <span class="sd">        Steps, in order:</span>
 
 <span class="sd">        - The acquisition must pass ``require_flags`` and ``reject_flags``.</span>
-<span class="sd">        - The ``gadgets`` run over a copy of it, any of which may consume it, hold it,</span>
-<span class="sd">          or give on readouts it held before it.</span>
-<span class="sd">        - :meth:`branch_for` names the branch of each readout given on, and each is</span>
-<span class="sd">          added to its unit, which places it.</span>
+<span class="sd">        - Process a copy through the gadgets, which may consume or buffer it, or release</span>
+<span class="sd">          earlier readouts.</span>
+<span class="sd">        - Route the resulting readouts using :meth:`branch_for` and place them in the</span>
+<span class="sd">          appropriate reconstruction units.</span>
 <span class="sd">        - The units that close are removed from the plugin and reconstructed by</span>
 <span class="sd">          :meth:`recon`, in the order they opened.</span>
 
@@ -1685,7 +1667,7 @@
 <div class="viewcode-block" id="ReconPlugin.receive_waveform">
 <a class="viewcode-back" href="../../../generated/pulserver.recon.ReconPlugin.receive_waveform.html#pulserver.recon.ReconPlugin.receive_waveform">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">receive_waveform</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">waveform</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Hold a waveform for the next units that close; see :attr:`ReconData.waveforms`.</span>
+<span class="w">        </span><span class="sd">"""Buffer a waveform for the next completed units; see :attr:`ReconData.waveforms`.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -1795,8 +1777,8 @@
 <span class="sd">        branch : str</span>
 <span class="sd">            The unit's branch, ``data.branch``.</span>
 <span class="sd">        data : ReconData</span>
-<span class="sd">            The unit's readouts. Nothing else keeps them, so a plugin that</span>
-<span class="sd">            wants them later keeps the parts it needs.</span>
+<span class="sd">            Unit readouts; the plugin must retain any data needed after this method</span>
+<span class="sd">            returns.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
@@ -1822,9 +1804,9 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">finish</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">ReconContext</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Run once, after the last unit has been reconstructed.</span>
 
-<span class="sd">        A :class:`ReconResult` takes its geometry from an acquisition of its</span>
-<span class="sd">        unit, and this has none, so it returns ``ismrmrd`` outputs or ``None``.</span>
-<span class="sd">        The default returns ``None``.</span>
+<span class="sd">        This hook has no reconstruction unit from which a :class:`ReconResult` could</span>
+<span class="sd">        derive geometry; return native ``ismrmrd`` outputs instead, or ``None`` (the</span>
+<span class="sd">        default).</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -1867,11 +1849,11 @@
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Any</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""Reconstruct one ISMRMRD HDF5 file in this process, through the same hooks.</span>
 
-<span class="sd">        The file's waveforms are delivered before its acquisitions. With ``store`` or</span>
-<span class="sd">        ``design``, the file is a series as the scanner sends it, such as</span>
-<span class="sd">        :func:`pulserver.virtual.write_series` or the proxy's ``--save-data`` writes,</span>
-<span class="sd">        and is enriched from the design it was played from, at the field-of-view</span>
-<span class="sd">        offset its header states, as the proxy enriches it.</span>
+<span class="sd">        Waveforms are delivered before acquisitions. When ``store`` or ``design`` is</span>
+<span class="sd">        supplied, the file is treated as raw scanner output (e.g.</span>
+<span class="sd">        :func:`pulserver.virtual.write_series` or the proxy's ``--save-data``). MRD</span>
+<span class="sd">        enrichment uses the acquired design and the header field-of-view offset, as for</span>
+<span class="sd">        the online proxy.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -1921,9 +1903,9 @@
 
 <span class="sd">        Notes</span>
 <span class="sd">        -----</span>
-<span class="sd">        - ``exam_directory`` is shared with the runs of the exam's other series</span>
-<span class="sd">          (:class:`ExamCache`), so a series takes the coil maps or the susceptibility</span>
-<span class="sd">          field an earlier one stored, as on the scanner.</span>
+<span class="sd">        - Sharing ``exam_directory`` between reconstructions of the same exam</span>
+<span class="sd">          (:class:`ExamCache`) enables reuse of calibration artifacts, such as coil</span>
+<span class="sd">          sensitivities or susceptibility fields, as for an online examination.</span>
 
 <span class="sd">        Examples</span>
 <span class="sd">        --------</span>

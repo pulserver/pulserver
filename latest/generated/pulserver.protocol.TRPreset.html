@@ -525,9 +525,9 @@
 <dt class="sig sig-object py" id="pulserver.protocol.TRPreset">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pulserver.protocol.</span></span><span class="sig-name descname"><span class="pre">TRPreset</span></span><a class="reference internal" href="../_modules/pulserver/protocol/_schema.html#TRPreset"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.protocol.TRPreset" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/library/enum.html#enum.IntEnum" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">IntEnum</span></code></a></p>
-<p>Repetition-time dropdown entries the UI shows as words.</p>
-<p>The same code means different presets for TE and TR: <code class="docutils literal notranslate"><span class="pre">-1</span></code> is
-<code class="docutils literal notranslate"><span class="pre">TRPreset.MINIMUM</span></code> here and <code class="docutils literal notranslate"><span class="pre">TEPreset.MIN_FULL</span></code> for an echo time.</p>
+<p>Named repetition-time presets in the scanner console.</p>
+<p>The numerical codes depend on the parameter: <code class="docutils literal notranslate"><span class="pre">-1</span></code> represents
+<code class="docutils literal notranslate"><span class="pre">TRPreset.MINIMUM</span></code> for TR and <code class="docutils literal notranslate"><span class="pre">TEPreset.MIN_FULL</span></code> for TE.</p>
 <p class="rubric">Examples</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">pulserver.protocol</span><span class="w"> </span><span class="kn">import</span> <span class="n">TEPreset</span><span class="p">,</span> <span class="n">TRPreset</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="nb">int</span><span class="p">(</span><span class="n">TRPreset</span><span class="o">.</span><span class="n">MINIMUM</span><span class="p">)</span> <span class="o">==</span> <span class="nb">int</span><span class="p">(</span><span class="n">TEPreset</span><span class="o">.</span><span class="n">MIN_FULL</span><span class="p">)</span>

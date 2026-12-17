@@ -66,7 +66,7 @@
     <link rel="icon" href="../_static/pulserver-mark.svg"/>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="GradRepetition.copies" href="pulserver.design.GradRepetition.copies.html" />
+    <link rel="next" title="load_exam" href="pulserver.design.load_exam.html" />
     <link rel="prev" title="GradRepetition" href="pulserver.design.GradRepetition.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
@@ -521,31 +521,30 @@
 <dl class="py method">
 <dt class="sig sig-object py" id="pulserver.design.GradRepetition.from_sequence">
 <span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">GradRepetition.</span></span><span class="sig-name descname"><span class="pre">from_sequence</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/design/_grad.html#GradRepetition.from_sequence"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.design.GradRepetition.from_sequence" title="Link to this definition">#</a></dt>
-<dd><p>Return the heaviest repetition of <code class="docutils literal notranslate"><span class="pre">sequence</span></code> (<code class="docutils literal notranslate"><span class="pre">GradShape.heaviest</span></code>), <code class="docutils literal notranslate"><span class="pre">groups</span></code> groups of <code class="docutils literal notranslate"><span class="pre">copies</span></code> a period.</p>
-<p>A repetition that lasts up to one block raster more than its share of
-the period, the rounding of the delay closing it, is costed over its
-share where no gradient plays in that excess. On <code class="docutils literal notranslate"><span class="pre">None</span></code>,
-<a class="reference internal" href="pulserver.design.GradLayout.from_repetitions.html#pulserver.design.GradLayout.from_repetitions" title="pulserver.design.GradLayout.from_repetitions"><code class="xref py py-meth docutils literal notranslate"><span class="pre">GradLayout.from_repetitions()</span></code></a> leaves the repetition out and the
-check of the stored design costs its heating.</p>
+<dd><p>Return a representative highest-energy gradient repetition.</p>
+<p>The period contains <code class="docutils literal notranslate"><span class="pre">groups</span></code> groups of <code class="docutils literal notranslate"><span class="pre">copies</span></code> repetitions each.
+If the repetition exceeds its share of the period by at most one block
+raster and no gradient extends into the excess interval, the duration is
+shortened to that share. <a class="reference internal" href="pulserver.design.GradLayout.from_repetitions.html#pulserver.design.GradLayout.from_repetitions" title="pulserver.design.GradLayout.from_repetitions"><code class="xref py py-meth docutils literal notranslate"><span class="pre">GradLayout.from_repetitions()</span></code></a> omits
+<code class="docutils literal notranslate"><span class="pre">None</span></code> results; the stored design is then used for heating estimates.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>sequence</strong> (<a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.html#pypulseqpp.Sequence" title="(in pypulseqpp latest)"><em>pypulseqpp.Sequence</em></a>) – A designed sequence holding the repetition.</p></li>
-<li><p><strong>name</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – The subsequence: <code class="docutils literal notranslate"><span class="pre">&quot;main&quot;</span></code> for the main sequence, whose period is
-the protocol’s TR.</p></li>
-<li><p><strong>period</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>default=None</em>) – The period in seconds; the copies’ duration where omitted.</p></li>
-<li><p><strong>copies</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>, </em><em>default=1</em>) – The repetitions one group plays and the groups one period plays.</p></li>
-<li><p><strong>groups</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>, </em><em>default=1</em>) – The repetitions one group plays and the groups one period plays.</p></li>
-<li><p><strong>duration</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>default=None</em>) – The repetition’s shortest duration in seconds, where <code class="docutils literal notranslate"><span class="pre">sequence</span></code>
-plays it longer and no gradient plays past it.</p></li>
+<li><p><strong>sequence</strong> (<a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.html#pypulseqpp.Sequence" title="(in pypulseqpp latest)"><em>pypulseqpp.Sequence</em></a>) – Designed sequence containing the representative repetition.</p></li>
+<li><p><strong>name</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – Subsequence name; <code class="docutils literal notranslate"><span class="pre">&quot;main&quot;</span></code> uses the protocol TR as its period.</p></li>
+<li><p><strong>period</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>default=None</em>) – Period in seconds; defaults to the total duration of all repetitions.</p></li>
+<li><p><strong>copies</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>, </em><em>default=1</em>) – Repetitions per group and groups per period.</p></li>
+<li><p><strong>groups</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>, </em><em>default=1</em>) – Repetitions per group and groups per period.</p></li>
+<li><p><strong>duration</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>default=None</em>) – Shortest repetition duration in seconds, if no gradient extends
+beyond it.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p><code class="docutils literal notranslate"><span class="pre">None</span></code> (logged) where <code class="docutils literal notranslate"><span class="pre">sequence</span></code> cannot be segmented or the
-period cannot hold the copies.</p>
+<dd class="field-even"><p>Representative repetition, or <code class="docutils literal notranslate"><span class="pre">None</span></code> (logged) if segmentation
+fails or all repetitions do not fit within the period.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference internal" href="pulserver.design.GradRepetition.html#pulserver.design.GradRepetition" title="pulserver.design.GradRepetition">GradRepetition</a> or None</p>
+<dd class="field-odd"><p><a class="reference internal" href="pulserver.design.GradRepetition.html#pulserver.design.GradRepetition" title="pulserver.design.GradRepetition">pulserver.design.GradRepetition</a> or None</p>
 </dd>
 </dl>
 <p class="rubric">Examples</p>
@@ -570,7 +569,7 @@ period cannot hold the copies.</p>
 <div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The evaluation hook resolves the protocol and estimates scan time whenever the operator edits a parameter. It can reject a request before the full sequence is generated. This lesson builds an efficient evaluation of the 2D gradient-echo sequence, then compares it with the shipped plugin."><img alt="" src="../_images/sphx_glr_03_evaluate_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/03_evaluate.html"><span class="doc">3. Efficient evaluate()</span></a></p>
   <div class="sphx-glr-thumbnail-title">3. Efficient evaluate()</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="This tour writes the evaluate() of a 3D gradient echo with pulserver.tools and the layouts of pulserver.design, and checks each value against the whole scan."><img alt="" src="../_images/sphx_glr_01_evaluation_tools_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="This tour implements protocol evaluation for a 3D gradient echo with pulserver.tools and the RF and gradient layouts of pulserver.design. The evaluated quantities are compared with the complete scan."><img alt="" src="../_images/sphx_glr_01_evaluation_tools_thumb.png" />
 <p><a class="reference internal" href="gallery/02-tours/01_evaluation_tools.html"><span class="doc">Evaluation tools on a 3D gradient echo</span></a></p>
   <div class="sphx-glr-thumbnail-title">Evaluation tools on a 3D gradient echo</div>
 </div></div></section>
@@ -597,11 +596,11 @@ period cannot hold the copies.</p>
       </div>
     </a>
     <a class="right-next"
-       href="pulserver.design.GradRepetition.copies.html"
+       href="pulserver.design.load_exam.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">GradRepetition.copies</p>
+        <p class="prev-next-title">load_exam</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>

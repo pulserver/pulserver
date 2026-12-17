@@ -527,8 +527,8 @@
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>context</strong> (<a class="reference internal" href="pulserver.recon.ReconContext.html#pulserver.recon.ReconContext" title="pulserver.recon.ReconContext"><em>ReconContext</em></a>) – The scan context.</p></li>
 <li><p><strong>branch</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – The unit’s branch, <code class="docutils literal notranslate"><span class="pre">data.branch</span></code>.</p></li>
-<li><p><strong>data</strong> (<a class="reference internal" href="pulserver.recon.ReconData.html#pulserver.recon.ReconData" title="pulserver.recon.ReconData"><em>ReconData</em></a>) – The unit’s readouts. Nothing else keeps them, so a plugin that
-wants them later keeps the parts it needs.</p></li>
+<li><p><strong>data</strong> (<a class="reference internal" href="pulserver.recon.ReconData.html#pulserver.recon.ReconData" title="pulserver.recon.ReconData"><em>ReconData</em></a>) – Unit readouts; the plugin must retain any data needed after this method
+returns.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -553,7 +553,7 @@ wants them later keeps the parts it needs.</p></li>
 
 <section id="gallery-examples-using-reconplugin-recon">
 <h2>Gallery examples using <code class="docutils literal notranslate"><span class="pre">ReconPlugin.recon</span></code><a class="headerlink" href="#gallery-examples-using-reconplugin-recon" title="Link to this heading">#</a></h2>
-<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an ISMRMRD (MRD) stream: a header followed by one acquisition per readout. Pulserver enriches this stream with information from the Pulseq sequence before it reaches your reconstruction plugin. In this lesson, you inspect the stream and learn how to group readouts into reconstruction units. Lesson 7 uses these units to reconstruct images."><img alt="" src="../_images/sphx_glr_06_reconstruction_plugin_thumb.png" />
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an MRD stream consisting of a header and one acquisition per readout. Pulserver enriches this stream using the Pulseq design before the reconstruction plugin receives it. This lesson examines the MRD metadata and the grouping of readouts into reconstruction units. Lesson 7 uses these units to reconstruct images."><img alt="" src="../_images/sphx_glr_06_reconstruction_plugin_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/06_reconstruction_plugin.html"><span class="doc">6. MRD data received by the recon</span></a></p>
   <div class="sphx-glr-thumbnail-title">6. MRD data received by the recon</div>
 </div></div></section>

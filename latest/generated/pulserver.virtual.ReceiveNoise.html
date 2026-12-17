@@ -523,9 +523,9 @@
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pulserver.virtual.</span></span><span class="sig-name descname"><span class="pre">ReceiveNoise</span></span><a class="reference internal" href="../_modules/pulserver/virtual/_noise.html#ReceiveNoise"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.virtual.ReceiveNoise" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
 <p>Complex Gaussian noise added to every sample, correlated between channels by <code class="docutils literal notranslate"><span class="pre">covariance</span></code>.</p>
-<p>Readout <code class="docutils literal notranslate"><span class="pre">at</span></code> of a scan always receives the same noise for a given
-<code class="docutils literal notranslate"><span class="pre">seed</span></code>, so a readout acquired twice is acquired alike. <code class="docutils literal notranslate"><span class="pre">std</span></code> is that
-of a channel whose covariance diagonal is one.</p>
+<p>For a fixed seed, repeated simulation of the same indexed readout <code class="docutils literal notranslate"><span class="pre">at</span></code> produces
+identical noise. The parameter <code class="docutils literal notranslate"><span class="pre">std</span></code> specifies the standard deviation for a channel
+of unit covariance diagonal.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -561,10 +561,10 @@ in the units of the readouts.</p></li>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.virtual.ReceiveNoise.from_tissue.html#pulserver.virtual.ReceiveNoise.from_tissue" title="pulserver.virtual.ReceiveNoise.from_tissue"><code class="xref py py-obj docutils literal notranslate"><span class="pre">from_tissue</span></code></a></p></td>
-<td><p>Return the noise of the tissue's receive array loaded by the tissue.</p></td>
+<td><p>Construct a receiver noise model with sample-induced channel covariance.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="pulserver.virtual.ReceiveNoise.readouts.html#pulserver.virtual.ReceiveNoise.readouts" title="pulserver.virtual.ReceiveNoise.readouts"><code class="xref py py-obj docutils literal notranslate"><span class="pre">readouts</span></code></a></p></td>
-<td><p>Return <code class="docutils literal notranslate"><span class="pre">count</span></code> noise-only readouts of <code class="docutils literal notranslate"><span class="pre">samples</span></code> each, as a noise scan acquires them, apart from any readout of the scan.</p></td>
+<td><p>Return <code class="docutils literal notranslate"><span class="pre">count</span></code> noise-only acquisitions of <code class="docutils literal notranslate"><span class="pre">samples</span></code> each, independent of the imaging readouts.</p></td>
 </tr>
 </tbody>
 </table>

@@ -521,64 +521,60 @@
 <dl class="py function">
 <dt class="sig sig-object py" id="pulserver.ir.plan_waves">
 <span class="sig-prename descclassname"><span class="pre">pulserver.ir.</span></span><span class="sig-name descname"><span class="pre">plan_waves</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/ir/_waves.html#plan_waves"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.ir.plan_waves" title="Link to this definition">#</a></dt>
-<dd><p>Lay out the waves of the cache beside a sequence file in a playout’s waveform memory.</p>
-<p>With <code class="docutils literal notranslate"><span class="pre">budget</span></code>, the layout is computed for it here, as <a class="reference internal" href="pulserver.ir.convert.html#pulserver.ir.convert" title="pulserver.ir.convert"><code class="xref py py-func docutils literal notranslate"><span class="pre">convert()</span></code></a>
-computes the one a cache carries; without one, it is the layout the cache
-carries. Every wave is held at once where that fits the budget’s memory
-on each gradient axis; otherwise each segment position that plays waves
-holds a ring of <code class="docutils literal notranslate"><span class="pre">slots</span></code> slots, and the n-th instance of a segment in the
-scan plays slot <code class="docutils literal notranslate"><span class="pre">n</span> <span class="pre">%</span> <span class="pre">slots</span></code>.</p>
+<dd><p>Determine a gradient waveform-memory layout for an IR cache.</p>
+<p>With a supplied budget, compute the layout as in <code class="xref py py-func docutils literal notranslate"><span class="pre">convert`()</span></code>.
+Otherwise read the layout stored in the cache. A resident layout holds
+all waveforms when the per-axis memory capacity permits. In a streamed
+layout, each segment position containing waveforms has a ring buffer
+of <code class="docutils literal notranslate"><span class="pre">slots</span></code> regions; the n-th segment instance uses slot
+<code class="docutils literal notranslate"><span class="pre">n</span> <span class="pre">%</span> <span class="pre">slots</span></code>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>seq_path</strong> (<em>Path</em><em> | </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – The first file of the chain; the cache is the file beside it.</p></li>
-<li><p><strong>budget</strong> (<a class="reference internal" href="pulserver.ir.WaveBudget.html#pulserver.ir.WaveBudget" title="pulserver.ir.WaveBudget"><em>WaveBudget</em></a><em>, </em><em>default=None</em>) – The waveform memory to lay the waves out for; None reads the layout
-the cache carries.</p></li>
-<li><p><strong>cache_ext</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>default='.pseg'</em>) – Extension of the cache, dot included.</p></li>
+<li><p><strong>seq_path</strong> (<em>Path</em><em> | </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – First file of the chain; its adjacent file is the IR cache.</p></li>
+<li><p><strong>budget</strong> (<a class="reference internal" href="pulserver.ir.WaveBudget.html#pulserver.ir.WaveBudget" title="pulserver.ir.WaveBudget"><em>pulserver.ir.WaveBudget</em></a><em>, </em><em>default=None</em>) – Target waveform-memory budget; <code class="docutils literal notranslate"><span class="pre">None</span></code> selects the stored layout.</p></li>
+<li><p><strong>cache_ext</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>default='.pseg'</em>) – IR cache extension including the dot.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>Layout of the waves; the keys are listed in Notes.</p>
+<dd class="field-even"><p>Waveform-memory layout, described in Notes.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)">dict</a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a>, Any]</p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If the cache cannot be loaded, if neither layout fits, or if a
-    segment instance cannot be loaded in time.</p>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If the cache cannot be loaded, neither layout fits, or loading
+    cannot be completed before a segment instance starts.</p>
 </dd>
 </dl>
 <p class="rubric">Notes</p>
-<p>Keys of the returned dict:</p>
+<p>Returned fields:</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">budget</span></code>: the budget it is laid out for, as <a class="reference internal" href="pulserver.ir.WaveBudget.html#pulserver.ir.WaveBudget" title="pulserver.ir.WaveBudget"><code class="xref py py-class docutils literal notranslate"><span class="pre">WaveBudget</span></code></a>
-fields;</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">mode</span></code>: <code class="docutils literal notranslate"><span class="pre">&quot;none&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;resident&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;streamed&quot;</span></code>;</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">samples</span></code>, <code class="docutils literal notranslate"><span class="pre">resident_samples</span></code>, <code class="docutils literal notranslate"><span class="pre">streamed_samples</span></code>: per axis,
-what the mode holds, every wave at once, and the slots of every
-position;</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">waves</span></code>: per subsequence, the region of each wave, for a resident
-layout;</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">slots</span></code>: per segment, the ring of regions of each position, for a
-streamed layout; <code class="docutils literal notranslate"><span class="pre">samples</span></code> is 0 where the position plays no wave;</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">loading_checked</span></code>, <code class="docutils literal notranslate"><span class="pre">least_spare_us</span></code>, <code class="docutils literal notranslate"><span class="pre">tightest</span></code>: whether the
-loading was checked; the least, over the instances after the first
-up to the first whose loading ends after it starts, of how long
-before its start its loading ends, on the scaled timeline, in µs;
-and the subsequence and execution-stream position of the instance
-it is found at.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">budget</span></code>: waveform-memory budget (fields of <code class="xref py py-class docutils literal notranslate"><span class="pre">WaveBudget`</span></code>).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">mode</span></code>: <code class="docutils literal notranslate"><span class="pre">&quot;none&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;resident&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;streamed&quot;</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">samples</span></code>, <code class="docutils literal notranslate"><span class="pre">resident_samples</span></code>, <code class="docutils literal notranslate"><span class="pre">streamed_samples</span></code>: per-axis
+sample capacity required by the selected layout, a resident layout,
+and a streamed layout, respectively.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">waves</span></code>: memory region of each waveform by subsequence for a
+resident layout.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">slots</span></code>: ring of regions for each segment position in a streamed
+layout; <code class="docutils literal notranslate"><span class="pre">samples</span></code> is 0 for positions without combined waveforms.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">loading_checked</span></code>, <code class="docutils literal notranslate"><span class="pre">least_spare_us</span></code>, <code class="docutils literal notranslate"><span class="pre">tightest</span></code>: whether
+loading-time verification was performed; minimum time remaining
+between completion of loading and instance start on the scaled
+timeline (µs); subsequence and execution-stream position of that
+instance. The minimum considers instances after the first through
+the first instance whose loading completes late.</p></li>
 </ul>
-<p>A region holds <code class="docutils literal notranslate"><span class="pre">samples</span></code> samples on each axis it drives, from
-<code class="docutils literal notranslate"><span class="pre">offset</span></code> in that axis’s memory, -1 on another, sampled at the
-centres of the raster intervals from <code class="docutils literal notranslate"><span class="pre">start_us</span></code>, in µs from the
-block’s start, as <code class="docutils literal notranslate"><span class="pre">sample_wave</span></code> samples them.</p>
-<ul class="simple">
-<li><p>With a load rate, the loading is checked on the playout’s timeline scaled by
-the headroom: the scan starts with its first instance’s waves loaded, and
-the waves of each later instance are loaded one instance after another, from
-once the instance <code class="docutils literal notranslate"><span class="pre">slots</span> <span class="pre">-</span> <span class="pre">1</span></code> before it has started, and have to be loaded
-before it starts.</p></li>
-</ul>
+<p>A memory region contains <code class="docutils literal notranslate"><span class="pre">samples</span></code> points per driven axis. For each
+axis, <code class="docutils literal notranslate"><span class="pre">offset</span></code> gives its memory location, or -1 if it is not driven.
+Samples are taken at raster-interval centres beginning at <code class="docutils literal notranslate"><span class="pre">start_us</span></code>
+(µs from block start), using <code class="docutils literal notranslate"><span class="pre">sample_wave</span></code>.</p>
+<p>For nonzero loading rate, verify loading on the execution timeline
+scaled by the budget headroom. The first instance is loaded before scan
+start; subsequent instances load sequentially, starting no earlier than
+the start of the instance <code class="docutils literal notranslate"><span class="pre">slots</span> <span class="pre">-</span> <span class="pre">1</span></code> positions before them and
+finishing before their own execution begins.</p>
 <p class="rubric">Examples</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
@@ -600,7 +596,7 @@ before it starts.</p></li>
 
 <section id="gallery-examples-using-plan-waves">
 <h2>Gallery examples using <code class="docutils literal notranslate"><span class="pre">plan_waves</span></code><a class="headerlink" href="#gallery-examples-using-plan-waves" title="Link to this heading">#</a></h2>
-<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="A spiral readout is an arbitrary gradient waveform, and a scanner plays it from a waveform memory of fixed size on each gradient axis. This tour converts a 2D spiral gradient echo for a given memory and sequencer, and plays the cache as the scanner&#x27;s playout would."><img alt="" src="../_images/sphx_glr_02_waveform_memory_thumb.png" />
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="Spiral readouts require arbitrary gradient waveforms stored in the scanner&#x27;s finite waveform memory on each gradient axis. This tour converts a 2D spiral gradient echo under specified memory and sequencer constraints and inspects the resulting playout."><img alt="" src="../_images/sphx_glr_02_waveform_memory_thumb.png" />
 <p><a class="reference internal" href="gallery/02-tours/02_waveform_memory.html"><span class="doc">Fitting a spiral scan into the waveform memory</span></a></p>
   <div class="sphx-glr-thumbnail-title">Fitting a spiral scan into the waveform memory</div>
 </div></div></section>

@@ -507,22 +507,27 @@
                   
   <section class="tex2jax_ignore mathjax_ignore" id="qsm">
 <h1><code class="docutils literal notranslate"><span class="pre">qsm</span></code><a class="headerlink" href="#qsm" title="Link to this heading">#</a></h1>
-<p>Multi-echo 3D gradient echo with fast-qsm: RSS, T2* and QSM, SWI outside a phantom and DECOMPOSE for the brain, each its own series; the echoes are not sent.</p>
-<p>Every echo after the first takes the coil sensitivities the first echo
-estimated rather than estimating its own from its calibration readouts: one
-set of maps keeps the echo-to-echo phase evolution intact (maps estimated per
-echo absorb part of each echo’s phase), avoids fitting maps to the low-SNR
-late echoes, and saves one NLINV per echo.</p>
+<p>Reconstruct multi-echo 3D gradient-echo data with fast-qsm.</p>
+<p>Return separate series for RSS, T2* and QSM, for SWI outside phantoms, and
+for DECOMPOSE in brain imaging. The individual echoes are not returned.</p>
+<p>Coil sensitivities are estimated from the first echo and reused for all
+subsequent echoes. Using the same sensitivity maps preserves echo-to-echo
+phase evolution: estimating maps independently at each echo would absorb
+part of its phase. Reuse also avoids estimating maps from low-SNR late
+echoes and eliminates one NLINV calculation per subsequent echo.</p>
 <p>Paired with: <a class="reference internal" href="../sequences/gre_multiecho3d.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">gre_multiecho3d</span></code></span></a>.</p>
 <div class="dropdown admonition">
 <p class="admonition-title">Source</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="sd">"""Multi-echo 3D gradient echo with fast-qsm: RSS, T2* and QSM, SWI outside a phantom and DECOMPOSE for the brain, each its own series; the echoes are not sent.</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="sd">"""Reconstruct multi-echo 3D gradient-echo data with fast-qsm.</span>
 
-<span class="sd">Every echo after the first takes the coil sensitivities the first echo</span>
-<span class="sd">estimated rather than estimating its own from its calibration readouts: one</span>
-<span class="sd">set of maps keeps the echo-to-echo phase evolution intact (maps estimated per</span>
-<span class="sd">echo absorb part of each echo's phase), avoids fitting maps to the low-SNR</span>
-<span class="sd">late echoes, and saves one NLINV per echo.</span>
+<span class="sd">Return separate series for RSS, T2* and QSM, for SWI outside phantoms, and</span>
+<span class="sd">for DECOMPOSE in brain imaging. The individual echoes are not returned.</span>
+
+<span class="sd">Coil sensitivities are estimated from the first echo and reused for all</span>
+<span class="sd">subsequent echoes. Using the same sensitivity maps preserves echo-to-echo</span>
+<span class="sd">phase evolution: estimating maps independently at each echo would absorb</span>
+<span class="sd">part of its phase. Reuse also avoids estimating maps from low-SNR late</span>
+<span class="sd">echoes and eliminates one NLINV calculation per subsequent echo.</span>
 <span class="sd">"""</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>

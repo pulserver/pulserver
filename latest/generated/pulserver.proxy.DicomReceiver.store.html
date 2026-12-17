@@ -520,10 +520,9 @@
 <dl class="py method">
 <dt class="sig sig-object py" id="pulserver.proxy.DicomReceiver.store">
 <span class="sig-prename descclassname"><span class="pre">DicomReceiver.</span></span><span class="sig-name descname"><span class="pre">store</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/proxy/_receiver.html#DicomReceiver.store"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.proxy.DicomReceiver.store" title="Link to this definition">#</a></dt>
-<dd><p>Store <code class="docutils literal notranslate"><span class="pre">images</span></code> over one association; return how many the receiver kept.</p>
-<p>An image the receiver kept already is sent again: a receiver keeps one
-instance per <code class="docutils literal notranslate"><span class="pre">SOPInstanceUID</span></code>. Nothing raises: a receiver that cannot
-be reached, or refuses, is logged and has stored none.</p>
+<dd><p>Store <code class="docutils literal notranslate"><span class="pre">images</span></code> over one association and return the number accepted.</p>
+<p>Previously stored images are resent; a receiver stores one instance per
+<code class="docutils literal notranslate"><span class="pre">SOPInstanceUID</span></code>. Connection and storage failures are logged rather than raised.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>images</strong> (Sequence[<code class="docutils literal notranslate"><span class="pre">DicomWithName</span></code>]) – Images to send; those without a dataset are skipped.</p>

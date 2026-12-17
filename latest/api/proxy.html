@@ -519,11 +519,12 @@
                   
   <section class="tex2jax_ignore mathjax_ignore" id="reconstruction-proxy">
 <h1>Reconstruction proxy<a class="headerlink" href="#reconstruction-proxy" title="Link to this heading">#</a></h1>
-<p>The reconstruction service: it receives each series, enriches it from its
-design, and runs it on a worker.</p>
-<p>The commands and options are in <a class="reference internal" href="../user-guide/running.html"><span class="doc">Command-line services</span></a>; routing, slots
-and the queue in <a class="reference internal" href="../explanations/reconstruction-session.html"><span class="doc">Reconstruction session</span></a>; enrichment in
-<a class="reference internal" href="../explanations/raw-data.html"><span class="doc">MRD enrichment</span></a>; and the messages and fields of a series in
+<p>The reconstruction proxy receives MRD series, enriches their metadata using
+the associated designs, and dispatches them to reconstruction workers or
+servers.</p>
+<p>Command syntax and options are described in <a class="reference internal" href="../user-guide/running.html"><span class="doc">Command-line services</span></a>,
+routing and worker allocation in <a class="reference internal" href="../explanations/reconstruction-session.html"><span class="doc">Reconstruction session</span></a>,
+MRD enrichment in <a class="reference internal" href="../explanations/raw-data.html"><span class="doc">MRD enrichment</span></a>, and the wire protocol in
 <a class="reference internal" href="../technical-reference/reconstruction-client.html"><span class="doc">Reconstruction client messages</span></a>.</p>
 <section id="reconstruction-of-a-series">
 <h2>Reconstruction of a series<a class="headerlink" href="#reconstruction-of-a-series" title="Link to this heading">#</a></h2>
@@ -538,13 +539,13 @@ and the queue in <a class="reference internal" href="../explanations/reconstruct
 <td><p>TCP MRD server enriching each series and routing it to a reconstruction worker or server.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.proxy.ReconServer.html#pulserver.proxy.ReconServer" title="pulserver.proxy.ReconServer"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ReconServer</span></code></a></p></td>
-<td><p>TCP MRD server reconstructing each series with the plugin its config names.</p></td>
+<td><p>TCP MRD server that reconstructs each series using the plugin specified in its configuration.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.proxy.DicomReceiver.html#pulserver.proxy.DicomReceiver" title="pulserver.proxy.DicomReceiver"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DicomReceiver</span></code></a></p></td>
-<td><p>DICOM storage service the images of a series whose client has gone are stored to.</p></td>
+<td><p>DICOM storage service for reconstructed images when the originating reconstruction client is no longer connected.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.proxy.LocalReconstruction.html#pulserver.proxy.LocalReconstruction" title="pulserver.proxy.LocalReconstruction"><code class="xref py py-obj docutils literal notranslate"><span class="pre">LocalReconstruction</span></code></a></p></td>
-<td><p>Each series checked, enriched and reconstructed in the calling process, as the proxy’s workers do, for a host that starts no processes.</p></td>
+<td><p>Series verification, enrichment and reconstruction in the calling process, without launching separate worker processes.</p></td>
 </tr>
 </tbody>
 </table>
@@ -560,10 +561,10 @@ and the queue in <a class="reference internal" href="../explanations/reconstruct
 </thead>
 <tbody>
 <tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.proxy.Design.html#pulserver.proxy.Design" title="pulserver.proxy.Design"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Design</span></code></a></p></td>
-<td><p>A stored design as the reconstruction side reads it.</p></td>
+<td><p>Stored design loaded for reconstruction.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.proxy.DesignIntake.html#pulserver.proxy.DesignIntake" title="pulserver.proxy.DesignIntake"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DesignIntake</span></code></a></p></td>
-<td><p>HTTP endpoint receiving pushed designs into the store the proxy reads.</p></td>
+<td><p>HTTP endpoint for receiving designs into the reconstruction proxy’s design store.</p></td>
 </tr>
 </tbody>
 </table>
@@ -579,7 +580,7 @@ and the queue in <a class="reference internal" href="../explanations/reconstruct
 </thead>
 <tbody>
 <tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.proxy.SequenceTable.html#pulserver.proxy.SequenceTable" title="pulserver.proxy.SequenceTable"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SequenceTable</span></code></a></p></td>
-<td><p>The readouts of a sequence chain as MRD describes them, in play order.</p></td>
+<td><p>Readout metadata of a Pulseq sequence chain in execution order, expressed using MRD conventions.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.proxy.enrich_header.html#pulserver.proxy.enrich_header" title="pulserver.proxy.enrich_header"><code class="xref py py-obj docutils literal notranslate"><span class="pre">enrich_header</span></code></a></p></td>
 <td><p>Describe the table’s encoding spaces and sequence parameters in an MRD header.</p></td>

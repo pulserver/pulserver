@@ -520,11 +520,11 @@
 <dl class="py method">
 <dt class="sig sig-object py" id="pulserver.mrd.EncodingSpace.offset">
 <span class="sig-prename descclassname"><span class="pre">EncodingSpace.</span></span><span class="sig-name descname"><span class="pre">offset</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/mrd/_header.html#EncodingSpace.offset"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.mrd.EncodingSpace.offset" title="Link to this definition">#</a></dt>
-<dd><p>Shift that places a counter of <code class="docutils literal notranslate"><span class="pre">axis</span></code> on this space’s grid.</p>
-<p><code class="docutils literal notranslate"><span class="pre">extent</span> <span class="pre">//</span> <span class="pre">2</span> <span class="pre">-</span> <span class="pre">center</span></code> along <code class="docutils literal notranslate"><span class="pre">phase_encode</span></code> and, in a volume,
-<code class="docutils literal notranslate"><span class="pre">partition</span></code> of a Cartesian space whose header states the centre, so the
-centre line lands on <code class="docutils literal notranslate"><span class="pre">extent</span> <span class="pre">//</span> <span class="pre">2</span></code>; 0 for every other axis and for a
-space that states no centre.</p>
+<dd><p>Return the counter offset for grid placement along <code class="docutils literal notranslate"><span class="pre">axis</span></code>.</p>
+<p>For a Cartesian encoding space with an explicit centre counter, the offset is
+<code class="docutils literal notranslate"><span class="pre">extent</span> <span class="pre">//</span> <span class="pre">2</span> <span class="pre">-</span> <span class="pre">center</span></code> along <code class="docutils literal notranslate"><span class="pre">phase_encode</span></code> and (for volumes) <code class="docutils literal notranslate"><span class="pre">partition</span></code>.
+This centres k-space at grid index <code class="docutils literal notranslate"><span class="pre">extent</span> <span class="pre">//</span> <span class="pre">2</span></code>. The offset is 0 for other axes
+or unspecified centres.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>axis</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – Placement axis, one of those of <a class="reference internal" href="pulserver.mrd.EncodingSpace.extents.html#pulserver.mrd.EncodingSpace.extents" title="pulserver.mrd.EncodingSpace.extents"><code class="xref py py-attr docutils literal notranslate"><span class="pre">extents</span></code></a>.</p>

@@ -521,20 +521,20 @@
 <dl class="py function">
 <dt class="sig sig-object py" id="pulserver.design.set_recon_parameters">
 <span class="sig-prename descclassname"><span class="pre">pulserver.design.</span></span><span class="sig-name descname"><span class="pre">set_recon_parameters</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/design/_recon_parameters.html#set_recon_parameters"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.design.set_recon_parameters" title="Link to this definition">#</a></dt>
-<dd><p>State values for the reconstruction as definitions of <code class="docutils literal notranslate"><span class="pre">sequence</span></code>.</p>
-<p>Each value becomes the definition of its name, and the name is added to the
-<code class="docutils literal notranslate"><span class="pre">ReconParameters</span></code> definition. The proxy writes each listed definition
-into the MRD header as a <code class="docutils literal notranslate"><span class="pre">userParameterString</span></code> of the same name, which
-a reconstruction reads with <a class="reference internal" href="pulserver.mrd.user_parameter.html#pulserver.mrd.user_parameter" title="pulserver.mrd.user_parameter"><code class="xref py py-func docutils literal notranslate"><span class="pre">pulserver.mrd.user_parameter()</span></code></a>.</p>
+<dd><p>Set reconstruction parameters in Pulseq sequence definitions.</p>
+<p>Each name and value becomes a Pulseq definition, and the name is added
+to the <code class="docutils literal notranslate"><span class="pre">ReconParameters</span></code> definition. The proxy propagates each listed
+definition into the MRD header as a <code class="docutils literal notranslate"><span class="pre">userParameterString</span></code>, accessible
+to reconstruction plugins via <a class="reference internal" href="pulserver.mrd.user_parameter.html#pulserver.mrd.user_parameter" title="pulserver.mrd.user_parameter"><code class="xref py py-func docutils literal notranslate"><span class="pre">pulserver.mrd.user_parameter()</span></code></a>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>sequence</strong> (<a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.html#pypulseqpp.Sequence" title="(in pypulseqpp latest)"><em>pypulseqpp.Sequence</em></a>) – The sequence the scan plays.</p></li>
-<li><p><strong>**values</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – The values, by name; a name is a Pulseq definition key, with no spaces.</p></li>
+<li><p><strong>sequence</strong> (<a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.html#pypulseqpp.Sequence" title="(in pypulseqpp latest)"><em>pypulseqpp.Sequence</em></a>) – Sequence used for acquisition.</p></li>
+<li><p><strong>**values</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – Values by Pulseq definition key; names cannot contain spaces.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If a name contains white space.</p>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If a name contains whitespace.</p>
 </dd>
 </dl>
 <p class="rubric">Examples</p>

@@ -522,14 +522,14 @@
 <dt class="sig sig-object py" id="pulserver.mrd.user_parameter">
 <span class="sig-prename descclassname"><span class="pre">pulserver.mrd.</span></span><span class="sig-name descname"><span class="pre">user_parameter</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/mrd/_metadata.html#user_parameter"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.mrd.user_parameter" title="Link to this definition">#</a></dt>
 <dd><p>Return an MRD header user parameter by name, or <code class="docutils literal notranslate"><span class="pre">default</span></code> when absent.</p>
-<p>The long, double, string and base64 collections are searched in that order;
-the value is returned as the XML binding typed it.</p>
+<p>The long, double, string and base64 collections are searched in that order. The
+returned value retains its XML binding type.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>metadata</strong> (<em>ismrmrd.xsd.ismrmrdHeader</em>) – Parsed MRD header, or an object with a <code class="docutils literal notranslate"><span class="pre">userParameters</span></code> attribute.</p></li>
 <li><p><strong>name</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – Parameter name.</p></li>
-<li><p><strong>default</strong> (<em>Any</em><em>, </em><em>default=None</em>) – Returned when no collection holds <code class="docutils literal notranslate"><span class="pre">name</span></code>.</p></li>
+<li><p><strong>default</strong> (<em>Any</em><em>, </em><em>default=None</em>) – Value returned when no collection contains <code class="docutils literal notranslate"><span class="pre">name</span></code>.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>

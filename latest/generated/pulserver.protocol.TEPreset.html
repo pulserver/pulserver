@@ -529,9 +529,9 @@
 <dt class="sig sig-object py" id="pulserver.protocol.TEPreset">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pulserver.protocol.</span></span><span class="sig-name descname"><span class="pre">TEPreset</span></span><a class="reference internal" href="../_modules/pulserver/protocol/_schema.html#TEPreset"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.protocol.TEPreset" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/library/enum.html#enum.IntEnum" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">IntEnum</span></code></a></p>
-<p>Echo-time dropdown entries the UI shows as words.</p>
-<p>Values are the scanner UI’s preset codes; they travel as negative dropdown
-options of a time entry.</p>
+<p>Named echo-time presets in the scanner console.</p>
+<p>The preset codes are negative values in the timing parameter’s dropdown
+options.</p>
 <p class="rubric">Examples</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">pulserver.protocol</span><span class="w"> </span><span class="kn">import</span> <span class="n">TEPreset</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="nb">int</span><span class="p">(</span><span class="n">TEPreset</span><span class="o">.</span><span class="n">MINIMUM</span><span class="p">)</span>
@@ -573,7 +573,7 @@ options of a time entry.</p>
 </div><div class="sphx-glr-thumbcontainer" tooltip="The evaluation hook resolves the protocol and estimates scan time whenever the operator edits a parameter. It can reject a request before the full sequence is generated. This lesson builds an efficient evaluation of the 2D gradient-echo sequence, then compares it with the shipped plugin."><img alt="" src="../_images/sphx_glr_03_evaluate_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/03_evaluate.html"><span class="doc">3. Efficient evaluate()</span></a></p>
   <div class="sphx-glr-thumbnail-title">3. Efficient evaluate()</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="In lesson 3 evaluate() designed one TR of a gradient echo and counted the rest. In a 3D fast spin echo with variable refocusing angles, a TR contains an entire echo train. Optimizing the refocusing angles takes too long to repeat for every protocol edit."><img alt="" src="../_images/sphx_glr_05_fse_evaluate_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="Lesson 3 evaluated a gradient-echo protocol from a representative repetition. In 3D fast spin echo with variable refocusing angles, a repetition contains an entire echo train, and optimizing its refocusing angles for every protocol edit is computationally expensive."><img alt="" src="../_images/sphx_glr_05_fse_evaluate_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/05_fse_evaluate.html"><span class="doc">5. 3D FSE with an approximate evaluate()</span></a></p>
   <div class="sphx-glr-thumbnail-title">5. 3D FSE with an approximate evaluate()</div>
 </div></div></section>

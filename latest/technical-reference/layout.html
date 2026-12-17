@@ -518,13 +518,13 @@
                   
   <section class="tex2jax_ignore mathjax_ignore" id="design-store-and-interfaces">
 <h1>Design store and interfaces<a class="headerlink" href="#design-store-and-interfaces" title="Link to this heading">#</a></h1>
-<p>The files a design call leaves on disk, and the representations the two
-services and the interpreter exchange. The identity of a design is described in
-<a class="reference internal" href="../explanations/architecture.html"><span class="doc">Scan pipeline and design store</span></a>.</p>
+<p>This page specifies the design store layout and the data exchanged between the
+design service, reconstruction proxy and scanner interpreter. The identity of a
+design is described in <a class="reference internal" href="../explanations/architecture.html"><span class="doc">Scan pipeline and design store</span></a>.</p>
 <section id="design-store">
 <h2>Design store<a class="headerlink" href="#design-store" title="Link to this heading">#</a></h2>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>designs/
-  29258/                  one scan, named by whatever plays it
+  29258/                  one scan, with a client-assigned name
     3f9c0a1b2c3d4e5f60/   the scan's design
       sequence.seq        first file of the NextSequence chain, binary Pulseq
       sequence_main.seq   the remaining files, when there are prescans
@@ -538,8 +538,8 @@ services and the interpreter exchange. The identity of a design is described in
     motion.csv, .png      the poses published to it, as a table and a plot
 </pre></div>
 </div>
-<p>The proxy reads the design the MRD header names from <code class="docutils literal notranslate"><span class="pre">&lt;store&gt;/&lt;scan&gt;/&lt;id&gt;/</span></code>;
-reuse and the design of record are described in
+<p>The reconstruction proxy uses the identifiers in the MRD header to locate the
+design in <code class="docutils literal notranslate"><span class="pre">&lt;store&gt;/&lt;scan&gt;/&lt;id&gt;/</span></code>. For design reuse and the design of record, see
 <a class="reference internal" href="../explanations/architecture.html"><span class="doc">Scan pipeline and design store</span></a>.</p>
 </section>
 <section id="interfaces">
@@ -571,9 +571,9 @@ reuse and the design of record are described in
 </tbody>
 </table>
 </div>
-<p>Orchestration is Python, the IR passes are C++ (<code class="docutils literal notranslate"><span class="pre">src/cpp/ir/</span></code>) and the library
-the interpreter links is C89 (<code class="docutils literal notranslate"><span class="pre">src/c/</span></code>), for the vendor toolchains
-(<a class="reference internal" href="ir-cache.html#c89-reader"><span class="std std-ref">C89 reader and C++ passes</span></a>).</p>
+<p>Pulserver implements orchestration in Python and IR conversion in C++
+(<code class="docutils literal notranslate"><span class="pre">src/cpp/ir/</span></code>). The interpreter links against the C89 library (<code class="docutils literal notranslate"><span class="pre">src/c/</span></code>) for
+compatibility with vendor toolchains (<a class="reference internal" href="ir-cache.html#c89-reader"><span class="std std-ref">C89 reader and C++ passes</span></a>).</p>
 </section>
 </section>
 

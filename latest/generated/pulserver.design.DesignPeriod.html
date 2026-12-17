@@ -66,8 +66,8 @@
     <link rel="icon" href="../_static/pulserver-mark.svg"/>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="DesignPeriod.name" href="pulserver.design.DesignPeriod.name.html" />
-    <link rel="prev" title="Evaluation.protocol" href="pulserver.design.Evaluation.protocol.html" />
+    <link rel="next" title="design_period" href="pulserver.design.design_period.html" />
+    <link rel="prev" title="Evaluation" href="pulserver.design.Evaluation.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="latest" />
@@ -503,7 +503,12 @@
             </div>
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.DesignPeriod"><code class="docutils literal notranslate"><span class="pre">DesignPeriod</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.DesignPeriod"><code class="docutils literal notranslate"><span class="pre">DesignPeriod</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.DesignPeriod.name"><code class="docutils literal notranslate"><span class="pre">DesignPeriod.name</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.DesignPeriod.subsequences"><code class="docutils literal notranslate"><span class="pre">DesignPeriod.subsequences</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.DesignPeriod.period"><code class="docutils literal notranslate"><span class="pre">DesignPeriod.period</span></code></a></li>
+</ul>
+</li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gallery-examples-using-designperiod">Gallery examples using <code class="docutils literal notranslate"><span class="pre">DesignPeriod</span></code></a></li>
 </ul>
             </nav>
@@ -522,26 +527,53 @@
 <dt class="sig sig-object py" id="pulserver.design.DesignPeriod">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pulserver.design.</span></span><span class="sig-name descname"><span class="pre">DesignPeriod</span></span><a class="reference internal" href="../_modules/pulserver/protocol/_wire.html#DesignPeriod"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.design.DesignPeriod" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
-<p>A period of the design that a scanner may lengthen: the repetition time of a prescan the console does not set.</p>
-<p>A plugin states it in <a class="reference internal" href="pulserver.design.Evaluation.html#pulserver.design.Evaluation" title="pulserver.design.Evaluation"><code class="xref py py-class docutils literal notranslate"><span class="pre">Evaluation</span></code></a> <code class="docutils literal notranslate"><span class="pre">periods</span></code>.
-A scanner whose safety models find the subsequences at this period over
-a limit asks a longer one back as the design limit
-<code class="docutils literal notranslate"><span class="pre">design_period_&lt;name&gt;_us</span></code>, which <a class="reference internal" href="pulserver.design.design_period.html#pulserver.design.design_period" title="pulserver.design.design_period"><code class="xref py py-func docutils literal notranslate"><span class="pre">design_period()</span></code></a>
-reads from the design limits; the protocol’s TR is never one. A period
-asked back lengthens what is played, not <code class="docutils literal notranslate"><span class="pre">period</span></code>.</p>
+<p>Design repetition period that the scanner may lengthen.</p>
+<p>A plugin lists periods such as a prescan TR (not the protocol TR) in
+<a class="reference internal" href="pulserver.design.Evaluation.html#pulserver.design.Evaluation" title="pulserver.design.Evaluation"><code class="xref py py-class docutils literal notranslate"><span class="pre">Evaluation</span></code></a>. If a scanner limit is exceeded
+for the associated subsequences, the scanner can request a longer period
+via <code class="docutils literal notranslate"><span class="pre">design_period_&lt;name&gt;_us</span></code> in the design limits.
+<a class="reference internal" href="pulserver.design.design_period.html#pulserver.design.design_period" title="pulserver.design.design_period"><code class="xref py py-func docutils literal notranslate"><span class="pre">design_period()</span></code></a> retrieves that request. The
+new duration affects sequence execution, not this object’s <code class="docutils literal notranslate"><span class="pre">period</span></code>.</p>
+<p class="rubric">Attributes</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.design.DesignPeriod.name">
+<span class="sig-name descname"><span class="pre">name</span></span><a class="headerlink" href="#pulserver.design.DesignPeriod.name" title="Link to this definition">#</a></dt>
+<dd><p>Period name containing letters, digits and underscores.</p>
 <dl class="field-list simple">
-<dt class="field-odd">Attributes<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>name</strong> (<em>str</em>) – Letters, digits and underscores.</p></li>
-<li><p><strong>subsequences</strong> (<em>tuple[int, …]</em>) – The files of the generated chain that repeat at this period, numbered
-from 0 in chain order, prescans first.</p></li>
-<li><p><strong>period</strong> (<em>float</em>) – The period in seconds the protocol prescribes, its shortest where it
-prescribes none.</p></li>
-</ul>
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a></p>
 </dd>
-<dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If the name is not a token, no subsequence is given, a subsequence is
-    negative or the period is not positive.</p>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.design.DesignPeriod.subsequences">
+<span class="sig-name descname"><span class="pre">subsequences</span></span><a class="headerlink" href="#pulserver.design.DesignPeriod.subsequences" title="Link to this definition">#</a></dt>
+<dd><p>Zero-based indices of sequence-chain files using this period,
+in chain order with prescans first.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)">tuple</a>[<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)">int</a>, …]</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.design.DesignPeriod.period">
+<span class="sig-name descname"><span class="pre">period</span></span><a class="headerlink" href="#pulserver.design.DesignPeriod.period" title="Link to this definition">#</a></dt>
+<dd><p>Prescribed period in seconds, or the shortest achievable period if
+unspecified by the protocol.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)">float</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="field-list simple">
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If the name contains invalid characters, the subsequence list is empty
+    or contains negative indices, or the period is not positive.</p>
 </dd>
 </dl>
 <p class="rubric">Examples</p>
@@ -557,22 +589,7 @@ prescribes none.</p></li>
 <div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The evaluation hook resolves the protocol and estimates scan time whenever the operator edits a parameter. It can reject a request before the full sequence is generated. This lesson builds an efficient evaluation of the 2D gradient-echo sequence, then compares it with the shipped plugin."><img alt="" src="../_images/sphx_glr_03_evaluate_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/03_evaluate.html"><span class="doc">3. Efficient evaluate()</span></a></p>
   <div class="sphx-glr-thumbnail-title">3. Efficient evaluate()</div>
-</div></div><p class="rubric">Attributes</p>
-<div class="pst-scrollable-table-container"><table class="autosummary longtable table">
-<tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="pulserver.design.DesignPeriod.name.html#pulserver.design.DesignPeriod.name" title="pulserver.design.DesignPeriod.name"><code class="xref py py-obj docutils literal notranslate"><span class="pre">name</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="pulserver.design.DesignPeriod.subsequences.html#pulserver.design.DesignPeriod.subsequences" title="pulserver.design.DesignPeriod.subsequences"><code class="xref py py-obj docutils literal notranslate"><span class="pre">subsequences</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="pulserver.design.DesignPeriod.period.html#pulserver.design.DesignPeriod.period" title="pulserver.design.DesignPeriod.period"><code class="xref py py-obj docutils literal notranslate"><span class="pre">period</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-</tbody>
-</table>
-</div>
-</section>
+</div></div></section>
 </section>
 
 
@@ -587,20 +604,20 @@ prescribes none.</p></li>
                   
 <div class="prev-next-area">
     <a class="left-prev"
-       href="pulserver.design.Evaluation.protocol.html"
+       href="pulserver.design.Evaluation.html"
        title="previous page">
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">Evaluation.protocol</p>
+        <p class="prev-next-title">Evaluation</p>
       </div>
     </a>
     <a class="right-next"
-       href="pulserver.design.DesignPeriod.name.html"
+       href="pulserver.design.design_period.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">DesignPeriod.name</p>
+        <p class="prev-next-title">design_period</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>
@@ -622,7 +639,12 @@ prescribes none.</p></li>
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.DesignPeriod"><code class="docutils literal notranslate"><span class="pre">DesignPeriod</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.DesignPeriod"><code class="docutils literal notranslate"><span class="pre">DesignPeriod</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.DesignPeriod.name"><code class="docutils literal notranslate"><span class="pre">DesignPeriod.name</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.DesignPeriod.subsequences"><code class="docutils literal notranslate"><span class="pre">DesignPeriod.subsequences</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.DesignPeriod.period"><code class="docutils literal notranslate"><span class="pre">DesignPeriod.period</span></code></a></li>
+</ul>
+</li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gallery-examples-using-designperiod">Gallery examples using <code class="docutils literal notranslate"><span class="pre">DesignPeriod</span></code></a></li>
 </ul>
   </nav></div>

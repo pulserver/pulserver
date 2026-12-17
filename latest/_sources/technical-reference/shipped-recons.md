@@ -1,19 +1,20 @@
 # Shipped reconstructions
 
-The ten reconstruction plugins pulserver ships, and the corrections each applies
-to its images. The table of the plugins, with the console's pairing, and the
-user-facing switches are in
-{doc}`../api/zoo`.
+This page describes the ten shipped reconstruction plugins and their image
+correction methods. The plugin catalog, scanner-console pairings and user
+parameters are listed in {doc}`../api/zoo`.
 
-Every shipped plugin returns the values of its transform or solve, unscaled but
-for the corrections below. Each whitens its readouts with
-{class}`~pulserver.recon.Prewhiten`, compresses more than six receive channels
-to six virtual channels, and sends a volume as one image per partition:
+Each reconstruction returns its numerical output without intensity scaling,
+apart from the image corrections described below. The plugins perform
+prewhitening ({class}`~pulserver.recon.Prewhiten`), compress acquisitions
+with more than six receive channels to six virtual channels, and return
+volumes as one image per partition.
 
-- `pics` and `pics_noncart` compress the readouts as they arrive
-  ({class}`~pulserver.recon.CompressChannels`); `pics_noncart` takes the basis
-  from its first readouts where the scan has no calibration readouts.
-- The others compress a unit at a time
+- `pics` and `pics_noncart` compress readouts on arrival
+  ({class}`~pulserver.recon.CompressChannels`). In the absence of
+  calibration readouts, `pics_noncart` estimates the basis from the leading
+  imaging readouts.
+- Other plugins compress each reconstruction unit separately
   ({class}`~pulserver.recon.CoilCompression`).
 
 (shipped-reconstructions)=
@@ -24,19 +25,61 @@ Every shipped plugin corrects each image in three steps, in this order
 
 ### Fermi filter
 
-The k-space of the complex image the solve returns, over its encoded axes, is multiplied by a radial Fermi window, half height at the Nyquist edge and a transition of ten samples of the longest axis (`fermi_filtered`); for a linear reconstruction of fully sampled k-space this is the apodization of the acquired k-space. The window multiplies the solved image's k-space rather than the measured samples because, before a regularised solve, it would reweight the data term against the regularisation and leave the k-space the solve fills in unfiltered beside filtered samples. A stack of non-Cartesian planes, whose planes are solved apart, is filtered along its partitions before they are transformed and in its plane after; the bands of a multiband unit, slices several slices apart, each in its own plane
+A radial Fermi window is applied to the reconstructed complex image in
+k-space, along the encoded axes (`fermi_filtered`). The window reaches
+half height at the Nyquist boundary, with a transition width equivalent
+to ten samples along the longest axis. For fully sampled data reconstructed
+with a linear transform, this is equivalent to apodizing the acquired
+k-space. Applying the window after reconstruction preserves the relative
+weight of data consistency and regularization and filters inferred and
+measured k-space consistently. For stacks of non-Cartesian planes,
+partition filtering precedes the partition transform and in-plane
+filtering follows the individual plane reconstructions. Each slice in a
+multiband unit is filtered independently in its own plane.
 
 DICOM history entry `FERMI`; recon parameter `KSpaceFilter`; plugin argument `kspace_filter`.
 
 ### Gradient nonlinearity
 
-The image is resampled from where its voxels were acquired to where they belong, from the gradient coil's table the header states as `gradient_coefficients` (`gradient_unwarped`); a 2D slice in its plane, and each band of a multiband unit in its own plane at its own position. The correction of each slice position and orientation is built once per series
+Gradient-nonlinearity correction resamples the image using the gradient
+coil coefficients supplied as `gradient_coefficients` in the MRD header
+(`gradient_unwarped`). For 2D acquisitions, including each slice of a
+multiband unit, correction is performed in the acquisition plane at the
+slice's position. The correction transform for each slice geometry is
+computed once per series.
 
 DICOM history entry `GRADUNWARP`; recon parameter `GradientUnwarp`; plugin argument `gradient_unwarp`.
 
 ### Receive field
 
-The magnitude images are divided by the field N4 estimates from the first magnitude image of each slice and set (`IntensityCorrection`); later contrasts and repetitions take the same field, so echoes and time points keep their intensity ratios. The field is fitted at four levels of N4's B-spline mesh, which removes the centre-bright shading of a head coil at 7 T and compresses the intensity ratios between separate compartments, such as the vials of a phantom, towards one; at two levels (`IntensityCorrectionLevels` 2) it keeps those ratios and leaves that shading, the setting for quantitative phantom work. An image whose object falls apart into separate compartments, its largest connected part less than half of it, such as a few vials in air, is not divided, since N4 cannot tell their contrast from shading; nor is one whose object is under a hundredth of the image. Each slice of a 2D multi-slice series, each band of a multiband unit included, takes a field of its own, normalised to mean 1 inside that slice's object, so intensity ratios between slices are not kept. The mask the field is fitted over is Otsu's threshold of the log magnitude, its holes filled, so the dim centre of a head under a close-fitting array's bright rim is inside it. An `epi` slice is divided instead by the field N4 finds in its calibration's proton-density image, which the exam keeps; a later `pics` series takes the field of its slice from there, so a contrast that nulls or brightens a tissue, which N4 cannot tell from shading, is divided by a field measured where the contrast is flat. Real, imaginary and phase images, and the maps `qsm` makes from them, are not divided
+Magnitude images are divided by a receive bias field estimated using N4
+from the first magnitude image for each slice-set pair
+(`IntensityCorrection`). The same field is applied to subsequent
+contrasts and repetitions to preserve the intensity ratios across echoes
+and time points.
+
+By default, the N4 B-spline mesh is fitted at four levels. This removes
+the central brightness associated with a head coil at 7 T, but can reduce
+contrast between distinct compartments, such as phantom vials. Using
+two levels (`IntensityCorrectionLevels` 2) better preserves these
+ratios but retains the central shading, making it appropriate for
+quantitative phantom work. N4 is skipped if the largest connected object
+component accounts for less than half of the object (for example
+individual vials in air), or if the object occupies less than 1 % of
+the image. In these cases the separation of contrast from shading is
+unreliable. For 2D multislice data, including multiband units, a separate
+field is estimated per slice and normalized to mean 1 within its own
+object mask. Intensity ratios between slices are therefore not
+preserved. The mask is obtained by Otsu thresholding of the log
+magnitude followed by hole filling, including low-intensity central
+regions of the head.
+
+For the EPI (`epi`) reconstruction, the field is instead estimated from the proton-density image of
+the calibration and saved in the exam cache. Subsequent `pics` series
+can obtain their slice-specific correction from the cache, separating
+receive-field variation from contrast-dependent intensity variation.
+Real, imaginary and phase images and maps derived from them by `qsm`
+are not divided by this field.
 
 DICOM history entry `N4`; recon parameter `IntensityCorrection`; plugin argument `intensity_correction`.
 
@@ -54,37 +97,126 @@ field without SimpleITK, sends the image on as it was and logs why.
 
 ### `pics`
 
-One image per slice, contrast, cardiac phase, set and repetition, averages summed, from readouts placed by their encoding counters, whitened, compressed to six virtual channels from the calibration readouts that lead the scan, completed to full echoes and cropped to the reconstruction field of view as they arrive (`Prewhiten`, `CompressChannels`, `ZeroFillAsymmetricEcho`, `RemoveReadoutOversampling`). Each image is solved as `bart pics -R W` over the coil sensitivities of {func}`~pulserver.recon.coil_maps` (`bart nlinv --phase-pole PHASE_POLE_STEP` of the unit's calibration readouts, else the maps stored for its slice or the exam's, else a fit to the unit's own low-resolution centre); maps estimated from calibration readouts are logged, and a fit to the unit's own centre is logged with why no other source served it, as a warning where the series' own calibration was refused. An image with a partial-Fourier axis is solved again for a real image times the phase of the first solve over the k-space sampled on both sides of the centre (the homodyne phase), so the k-space it leaves unsampled is the conjugate of what it samples. A scan of more than one contrast also sends the real and imaginary parts of each image, series 1 and 2 beside the magnitude's 0; with partial Fourier their phase is that phase. A unit of calibration readouts only makes no image and stores its maps. A unit of a non-Cartesian encoding space, such as a wave-CAIPI volume, is refused.
+Reconstructs one image per slice, contrast, cardiac phase, set and
+repetition, summing averages. Gadgets prewhiten the acquisitions, compress
+to six virtual channels using leading calibration readouts, zero-fill
+partial echoes, and remove readout oversampling before buffering
+(`Prewhiten`, `CompressChannels`, `ZeroFillAsymmetricEcho`,
+`RemoveReadoutOversampling`). Encoding counters determine k-space
+placement.
+
+Each image is reconstructed using wavelet-regularized SENSE
+(`bart pics -R W`). Coil sensitivities are obtained from
+{func}`~pulserver.recon.coil_maps` using the unit's calibration
+(`bart nlinv --phase-pole PHASE_POLE_STEP`), then saved maps for the
+slice or the exam. If none are available, maps are estimated from the
+unit's own low-resolution centre. Locally estimated calibrations and
+fallback estimates are logged, with a warning and diagnostic if the
+series' calibration was rejected.
+
+For a partial-Fourier axis, a second solve constrains the reconstruction
+to a real image multiplied by the phase estimated in the first solve from
+the symmetric sampled region around k-space centre (homodyne phase).
+Conjugate symmetry of the real component provides the missing data.
+For multi-contrast acquisitions, the real and imaginary component images
+are returned as series 1 and 2, respectively, in addition to magnitude
+series 0. For partial-Fourier data these images use the estimated homodyne
+phase. Calibration-only reconstruction units store maps without returning
+images. The plugin rejects non-Cartesian encoding spaces, including
+wave-CAIPI volumes.
 
 ### `cine`
 
-Every frame of a 2D Cartesian slice solved together by ADMM over a wavelet and a temporal total-variation term, the frames sharing the coil maps: cardiac phases labelled `PHS` (prospective), interpolated from readouts placed in their beat by the recorded triggers, systole (`SYSTOLE_FRACTION` of the median beat, scaled with the square root of the interval) and diastole mapped separately onto the median beat (retrospective), binned from a golden free-running series, real-time frames of a golden series, or the interleaved real-time frames labelled `PHS`, regularised in time as golden real-time frames are; beats whose interval differs from the median by more than `ARRHYTHMIA_REJECTION` of it are rejected, and fill only the cardiac phases of a line no regular beat reaches; a prospective beat off the median is stretched to the median beat, and its readouts after the next trigger are dropped. Follows the `Gating`, `Ordering` and `CardiacPhases` recon parameters.
+Jointly reconstructs all cardiac phases of a 2D Cartesian slice using
+ADMM with wavelet and temporal total-variation regularization and a
+shared set of coil sensitivity maps. Supported temporal arrangements
+(`Gating`, `Ordering` and `CardiacPhases` reconstruction parameters)
+include:
+
+- Prospective: cardiac phases identified by the `PHS` label. Beats with
+  non-median intervals are stretched to the median interval and readouts
+  after the next trigger are discarded.
+- Retrospective: readouts are assigned to a beat using the recorded
+  triggers. Systole (`SYSTOLE_FRACTION` of the median beat, scaled by the
+  square root of the interval) and diastole are mapped independently onto
+  the median beat.
+- Golden free-running: cardiac phase binning of a golden-ordered series,
+  or temporal reconstruction of real-time frames of such a series.
+- Interleaved real-time: frames identified by `PHS` with the same
+  temporal regularization as golden real-time frames.
+
+Beats with intervals differing from the median by more than
+`ARRHYTHMIA_REJECTION` times the median are rejected, but their data are
+used to fill cardiac phases of a line not sampled by regular beats.
 
 ### `pics_train`
 
-`pics`'s images from readouts that number their place in an echo train or an inversion shot (`contrast`, `ECO`), merged so that the readouts of every place fill one image; its channels are compressed a unit at a time, as a train mixes calibration and imaging lines.
+Uses the `pics` reconstruction for readouts whose `contrast` counter
+(`ECO`) identifies their position in an echo train or inversion shot.
+Readouts corresponding to the same position contribute to a single image.
+Channel compression is performed on complete units to accommodate
+interleaved imaging and calibration lines.
 
 ### `pics_wave`
 
-`pics`'s images, and those of wave-CAIPI volumes: the readouts' wave, their k-space along the phase encodes less that of the wave-free calibration readout of the same line, is fitted to the calibration region for its gradient scale and delay (`bartorch.linop.wave_calibrate`), its point-spread function made from it (`bartorch.linop.wave_psf`), and the volume solved as `bart pics -R W` through it (`bartorch.linop.WaveSense`) over nlinv maps of the calibration region, the readout oversampling the wave spreads the image into kept. A plugin of compact buffers solves its whole sampled readouts without the grid. The wave-free scans and calibrations of a wave scan are `pics`'s.
+Extends `pics` to wave-CAIPI volumes. The wave trajectory is
+calculated from the phase-encoding k-space coordinates of a wave readout
+relative to its corresponding wave-free calibration line. Gradient scale
+and delay are fitted to the calibration region
+(`bartorch.linop.wave_calibrate`), and the calibrated trajectory is used
+to construct the point-spread function (`bartorch.linop.wave_psf`).
+The plugin reconstructs the volume with wavelet-regularized SENSE
+(`bart pics -R W`, `bartorch.linop.WaveSense`) using sensitivity maps
+estimated by NLINV from the calibration region. It retains the readout
+oversampling into which the wave spreads the image. A plugin using
+compact buffers reconstructs the sampled readouts directly without the
+grid. Wave-free acquisitions and calibration series follow `pics`.
 
 ### `pics_train_wave`
 
-`pics_train`'s images, a wave-CAIPI volume's as `pics_wave` makes them.
+Combines `pics_train` for acquisitions with readouts indexed by train
+position and `pics_wave` for wave-CAIPI volumes.
 
 ### `pics_noncart`
 
-The images of `pics` for a radial or spiral trajectory or a stack of them, each solved as `bart pics -t -R W` over `bart nlinv --phase-pole PHASE_POLE_STEP -t` sensitivities of the unit's samples near the k-space centre, fitted once per slice and set. The readouts of every segment of a unit enter one solve; a trajectory that encodes the partition direction without a partition axis, and a stack, its partitions the kz encodes of its shots, are each solved as one volume.
+Uses the `pics` reconstruction approach for radial, spiral and
+stack-of-planes trajectories. Each reconstruction unit combines all
+segments in one wavelet-regularized non-Cartesian SENSE solve
+(`bart pics -t -R W`). Sensitivity maps are estimated once per slice
+and set from samples near the k-space centre
+(`bart nlinv --phase-pole PHASE_POLE_STEP -t`). Trajectories encoding
+the partition direction without a separate partition axis, and
+stack-of-planes trajectories whose shot indices encode partitions,
+are reconstructed as volumes.
 
-The coil sensitivities are kept as their k-space kernels on the grid they were fitted on, the low-resolution centre, rather than as zero-filled maps on the image grid, and are applied with `kernels=True` (`bartorch.maps_to_kernels`). The encoding, `bartorch.linop.NoncartesianSense`, is built with the trajectory on `context.device` and the rest on the host.
+Maps are represented as k-space kernels on the low-resolution estimation
+grid rather than as zero-filled images on the reconstruction grid
+(`bartorch.maps_to_kernels`, `kernels=True`). The encoding operator,
+`bartorch.linop.NoncartesianSense`, uses the trajectory on
+`context.device` and the remaining inputs on the host.
 
 ### `pics_noncart_train`
 
-`pics_noncart`'s images from readouts that number their place in a train of excitations (`contrast`, `ECO`), merged so that the readouts of every place fill one image.
+Uses `pics_noncart` for trains of excitations. The `contrast`
+counter (`ECO`) identifies position within the train, and all readouts
+with the same position contribute to one image.
 
 ### `epi_2d`
 
-- Images from 2D slice and multiband EPI readouts, each whitened, projected, `EPI_COMPRESSION_BATCH` at a time on the reconstruction's device, onto the virtual channels of a geometric basis, one per position along the readout on the readout's grid, resampled by position onto the readout grid of a field pair on its own matrix (`CompressChannels`, BART `cc -G`, `EPI_VIRTUAL_COILS_ACCELERATED` of them where the header's acceleration per joint solve, in-plane line step times partition step times bands over every shot of the unit, a CAIPI slab counted by the line-partition pairs it reads (R 4 x 2: 8), is at least `EPI_ACCELERATED_SOLVE`), resampled off its ramps onto the matrix along its k-space trajectory and corrected for its odd/even phase as it arrives, against the blip-free reference train or the shot's navigator (`bart` ramp operator, `estimate_epi_echo_phase`, `estimate_epi_phase`).
+- 2D slice and multiband EPI readouts are prewhitened and compressed using geometric coil
+  compression (`CompressChannels`, BART `cc -G`), with a distinct basis
+  at each readout position. Compression uses batches of
+  `EPI_COMPRESSION_BATCH` readouts on the reconstruction device. For a
+  field pair with a different readout matrix, the basis is interpolated
+  by position onto its readout grid. The accelerated virtual coil count
+  (`EPI_VIRTUAL_COILS_ACCELERATED`) is used for joint acceleration at
+  least `EPI_ACCELERATED_SOLVE`, computed from the in-plane line step,
+  partition step and number of bands across the unit's shots (for a
+  CAIPI slab, from sampled line-partition pairs, e.g. R 4 × 2 = 8).
+  Ramp-sampled readouts are resampled using their k-space trajectories,
+  followed by odd/even phase correction using the blip-free reference
+  train or shot navigator (`bart` ramp operator,
+  `estimate_epi_echo_phase`, `estimate_epi_phase`).
 - The first reference or navigator also gives the read-gradient delay, by which every later readout's trajectory is delayed before it is resampled.
 - The coil sensitivities of the whole stack are estimated once by nlinv from the calibration the scan opens with (FLEET's EPI shots, each slice on its own, each polarity's maps unfolding the images of its set), cropped to their support (`EPI_MAP_CROP`, widened by `EPI_MAP_MARGIN_MM`); from a single-band slice's SBRef on (set 4, the scan's train at its echo time, reconstructed and sent as no image), the slice takes the maps nlinv fits to every line of that reference, its lattice gaps first filled by SPIRiT from the slice's calibration.
 - A single-shot unit is filled by GRAPPA and combined by its maps (the least-squares SENSE combination, `bartorch.linop.MultiplySum` adjoint): a multiband unit separated band by band by split-slice GRAPPA (`bartorch.linop.SliceGrappa`, kernels fitted to the bands' SBRefs), every plane filled in plane from its slice's calibration (`bartorch.linop.Grappa`).
@@ -93,12 +225,58 @@ The coil sensitivities are kept as their k-space kernels on the grid they were f
 - A segmented unit (`SEG`) is solved with the phase each shot adds to the image (MUSE, Chen et al. 2013): each shot's phase relative to the first's, a sum of Legendre polynomials of degree `SHOT_PHASE_ORDER` in plane per band, is fitted by Gauss-Newton against the slice's SBRef, the forward planes of its field pair for a forward-encoded unit, or else the SENSE image of its first shot alone, alternating with the joint solve (`bartorch.tools.shot_encoding`) until the data residual settles; the phases are kept only if they lower it (`Epi2dRecon(shot_phase=False)` solves every unit as one).
 - A multiband unit whose bands lie on calibrated slices is filtered and corrected band by band, as the slices it holds.
 - The phase-encode-reversed reference set is reconstructed and sent as no image.
-- With PyHySCO installed (GPL-3.0, not a dependency; the Docker image carries it), one displacement field is estimated from the field pair the scan opens with (set 2 forward, set 3 reversed, both reconstructed and sent as no image, a fully encoded pair fitted as the root sum of squares of its channels (`bartorch.rss`) rather than its SENSE image, whose maps, from the undistorted calibration, would bias the field towards none, and the field estimated from zero, without bartorch pre-aligning the pair by its profiles, which fat and wrap mislead; a spin-echo pair, as the 2D EPI sequence plays by default and states (`FieldPairSpinEcho`), or a gradient-echo one), the intensity term of that fit (the full Jacobian for a spin-echo pair) and of every unwarp weighted by kappa = 1 - TE/T2* from the header's echo time (`TrainEchoTime`, else the first `TE`; the fit at the pair's own `FieldPairEchoTime` where the header states one) and `PAIR_T2STAR` (28 ms, grey matter at 7 T), since a gradient-echo pair and a scan at its echo time pile up only 1 + kappa db/dy of the displaced signal (`Epi2dRecon(t2star=None)` keeps the full Jacobian, `jacobian_weight` gives kappa directly; a diffusion scan's spin-echo pair keeps the full Jacobian), and every image is corrected by it, interpolated between the pair's planes; the field is kept for the exam and a later series without a pair takes it where it shares the pair's slice direction, in-plane matrix and field of view, dwell time and phase-encode line step; a pair designed apart from the scan, at its own matrix, sampling and echo time (the 3D EPI sequence's `field_pair_n_x`, ...), states its geometry (`FieldPairEchoSpacing`, `FieldPairLineStep`) and the scan its own (`TrainEchoSpacing`, `TrainLineStep`), and a series sampled otherwise takes its field rescaled by the ratio of the two displacements per Hz (echo spacing over line step times the phase-encode field of view) and resampled onto its grid (`bartorch.interpolate`, linear); history `HYSCO`, logged as the corrections are; an image left uncorrected, for want of PyHySCO or of the field pair, is logged with the reason as a warning.
+- With PyHySCO installed (GPL-3.0, optional; included in the Docker
+  image), the plugin estimates one displacement field from the initial
+  field pair. It reconstructs the forward and reverse encodings
+  (sets 2 and 3) without returning their images. For a fully encoded
+  pair it uses root-sum-of-squares images (`bartorch.rss`) rather than
+  SENSE images, since maps from undistorted calibration could bias the
+  estimated displacement toward zero. The initial displacement is zero;
+  profile-based prealignment is omitted to avoid errors from fat and
+  wraparound.
+
+  The pair is a spin-echo pair by default (`FieldPairSpinEcho`), or
+  a gradient-echo pair. The gradient-echo intensity term is weighted by
+  `kappa = 1 - TE/T2*` to model signal pileup as
+  `1 + kappa db/dy`. This weight applies to the fit (using the pair's
+  own `FieldPairEchoTime` when present) and every unwarp (using
+  `TrainEchoTime` or the first `TE`), with `PAIR_T2STAR` = 28 ms
+  (grey matter at 7 T). A spin-echo pair uses the full Jacobian for
+  fitting. `Epi2dRecon(t2star=None)` retains the full Jacobian and
+  `jacobian_weight` sets kappa explicitly; the spin-echo pair of a
+  diffusion scan uses the full Jacobian.
+
+  The field, interpolated between field-pair planes, corrects every
+  image and is stored in the exam cache. A subsequent series without a
+  field pair can reuse it when the slice direction, in-plane matrix and
+  FOV, dwell time and phase-encoding line step match. For separately
+  designed pairs (e.g. 3D EPI `field_pair_n_x`, etc.), the series reports
+  the pair's own `FieldPairEchoSpacing`, `FieldPairLineStep` and the
+  imaging `TrainEchoSpacing`, `TrainLineStep`. For different sampling,
+  the field is rescaled by the ratio of displacements per Hz
+  (echo spacing divided by line step, multiplied by phase-encoding
+  field of view) and linearly resampled onto the target grid
+  (`bartorch.interpolate`). Correction adds the DICOM history entry
+  `HYSCO`; unavailable PyHySCO or a missing field pair generates a
+  warning explaining why correction is omitted.
 - A unit closes at the last readout of its slice (`EPI_UNIT_ENDS`) and is reconstructed in a worker thread while the readouts that follow are taken in (`recon_in_worker`).
 
 ### `epi_3d`
 
-- Images from 3D slab EPI readouts, each whitened, projected, `EPI_COMPRESSION_BATCH` at a time on the reconstruction's device, onto the virtual channels of a geometric basis, one per position along the readout on the readout's grid, resampled by position onto the readout grid of a field pair on its own matrix (`CompressChannels`, BART `cc -G`, `EPI_VIRTUAL_COILS_ACCELERATED` of them where the header's acceleration per joint solve, in-plane line step times partition step times bands over every shot of the unit, a CAIPI slab counted by the line-partition pairs it reads (R 4 x 2: 8), is at least `EPI_ACCELERATED_SOLVE`), resampled off its ramps onto the matrix along its k-space trajectory and corrected for its odd/even phase as it arrives, against the blip-free reference train or the shot's navigator (`bart` ramp operator, `estimate_epi_echo_phase`, `estimate_epi_phase`).
+- 3D slab EPI readouts are prewhitened and compressed using geometric coil
+  compression (`CompressChannels`, BART `cc -G`), with a distinct basis
+  at each readout position. Compression uses batches of
+  `EPI_COMPRESSION_BATCH` readouts on the reconstruction device. For a
+  field pair with a different readout matrix, the basis is interpolated
+  by position onto its readout grid. The accelerated virtual coil count
+  (`EPI_VIRTUAL_COILS_ACCELERATED`) is used for joint acceleration at
+  least `EPI_ACCELERATED_SOLVE`, computed from the in-plane line step,
+  partition step and number of bands across the unit's shots (for a
+  CAIPI slab, from sampled line-partition pairs, e.g. R 4 × 2 = 8).
+  Ramp-sampled readouts are resampled using their k-space trajectories,
+  followed by odd/even phase correction using the blip-free reference
+  train or shot navigator (`bart` ramp operator,
+  `estimate_epi_echo_phase`, `estimate_epi_phase`).
 - The first reference or navigator also gives the read-gradient delay, by which every later readout's trajectory is delayed before it is resampled.
 - The coil sensitivities are estimated once by nlinv from the slab calibration the scan opens with (each polarity's maps unfolding the images of its set), cropped to their support (`EPI_MAP_CROP`, widened by `EPI_MAP_MARGIN_MM`).
 - Each excitation has its phase, a constant and a linear term across the readout, fitted from its navigator, scaled from the navigator's echo time to the train's (`TrainEchoTime` over `NavigatorEchoTime`), and removed from its readouts as they arrive.
@@ -107,12 +285,74 @@ The coil sensitivities are kept as their k-space kernels on the grid they were f
 - A slab without a GRAPPA calibration is solved by SENSE at `EPI_LINEAR_L2`, in closed form per aliasing set where its lattice allows (`bartorch.apps.SenseUnfolding`), otherwise by `EPI_LINEAR_ITERATIONS` conjugate-gradient steps.
 - The lines partial Fourier leaves out stay zero.
 - The field pair's planes lie on the slab's partitions and take the slab's maps at their partition, held until the slab calibration is estimated.
-- With PyHySCO installed (GPL-3.0, not a dependency; the Docker image carries it), one displacement field is estimated from the field pair the scan opens with (set 2 forward, set 3 reversed, both reconstructed and sent as no image, a fully encoded pair fitted as the root sum of squares of its channels (`bartorch.rss`) rather than its SENSE image, whose maps, from the undistorted calibration, would bias the field towards none, and the field estimated from zero, without bartorch pre-aligning the pair by its profiles, which fat and wrap mislead; a spin-echo pair, as the sequence plays by default and states (`FieldPairSpinEcho`), or a gradient-echo one), the intensity term of that fit (the full Jacobian for a spin-echo pair) and of every unwarp weighted by kappa = 1 - TE/T2* from the header's echo time (`TrainEchoTime`, else the first `TE`; the fit at the pair's own `FieldPairEchoTime` where the header states one) and `PAIR_T2STAR` (28 ms, grey matter at 7 T), since a gradient-echo pair and a scan at its echo time pile up only 1 + kappa db/dy of the displaced signal (`Epi3dRecon(t2star=None)` keeps the full Jacobian, `jacobian_weight` gives kappa directly; a diffusion scan's spin-echo pair keeps the full Jacobian), and every image is corrected by it, interpolated between the pair's planes; the field is kept for the exam and a later series without a pair takes it where it shares the pair's slice direction, in-plane matrix and field of view, dwell time and phase-encode line step; a pair designed apart from the scan, at its own matrix, sampling and echo time (the 3D EPI sequence's `field_pair_n_x`, ...), states its geometry (`FieldPairEchoSpacing`, `FieldPairLineStep`) and the scan its own (`TrainEchoSpacing`, `TrainLineStep`), and a series sampled otherwise takes its field rescaled by the ratio of the two displacements per Hz (echo spacing over line step times the phase-encode field of view) and resampled onto its grid (`bartorch.interpolate`, linear); history `HYSCO`, logged as the corrections are; an image left uncorrected, for want of PyHySCO or of the field pair, is logged with the reason as a warning.
+- With PyHySCO installed (GPL-3.0, optional; included in the Docker
+  image), the plugin estimates one displacement field from the initial
+  field pair. It reconstructs the forward and reverse encodings
+  (sets 2 and 3) without returning their images. For a fully encoded
+  pair it uses root-sum-of-squares images (`bartorch.rss`) rather than
+  SENSE images, since maps from undistorted calibration could bias the
+  estimated displacement toward zero. The initial displacement is zero;
+  profile-based prealignment is omitted to avoid errors from fat and
+  wraparound.
+
+  The pair is a spin-echo pair by default (`FieldPairSpinEcho`), or
+  a gradient-echo pair. The gradient-echo intensity term is weighted by
+  `kappa = 1 - TE/T2*` to model signal pileup as
+  `1 + kappa db/dy`. This weight applies to the fit (using the pair's
+  own `FieldPairEchoTime` when present) and every unwarp (using
+  `TrainEchoTime` or the first `TE`), with `PAIR_T2STAR` = 28 ms
+  (grey matter at 7 T). A spin-echo pair uses the full Jacobian for
+  fitting. `Epi3dRecon(t2star=None)` retains the full Jacobian and
+  `jacobian_weight` sets kappa explicitly; the spin-echo pair of a
+  diffusion scan uses the full Jacobian.
+
+  The field, interpolated between field-pair planes, corrects every
+  image and is stored in the exam cache. A subsequent series without a
+  field pair can reuse it when the slice direction, in-plane matrix and
+  FOV, dwell time and phase-encoding line step match. For separately
+  designed pairs (e.g. 3D EPI `field_pair_n_x`, etc.), the series reports
+  the pair's own `FieldPairEchoSpacing`, `FieldPairLineStep` and the
+  imaging `TrainEchoSpacing`, `TrainLineStep`. For different sampling,
+  the field is rescaled by the ratio of displacements per Hz
+  (echo spacing divided by line step, multiplied by phase-encoding
+  field of view) and linearly resampled onto the target grid
+  (`bartorch.interpolate`). Correction adds the DICOM history entry
+  `HYSCO`; unavailable PyHySCO or a missing field pair generates a
+  warning explaining why correction is omitted.
 - A slab, whose design writes no slice counter, closes at the last readout of its repetition or set (`EPI_UNIT_ENDS`), and is reconstructed in a worker thread while the next is read (`recon_in_worker`).
 
 ### `qsm`
 
-A multi-echo 3D gradient echo: the echoes themselves are not sent. `pics` makes each echo; once the last echo of a volume is in, fast-qsm (an optional dependency; without it the root sum of squares alone) makes, each its own series: the root sum of squares over the echoes' intensity-corrected magnitudes (3) and T2* of the whole object (4) for every anatomy; then for the `QsmAnatomy` recon parameter 0 (phantom) QSM by PDF and MEDI+0 referenced to the water (5), 1 (brain) QSM by V-SHARP and iLSQR inside the SynthStrip brain mask (5; FreeSurfer's weights at `share/fastqsm/synthstrip.1.pt` in the site library or the environment, or the file `FASTQSM_SYNTHSTRIP_WEIGHTS` names), the minimum intensity projection of SWI (6) from the echo nearest `SWI_TE_3T` scaled by 3 T / B0, and the DECOMPOSE paramagnetic (8) and diamagnetic (9) component susceptibilities, 2 (body) QSM by mask-free total field inversion (5) and SWI (6) as for the brain. The maps are sent in the order of their series, so a GE system, which numbers series by arrival from `100 × measurementID + 1`, numbers a map alike for every scan of one anatomy. A single-echo scan is `pics_wave`'s magnitude image. A partial-Fourier axis makes the echoes real, without the field's phase: QSM scans sample all of k-space.
+Reconstructs multiecho 3D gradient-echo acquisitions. `pics` first
+reconstructs the component echoes, but they are not returned individually.
+After the final echo of a volume, fast-qsm (optional dependency)
+reconstructs the quantitative maps. Without fast-qsm, only the root sum
+of squares is returned. The following two series are common to all
+anatomical presets:
+
+- 3: root sum of squares over the intensity-corrected echo magnitudes.
+- 4: T2* map of the entire object.
+
+Additional reconstructions depend on the `QsmAnatomy` parameter:
+
+- 0 (phantom): QSM by PDF and MEDI+0, referenced to water (series 5).
+- 1 (brain): QSM by V-SHARP and iLSQR in the SynthStrip brain mask
+  (series 5; FreeSurfer weights at `share/fastqsm/synthstrip.1.pt` in
+  the site library or environment, or supplied via
+  `FASTQSM_SYNTHSTRIP_WEIGHTS`); minimum-intensity projection of SWI
+  (series 6) using the echo nearest `SWI_TE_3T` scaled by 3 T / B0;
+  and the DECOMPOSE paramagnetic (series 8) and diamagnetic (series 9)
+  component susceptibilities.
+- 2 (body): QSM by mask-free total field inversion (series 5) and
+  SWI (series 6) as for brain.
+
+The maps are sent in the specified series order, maintaining consistent
+series numbering between scans of the same anatomical preset on GE
+systems, which number the images by arrival from
+`100 × measurementID + 1`. A single-echo scan returns the magnitude
+image from `pics_wave`. QSM acquisitions require full k-space sampling,
+since the partial-Fourier reconstruction constrains the echoes to be real
+and removes the field-induced phase.
 
 A plugin file that re-exports one under another name,
 `from pulserver.recon.handlers.pics import PLUGIN`, is the same reconstruction.

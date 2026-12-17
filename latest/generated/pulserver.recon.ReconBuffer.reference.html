@@ -66,7 +66,7 @@
     <link rel="icon" href="../_static/pulserver-mark.svg"/>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="ReconBuffer.trajectory" href="pulserver.recon.ReconBuffer.trajectory.html" />
+    <link rel="next" title="Gadget" href="pulserver.recon.Gadget.html" />
     <link rel="prev" title="ReconBuffer.readout_time" href="pulserver.recon.ReconBuffer.readout_time.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
@@ -520,13 +520,11 @@
 <dl class="py property">
 <dt class="sig sig-object py" id="pulserver.recon.ReconBuffer.reference">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">ReconBuffer.</span></span><span class="sig-name descname"><span class="pre">reference</span></span><a class="headerlink" href="#pulserver.recon.ReconBuffer.reference" title="Link to this definition">#</a></dt>
-<dd><p>The placed acquisition nearest the k-space centre, <code class="docutils literal notranslate"><span class="pre">None</span></code> while none is placed.</p>
-<p>Nearness is the Euclidean distance, in positions on the grid of the
-space, from <code class="docutils literal notranslate"><span class="pre">extent</span> <span class="pre">//</span> <span class="pre">2</span></code>, where the buffer places the k-space centre,
-along <code class="docutils literal notranslate"><span class="pre">phase_encode</span></code> and, where the space has more than one partition,
-<code class="docutils literal notranslate"><span class="pre">partition</span></code>; the first placed of acquisitions at the same distance is
-returned. A <a class="reference internal" href="pulserver.recon.ReconResult.html#pulserver.recon.ReconResult" title="pulserver.recon.ReconResult"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReconResult</span></code></a> takes the geometry of
-the image from this acquisition unless it names another.</p>
+<dd><p>Acquisition nearest the k-space centre, or <code class="docutils literal notranslate"><span class="pre">None</span></code> for an empty buffer.</p>
+<p>Distance is Euclidean in grid-index units, relative to <code class="docutils literal notranslate"><span class="pre">extent</span> <span class="pre">//</span> <span class="pre">2</span></code> along
+<code class="docutils literal notranslate"><span class="pre">phase_encode</span></code> and (for volumes) <code class="docutils literal notranslate"><span class="pre">partition</span></code>. Ties select the earliest placed
+acquisition. A <a class="reference internal" href="pulserver.recon.ReconResult.html#pulserver.recon.ReconResult" title="pulserver.recon.ReconResult"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReconResult</span></code></a> uses this acquisition’s image
+geometry unless an explicit reference is supplied.</p>
 </dd></dl>
 
 </section>
@@ -552,11 +550,11 @@ the image from this acquisition unless it names another.</p>
       </div>
     </a>
     <a class="right-next"
-       href="pulserver.recon.ReconBuffer.trajectory.html"
+       href="pulserver.recon.Gadget.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">ReconBuffer.trajectory</p>
+        <p class="prev-next-title">Gadget</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>

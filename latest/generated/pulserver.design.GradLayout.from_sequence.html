@@ -66,7 +66,7 @@
     <link rel="icon" href="../_static/pulserver-mark.svg"/>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="GradLayout.repetitions" href="pulserver.design.GradLayout.repetitions.html" />
+    <link rel="next" title="GradRepetition" href="pulserver.design.GradRepetition.html" />
     <link rel="prev" title="GradLayout.from_repetitions" href="pulserver.design.GradLayout.from_repetitions.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
@@ -521,23 +521,22 @@
 <dl class="py method">
 <dt class="sig sig-object py" id="pulserver.design.GradLayout.from_sequence">
 <span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">GradLayout.</span></span><span class="sig-name descname"><span class="pre">from_sequence</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/design/_grad.html#GradLayout.from_sequence"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.design.GradLayout.from_sequence" title="Link to this definition">#</a></dt>
-<dd><p>Return the layout of a protocol whose only costed subsequence is the main sequence.</p>
+<dd><p>Construct a gradient layout for the main sequence alone.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>sequence</strong> (<a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.html#pypulseqpp.Sequence" title="(in pypulseqpp latest)"><em>pypulseqpp.Sequence</em></a>) – A designed sequence holding the heaviest repetition of the main
-sequence.</p></li>
-<li><p><strong>tr</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>default=None</em>) – The protocol’s TR in seconds; the copies’ duration where omitted.</p></li>
-<li><p><strong>copies</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>, </em><em>default=1</em>) – The repetitions one group plays and the groups one TR plays.</p></li>
-<li><p><strong>groups</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>, </em><em>default=1</em>) – The repetitions one group plays and the groups one TR plays.</p></li>
+<li><p><strong>sequence</strong> (<a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.html#pypulseqpp.Sequence" title="(in pypulseqpp latest)"><em>pypulseqpp.Sequence</em></a>) – Designed sequence containing the highest-energy repetition.</p></li>
+<li><p><strong>tr</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>default=None</em>) – Protocol TR in seconds; defaults to the combined repetition duration.</p></li>
+<li><p><strong>copies</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>, </em><em>default=1</em>) – Repetitions per group and groups per TR.</p></li>
+<li><p><strong>groups</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>, </em><em>default=1</em>) – Repetitions per group and groups per TR.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p><code class="docutils literal notranslate"><span class="pre">()</span></code> where <code class="docutils literal notranslate"><span class="pre">sequence</span></code> cannot be segmented or the TR cannot hold
-the copies, as <a class="reference internal" href="pulserver.design.GradRepetition.from_sequence.html#pulserver.design.GradRepetition.from_sequence" title="pulserver.design.GradRepetition.from_sequence"><code class="xref py py-meth docutils literal notranslate"><span class="pre">GradRepetition.from_sequence()</span></code></a> states.</p>
+<dd class="field-even"><p><code class="docutils literal notranslate"><span class="pre">()</span></code> if segmentation fails or the TR cannot accommodate the
+repetitions; see <a class="reference internal" href="pulserver.design.GradRepetition.from_sequence.html#pulserver.design.GradRepetition.from_sequence" title="pulserver.design.GradRepetition.from_sequence"><code class="xref py py-meth docutils literal notranslate"><span class="pre">GradRepetition.from_sequence()</span></code></a>.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference internal" href="pulserver.design.GradLayout.html#pulserver.design.GradLayout" title="pulserver.design.GradLayout">GradLayout</a> or <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)">tuple</a></p>
+<dd class="field-odd"><p><a class="reference internal" href="pulserver.design.GradLayout.html#pulserver.design.GradLayout" title="pulserver.design.GradLayout">pulserver.design.GradLayout</a> or <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)">tuple</a></p>
 </dd>
 </dl>
 <p class="rubric">Examples</p>
@@ -562,7 +561,7 @@ the copies, as <a class="reference internal" href="pulserver.design.GradRepetiti
 <div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The evaluation hook resolves the protocol and estimates scan time whenever the operator edits a parameter. It can reject a request before the full sequence is generated. This lesson builds an efficient evaluation of the 2D gradient-echo sequence, then compares it with the shipped plugin."><img alt="" src="../_images/sphx_glr_03_evaluate_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/03_evaluate.html"><span class="doc">3. Efficient evaluate()</span></a></p>
   <div class="sphx-glr-thumbnail-title">3. Efficient evaluate()</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="In lesson 3 evaluate() designed one TR of a gradient echo and counted the rest. In a 3D fast spin echo with variable refocusing angles, a TR contains an entire echo train. Optimizing the refocusing angles takes too long to repeat for every protocol edit."><img alt="" src="../_images/sphx_glr_05_fse_evaluate_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="Lesson 3 evaluated a gradient-echo protocol from a representative repetition. In 3D fast spin echo with variable refocusing angles, a repetition contains an entire echo train, and optimizing its refocusing angles for every protocol edit is computationally expensive."><img alt="" src="../_images/sphx_glr_05_fse_evaluate_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/05_fse_evaluate.html"><span class="doc">5. 3D FSE with an approximate evaluate()</span></a></p>
   <div class="sphx-glr-thumbnail-title">5. 3D FSE with an approximate evaluate()</div>
 </div></div></section>
@@ -589,11 +588,11 @@ the copies, as <a class="reference internal" href="pulserver.design.GradRepetiti
       </div>
     </a>
     <a class="right-next"
-       href="pulserver.design.GradLayout.repetitions.html"
+       href="pulserver.design.GradRepetition.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">GradLayout.repetitions</p>
+        <p class="prev-next-title">GradRepetition</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>

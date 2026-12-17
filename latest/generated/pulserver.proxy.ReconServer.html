@@ -503,7 +503,12 @@
             </div>
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.proxy.ReconServer"><code class="docutils literal notranslate"><span class="pre">ReconServer</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.proxy.ReconServer"><code class="docutils literal notranslate"><span class="pre">ReconServer</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.proxy.ReconServer.workers"><code class="docutils literal notranslate"><span class="pre">ReconServer.workers</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.proxy.ReconServer.exams"><code class="docutils literal notranslate"><span class="pre">ReconServer.exams</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.proxy.ReconServer.queue"><code class="docutils literal notranslate"><span class="pre">ReconServer.queue</span></code></a></li>
+</ul>
+</li>
 </ul>
             </nav>
         </div>
@@ -522,13 +527,12 @@
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pulserver.proxy.</span></span><span class="sig-name descname"><span class="pre">ReconServer</span></span><a class="reference internal" href="../_modules/pulserver/proxy/_proxy.html#ReconServer"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.proxy.ReconServer" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
 <p>Reconstructs each series of an MRD stream as it is received.</p>
-<p>The server a <a class="reference internal" href="pulserver.proxy.ReconProxy.html#pulserver.proxy.ReconProxy" title="pulserver.proxy.ReconProxy"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReconProxy</span></code></a> forwards to: one thread per client
-connection, which carries one series, a config naming its reconstruction
-plugin, the header, the acquisitions and a <code class="docutils literal notranslate"><span class="pre">CLOSE</span></code>. The config is a
-config file message, whose name is the plugin, or a config text naming it
-as a bare name or under <code class="docutils literal notranslate"><span class="pre">parameters.config</span></code>. Nothing is enriched. Workers,
-slots, the queue, the exam directories and the refusal of a stream that
-ends without its <code class="docutils literal notranslate"><span class="pre">CLOSE</span></code> are those of <a class="reference internal" href="pulserver.proxy.ReconProxy.html#pulserver.proxy.ReconProxy" title="pulserver.proxy.ReconProxy"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReconProxy</span></code></a>.</p>
+<p>A reconstruction server accepts streams forwarded by <a class="reference internal" href="pulserver.proxy.ReconProxy.html#pulserver.proxy.ReconProxy" title="pulserver.proxy.ReconProxy"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReconProxy</span></code></a>. Each
+connection transfers one series on a dedicated thread: configuration, header,
+acquisitions and <code class="docutils literal notranslate"><span class="pre">CLOSE</span></code>. Select the plugin by config-file message name or
+configuration text (bare name or <code class="docutils literal notranslate"><span class="pre">parameters.config</span></code>). No MRD enrichment is
+performed. Workers, slots, queue, exam directories and rejection of incomplete streams
+follow <a class="reference internal" href="pulserver.proxy.ReconProxy.html#pulserver.proxy.ReconProxy" title="pulserver.proxy.ReconProxy"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReconProxy</span></code></a>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -538,8 +542,8 @@ order.</p></li>
 <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></li>
 <li><p><strong>gpu_slots</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>, </em><em>default=1</em>) – Series reconstructed at once on each GPU, when <code class="docutils literal notranslate"><span class="pre">slots</span></code> is <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></li>
 <li><p><strong>spares</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>, </em><em>default=1</em>) – Warm worker processes waiting for a series.</p></li>
-<li><p><strong>recon_timeout</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>default=None</em>) – Seconds a worker may take after the stream ends before it is
-terminated and the client told so; <code class="docutils literal notranslate"><span class="pre">None</span></code> waits for its close.</p></li>
+<li><p><strong>recon_timeout</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>default=None</em>) – Worker timeout in seconds after stream completion; <code class="docutils literal notranslate"><span class="pre">None</span></code> waits indefinitely for
+closure.</p></li>
 <li><p><strong>queue</strong> (<em>Path</em><em> | </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>default=None</em>) – Directory the queued series are written to; a temporary directory,
 removed on <a class="reference internal" href="pulserver.proxy.ReconServer.close.html#pulserver.proxy.ReconServer.close" title="pulserver.proxy.ReconServer.close"><code class="xref py py-meth docutils literal notranslate"><span class="pre">close()</span></code></a>, when <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></li>
 <li><p><strong>slot_directory</strong> (<em>Path</em><em> | </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>default=None</em>) – Directory the slots are held in, as for <a class="reference internal" href="pulserver.proxy.ReconProxy.html#pulserver.proxy.ReconProxy" title="pulserver.proxy.ReconProxy"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReconProxy</span></code></a>;
@@ -551,14 +555,41 @@ removed on <a class="reference internal" href="pulserver.proxy.ReconServer.close
 <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></li>
 </ul>
 </dd>
-<dt class="field-even">Attributes<span class="colon">:</span></dt>
-<dd class="field-even"><ul class="simple">
-<li><p><strong>workers</strong> (<em>WorkerPool</em>) – The spares assignments are taken from.</p></li>
-<li><p><strong>exams</strong> (<em>ExamCacheManager</em>) – The current exam and its directory.</p></li>
-<li><p><strong>queue</strong> (<em>Path</em>) – The queue directory.</p></li>
-</ul>
+</dl>
+<p class="rubric">Attributes</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.proxy.ReconServer.workers">
+<span class="sig-name descname"><span class="pre">workers</span></span><a class="headerlink" href="#pulserver.proxy.ReconServer.workers" title="Link to this definition">#</a></dt>
+<dd><p>Pool of warm reconstruction workers.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>WorkerPool</p>
 </dd>
 </dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.proxy.ReconServer.exams">
+<span class="sig-name descname"><span class="pre">exams</span></span><a class="headerlink" href="#pulserver.proxy.ReconServer.exams" title="Link to this definition">#</a></dt>
+<dd><p>The current exam and its directory.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ExamCacheManager</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.proxy.ReconServer.queue">
+<span class="sig-name descname"><span class="pre">queue</span></span><a class="headerlink" href="#pulserver.proxy.ReconServer.queue" title="Link to this definition">#</a></dt>
+<dd><p>The queue directory.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Path</p>
+</dd>
+</dl>
+</dd></dl>
+
 <p class="rubric">Examples</p>
 <p>The constructor starts a warm worker process, which a doctest does not.</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">pulserver.proxy</span><span class="w"> </span><span class="kn">import</span> <span class="n">ReconServer</span>
@@ -587,7 +618,7 @@ removed on <a class="reference internal" href="pulserver.proxy.ReconServer.close
 </tbody>
 </table>
 </div>
-<p class="rubric">Attributes</p>
+<p class="rubric">Other attributes</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.proxy.ReconServer.port.html#pulserver.proxy.ReconServer.port" title="pulserver.proxy.ReconServer.port"><code class="xref py py-obj docutils literal notranslate"><span class="pre">port</span></code></a></p></td>
@@ -645,7 +676,12 @@ removed on <a class="reference internal" href="pulserver.proxy.ReconServer.close
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.proxy.ReconServer"><code class="docutils literal notranslate"><span class="pre">ReconServer</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.proxy.ReconServer"><code class="docutils literal notranslate"><span class="pre">ReconServer</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.proxy.ReconServer.workers"><code class="docutils literal notranslate"><span class="pre">ReconServer.workers</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.proxy.ReconServer.exams"><code class="docutils literal notranslate"><span class="pre">ReconServer.exams</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.proxy.ReconServer.queue"><code class="docutils literal notranslate"><span class="pre">ReconServer.queue</span></code></a></li>
+</ul>
+</li>
 </ul>
   </nav></div>
 

@@ -32,15 +32,16 @@ logging.disable(logging.WARNING)
 # -------------------
 #
 # The :class:`~pulserver.virtual.Console` exposes the scanner workflow in
-# Python. Here we call the individual operations explicitly to learn their
-# roles. On a physical scanner these interactions are automatic; a sequence
-# or reconstruction plugin need not orchestrate them.
+# Python. Calling each operation explicitly clarifies the role of the
+# sequence and reconstruction plugins. On a physical scanner, the interpreter
+# coordinates these operations automatically.
 #
-# The **system** is the hardware: field, gradient amplitude and slew rate, and
-# the RF, gradient, ADC and block rasters (2, 4, 2 and 4 µs on a GE scanner), the
-# arguments of :class:`pypulseqpp.Opts` as the scanner sends them
-# (:doc:`/user-guide/scanner-limits`). The **store** is the folder for finished
-# designs.
+# The scanner limits specify the magnetic field strength, gradient amplitude
+# and slew rate, and the RF, gradient, ADC and block rasters (respectively
+# 2, 4, 2 and 4 µs for this GE scanner). These are the parameters of
+# :class:`pypulseqpp.Opts` provided by the interpreter
+# (:doc:`/user-guide/scanner-limits`). The design store contains the
+# generated sequence designs.
 import tempfile
 from pathlib import Path
 
@@ -67,8 +68,8 @@ console = virtual.Console(plugins=[], limits=system, store=store, recon_plugins=
 # 1. Protocol
 # -----------
 #
-# Opening a sequence, the scanner asks which parameters to show. The reply
-# has one line per parameter: type, value, range and unit.
+# When a sequence is selected, the console obtains its protocol listing:
+# one line per parameter, with the type, value, range and unit.
 from pulserver.protocol import UIParam, format_values, parse_listing, parse_validation
 
 listing = console.design("list", "gre2d")["reply"]
@@ -79,8 +80,10 @@ print("\n".join(block.splitlines()[:12]) + "\n...")
 # 2. Editing a value
 # ------------------
 #
-# The operator sets a 64 x 64 matrix. The reply gives validity, scan time and
-# every value the sequence changed: here the receiver bandwidth.
+# The operator prescribes a 64 x 64 matrix. The validation reply reports
+# whether the protocol was accepted, the estimated scan time and the resolved
+# values of any parameters that changed during evaluation. In this example,
+# the receiver bandwidth changes.
 entries = parse_listing(block)
 values = {key: entry.value for key, entry in entries.items()}
 values.update({UIParam.NX: 64, UIParam.NY: 64})
@@ -98,8 +101,9 @@ for key, value in validation.values.items():
 # 3. Sequence design
 # ------------------
 #
-# The operator presses *Scan*. pulserver designs the sequence, checks it,
-# converts it into the cache the scanner plays, and stores both.
+# When the operator starts the scan, pulserver generates and checks the
+# sequence, converts it to the scanner's IR representation and stores the
+# Pulseq sequence and IR cache.
 generated = console.design("generate", "gre2d", request)
 scan, design = generated["scan"], generated["design"]
 print(generated["reply"])
@@ -109,11 +113,12 @@ print(sorted(path.name for path in (store / scan / design).iterdir()))
 # 4 to 6. Scan and reconstruction
 # -------------------------------
 #
-# The exam is a phantom of seven water vials and one fat vial, in the body
-# coil. It returns a localizer.
+# This exam uses a phantom with seven water vials and one fat vial, acquired
+# with the body coil. A localizer depicts the vial positions.
 #
-# The scan plays the design, pulserver labels the raw data, and ``pics``
-# reconstructs it. Images return as DICOM.
+# The virtual interpreter executes the design; pulserver enriches the raw
+# data, and the ``pics`` plugin reconstructs them. The output images are
+# returned as DICOM.
 import base64
 import io
 
@@ -162,13 +167,13 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# Your image is reconstructed from simulated raw data at 64 x 64, over the
-# protocol's 220 mm field of view; the localizer covers a wider one.
+# The image reconstructed from simulated raw data has a 64 x 64 matrix and
+# the prescribed 220 mm field of view. The localizer has a wider field of view.
 #
 # Summary
 # -------
 #
-# The course opens each step in order:
+# The later lessons develop the individual acquisition and reconstruction steps:
 
 # sphinx_gallery_start_ignore
 from matplotlib.patches import FancyBboxPatch
@@ -213,9 +218,9 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# - Lessons 2 and 3: your own sequence plugin (steps 1 and 2).
-# - Lesson 4: the design and what the scanner plays (steps 3 and 4).
-# - Lessons 6 to 8: the raw data and your own recon plugin (steps 5 and 6).
+# - Lessons 2 and 3: implement a sequence plugin and its protocol evaluation (steps 1 and 2).
+# - Lesson 4: inspect the IR cache and the sequence executed by the scanner (steps 3 and 4).
+# - Lessons 6 to 8: process the raw data and implement a reconstruction plugin (steps 5 and 6).
 #
 # Task statement
 # --------------

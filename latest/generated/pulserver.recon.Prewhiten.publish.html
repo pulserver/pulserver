@@ -520,9 +520,9 @@
 <dl class="py method">
 <dt class="sig sig-object py" id="pulserver.recon.Prewhiten.publish">
 <span class="sig-prename descclassname"><span class="pre">Prewhiten.</span></span><span class="sig-name descname"><span class="pre">publish</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/recon/gadgets.html#Prewhiten.publish"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.recon.Prewhiten.publish" title="Link to this definition">#</a></dt>
-<dd><p>Store the whitening of the stream as the exam’s <code class="docutils literal notranslate"><span class="pre">NOISE_COVARIANCE</span></code>.</p>
-<p>For the <code class="docutils literal notranslate"><span class="pre">finish</span></code> of a plugin that reconstructs a noise series, whose
-readouts are all noise, so that no readout resolves the whitening.</p>
+<dd><p>Store the stream’s prewhitening calibration as the exam’s <code class="docutils literal notranslate"><span class="pre">NOISE_COVARIANCE</span></code>.</p>
+<p>Call from the <code class="docutils literal notranslate"><span class="pre">finish</span></code> hook of a noise-only reconstruction plugin: no non-noise
+readout is available to trigger the whitening calculation.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Raises<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference internal" href="pulserver.recon.MissingCalibration.html#pulserver.recon.MissingCalibration" title="pulserver.recon.MissingCalibration"><strong>MissingCalibration</strong></a> – If the stream has neither noise readouts nor a stored covariance.</p>

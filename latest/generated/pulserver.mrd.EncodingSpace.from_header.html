@@ -521,18 +521,17 @@
 <dt class="sig sig-object py" id="pulserver.mrd.EncodingSpace.from_header">
 <span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">EncodingSpace.</span></span><span class="sig-name descname"><span class="pre">from_header</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/mrd/_header.html#EncodingSpace.from_header"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.mrd.EncodingSpace.from_header" title="Link to this definition">#</a></dt>
 <dd><p>Read encoding space <code class="docutils literal notranslate"><span class="pre">index</span></code> of a parsed MRD header.</p>
-<p>For a Cartesian space, <code class="docutils literal notranslate"><span class="pre">phase_encodes</span></code> and <code class="docutils literal notranslate"><span class="pre">partitions</span></code> are the encoded
-matrix, the whole grid whatever number of lines an undersampled scan took,
-and <code class="docutils literal notranslate"><span class="pre">phase_center</span></code> and <code class="docutils literal notranslate"><span class="pre">partition_center</span></code> place the counters on it.
-<code class="docutils literal notranslate"><span class="pre">recon_matrix</span></code> and <code class="docutils literal notranslate"><span class="pre">recon_fov</span></code> fall back to the encoded space when the
-header has no <code class="docutils literal notranslate"><span class="pre">reconSpace</span></code>.</p>
+<p>For Cartesian sampling, <code class="docutils literal notranslate"><span class="pre">phase_encodes</span></code> and <code class="docutils literal notranslate"><span class="pre">partitions</span></code> describe the full
+encoded matrix, including unsampled positions. The <code class="docutils literal notranslate"><span class="pre">phase_center</span></code> and
+<code class="docutils literal notranslate"><span class="pre">partition_center</span></code> counters determine the grid alignment. The encoded space also
+defines <code class="docutils literal notranslate"><span class="pre">recon_matrix</span></code> and <code class="docutils literal notranslate"><span class="pre">recon_fov</span></code> if the header omits <code class="docutils literal notranslate"><span class="pre">reconSpace</span></code>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>header</strong> (<em>ismrmrd.xsd.ismrmrdHeader</em>) – Parsed MRD header.</p></li>
 <li><p><strong>index</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>, </em><em>default=0</em>) – Position in the header’s encoding list.</p></li>
-<li><p><strong>loops</strong> (<em>Iterable</em><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>]</em><em>, </em><em>default=None</em>) – Counters laid out as axes where the header gives several values,
-in <code class="docutils literal notranslate"><span class="pre">LOOP_COUNTERS</span></code> order then <code class="docutils literal notranslate"><span class="pre">segment</span></code>; <code class="docutils literal notranslate"><span class="pre">None</span></code>: all of them.</p></li>
+<li><p><strong>loops</strong> (<em>Iterable</em><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>]</em><em>, </em><em>default=None</em>) – Counter axes with more than one value, ordered by <code class="docutils literal notranslate"><span class="pre">LOOP_COUNTERS</span></code> then
+<code class="docutils literal notranslate"><span class="pre">segment</span></code>; <code class="docutils literal notranslate"><span class="pre">None</span></code> includes all.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
@@ -544,13 +543,13 @@ in <code class="docutils literal notranslate"><span class="pre">LOOP_COUNTERS</s
 </dl>
 <p class="rubric">Notes</p>
 <ul class="simple">
-<li><p>For a non-Cartesian space, <code class="docutils literal notranslate"><span class="pre">phase_encodes</span></code> is the
-<code class="docutils literal notranslate"><span class="pre">kspace_encoding_step_1</span></code> limit, which counts views, or the encoded matrix
-when no limit is stated. <code class="docutils literal notranslate"><span class="pre">partitions</span></code> is 1 when the
-<code class="docutils literal notranslate"><span class="pre">kspace_encoding_step_2</span></code> limit states a single partition, as for a
-trajectory that encodes kz itself, and otherwise the larger of that limit
-and the encoded matrix, as for a stack that is Cartesian along z. Both
-centres are <code class="docutils literal notranslate"><span class="pre">None</span></code>, so no counter is shifted.</p></li>
+<li><p>For non-Cartesian sampling, <code class="docutils literal notranslate"><span class="pre">phase_encodes</span></code> uses the number of views specified
+by the <code class="docutils literal notranslate"><span class="pre">kspace_encoding_step_1</span></code> limit, or the encoded matrix if absent.
+<code class="docutils literal notranslate"><span class="pre">partitions</span></code> is 1 for a single-partition <code class="docutils literal notranslate"><span class="pre">kspace_encoding_step_2</span></code> limit
+(e.g. a three-dimensional trajectory that encodes kz directly). Otherwise it is
+the larger of the counter extent and encoded matrix, as in a stack acquired with
+Cartesian encoding along z. Both centres are <code class="docutils literal notranslate"><span class="pre">None</span></code>, so no counter shift is
+applied.</p></li>
 </ul>
 <p class="rubric">Examples</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">types</span><span class="w"> </span><span class="kn">import</span> <span class="n">SimpleNamespace</span> <span class="k">as</span> <span class="n">NS</span>

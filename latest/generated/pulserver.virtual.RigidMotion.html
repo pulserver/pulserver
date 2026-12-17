@@ -521,14 +521,13 @@
 <dt class="sig sig-object py" id="pulserver.virtual.RigidMotion">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pulserver.virtual.</span></span><span class="sig-name descname"><span class="pre">RigidMotion</span></span><a class="reference internal" href="../_modules/pulserver/virtual/_motion.html#RigidMotion"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.virtual.RigidMotion" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
-<p>A subject moving as a rigid body.</p>
-<p>At time <code class="docutils literal notranslate"><span class="pre">t</span></code>, in s from the start of the scan, the point <code class="docutils literal notranslate"><span class="pre">p</span></code> of the subject
-at rest lies at <code class="docutils literal notranslate"><span class="pre">R(u)</span> <span class="pre">(p</span> <span class="pre">-</span> <span class="pre">centre)</span> <span class="pre">+</span> <span class="pre">centre</span> <span class="pre">+</span> <span class="pre">offset(u)</span></code>, with
-<code class="docutils literal notranslate"><span class="pre">u</span> <span class="pre">=</span> <span class="pre">t</span> <span class="pre">-</span> <span class="pre">start</span></code>, from <code class="docutils literal notranslate"><span class="pre">start</span></code> on, and at <code class="docutils literal notranslate"><span class="pre">p</span></code> before it; every vector
-along the physical axes, in m. The pose is continuous at <code class="docutils literal notranslate"><span class="pre">start</span></code> where the
-model is at rest at <code class="docutils literal notranslate"><span class="pre">u</span> <span class="pre">=</span> <span class="pre">0</span></code>, as <a class="reference internal" href="pulserver.virtual.RigidMotion.jumps.html#pulserver.virtual.RigidMotion.jumps" title="pulserver.virtual.RigidMotion.jumps"><code class="xref py py-meth docutils literal notranslate"><span class="pre">jumps()</span></code></a> and the virtual scanner’s
-<code class="docutils literal notranslate"><span class="pre">--nod</span></code>, <code class="docutils literal notranslate"><span class="pre">--drift</span></code> and <code class="docutils literal notranslate"><span class="pre">--jumps</span></code> options are. The receive coils stay
-fixed in the physical frame while the subject moves.</p>
+<p>Rigid-body motion model in physical scanner coordinates.</p>
+<p>At scan time <code class="docutils literal notranslate"><span class="pre">t</span></code> (s), a point <code class="docutils literal notranslate"><span class="pre">p</span></code> at rest is mapped to <code class="docutils literal notranslate"><span class="pre">R(u)</span> <span class="pre">(p</span> <span class="pre">-</span> <span class="pre">centre)</span> <span class="pre">+</span>
+<span class="pre">centre</span> <span class="pre">+</span> <span class="pre">offset(u)</span></code> for <code class="docutils literal notranslate"><span class="pre">u</span> <span class="pre">=</span> <span class="pre">t</span> <span class="pre">-</span> <span class="pre">start</span> <span class="pre">&gt;=</span> <span class="pre">0</span></code>, and remains at <code class="docutils literal notranslate"><span class="pre">p</span></code> otherwise. All
+vectors are expressed along the physical axes in metres. Motion is continuous at its
+onset when the model starts at rest, as for <a class="reference internal" href="pulserver.virtual.RigidMotion.jumps.html#pulserver.virtual.RigidMotion.jumps" title="pulserver.virtual.RigidMotion.jumps"><code class="xref py py-meth docutils literal notranslate"><span class="pre">jumps()</span></code></a> and the virtual scanner’s
+<code class="docutils literal notranslate"><span class="pre">--nod</span></code>, <code class="docutils literal notranslate"><span class="pre">--drift</span></code> and <code class="docutils literal notranslate"><span class="pre">--jumps</span></code> modes. Receive coils remain fixed in physical
+coordinates.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -545,11 +544,10 @@ fixed in the physical frame while the subject moves.</p>
 </dl>
 <p class="rubric">Notes</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">start='imaging'</span></code> is the first imaging excitation of the sequence the
-virtual scanner plays: the last excitation at or before the first readout of
-the chain’s last file that reads out, within that file, or that readout’s
-start where none precedes it. <code class="docutils literal notranslate"><span class="pre">FourierPlayer</span></code> takes it from the sequence’s
-timeline; <a class="reference internal" href="pulserver.virtual.RigidMotion.transform.html#pulserver.virtual.RigidMotion.transform" title="pulserver.virtual.RigidMotion.transform"><code class="xref py py-meth docutils literal notranslate"><span class="pre">transform()</span></code></a> refuses it.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">start='imaging'</span></code> denotes the first imaging excitation: in the last subsequence
+with a readout, use the last excitation at or before its first readout, or the
+readout start if none exists. <code class="docutils literal notranslate"><span class="pre">FourierPlayer</span></code> resolves this time from the sequence
+timeline; <a class="reference internal" href="pulserver.virtual.RigidMotion.transform.html#pulserver.virtual.RigidMotion.transform" title="pulserver.virtual.RigidMotion.transform"><code class="xref py py-meth docutils literal notranslate"><span class="pre">transform()</span></code></a> requires a resolved numerical start time.</p></li>
 </ul>
 <p class="rubric">Examples</p>
 <p>A nod of 2 degrees about x, once every 4 s, and a drift of 1 mm/min
@@ -579,10 +577,10 @@ along z:</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.virtual.RigidMotion.jumps.html#pulserver.virtual.RigidMotion.jumps" title="pulserver.virtual.RigidMotion.jumps"><code class="xref py py-obj docutils literal notranslate"><span class="pre">jumps</span></code></a></p></td>
-<td><p>Return a subject that holds still between sudden moves.</p></td>
+<td><p>Return a piecewise-constant pose model with random rigid-body jumps.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="pulserver.virtual.RigidMotion.transform.html#pulserver.virtual.RigidMotion.transform" title="pulserver.virtual.RigidMotion.transform"><code class="xref py py-obj docutils literal notranslate"><span class="pre">transform</span></code></a></p></td>
-<td><p>Return <code class="docutils literal notranslate"><span class="pre">(R,</span> <span class="pre">shift)</span></code>, with which the point <code class="docutils literal notranslate"><span class="pre">p</span></code> at rest lies at <code class="docutils literal notranslate"><span class="pre">R</span> <span class="pre">&#64;</span> <span class="pre">p</span> <span class="pre">+</span> <span class="pre">shift</span></code> at <code class="docutils literal notranslate"><span class="pre">t</span></code>.</p></td>
+<td><p>Return the rigid transform <code class="docutils literal notranslate"><span class="pre">(R,</span> <span class="pre">shift)</span></code> mapping a stationary point <code class="docutils literal notranslate"><span class="pre">p</span></code> to <code class="docutils literal notranslate"><span class="pre">R</span> <span class="pre">&#64;</span> <span class="pre">p</span> <span class="pre">+</span> <span class="pre">shift</span></code> at time <code class="docutils literal notranslate"><span class="pre">t</span></code>.</p></td>
 </tr>
 </tbody>
 </table>

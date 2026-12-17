@@ -521,14 +521,13 @@
 <dt class="sig sig-object py" id="pulserver.virtual.Coil">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pulserver.virtual.</span></span><span class="sig-name descname"><span class="pre">Coil</span></span><a class="reference internal" href="../_modules/pulserver/virtual/_coils.html#Coil"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.virtual.Coil" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
-<p>The transmit and receive RF coils of an exam, fixed in the physical frame.</p>
-<p><code class="docutils literal notranslate"><span class="pre">name</span></code> is <code class="docutils literal notranslate"><span class="pre">transmit/receive</span></code>, or one coil’s name where it does both. Each
-side is a coil model and the number of its channels the coil takes, or the
-file of the coil’s field maps <code class="docutils literal notranslate"><span class="pre">coils</span></code> reads; a side without either is one
-channel of unit sensitivity everywhere, as a body coil is taken to be. Receive
-sensitivities are scaled to a root sum of squares of 1 at the isocentre, and
-transmit sensitivities so that the <a class="reference internal" href="pulserver.virtual.Coil.default_shim.html#pulserver.virtual.Coil.default_shim" title="pulserver.virtual.Coil.default_shim"><code class="xref py py-attr docutils literal notranslate"><span class="pre">default_shim</span></code></a> plays a pulse at its
-nominal amplitude at the isocentre.</p>
+<p>Transmit and receive RF coil models fixed in the physical frame.</p>
+<p>The name is <code class="docutils literal notranslate"><span class="pre">transmit/receive</span></code> or a single name for a transceiver coil. Each model
+specifies a coil type and channel count or a field-map file. An unspecified model
+represents one spatially uniform channel of unit sensitivity (body coil). Receive
+sensitivities are normalized to unit root-sum-of-squares at isocentre; transmit
+sensitivities are normalized so that <a class="reference internal" href="pulserver.virtual.Coil.default_shim.html#pulserver.virtual.Coil.default_shim" title="pulserver.virtual.Coil.default_shim"><code class="xref py py-attr docutils literal notranslate"><span class="pre">default_shim</span></code></a> produces the nominal RF
+amplitude at isocentre.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -546,9 +545,8 @@ takes the first channels, as <code class="docutils literal notranslate"><span cl
 array of that many loops close about the head. A model is sampled on first
 use over <code class="docutils literal notranslate"><span class="pre">MODEL_FOV</span></code> along the physical axes and interpolated linearly;
 <code class="docutils literal notranslate"><span class="pre">HEAD_2D_8CH</span></code> is constant along z.</p></li>
-<li><p>The weights of <code class="docutils literal notranslate"><span class="pre">default_shim</span></code> have a root sum of squares of 1, so the
-channels driven by it carry together the power of one channel at that
-amplitude, as an RF shim of the same normalisation does.</p></li>
+<li><p>The default shim channel weights have unit root-sum-of-squares norm; the total power
+equals the power of one channel driven at the nominal amplitude.</p></li>
 <li><p>A model’s transmit sensitivities are the complex conjugates of its receive
 sensitivities, the quasi-static limit of reciprocity.</p></li>
 </ul>
@@ -568,7 +566,7 @@ sensitivities, the quasi-static limit of reciprocity.</p></li>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.virtual.Coil.limits.html#pulserver.virtual.Coil.limits" title="pulserver.virtual.Coil.limits"><code class="xref py py-obj docutils literal notranslate"><span class="pre">limits</span></code></a></p></td>
-<td><p>Return the VOP entries of the check limits a design is made under in this coil.</p></td>
+<td><p>Return the coil-specific VOP parameters for the design checks.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="pulserver.virtual.Coil.receive.html#pulserver.virtual.Coil.receive" title="pulserver.virtual.Coil.receive"><code class="xref py py-obj docutils literal notranslate"><span class="pre">receive</span></code></a></p></td>
 <td><p>Return each coil's receive sensitivity at <code class="docutils literal notranslate"><span class="pre">(n,</span> <span class="pre">3)</span></code> physical points, in m.</p></td>
@@ -579,20 +577,20 @@ sensitivities, the quasi-static limit of reciprocity.</p></li>
 </tbody>
 </table>
 </div>
-<p class="rubric">Attributes</p>
+<p class="rubric">Other attributes</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.virtual.Coil.default_shim.html#pulserver.virtual.Coil.default_shim" title="pulserver.virtual.Coil.default_shim"><code class="xref py py-obj docutils literal notranslate"><span class="pre">default_shim</span></code></a></p></td>
-<td><p>Channel weights of magnitude 1/sqrt(channels) that bring every transmit channel into phase at the isocentre; None for one channel.</p></td>
+<td><p>Unit-norm RF shim with channel magnitudes <code class="docutils literal notranslate"><span class="pre">1/sqrt(channels)</span></code> and in-phase fields at isocentre; None for a single channel.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="pulserver.virtual.Coil.receive_channels.html#pulserver.virtual.Coil.receive_channels" title="pulserver.virtual.Coil.receive_channels"><code class="xref py py-obj docutils literal notranslate"><span class="pre">receive_channels</span></code></a></p></td>
-<td><p>Coils a readout is received by.</p></td>
+<td><p>Number of receive channels.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.virtual.Coil.receive_model.html#pulserver.virtual.Coil.receive_model" title="pulserver.virtual.Coil.receive_model"><code class="xref py py-obj docutils literal notranslate"><span class="pre">receive_model</span></code></a></p></td>
 <td><p></p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="pulserver.virtual.Coil.transmit_channels.html#pulserver.virtual.Coil.transmit_channels" title="pulserver.virtual.Coil.transmit_channels"><code class="xref py py-obj docutils literal notranslate"><span class="pre">transmit_channels</span></code></a></p></td>
-<td><p>Channels a pulse is played on.</p></td>
+<td><p>Number of transmit channels.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.virtual.Coil.transmit_model.html#pulserver.virtual.Coil.transmit_model" title="pulserver.virtual.Coil.transmit_model"><code class="xref py py-obj docutils literal notranslate"><span class="pre">transmit_model</span></code></a></p></td>
 <td><p></p></td>

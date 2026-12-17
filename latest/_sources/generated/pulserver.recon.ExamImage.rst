@@ -31,12 +31,3 @@
 
 
 
-.. rubric:: Attributes
-
-.. autosummary::
-   :toctree:
-   :nosignatures:
-
-   ~ExamImage.data
-   ~ExamImage.header
-   ~ExamImage.geometry

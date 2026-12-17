@@ -29,11 +29,3 @@
 
 
 
-.. rubric:: Attributes
-
-.. autosummary::
-   :toctree:
-   :nosignatures:
-
-   ~RfLayout.instances
-   ~RfLayout.period

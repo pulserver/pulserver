@@ -520,22 +520,22 @@
 <dl class="py function">
 <dt class="sig sig-object py" id="pulserver.tools.design_clear_of_forbidden_bands">
 <span class="sig-prename descclassname"><span class="pre">pulserver.tools.</span></span><span class="sig-name descname"><span class="pre">design_clear_of_forbidden_bands</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/tools/_bands.html#design_clear_of_forbidden_bands"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.tools.design_clear_of_forbidden_bands" title="Link to this definition">#</a></dt>
-<dd><p>Design <code class="docutils literal notranslate"><span class="pre">app(system,</span> <span class="pre">**args)</span></code> at its shortest TR, lengthened until its gradients drive no forbidden band.</p>
-<p>Applies where <code class="docutils literal notranslate"><span class="pre">args[&quot;tr&quot;]</span></code> is <code class="docutils literal notranslate"><span class="pre">None</span></code> (the shortest TR) and the system
-carries <code class="docutils literal notranslate"><span class="pre">forbidden_bands</span></code>, the mechanical resonances of the gradient
-coil. A prescribed TR is designed as given and left to the validation’s
-resonance check.</p>
+<dd><p>Generate a sequence with TR adjusted for mechanical resonance limits.</p>
+<p>When <code class="docutils literal notranslate"><span class="pre">args[&quot;tr&quot;]</span></code> is <code class="docutils literal notranslate"><span class="pre">None</span></code> and the system specifies forbidden
+gradient frequency bands, begin at the minimum TR and increase it where
+required. A prescribed TR is unchanged; the sequence remains subject to
+the subsequent mechanical-resonance check.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>app</strong> (<em>callable</em>) – The sequence function, <code class="docutils literal notranslate"><span class="pre">app(system,</span> <span class="pre">**args)</span></code>; its main sequence,
-the last of a chain, states a <code class="docutils literal notranslate"><span class="pre">TR</span></code> definition.</p></li>
-<li><p><strong>system</strong> (<a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Opts.html#pypulseqpp.Opts" title="(in pypulseqpp latest)"><em>pypulseqpp.Opts</em></a>) – The design limits.</p></li>
-<li><p><strong>args</strong> (<em>mapping</em>) – The sequence function’s arguments, <code class="docutils literal notranslate"><span class="pre">tr</span></code> among them.</p></li>
+<li><p><strong>app</strong> (<em>callable</em>) – Sequence function, called as <code class="docutils literal notranslate"><span class="pre">app(system,</span> <span class="pre">**args)</span></code>. Its main
+sequence (last in a chain) must define <code class="docutils literal notranslate"><span class="pre">TR</span></code>.</p></li>
+<li><p><strong>system</strong> (<a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Opts.html#pypulseqpp.Opts" title="(in pypulseqpp latest)"><em>pypulseqpp.Opts</em></a>) – Design limits.</p></li>
+<li><p><strong>args</strong> (<em>mapping</em>) – Sequence-function arguments including <code class="docutils literal notranslate"><span class="pre">tr</span></code>.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>What <code class="docutils literal notranslate"><span class="pre">app</span></code> returns.</p>
+<dd class="field-even"><p>Result of the sequence function.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.html#pypulseqpp.Sequence" title="(in pypulseqpp latest)">pypulseqpp.Sequence</a> or <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)">list</a> of <a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.html#pypulseqpp.Sequence" title="(in pypulseqpp latest)">pypulseqpp.Sequence</a></p>
@@ -543,11 +543,12 @@ the last of a chain, states a <code class="docutils literal notranslate"><span c
 </dl>
 <p class="rubric">Notes</p>
 <ul class="simple">
-<li><p>The main sequence’s first blocks, repeated over two resonance windows, are
-checked as the validation’s resonance check reads them, against every band
-on every axis, so the result holds under any prescription rotation. A band
-they drive moves the fundamental <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">/</span> <span class="pre">TR</span></code> below it, and the design is made
-again at that TR, rounded up to the block raster, at most three times.</p></li>
+<li><p>The initial blocks of the main sequence are repeated over two resonance
+windows and checked against every band on every axis. This accounts
+for arbitrary prescription rotations. The fundamental frequency
+<code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">/</span> <span class="pre">TR</span></code> is adjusted when forbidden bands are excited; TR is rounded
+up to the block raster and the sequence redesigned, at most three times.
+The returned sequence still requires full sequence checks.</p></li>
 </ul>
 <p class="rubric">Examples</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">pypulseqpp</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pp</span>

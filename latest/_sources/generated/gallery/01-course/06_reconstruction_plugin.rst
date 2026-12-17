@@ -22,20 +22,20 @@
 6. MRD data received by the recon
 =================================
 
-The scanner sends raw data as an ISMRMRD (MRD) stream: a header followed by one
-*acquisition* per readout. Pulserver enriches this stream with information from
-the Pulseq sequence before it reaches your reconstruction plugin. In this lesson,
-you inspect the stream and learn how to group readouts into reconstruction units.
+The scanner sends raw data as an MRD stream consisting of a header and one
+*acquisition* per readout. Pulserver enriches this stream using the Pulseq
+design before the reconstruction plugin receives it. This lesson examines
+the MRD metadata and the grouping of readouts into reconstruction units.
 Lesson 7 uses these units to reconstruct images.
 
 **Learning objectives**
 
-- Read an MRD stream as the scanner sends it.
-- See what pulserver fills in: the header's encoding, and each readout's
+- Inspect the MRD stream sent by the scanner.
+- Identify enriched metadata: the header's encoding and acquisition
   counters and flags.
-- Write a plugin that processes each readout and receives sorted k-space per
-  slice.
-- Control which readouts belong to the same reconstruction unit using ``axes`` and ``merge``.
+- Implement a plugin that processes individual acquisitions and receives
+  organized k-space data for each slice.
+- Group readouts into reconstruction units using ``axes`` and ``merge``.
 - Run a reconstruction plugin offline on a recorded series.
 
 Previous: :doc:`05_fse_evaluate`. Next: :doc:`07_recon_plugin`.
@@ -49,16 +49,17 @@ Previous: :doc:`05_fse_evaluate`. Next: :doc:`07_recon_plugin`.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 34-40
+.. GENERATED FROM PYTHON SOURCE LINES 34-41
 
 Simulated series
 ----------------
 
-``gre2d`` at 64 x 64, played by :func:`~pulserver.virtual.simulate` on two
-ellipses and four coils. :func:`~pulserver.virtual.write_series` writes what the
-scanner sends: an MRD file naming the design.
+Simulate a 64 x 64 ``gre2d`` acquisition of two ellipses with four coils
+using :func:`~pulserver.virtual.simulate`.
+:func:`~pulserver.virtual.write_series` writes an MRD file in the form
+sent by the scanner, including the design identifier.
 
-.. GENERATED FROM PYTHON SOURCE LINES 40-85
+.. GENERATED FROM PYTHON SOURCE LINES 41-86
 
 .. code-block:: Python
 
@@ -120,14 +121,14 @@ scanner sends: an MRD file naming the design.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 86-90
+.. GENERATED FROM PYTHON SOURCE LINES 87-91
 
 Raw data
 --------
 
-Opened with ``ismrmrd``, as Gadgetron sees it:
+Inspect the unmodified MRD file with ``ismrmrd``, as received by Gadgetron:
 
-.. GENERATED FROM PYTHON SOURCE LINES 90-123
+.. GENERATED FROM PYTHON SOURCE LINES 91-124
 
 .. code-block:: Python
 
@@ -164,22 +165,24 @@ Opened with ``ismrmrd``, as Gadgetron sees it:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 124-136
+.. GENERATED FROM PYTHON SOURCE LINES 125-139
 
-The stream holds the noise prescan's readouts, then the 64 lines. No
-matrix, and every readout is line 0 of slice 0: they cannot be sorted.
+The stream contains the noise prescan acquisitions followed by 64 imaging
+readouts. The encoding matrix is absent. The phase-encoding and slice
+counters are both zero for each acquisition, so the readouts cannot yet
+be arranged into k-space.
 
 Header enrichment
 -----------------
 
-The sequence's labels (``LIN``, ``SLC``, ...) say what each readout
-encodes, and its definitions give matrix and field of view. The proxy copies
-them into the stream from the design. For illustration, we call the proxy's
-low-level enrichment functions directly to compare the original and enriched
-streams. In practice this is automatic: a reconstruction plugin receives
-the enriched stream and should not call these functions itself.
+The Pulseq labels (``LIN``, ``SLC``, ...) identify the encoding counters
+for each readout, while the definitions specify the matrix size and field
+of view. The proxy uses this information to enrich the MRD stream.
+The following calls to the low-level enrichment functions illustrate the
+metadata before and after enrichment. In practice, the proxy performs this
+operation automatically before forwarding data to the reconstruction plugin.
 
-.. GENERATED FROM PYTHON SOURCE LINES 136-148
+.. GENERATED FROM PYTHON SOURCE LINES 139-151
 
 .. code-block:: Python
 
@@ -211,16 +214,17 @@ the enriched stream and should not call these functions itself.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 149-155
+.. GENERATED FROM PYTHON SOURCE LINES 152-159
 
-The header holds the matrix, 128 samples (2x oversampled) by 64 lines; each
-readout its line, echo sample and flags. The noise prescan's readouts are
-flagged as noise measurements. The last-in-slice flag closes the
-slice.
+The enriched header specifies the matrix: 128 readout samples (2x
+oversampling) and 64 phase-encoding lines. Each acquisition specifies its
+encoding counters, echo sample and flags. Noise acquisitions are identified
+by the noise measurement flag; the last-in-slice flag identifies completion
+of the slice.
 
-Line order before and after:
+Compare the phase-encoding order in the original and enriched data:
 
-.. GENERATED FROM PYTHON SOURCE LINES 155-181
+.. GENERATED FROM PYTHON SOURCE LINES 159-185
 
 
 
@@ -234,7 +238,7 @@ Line order before and after:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 182-199
+.. GENERATED FROM PYTHON SOURCE LINES 186-205
 
 The encoding counters determine where a readout is placed in k-space,
 independently of its arrival order.
@@ -242,19 +246,21 @@ independently of its arrival order.
 Inspecting a reconstruction unit
 ---------------------
 
-A reconstruction plugin can be organized as a chain of processing steps:
+A reconstruction plugin can organize processing in two stages:
 
-1. Each readout passes through the **gadgets**, per-readout steps such as
-   prewhitening. A gadget returns the samples to keep, or ``None``.
-2. pulserver places the readout in k-space by its counters. When the
-   ``triggers`` flag arrives, here ``LAST_IN_SLICE``, it calls ``recon``
-   with the slice's k-space.
+1. Each acquisition passes through the **gadgets** for per-readout
+   processing, such as prewhitening. A gadget returns the processed samples
+   or ``None`` to consume the acquisition.
+2. Pulserver buffers the data at the positions identified by their encoding
+   counters. In this example, receipt of the trigger flag ``LAST_IN_SLICE``
+   completes the slice's k-space and invokes the ``recon`` hook.
 
-This plugin's gadget collects the lines seen; its ``recon`` prints what it
-receives. Each stream runs on a fresh copy of the plugin, so results are
-kept outside it, in ``kept``:
+The gadget below records the phase-encoding lines, and the ``recon``
+hook prints the resulting buffer geometry. Each series uses a separate
+plugin instance, so this example records results in the external ``kept``
+list for inspection:
 
-.. GENERATED FROM PYTHON SOURCE LINES 199-230
+.. GENERATED FROM PYTHON SOURCE LINES 205-236
 
 .. code-block:: Python
 
@@ -296,12 +302,13 @@ kept outside it, in ``kept``:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 231-233
+.. GENERATED FROM PYTHON SOURCE LINES 237-240
 
-:meth:`~pulserver.recon.ReconPlugin.reconstruct_file` runs a recorded series through the
-plugin, enriching it from the ``store`` as the proxy does:
+The :meth:`~pulserver.recon.ReconPlugin.reconstruct_file` method processes
+the recorded series with the plugin, enriching it from the supplied
+``store`` as the proxy does:
 
-.. GENERATED FROM PYTHON SOURCE LINES 233-236
+.. GENERATED FROM PYTHON SOURCE LINES 240-243
 
 .. code-block:: Python
 
@@ -323,12 +330,13 @@ plugin, enriching it from the ``store`` as the proxy does:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 237-239
+.. GENERATED FROM PYTHON SOURCE LINES 244-247
 
-``recon`` ran once, at the 64th readout: k-space as coils, lines, samples,
-and a 64 x 64 image matrix. One panel per coil:
+The ``recon`` hook ran once, after the 64 imaging readouts. Its buffer
+has axes (coil, phase-encoding line, readout sample) and specifies a
+64 x 64 reconstructed image matrix. Each panel represents one receive coil:
 
-.. GENERATED FROM PYTHON SOURCE LINES 239-249
+.. GENERATED FROM PYTHON SOURCE LINES 247-257
 
 
 
@@ -342,12 +350,12 @@ and a 64 x 64 image matrix. One panel per coil:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 250-278
+.. GENERATED FROM PYTHON SOURCE LINES 258-286
 
 Comparison with Gadgetron
 -------------------------
 
-The pieces map one to one:
+The following table relates the corresponding configuration and processing interfaces:
 
 .. list-table::
    :header-rows: 1
@@ -369,11 +377,11 @@ The pieces map one to one:
    * - ``gadgetron_ismrmrd_client``
      - ``plugin.reconstruct_file(...)`` here, the proxy on a scanner
 
-In Gadgetron the scanner's sequence writes the counters; here pulserver
-writes them from your Pulseq labels.
+In a conventional Gadgetron workflow, the scanner sequence populates the MRD
+encoding counters. Pulserver obtains those counters from the Pulseq labels.
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 280-294
+.. GENERATED FROM PYTHON SOURCE LINES 288-302
 
 Plugin file
 -----------
@@ -390,7 +398,7 @@ plugin. Additional dependencies go in the :ref:`site-packages` directory.
 See :doc:`/user-guide/running` for starting the proxy.
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 296-356
+.. GENERATED FROM PYTHON SOURCE LINES 304-372
 
 Reconstruction units
 --------------------
@@ -405,10 +413,10 @@ same k-space. A unit closes when its branch's trigger flag has arrived at
 every required position along these counters (:ref:`reconstruction-units`).
 Open units are also processed at the end of the stream.
 
-With ``recon_in_worker = True``, ``recon`` runs in a worker thread, one unit at a
-time in closing order, while later readouts keep arriving. At most
-``RECON_BACKLOG`` closed units wait. An exception in ``recon`` stops the stream
-there and drops the units behind it.
+With ``recon_in_worker = True``, a worker thread invokes ``recon`` for
+units in their order of completion while additional readouts are received.
+At most ``RECON_BACKLOG`` completed units can remain queued. An exception
+in ``recon`` stops stream processing and discards the queued units.
 
 .. list-table::
    :header-rows: 1
@@ -416,17 +424,22 @@ there and drops the units behind it.
    * - Argument
      - Sets
    * - ``gadgets``
-     - :class:`~pulserver.recon.Gadget` steps run over each readout before it is placed
+     - :class:`~pulserver.recon.Gadget` operations applied to each acquisition before buffering
    * - ``triggers``
-     - ``{branch: flag}``: the :class:`~pulserver.mrd.AcquisitionFlag` closing a unit, combined with ``\|``. The first branch receives every readout not routed elsewhere. ``{"imaging": LAST_IN_MEASUREMENT}`` by default
+     - Mapping ``{branch: flag}`` of completion flags
+       (:class:`~pulserver.mrd.AcquisitionFlag`), combined with ``\|``.
+       The first branch receives acquisitions not routed to another branch.
+       Default: ``{"imaging": LAST_IN_MEASUREMENT}``
    * - ``axes``
-     - Counters that become axes of a unit instead of separating units
+     - Image counters represented as additional buffer dimensions rather than separate units
    * - ``merge``
-     - Counters whose readouts fill one k-space, such as the echo-train position (``contrast``, ``ECO``); the unit waits for its flag at each value
+     - Image counters combined in one k-space buffer, such as echo position
+       (``contrast``, ``ECO``); completion requires the trigger for each value
    * - ``require_flags``, ``reject_flags``
-     - Flags an acquisition must all carry; flags any one of which excludes it
+     - All required flags and any flag that excludes an acquisition, respectively
    * - ``buffered``
-     - ``False``: readouts are not placed; read ``data.acquisitions``; a unit closes at its first flag
+     - With ``False``, acquisitions are accessible in ``data.acquisitions``
+       rather than a k-space buffer; the first trigger completes the unit
 
 
 ``recon`` receives the unit as a :class:`~pulserver.recon.ReconData`:
@@ -435,25 +448,28 @@ there and drops the units behind it.
    :header-rows: 1
 
    * - Attribute
-     - Holds
+     - Description
    * - ``data``
-     - Imaging k-space, a :class:`~pulserver.recon.ReconBuffer`, or ``None``
+     - Imaging k-space as a :class:`~pulserver.recon.ReconBuffer`, or ``None``
    * - ``ref``
-     - Calibration k-space, laid out as ``data`` but only over the lines it covers, from ``ref.origin`` on the grid of ``data``; or ``None``
+     - Calibration k-space with the same axis conventions as ``data`` but
+       cropped to its acquired lines; ``ref.origin`` locates this region
+       on the ``data`` grid. May be ``None``.
    * - ``counters``
-     - Image counters not in ``axes``, by MRD name
+     - Image counters not in ``axes``, identified by their MRD names
    * - ``waveforms``
-     - Waveforms received since the previous unit closed
+     - Waveforms received since completion of the preceding unit
    * - ``acquisitions``
-     - Every readout of the unit, in arrival order
+     - Acquisitions of the unit in arrival order
 
 
-``IS_PARALLEL_CALIBRATION`` readouts go to ``ref``,
-``IS_PARALLEL_CALIBRATION_AND_IMAGING`` to both, ``IS_PHASECORR_DATA`` to neither
-unless also calibration.
+Acquisitions flagged ``IS_PARALLEL_CALIBRATION`` populate ``ref``.
+Those flagged ``IS_PARALLEL_CALIBRATION_AND_IMAGING`` populate both
+buffers; ``IS_PHASECORR_DATA`` acquisitions populate neither unless
+also flagged for calibration.
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 358-363
+.. GENERATED FROM PYTHON SOURCE LINES 374-379
 
 For example, suppose four Cartesian readouts encode distinct phase-encoding
 lines, acquired at alternating echo positions. The MRD ``contrast`` counter
@@ -461,7 +477,7 @@ identifies the echo position. This small artificial bucket lets us compare
 the grouping options without simulating another scan. It has no trigger
 flags, so all open units are processed at the end.
 
-.. GENERATED FROM PYTHON SOURCE LINES 363-398
+.. GENERATED FROM PYTHON SOURCE LINES 379-414
 
 .. code-block:: Python
 
@@ -519,7 +535,7 @@ flags, so all open units are processed at the end.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 399-474
+.. GENERATED FROM PYTHON SOURCE LINES 415-496
 
 Without either option, the two echo positions yield two separate k-space
 arrays, each with two acquired lines. With ``axes``, the echo positions form
@@ -548,11 +564,13 @@ The runtime calls three hooks over one stream:
      - once, after the last unit
 
 
-Only ``recon`` is required. :meth:`~pulserver.recon.ReconPlugin.receive`, not
-overridden, filters each acquisition by flags, runs the gadgets, adds it to
-the unit of the branch :meth:`~pulserver.recon.ReconPlugin.branch_for` names,
-and calls ``recon`` on closed units. Noise readouts get no branch; navigators
-get none unless ``triggers`` declares ``"navigator"``; the rest go to the first
+Only ``recon`` is required. The inherited
+:meth:`~pulserver.recon.ReconPlugin.receive` method filters acquisitions
+according to their flags, applies the gadgets and adds each acquisition
+to the unit assigned by :meth:`~pulserver.recon.ReconPlugin.branch_for`.
+Completed units are then submitted to ``recon``. Noise acquisitions
+are not assigned to a branch. Navigators require a ``"navigator"``
+branch in ``triggers``; other acquisitions are assigned to the first
 branch.
 
 .. code-block:: pycon
@@ -580,24 +598,28 @@ branch.
 
 
 
-A :class:`~pulserver.recon.ReconResult` becomes an MRD image; the plugin
-builds no header. The field of view is the unit's encoding space; position,
-orientation and physiology stamps come from ``data.data.reference``, the
-readout nearest the k-space centre; the time stamp is the unit's earliest.
-``reference=<acquisition>`` overrides the geometry source. The array is stored as
-returned, ``float32`` or ``complex64``, unscaled. ``dicom=True`` sends DICOM
+Pulserver converts a :class:`~pulserver.recon.ReconResult` to an MRD image
+and constructs its header. The field of view is obtained from the unit's
+encoding space. Position, orientation and physiological timestamps are
+obtained from ``data.data.reference``, the acquisition nearest the
+k-space centre, and the acquisition timestamp is the earliest in the
+unit. The ``reference=<acquisition>`` argument overrides the geometry
+source. Floating-point image arrays are stored without rescaling as
+``float32`` or ``complex64``. Set ``dicom=True`` to send DICOM
 (:ref:`dicom-pixel-values`).
 
-Each series runs its own copy of ``PLUGIN``
-(:meth:`~pulserver.recon.ReconPlugin.spawn`); hooks reach gadgets through
-``self.gadget(kind)``. ``context.exam``, an :class:`~pulserver.recon.ExamCache`,
-is shared across an exam; values reach the next series pickled, without their
-``cleanup``. ``context.device`` is the series' GPU, such as ``"cuda:0"``, or ``None``.
-A child process started with ``spawn`` can run only functions from importable
+The runtime creates one copy of ``PLUGIN`` per series
+(:meth:`~pulserver.recon.ReconPlugin.spawn`); the hooks access that
+instance's gadgets using ``self.gadget(kind)``.
+``context.exam`` is an :class:`~pulserver.recon.ExamCache` shared across
+an exam. Cached values serialized with pickle are available to later
+series without their ``cleanup`` callbacks. ``context.device`` is
+the GPU assigned to the series (for example ``"cuda:0"``) or ``None``.
+Child processes created using ``spawn`` require functions from importable
 modules, not from the plugin file.
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 476-518
+.. GENERATED FROM PYTHON SOURCE LINES 498-541
 
 .. _offline-reconstruction:
 
@@ -605,10 +627,11 @@ Offline reconstruction
 ----------------------
 
 
-:meth:`~pulserver.recon.ReconPlugin.reconstruct_file` reconstructs an ISMRMRD HDF5 file
-in the calling process. A file saved by ``--save-data`` is already enriched. A
-raw file, such as ``pulserver scan --mrd raw.h5`` writes, is enriched first from
-its design, found in a store or given as its sequence file:
+The :meth:`~pulserver.recon.ReconPlugin.reconstruct_file` method reconstructs
+an ISMRMRD HDF5 file in the calling process. Files saved with
+``--save-data`` are already enriched. Raw files, such as those written by
+``pulserver scan --mrd raw.h5``, require enrichment from the corresponding
+design in a design store or specified by its Pulseq file:
 
 .. code-block:: python
 
@@ -619,9 +642,9 @@ its design, found in a store or given as its sequence file:
 ``pulserver replay`` does the same from the command line
 (:ref:`series-replay`).
 
-Calling the plugin on an :class:`~pulserver.mrd.AcquisitionBucket` runs all
-hooks and returns the last output. The header needs only the encoded space and
-the receiver channels:
+Calling the plugin on an :class:`~pulserver.mrd.AcquisitionBucket` runs each
+processing hook and returns the last output. The required header entries
+are the encoded space and the receiver channel count:
 
 .. code-block:: pycon
 
@@ -642,7 +665,7 @@ the receiver channels:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 520-552
+.. GENERATED FROM PYTHON SOURCE LINES 543-575
 
 Further virtual scanner options
 -------------------------------
@@ -677,18 +700,19 @@ and generate gradient sound. For the phantom and sequence above:
 Without ``speed``, readouts are released as fast as they are simulated.
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 554-574
+.. GENERATED FROM PYTHON SOURCE LINES 577-598
 
 Phantoms from BrainWeb and physiological field changes
 ------------------------------------------------------
 
-:class:`~pulserver.virtual.BrainWeb` is a head phantom: BrainWeb's normal
-brain, with in vivo relaxation times at the field strength, received by one
-coil or several. The model is downloaded on first use. Pass it to the scan as
-the phantom in place of the cubes above. A
-:class:`~pulserver.virtual.PhysiologicalField` adds a field offset common to
-the object, a sum of sinusoids of time such as respiration and the cardiac
-cycle, so each shot's image moves along its phase encode as the field moves it:
+The :class:`~pulserver.virtual.BrainWeb` phantom uses a normal BrainWeb
+brain with in vivo relaxation times at the specified field strength
+and one or more receive coils. The phantom is downloaded on first use
+and can be supplied instead of the geometric phantom in this lesson.
+:class:`~pulserver.virtual.PhysiologicalField` models a spatially uniform,
+time-varying field offset as a sum of sinusoids (for example respiratory
+and cardiac contributions). Changes in this offset produce
+shot-dependent image displacement along the phase-encoding direction:
 
 .. code-block:: pycon
 
@@ -700,7 +724,7 @@ cycle, so each shot's image moves along its phase encode as the field moves it:
    >>> round(float(field(1.0)), 3)
    1.5
 
-.. GENERATED FROM PYTHON SOURCE LINES 576-596
+.. GENERATED FROM PYTHON SOURCE LINES 600-620
 
 Further reading
 ---------------
@@ -726,7 +750,7 @@ Task statement
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.516 seconds)
+   **Total running time of the script:** (0 minutes 0.733 seconds)
 
 
 .. _sphx_glr_download_generated_gallery_01-course_06_reconstruction_plugin.py:

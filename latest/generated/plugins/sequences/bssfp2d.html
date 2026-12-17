@@ -517,17 +517,19 @@
                   
   <section class="tex2jax_ignore mathjax_ignore" id="bssfp2d">
 <h1><code class="docutils literal notranslate"><span class="pre">bssfp2d</span></code><a class="headerlink" href="#bssfp2d" title="Link to this heading">#</a></h1>
-<p>pypulseqpp’s 2D balanced SSFP bound to the scanner UI: free-running, retrospective and prospective cine.</p>
-<p>One TR, in play order: the slice-selective excitation; the readout with its
-prephasers on all three axes; the rewinders that balance every axis. Each
-slice plays its own train, and the frames of a cine follow one another.</p>
+<p>Scanner sequence plugin for 2D balanced SSFP, implemented in pypulseqpp.</p>
+<p>Supports free-running, retrospective and prospective cine imaging. Each TR
+comprises the slice-selective excitation, the readout with prephasing
+gradients on all three axes, and the rewinders that balance each gradient
+axis. Each slice has a separate excitation train; cine frames are acquired
+consecutively.</p>
 <p>Sequence function: <code class="docutils literal notranslate"><span class="pre">pypulseqpp.sequences.sequence.bssfp2D_sequence.bssfp2d</span></code>.
-Reconstruction a console pairs it with: <a class="reference internal" href="../recon/cine.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">cine</span></code></span></a>.</p>
+Paired reconstruction plugin: <a class="reference internal" href="../recon/cine.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">cine</span></code></span></a>.</p>
 <section id="protocol">
 <h2>Protocol<a class="headerlink" href="#protocol" title="Link to this heading">#</a></h2>
-<p>The console entries this plugin offers, at the sequence function’s
-defaults. <em>Minimum</em> on the TE or TR menu asks for the shortest the plugin
-can play.</p>
+<p>Console parameters exposed by this plugin and their default values.
+Selecting <em>Minimum</em> for TE or TR requests the shortest duration achievable
+by the sequence design.</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
 <tr class="row-odd"><th class="head"><p>Entry</p></th>
@@ -699,11 +701,13 @@ can play.</p>
 </div>
 <div class="dropdown admonition">
 <p class="admonition-title">Source</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="sd">"""pypulseqpp's 2D balanced SSFP bound to the scanner UI: free-running, retrospective and prospective cine.</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="sd">"""Scanner sequence plugin for 2D balanced SSFP, implemented in pypulseqpp.</span>
 
-<span class="sd">One TR, in play order: the slice-selective excitation; the readout with its</span>
-<span class="sd">prephasers on all three axes; the rewinders that balance every axis. Each</span>
-<span class="sd">slice plays its own train, and the frames of a cine follow one another.</span>
+<span class="sd">Supports free-running, retrospective and prospective cine imaging. Each TR</span>
+<span class="sd">comprises the slice-selective excitation, the readout with prephasing</span>
+<span class="sd">gradients on all three axes, and the rewinders that balance each gradient</span>
+<span class="sd">axis. Each slice has a separate excitation train; cine frames are acquired</span>
+<span class="sd">consecutively.</span>
 <span class="sd">"""</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">math</span>

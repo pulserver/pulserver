@@ -521,35 +521,35 @@
 <dl class="py function">
 <dt class="sig sig-object py" id="pulserver.tools.saturation_band_arguments">
 <span class="sig-prename descclassname"><span class="pre">pulserver.tools.</span></span><span class="sig-name descname"><span class="pre">saturation_band_arguments</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/tools/_saturation.html#saturation_band_arguments"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.tools.saturation_band_arguments" title="Link to this definition">#</a></dt>
-<dd><p>Return <code class="docutils literal notranslate"><span class="pre">args</span></code> with the console’s bands as the <code class="docutils literal notranslate"><span class="pre">sat&lt;n&gt;_*</span></code> arguments a sequence function plays.</p>
-<p>The console’s <code class="docutils literal notranslate"><span class="pre">exsat_mask</span></code> and <code class="docutils literal notranslate"><span class="pre">exsat&lt;n&gt;_normal_&lt;axis&gt;</span></code>,
-<code class="docutils literal notranslate"><span class="pre">exsat&lt;n&gt;_loc</span></code> and <code class="docutils literal notranslate"><span class="pre">exsat&lt;n&gt;_thickness</span></code> (<a class="reference internal" href="pulserver.tools.saturation_band_entries.html#pulserver.tools.saturation_band_entries" title="pulserver.tools.saturation_band_entries"><code class="xref py py-func docutils literal notranslate"><span class="pre">saturation_band_entries()</span></code></a>)
-are replaced by <code class="docutils literal notranslate"><span class="pre">sat&lt;n&gt;_normal_&lt;axis&gt;</span></code>, <code class="docutils literal notranslate"><span class="pre">sat&lt;n&gt;_position</span></code> and
-<code class="docutils literal notranslate"><span class="pre">sat&lt;n&gt;_thickness</span></code>. A band is in the physical frame, as the console
-prescribes it: its normal along the physical axes, its position from the
-isocentre and its thickness, in metres. A band the mask leaves off is passed
-at zero thickness, which the sequence function leaves out.</p>
+<dd><p>Convert console saturation-band arguments to sequence-function arguments.</p>
+<p>Replace the console mask and <code class="docutils literal notranslate"><span class="pre">exsat&lt;n&gt;_normal_&lt;axis&gt;</span></code>,
+<code class="docutils literal notranslate"><span class="pre">exsat&lt;n&gt;_loc</span></code> and <code class="docutils literal notranslate"><span class="pre">exsat&lt;n&gt;_thickness</span></code> entries (from
+<code class="xref py py-func docutils literal notranslate"><span class="pre">saturation_band_entries`()</span></code>) with <code class="docutils literal notranslate"><span class="pre">sat&lt;n&gt;_normal_&lt;axis&gt;</span></code>,
+<code class="docutils literal notranslate"><span class="pre">sat&lt;n&gt;_position</span></code> and <code class="docutils literal notranslate"><span class="pre">sat&lt;n&gt;_thickness</span></code>. Normals are expressed in
+the physical frame; position and thickness are in metres. Disabled
+bands receive zero thickness and are omitted by the sequence function.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>args</strong> (<em>mapping</em>) – The protocol’s arguments, holding the entries of <code class="docutils literal notranslate"><span class="pre">count</span></code> bands.</p></li>
-<li><p><strong>count</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>) – Bands the plugin offers.</p></li>
+<li><p><strong>args</strong> (<em>mapping</em>) – Protocol arguments containing the entries for all available bands.</p></li>
+<li><p><strong>count</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>) – Number of bands provided by the plugin.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p><code class="docutils literal notranslate"><span class="pre">args</span></code> with the console’s band entries replaced.</p>
+<dd class="field-even"><p>Arguments with the saturation-band entries replaced.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)">dict</a></p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If the mask sets a band past <code class="docutils literal notranslate"><span class="pre">count</span></code>.</p>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If the mask enables a band beyond <code class="docutils literal notranslate"><span class="pre">count</span></code>.</p>
 </dd>
 </dl>
 <p class="rubric">Notes</p>
 <ul class="simple">
-<li><p>The normal is turned to point up its largest component, so the position keeps
-its side whichever way the console’s normal points.</p></li>
+<li><p>The normal is oriented so its component of largest absolute magnitude is
+positive; the band’s position therefore retains its side of isocentre
+regardless of the console’s normal orientation.</p></li>
 </ul>
 <p class="rubric">Examples</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">pulserver.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">saturation_band_arguments</span>

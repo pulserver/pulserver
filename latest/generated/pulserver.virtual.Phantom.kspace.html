@@ -520,14 +520,14 @@
 <dl class="py method">
 <dt class="sig sig-object py" id="pulserver.virtual.Phantom.kspace">
 <span class="sig-prename descclassname"><span class="pre">Phantom.</span></span><span class="sig-name descname"><span class="pre">kspace</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/virtual/_phantom.html#Phantom.kspace"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.virtual.Phantom.kspace" title="Link to this definition">#</a></dt>
-<dd><p>Return each coil’s signal at <code class="docutils literal notranslate"><span class="pre">(3,</span> <span class="pre">n)</span></code> physical k-space locations in 1/m: <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">n)</span></code>.</p>
-<p>With <code class="docutils literal notranslate"><span class="pre">shift_ppm</span></code>, of the ellipses of that chemical shift alone.</p>
+<dd><p>Return the <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">n)</span></code> signal at <code class="docutils literal notranslate"><span class="pre">(3,</span> <span class="pre">n)</span></code> physical k-space locations in 1/m.</p>
+<p>A specified chemical shift restricts the signal to the corresponding ellipses.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>k</strong> (<em>np.ndarray</em>) – <code class="docutils literal notranslate"><span class="pre">(3,</span> <span class="pre">n)</span></code> k-space locations along the physical axes, in 1/m.</p></li>
-<li><p><strong>shift_ppm</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>default=None</em>) – Chemical shift, in ppm, of the ellipses to include; all without
-it.</p></li>
+<li><p><strong>shift_ppm</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>default=None</em>) – Chemical shift (ppm) of the included ellipses; <code class="docutils literal notranslate"><span class="pre">None</span></code> includes
+all ellipses.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>

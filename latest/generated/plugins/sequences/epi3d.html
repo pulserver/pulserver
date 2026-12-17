@@ -517,18 +517,19 @@
                   
   <section class="tex2jax_ignore mathjax_ignore" id="epi3d">
 <h1><code class="docutils literal notranslate"><span class="pre">epi3d</span></code><a class="headerlink" href="#epi3d" title="Link to this heading">#</a></h1>
-<p>pypulseqpp’s 3D gradient-echo EPI bound to the scanner UI, its partitions counted by the number of slices.</p>
-<p>One shot, in play order: the slab excitation; the navigator lines, read
-lobes without blips; the phase and partition prephasers; the echo train, each
-line a read lobe with its blips; the rewinders; the wait to the next shot. One
-shot of every shell makes one volume TR.</p>
+<p>Scanner sequence plugin for 3D gradient-echo EPI, implemented in pypulseqpp.</p>
+<p>The console slice count specifies the number of partitions. Each shot starts
+with slab excitation, followed by navigator readouts without phase blips and
+the phase and partition prephasers. The imaging echo train contains readout
+lobes with phase and partition blips, followed by rewinders and the delay
+before the next shot. One shot from each shell constitutes one volume TR.</p>
 <p>Sequence function: <code class="docutils literal notranslate"><span class="pre">pypulseqpp.sequences.sequence.epi3D_sequence.NAVIGATOR_LINES</span></code>.
-Reconstruction a console pairs it with: <a class="reference internal" href="../recon/epi_3d.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">epi_3d</span></code></span></a>.</p>
+Paired reconstruction plugin: <a class="reference internal" href="../recon/epi_3d.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">epi_3d</span></code></span></a>.</p>
 <section id="protocol">
 <h2>Protocol<a class="headerlink" href="#protocol" title="Link to this heading">#</a></h2>
-<p>The console entries this plugin offers, at the sequence function’s
-defaults. <em>Minimum</em> on the TE or TR menu asks for the shortest the plugin
-can play.</p>
+<p>Console parameters exposed by this plugin and their default values.
+Selecting <em>Minimum</em> for TE or TR requests the shortest duration achievable
+by the sequence design.</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
 <tr class="row-odd"><th class="head"><p>Entry</p></th>
@@ -712,12 +713,13 @@ can play.</p>
 </div>
 <div class="dropdown admonition">
 <p class="admonition-title">Source</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="sd">"""pypulseqpp's 3D gradient-echo EPI bound to the scanner UI, its partitions counted by the number of slices.</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="sd">"""Scanner sequence plugin for 3D gradient-echo EPI, implemented in pypulseqpp.</span>
 
-<span class="sd">One shot, in play order: the slab excitation; the navigator lines, read</span>
-<span class="sd">lobes without blips; the phase and partition prephasers; the echo train, each</span>
-<span class="sd">line a read lobe with its blips; the rewinders; the wait to the next shot. One</span>
-<span class="sd">shot of every shell makes one volume TR.</span>
+<span class="sd">The console slice count specifies the number of partitions. Each shot starts</span>
+<span class="sd">with slab excitation, followed by navigator readouts without phase blips and</span>
+<span class="sd">the phase and partition prephasers. The imaging echo train contains readout</span>
+<span class="sd">lobes with phase and partition blips, followed by rewinders and the delay</span>
+<span class="sd">before the next shot. One shot from each shell constitutes one volume TR.</span>
 <span class="sd">"""</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">math</span>

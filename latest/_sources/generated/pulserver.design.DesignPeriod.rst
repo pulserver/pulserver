@@ -21,12 +21,3 @@
 
 
 
-.. rubric:: Attributes
-
-.. autosummary::
-   :toctree:
-   :nosignatures:
-
-   ~DesignPeriod.name
-   ~DesignPeriod.subsequences
-   ~DesignPeriod.period

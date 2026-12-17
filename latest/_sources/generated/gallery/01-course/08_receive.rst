@@ -58,9 +58,9 @@ Previous: :doc:`07_recon_plugin`. Last lesson; the
 Simulated series
 ----------------
 
-We use the ``gre2d`` sequence from lesson 3 with 64
-phase-encoding lines and simulate a 32-channel head array with correlated
-noise. The noise prescan precedes the imaging readouts.
+Simulate the ``gre2d`` sequence from lesson 3 with 64 phase-encoding
+lines, using a 32-channel head array and correlated receiver noise.
+The noise prescan precedes the imaging readouts.
 
 .. GENERATED FROM PYTHON SOURCE LINES 83-91
 
@@ -88,24 +88,27 @@ noise. The noise prescan precedes the imaging readouts.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 92-119
+.. GENERATED FROM PYTHON SOURCE LINES 92-122
 
 Gadget chain
 ------------
 
-The gadgets of the shipped ``pics`` reconstruction, in order:
+The plugin uses the following gadgets from the shipped ``pics``
+reconstruction, in the indicated order:
 
 1. :class:`~pulserver.recon.Prewhiten` consumes the noise readouts and
-   computes :math:`W` with :math:`W \Psi W^H = I` for the noise
-   covariance :math:`\Psi` (``bartorch.tools.whiten``), then applies it
-   to every readout.
-2. :class:`~pulserver.recon.CompressChannels` projects onto 6 virtual
-   channels (``bartorch.tools.cc``), with a basis from the readouts up
-   to the k-space centre.
-3. :class:`~pulserver.recon.ZeroFillAsymmetricEcho` completes a partial
-   echo to a full one; this scan reads full echoes, so it hands them on.
-4. :class:`~pulserver.recon.RemoveReadoutOversampling` crops to 128
-   samples.
+   estimates the whitening matrix :math:`W` from the noise covariance
+   :math:`\Psi`, so that :math:`W \Psi W^H = I`
+   (``bartorch.tools.whiten``). It applies the matrix to subsequent
+   non-noise readouts.
+2. :class:`~pulserver.recon.CompressChannels` projects data onto 6 virtual
+   channels (``bartorch.tools.cc`), using a basis estimated from the
+   readouts through the centre of k-space.
+3. :class:`~pulserver.recon.ZeroFillAsymmetricEcho` extends a partial
+   echo to a symmetric echo by zero-filling. Readouts in this sequence
+   already contain the complete echo.
+4. :class:`~pulserver.recon.RemoveReadoutOversampling` removes
+   oversampling and reduces each readout to 128 samples.
 
 Whitening precedes compression so the compression basis is estimated in the
 prewhitened channel space.
@@ -118,7 +121,7 @@ Implement the :class:`~pulserver.recon.Gadget` hook
 to consume a readout. The following gadget records the shape of the data
 without modifying it:
 
-.. GENERATED FROM PYTHON SOURCE LINES 119-135
+.. GENERATED FROM PYTHON SOURCE LINES 122-138
 
 .. code-block:: Python
 
@@ -145,7 +148,7 @@ without modifying it:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 136-142
+.. GENERATED FROM PYTHON SOURCE LINES 139-145
 
 The recon plugin
 ----------------
@@ -154,7 +157,7 @@ The plugin estimates coil sensitivity maps and reconstructs the image using
 the bartorch routines introduced in :doc:`07_recon_plugin`. Each of its
 reconstruction units now has 6 virtual channels.
 
-.. GENERATED FROM PYTHON SOURCE LINES 142-186
+.. GENERATED FROM PYTHON SOURCE LINES 145-189
 
 .. code-block:: Python
 
@@ -218,12 +221,13 @@ reconstruction units now has 6 virtual channels.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 187-189
+.. GENERATED FROM PYTHON SOURCE LINES 190-193
 
-96 readouts arrive with 32 channels. Prewhitening consumes the 32 noise
-readouts. The 64 lines leave with 6 channels and 128 samples.
+The 96 input acquisitions contain 32 receiver channels each. The 32 noise
+acquisitions are consumed by the prewhitening gadget. After the complete gadget
+chain, the 64 imaging readouts contain 6 virtual channels and 128 samples each.
 
-.. GENERATED FROM PYTHON SOURCE LINES 189-250
+.. GENERATED FROM PYTHON SOURCE LINES 193-254
 
 .. code-block:: Python
 
@@ -246,12 +250,12 @@ readouts. The 64 lines leave with 6 channels and 128 samples.
  .. code-block:: none
 
     buffer recon receives: (6, 64, 128), 0.39 MB
-    recon after the last line: 0.09 s
+    recon after the last line: 0.13 s
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 251-264
+.. GENERATED FROM PYTHON SOURCE LINES 255-269
 
 Left: noise correlations between receiver channels. Middle: after applying
 :math:`W`. Right: the reconstructed image.
@@ -263,22 +267,25 @@ been consumed. This reduces the size of the active buffers.
 Exercise
 --------
 
-Move ``RemoveReadoutOversampling`` to the front. What changes, and why
-keep it last?
+Move ``RemoveReadoutOversampling`` to the front of the chain. Compare
+the intermediate readout shapes with those of the original chain. Explain
+why readout-oversampling removal normally follows the other gadgets.
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 266-291
+.. GENERATED FROM PYTHON SOURCE LINES 271-298
 
 Readout gadgets
 ---------------
 
 
-Two gadgets bring readouts to the reconstruction matrix, in this order.
-:class:`~pulserver.recon.ZeroFillAsymmetricEcho` zero-fills a partial echo to be
-symmetric about ``center_sample`` and marks the zeros discarded.
-:class:`~pulserver.recon.RemoveReadoutOversampling` crops to the readout field
-of view. A gadget states the echo it returns through ``center_sample``,
-``discard_pre`` and ``discard_post`` of its (copied) acquisition:
+The echo-conditioning gadgets prepare readouts for the reconstruction matrix.
+:class:`~pulserver.recon.ZeroFillAsymmetricEcho` zero-fills an asymmetric
+echo to produce a symmetric readout about ``center_sample`` and records
+which samples were padded in the discard fields.
+:class:`~pulserver.recon.RemoveReadoutOversampling` then crops the image
+along the readout direction to the prescribed field of view. A gadget
+updates ``center_sample``, ``discard_pre`` and ``discard_post`` in
+its copy of the acquisition:
 
 .. code-block:: pycon
 
@@ -295,7 +302,7 @@ of view. A gadget states the echo it returns through ``center_sample``,
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 293-332
+.. GENERATED FROM PYTHON SOURCE LINES 300-339
 
 Calibration within a series
 ---------------------------
@@ -337,7 +344,7 @@ its slice counter as part of the key.
 Use ``context.device`` when allocating tensors or constructing
 device-aware reconstruction operators for the GPU assigned to the series.
 
-.. GENERATED FROM PYTHON SOURCE LINES 334-345
+.. GENERATED FROM PYTHON SOURCE LINES 341-352
 
 Calibration across series
 -------------------------
@@ -351,7 +358,7 @@ channels. The first contains calibration readouts; the second contains
 imaging readouts only. We first prepare two synthetic reconstruction
 units on the same small Cartesian grid.
 
-.. GENERATED FROM PYTHON SOURCE LINES 345-369
+.. GENERATED FROM PYTHON SOURCE LINES 352-376
 
 
 
@@ -360,7 +367,7 @@ units on the same small Cartesian grid.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 370-375
+.. GENERATED FROM PYTHON SOURCE LINES 377-382
 
 The calibration plugin estimates a unit's maps and publishes the complete
 sensitivity-map object, including its geometry and receiver-channel
@@ -368,7 +375,7 @@ metadata. To focus on data sharing rather than map estimation, we use
 synthetic unit-valued maps here; a real plugin would use an estimator
 such as ``bartorch.apps.nlinv_maps``.
 
-.. GENERATED FROM PYTHON SOURCE LINES 375-392
+.. GENERATED FROM PYTHON SOURCE LINES 382-399
 
 .. code-block:: Python
 
@@ -396,14 +403,14 @@ such as ``bartorch.apps.nlinv_maps``.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 393-397
+.. GENERATED FROM PYTHON SOURCE LINES 400-404
 
-The scanner runtime supplies the appropriate context to each plugin hook.
-We can reproduce the exchange offline by creating separate contexts with
-the same exam cache. Notice that the second series requests the maps
-without providing an estimator.
+The reconstruction runtime supplies each hook with its series context.
+Offline, separate contexts can reference the same exam cache to reproduce
+this exchange. The second series requests the cached sensitivity maps
+without supplying a map estimator.
 
-.. GENERATED FROM PYTHON SOURCE LINES 397-405
+.. GENERATED FROM PYTHON SOURCE LINES 404-412
 
 .. code-block:: Python
 
@@ -428,7 +435,7 @@ without providing an estimator.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 406-429
+.. GENERATED FROM PYTHON SOURCE LINES 413-436
 
 Reuse is not based on the slice number alone: the receiver-channel
 configuration, prewhitening, frame of reference and table position must
@@ -454,15 +461,15 @@ published B1 map using the recorded geometries.
 See :doc:`/technical-reference/calibration` for the rules governing
 calibration reuse, map resampling and compatibility.
 
-.. GENERATED FROM PYTHON SOURCE LINES 431-448
+.. GENERATED FROM PYTHON SOURCE LINES 438-455
 
 Encoding spaces and labels
 --------------------------
 
-:class:`~pulserver.mrd.EncodingSpace` describes the buffer layout of one
-encoding space of the MRD header, and
-:func:`~pulserver.mrd.acquisition_label` reads one label of an acquisition by
-its MRD field name, the way a gadget does:
+The :class:`~pulserver.mrd.EncodingSpace` class describes the buffer layout
+of one encoding space in the MRD header.
+:func:`~pulserver.mrd.acquisition_label` retrieves an acquisition's
+encoding counter by its MRD field name, as a gadget can do:
 
 .. code-block:: pycon
 
@@ -474,14 +481,14 @@ its MRD field name, the way a gadget does:
    >>> space.shape
    (4, 2, 32, 64)
 
-.. GENERATED FROM PYTHON SOURCE LINES 450-485
+.. GENERATED FROM PYTHON SOURCE LINES 457-492
 
 Take-home
 ---------
 
 - Gadgets operate before buffering, reducing the data that the reconstruction
   hook must handle.
-- Prewhitening requires a noise measurement from the series or the exam.
+- Use noise measurements from the series or exam for prewhitening.
 - Compress before estimating coil sensitivity maps, so the maps and data
   occupy the same channel space.
 - Keep per-series computations on the context; share calibration between
@@ -515,7 +522,7 @@ Task statement
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 5.093 seconds)
+   **Total running time of the script:** (0 minutes 7.482 seconds)
 
 
 .. _sphx_glr_download_generated_gallery_01-course_08_receive.py:

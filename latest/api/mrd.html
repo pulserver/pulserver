@@ -534,13 +534,13 @@
 <td><p>ISMRMRD acquisition flags as bit masks, combinable with <code class="docutils literal notranslate"><span class="pre">|</span></code>.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.mrd.has_acquisition_flag.html#pulserver.mrd.has_acquisition_flag" title="pulserver.mrd.has_acquisition_flag"><code class="xref py py-obj docutils literal notranslate"><span class="pre">has_acquisition_flag</span></code></a></p></td>
-<td><p>Whether an acquisition carries a flag.</p></td>
+<td><p>Test whether an acquisition has a specified flag.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.mrd.acquisition_label.html#pulserver.mrd.acquisition_label" title="pulserver.mrd.acquisition_label"><code class="xref py py-obj docutils literal notranslate"><span class="pre">acquisition_label</span></code></a></p></td>
-<td><p>One encoding counter of an acquisition, by MRD field name.</p></td>
+<td><p>Return an acquisition encoding counter by MRD field name.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.mrd.AcquisitionBucket.html#pulserver.mrd.AcquisitionBucket" title="pulserver.mrd.AcquisitionBucket"><code class="xref py py-obj docutils literal notranslate"><span class="pre">AcquisitionBucket</span></code></a></p></td>
-<td><p>Acquisitions accumulated up to a boundary, split as Gadgetron splits them.</p></td>
+<td><p>Acquisitions accumulated up to a reconstruction boundary and separated into imaging and calibration data according to Gadgetron’s grouping conventions.</p></td>
 </tr>
 </tbody>
 </table>
@@ -559,10 +559,10 @@
 <td><p>Buffer layout of one encoding space.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.mrd.user_parameter.html#pulserver.mrd.user_parameter" title="pulserver.mrd.user_parameter"><code class="xref py py-obj docutils literal notranslate"><span class="pre">user_parameter</span></code></a></p></td>
-<td><p>A header user parameter by name.</p></td>
+<td><p>Return a header user parameter by name.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.mrd.diffusion_table.html#pulserver.mrd.diffusion_table" title="pulserver.mrd.diffusion_table"><code class="xref py py-obj docutils literal notranslate"><span class="pre">diffusion_table</span></code></a></p></td>
-<td><p>The b-value and logical direction of each volume, as the proxy states them.</p></td>
+<td><p>Return the b-value and diffusion-encoding direction in the logical frame for each volume, as specified by the proxy.</p></td>
 </tr>
 </tbody>
 </table>

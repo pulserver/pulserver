@@ -526,8 +526,7 @@
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>path</strong> (<em>Path</em><em> | </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – The first file of the chain.</p></li>
-<li><p><strong>fov_offset_m</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><em>tuple</em></a><em> of </em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>default=</em><em>(</em><em>0.0</em><em>, </em><em>0.0</em><em>, </em><em>0.0</em><em>)</em>) – Field-of-view shift the chain was converted at, in m, recorded as
-<a class="reference internal" href="pulserver.proxy.SequenceTable.fov_offset_m.html#pulserver.proxy.SequenceTable.fov_offset_m" title="pulserver.proxy.SequenceTable.fov_offset_m"><code class="xref py py-attr docutils literal notranslate"><span class="pre">fov_offset_m</span></code></a>.</p></li>
+<li><p><strong>fov_offset_m</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><em>tuple</em></a><em> of </em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>default=</em><em>(</em><em>0.0</em><em>, </em><em>0.0</em><em>, </em><em>0.0</em><em>)</em>) – Field-of-view shift at conversion, in m, recorded as <a class="reference internal" href="pulserver.proxy.SequenceTable.html#pulserver.proxy.SequenceTable.fov_offset_m" title="pulserver.proxy.SequenceTable.fov_offset_m"><code class="xref py py-attr docutils literal notranslate"><span class="pre">fov_offset_m</span></code></a>.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
@@ -536,7 +535,7 @@
 <dt class="field-odd">Raises<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#FileNotFoundError" title="(in Python v3.15)"><strong>FileNotFoundError</strong></a> – If a file of the chain does not exist.</p></li>
-<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If the chain names a file it has already played.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If the sequence chain refers to an earlier file (cycle).</p></li>
 </ul>
 </dd>
 </dl>
@@ -560,7 +559,7 @@
 
 <section id="gallery-examples-using-sequencetable-read">
 <h2>Gallery examples using <code class="docutils literal notranslate"><span class="pre">SequenceTable.read</span></code><a class="headerlink" href="#gallery-examples-using-sequencetable-read" title="Link to this heading">#</a></h2>
-<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an ISMRMRD (MRD) stream: a header followed by one acquisition per readout. Pulserver enriches this stream with information from the Pulseq sequence before it reaches your reconstruction plugin. In this lesson, you inspect the stream and learn how to group readouts into reconstruction units. Lesson 7 uses these units to reconstruct images."><img alt="" src="../_images/sphx_glr_06_reconstruction_plugin_thumb.png" />
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an MRD stream consisting of a header and one acquisition per readout. Pulserver enriches this stream using the Pulseq design before the reconstruction plugin receives it. This lesson examines the MRD metadata and the grouping of readouts into reconstruction units. Lesson 7 uses these units to reconstruct images."><img alt="" src="../_images/sphx_glr_06_reconstruction_plugin_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/06_reconstruction_plugin.html"><span class="doc">6. MRD data received by the recon</span></a></p>
   <div class="sphx-glr-thumbnail-title">6. MRD data received by the recon</div>
 </div></div></section>

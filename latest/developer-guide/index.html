@@ -543,14 +543,19 @@ python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </sp
 pre-commit<span class="w"> </span>install
 </pre></div>
 </div>
-<p>The install compiles <code class="docutils literal notranslate"><span class="pre">pulserver._ext</span></code> from <code class="docutils literal notranslate"><span class="pre">src/cpp/</span></code> and <code class="docutils literal notranslate"><span class="pre">src/c/</span></code> and needs a C compiler, a C++17 compiler, CMake and the Python development headers. Windows wheels run sequence design only; the design server and the reconstruction runtime need Linux. The extension is not rebuilt on import: install again after changing <code class="docutils literal notranslate"><span class="pre">src/cpp/</span></code> or <code class="docutils literal notranslate"><span class="pre">src/c/</span></code>, or after switching to a branch that does.</p>
+<p>Installation compiles <code class="docutils literal notranslate"><span class="pre">pulserver._ext</span></code> from <code class="docutils literal notranslate"><span class="pre">src/cpp/</span></code> and <code class="docutils literal notranslate"><span class="pre">src/c/</span></code>.
+It requires a C compiler, a C++17 compiler, CMake and the Python development
+headers. Windows wheels support sequence design only; the design server and
+reconstruction runtime require Linux. Reinstall after modifying the native
+sources in <code class="docutils literal notranslate"><span class="pre">src/cpp/</span></code> or <code class="docutils literal notranslate"><span class="pre">src/c/</span></code>, or switching to a branch with changes to
+these sources. Python imports do not rebuild the extension.</p>
 </section>
 <section id="repo-structure">
 <h2>Repo structure<a class="headerlink" href="#repo-structure" title="Link to this heading">#</a></h2>
 <dl class="simple myst">
-<dt><strong>src/pulserver/design</strong></dt><dd><p><code class="docutils literal notranslate"><span class="pre">SequencePlugin</span></code>, the protocol-bound sequence functions and their evaluation. Sequence construction itself belongs to pypulseqpp.</p>
+<dt><strong>src/pulserver/design</strong></dt><dd><p><code class="docutils literal notranslate"><span class="pre">SequencePlugin</span></code>, protocol bindings for sequence functions and protocol evaluation. Sequence construction is provided by pypulseqpp.</p>
 </dd>
-<dt><strong>src/pulserver/protocol</strong></dt><dd><p>Protocol parameters and the text blocks that carry them to the interpreter.</p>
+<dt><strong>src/pulserver/protocol</strong></dt><dd><p>Protocol parameter definitions and serialization of the text blocks exchanged with the interpreter.</p>
 </dd>
 <dt><strong>src/pulserver/host</strong></dt><dd><p>The design calls, the <code class="docutils literal notranslate"><span class="pre">pulserver</span> <span class="pre">design</span></code> command, its warm server and the design store.</p>
 </dd>
@@ -558,11 +563,11 @@ pre-commit<span class="w"> </span>install
 </dd>
 <dt><strong>src/pulserver/proxy</strong></dt><dd><p>Reconstruction proxy: design lookup, MRD enrichment, workers and queue.</p>
 </dd>
-<dt><strong>src/pulserver/recon</strong></dt><dd><p>Reconstruction plugin contract and the runtime that drives it over MRD. Numerical routines belong to bartorch.</p>
+<dt><strong>src/pulserver/recon</strong></dt><dd><p>Reconstruction plugin interface and the MRD reconstruction runtime. Numerical reconstruction routines are provided by bartorch.</p>
 </dd>
 <dt><strong>src/pulserver/mrd</strong></dt><dd><p>MRD acquisitions, header entries, images and readout tables.</p>
 </dd>
-<dt><strong>src/pulserver/validate</strong></dt><dd><p>Checking a sequence against a recording of a machine playing it, or against its own cache.</p>
+<dt><strong>src/pulserver/validate</strong></dt><dd><p>Comparison of a Pulseq sequence with a recording of scanner playout or its IR cache.</p>
 </dd>
 <dt><strong>src/pulserver/virtual</strong></dt><dd><p>The virtual scanner: console, scan clock, phantom, Fourier engine and raw-data client.</p>
 </dd>
@@ -570,11 +575,11 @@ pre-commit<span class="w"> </span>install
 </dd>
 <dt><strong>src/pulserver/_zoo</strong></dt><dd><p>The shipped sequence and reconstruction plugins; they call the public API only.</p>
 </dd>
-<dt><strong>src/cpp</strong></dt><dd><p>The extension <code class="docutils literal notranslate"><span class="pre">pulserver._ext</span></code>: the IR passes in <code class="docutils literal notranslate"><span class="pre">ir/</span></code> and the Fourier engine’s timeline in <code class="docutils literal notranslate"><span class="pre">fourier/</span></code>. Runs on the host only.</p>
+<dt><strong>src/cpp</strong></dt><dd><p>Sources of the host-side extension <code class="docutils literal notranslate"><span class="pre">pulserver._ext</span></code>: IR conversion in <code class="docutils literal notranslate"><span class="pre">ir/</span></code> and the Fourier engine’s timeline in <code class="docutils literal notranslate"><span class="pre">fourier/</span></code>.</p>
 </dd>
-<dt><strong>src/c</strong></dt><dd><p>The C89 library a scanner links: cache reader and writer, accessors, protocol. It calls nothing in <code class="docutils literal notranslate"><span class="pre">src/cpp/</span></code>.</p>
+<dt><strong>src/c</strong></dt><dd><p>C89 library linked by the scanner: cache reader and writer, accessors and protocol interface. It has no dependency on <code class="docutils literal notranslate"><span class="pre">src/cpp/</span></code>.</p>
 </dd>
-<dt><strong>tests</strong></dt><dd><p>Tests run by pytest, in the layout of <code class="docutils literal notranslate"><span class="pre">src/</span></code>. <code class="docutils literal notranslate"><span class="pre">plugins/</span></code> and <code class="docutils literal notranslate"><span class="pre">recon_plugins/</span></code> hold the plugin files the services load.</p>
+<dt><strong>tests</strong></dt><dd><p>Pytest suite corresponding to the structure of <code class="docutils literal notranslate"><span class="pre">src/</span></code>. Test plugin files are in <code class="docutils literal notranslate"><span class="pre">plugins/</span></code> and <code class="docutils literal notranslate"><span class="pre">recon_plugins/</span></code>.</p>
 </dd>
 <dt><strong>gallery</strong></dt><dd><p>Course and Tours, one directory per section, executed when the documentation is built.</p>
 </dd>
@@ -586,24 +591,28 @@ pre-commit<span class="w"> </span>install
 </section>
 <section id="linting">
 <h2>Linting<a class="headerlink" href="#linting" title="Link to this heading">#</a></h2>
-<p>We use Ruff to format and lint, with the version pinned in <code class="docutils literal notranslate"><span class="pre">pyproject.toml</span></code>.</p>
+<p>Ruff formats and lints the Python sources using the version pinned in <code class="docutils literal notranslate"><span class="pre">pyproject.toml</span></code>.</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>bash<span class="w"> </span>scripts/format_and_lint.sh
 bash<span class="w"> </span>scripts/format_and_lint.sh<span class="w"> </span>--check
 </pre></div>
 </div>
-<p>The first command rewrites files in place; the second only verifies. The pre-commit hook runs the same script on commit, and <code class="docutils literal notranslate"><span class="pre">pre-commit</span> <span class="pre">run</span> <span class="pre">--all-files</span></code> runs it on the whole tree before a pull request is requested for review. <code class="docutils literal notranslate"><span class="pre">src/c/</span></code> is ANSI C (C89), compiled with <code class="docutils literal notranslate"><span class="pre">-std=c90</span> <span class="pre">-pedantic-errors</span></code>.</p>
+<p>The first command formats the files in place; <code class="docutils literal notranslate"><span class="pre">--check</span></code> verifies formatting
+and linting without modifying them. The pre-commit hook runs the same script
+on commit. Run <code class="docutils literal notranslate"><span class="pre">pre-commit</span> <span class="pre">run</span> <span class="pre">--all-files</span></code> before requesting review of a
+pull request. The ANSI C (C89) sources in <code class="docutils literal notranslate"><span class="pre">src/c/</span></code> are compiled with
+<code class="docutils literal notranslate"><span class="pre">-std=c90</span> <span class="pre">-pedantic-errors</span></code>.</p>
 </section>
 <section id="naming-convention">
 <h2>Naming convention<a class="headerlink" href="#naming-convention" title="Link to this heading">#</a></h2>
-<p>We follow PEP 8. A file holding one class carries its name. Names say what an object does on its own. Scanner, protocol, Pulseq and MRD terms, units and frames follow <a class="reference internal" href="terminology.html"><span class="doc">Terminology and conventions</span></a>. Comments and docstrings describe the code as it is, never its history.</p>
+<p>Python naming follows PEP 8. A module defining a single class is named after the class. Names should identify an object’s purpose without additional context. Scanner, protocol, Pulseq and MRD terms, units and frames follow <a class="reference internal" href="terminology.html"><span class="doc">Terminology and conventions</span></a>. Comments and docstrings describe the code as it is, never its history.</p>
 </section>
 <section id="docstrings">
 <h2>Docstrings<a class="headerlink" href="#docstrings" title="Link to this heading">#</a></h2>
-<p>Docstrings are NumPy style, with Parameters, Returns and an Examples snippet on every public object; <code class="docutils literal notranslate"><span class="pre">tests/test_docstrings.py</span></code> enforces it and runs the examples. A docstring states units, frames, composition order and return conventions, and nothing the signature already says.</p>
+<p>Public API docstrings follow the NumPy style with Parameters, Returns and Examples sections as applicable. <code class="docutils literal notranslate"><span class="pre">tests/test_docstrings.py</span></code> checks the required sections and executes the examples. Document units, coordinate frames, composition order and return conventions when relevant without repeating information already specified by the signature.</p>
 </section>
 <section id="testing">
 <h2>Testing<a class="headerlink" href="#testing" title="Link to this heading">#</a></h2>
-<p>Tests are pytest functions and fixtures, never <code class="docutils literal notranslate"><span class="pre">unittest.TestCase</span></code>, and a test name states the invariant it protects.</p>
+<p>Write tests as pytest functions and fixtures, not <code class="docutils literal notranslate"><span class="pre">unittest.TestCase</span></code> subclasses. Test names should identify the invariants under test.</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>pytest<span class="w"> </span>-q
 pytest<span class="w"> </span>-m<span class="w"> </span>slow
 pytest<span class="w"> </span>-m<span class="w"> </span>cuda
@@ -632,14 +641,20 @@ pytest<span class="w"> </span>-m<span class="w"> </span>cuda
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>bash<span class="w"> </span>scripts/build_docs.sh
 </pre></div>
 </div>
-<p>The script builds the HTML into <code class="docutils literal notranslate"><span class="pre">docs/build/html</span></code>, executes every gallery script, and fails on a Sphinx warning. Check how your additions render before requesting a review. For a fast build without gallery execution:</p>
+<p>The script executes every gallery example, builds HTML in <code class="docutils literal notranslate"><span class="pre">docs/build/html</span></code>
+and treats Sphinx warnings as errors. Inspect the rendered changes before
+requesting review. For a fast build without running the gallery:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>sphinx<span class="w"> </span>-n<span class="w"> </span>-W<span class="w"> </span>--keep-going<span class="w"> </span>-D<span class="w"> </span><span class="nv">plot_gallery</span><span class="o">=</span><span class="m">0</span><span class="w"> </span>docs<span class="w"> </span>docs/build/html
 </pre></div>
 </div>
 </section>
 <section id="adding-new-examples">
 <h2>Adding new Examples<a class="headerlink" href="#adding-new-examples" title="Link to this heading">#</a></h2>
-<p>Examples are <code class="docutils literal notranslate"><span class="pre">.py</span></code> files with <code class="docutils literal notranslate"><span class="pre">#</span> <span class="pre">%%</span></code> cells in <code class="docutils literal notranslate"><span class="pre">gallery/</span></code>, one directory per section listed in <code class="docutils literal notranslate"><span class="pre">GALLERY_SECTIONS</span></code> in <code class="docutils literal notranslate"><span class="pre">docs/conf.py</span></code>. Every script runs at build time, so it needs data that is generated or hosted publicly; no data files go in commits. The landing page under <code class="docutils literal notranslate"><span class="pre">docs/examples/</span></code> lists each example.</p>
+<p>Write examples as <code class="docutils literal notranslate"><span class="pre">.py</span></code> files with <code class="docutils literal notranslate"><span class="pre">#</span> <span class="pre">%%</span></code> cells in <code class="docutils literal notranslate"><span class="pre">gallery/</span></code>.
+Use the section directories listed in <code class="docutils literal notranslate"><span class="pre">GALLERY_SECTIONS</span></code> in <code class="docutils literal notranslate"><span class="pre">docs/conf.py</span></code>.
+Every script executes during the documentation build, so generate data
+within the example or use publicly hosted data. Do not commit data files.
+List each example on its landing page under <code class="docutils literal notranslate"><span class="pre">docs/examples/</span></code>.</p>
 </section>
 <section id="pull-requests">
 <h2>Pull requests<a class="headerlink" href="#pull-requests" title="Link to this heading">#</a></h2>
@@ -648,14 +663,14 @@ pytest<span class="w"> </span>-m<span class="w"> </span>cuda
 <li><p>Add <code class="docutils literal notranslate"><span class="pre">https://github.com/pulserver/pulserver.git</span></code> as the <code class="docutils literal notranslate"><span class="pre">upstream</span></code> remote.</p></li>
 <li><p>Create a focused branch from the current <code class="docutils literal notranslate"><span class="pre">main</span></code>.</p></li>
 <li><p>Implement the change with a test, then run linting, the tests and the documentation build.</p></li>
-<li><p>Commit and push the branch to your fork.</p></li>
-<li><p>Open a pull request against <code class="docutils literal notranslate"><span class="pre">main</span></code>; the description states what changed, why, the validation commands with their results and the documentation impact.</p></li>
+<li><p>Commit and push the branch to the fork.</p></li>
+<li><p>Open a pull request against <code class="docutils literal notranslate"><span class="pre">main</span></code>; the description states the changes, their purpose, validation commands and results, and documentation impact.</p></li>
 </ol>
 <p>Issues, discussions and pull requests follow the <a class="reference external" href="https://github.com/pulserver/pulserver/blob/main/CODE_OF_CONDUCT.md">code of conduct</a>. CI is described in <a class="reference internal" href="continuous-integration.html"><span class="doc">Continuous integration and publishing</span></a>.</p>
 </section>
 <section id="release-strategy">
 <h2>Release strategy<a class="headerlink" href="#release-strategy" title="Link to this heading">#</a></h2>
-<p>Versions come from Git tags (<code class="docutils literal notranslate"><span class="pre">vX.Y.Z</span></code>) through <code class="docutils literal notranslate"><span class="pre">setuptools_scm</span></code>. Releases are cut at regular intervals. A tag builds the wheels and the source distribution, publishes them to PyPI and creates the GitHub release.</p>
+<p>Versions are derived from Git tags (<code class="docutils literal notranslate"><span class="pre">vX.Y.Z</span></code>) using <code class="docutils literal notranslate"><span class="pre">setuptools_scm</span></code>. Releases occur at regular intervals. A release tag triggers a workflow that builds the wheels and source distribution, publishes them to PyPI and creates the GitHub release.</p>
 </section>
 <section id="compatibility">
 <h2>Compatibility<a class="headerlink" href="#compatibility" title="Link to this heading">#</a></h2>

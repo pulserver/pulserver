@@ -66,7 +66,7 @@
     <link rel="icon" href="../_static/pulserver-mark.svg"/>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="SequencePlugin.enable_pmc" href="pulserver.design.SequencePlugin.enable_pmc.html" />
+    <link rel="next" title="SequencePlugin.reads_exam" href="pulserver.design.SequencePlugin.reads_exam.html" />
     <link rel="prev" title="SequencePlugin.listing" href="pulserver.design.SequencePlugin.listing.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
@@ -521,50 +521,50 @@
 <dl class="py method">
 <dt class="sig sig-object py" id="pulserver.design.SequencePlugin.validate">
 <span class="sig-prename descclassname"><span class="pre">SequencePlugin.</span></span><span class="sig-name descname"><span class="pre">validate</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/design/_plugin.html#SequencePlugin.validate"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.design.SequencePlugin.validate" title="Link to this definition">#</a></dt>
-<dd><p>Return the validation of a request, as the wire carries it.</p>
-<p>The request is in wire values, completed with the initial values of the
-entries it omits. It is converted to a <a class="reference internal" href="pulserver.design.Protocol.html#pulserver.design.Protocol" title="pulserver.design.Protocol"><code class="xref py py-class docutils literal notranslate"><span class="pre">Protocol</span></code></a>, its prescription
-rotation is checked to be orthonormal, and
-<a class="reference internal" href="pulserver.design.SequencePlugin.evaluate.html#pulserver.design.SequencePlugin.evaluate" title="pulserver.design.SequencePlugin.evaluate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">evaluate()</span></code></a> runs; nothing is generated.
-<code class="docutils literal notranslate"><span class="pre">exam</span></code>, the directory of the current exam’s cache, is passed to <code class="docutils literal notranslate"><span class="pre">evaluate</span></code>
-as its <code class="docutils literal notranslate"><span class="pre">exam</span></code> argument where it takes one, and read with <a class="reference internal" href="pulserver.design.load_exam.html#pulserver.design.load_exam" title="pulserver.design.load_exam"><code class="xref py py-func docutils literal notranslate"><span class="pre">load_exam()</span></code></a>.</p>
+<dd><p>Evaluate a requested protocol and return the wire-format result.</p>
+<p>Omitted request entries retain their initial values. The wire values
+are converted to a <a class="reference internal" href="pulserver.design.Protocol.html#pulserver.design.Protocol" title="pulserver.design.Protocol"><code class="xref py py-class docutils literal notranslate"><span class="pre">Protocol</span></code></a>, the prescription rotation is
+checked for orthonormality, and
+<a class="reference internal" href="pulserver.design.SequencePlugin.evaluate.html#pulserver.design.SequencePlugin.evaluate" title="pulserver.design.SequencePlugin.evaluate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">evaluate()</span></code></a> is invoked. The complete
+sequence is not generated. If the hook accepts <code class="docutils literal notranslate"><span class="pre">exam</span></code>, the cache
+directory is supplied for opening with <a class="reference internal" href="pulserver.design.load_exam.html#pulserver.design.load_exam" title="pulserver.design.load_exam"><code class="xref py py-func docutils literal notranslate"><span class="pre">load_exam()</span></code></a>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>system</strong> (<a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Opts.html#pypulseqpp.Opts" title="(in pypulseqpp latest)"><em>pypulseqpp.Opts</em></a>) – The scanner limits the sequence is designed under.</p></li>
-<li><p><strong>request</strong> (Mapping[<code class="docutils literal notranslate"><span class="pre">ProtocolKey</span></code>, Any]) – Wire values by key; keys it omits keep their initial values.</p></li>
-<li><p><strong>exam</strong> (<em>Path</em><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>default=None</em>) – Directory of the current exam’s cache.</p></li>
+<li><p><strong>system</strong> (<a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Opts.html#pypulseqpp.Opts" title="(in pypulseqpp latest)"><em>pypulseqpp.Opts</em></a>) – Scanner limits used for sequence design.</p></li>
+<li><p><strong>request</strong> (Mapping[<code class="docutils literal notranslate"><span class="pre">ProtocolKey</span></code>, Any]) – Requested wire values by key; omitted keys retain initial values.</p></li>
+<li><p><strong>exam</strong> (<em>Path</em><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>default=None</em>) – Directory of the current exam cache.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>The evaluated protocol in wire values, scan time, note and
-layouts where valid; the request and the reason where not.</p>
+<dd class="field-even"><p>Resolved protocol in wire units, scan time, status and layouts if
+valid; the request and diagnostic otherwise.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><code class="docutils literal notranslate"><span class="pre">Validation</span></code></p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If the declared entries are inconsistent with the sequence function, as
-    <a class="reference internal" href="pulserver.design.SequencePlugin.listing.html#pulserver.design.SequencePlugin.listing" title="pulserver.design.SequencePlugin.listing"><code class="xref py py-meth docutils literal notranslate"><span class="pre">listing()</span></code></a> reports; this is a defect of the plugin and not of
-    the request.</p>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If the declared protocol entries are inconsistent with the sequence
+    function, as reported by <a class="reference internal" href="pulserver.design.SequencePlugin.listing.html#pulserver.design.SequencePlugin.listing" title="pulserver.design.SequencePlugin.listing"><code class="xref py py-meth docutils literal notranslate"><span class="pre">listing()</span></code></a>; this indicates a plugin defect.</p>
 </dd>
 </dl>
 <p class="rubric">Notes</p>
 <ul class="simple">
-<li><p>A valid reply carries the evaluated protocol, the duration of the evaluation
-times the protocol’s averages (<code class="docutils literal notranslate"><span class="pre">nex</span></code>), <code class="docutils literal notranslate"><span class="pre">None</span></code> where it is <code class="docutils literal notranslate"><span class="pre">0.0</span></code>, its
-note, its RF layout, <code class="docutils literal notranslate"><span class="pre">None</span></code> where it states none or plays no RF, and its
-gradient layout, <code class="docutils literal notranslate"><span class="pre">None</span></code> where it states none.</p></li>
-<li><p>An exception raised by any of these steps makes the reply invalid, carrying
-the request, and is logged with its traceback.</p></li>
-<li><p>A control of the RF layout that is not an entry of <a class="reference internal" href="pulserver.design.SequencePlugin.protocol.html#pulserver.design.SequencePlugin.protocol" title="pulserver.design.SequencePlugin.protocol"><code class="xref py py-attr docutils literal notranslate"><span class="pre">protocol</span></code></a>, or whose
-value in the evaluated protocol is not positive, is a <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> naming
-it, and so is a period of the gradient layout that follows a TR
-<a class="reference internal" href="pulserver.design.SequencePlugin.protocol.html#pulserver.design.SequencePlugin.protocol" title="pulserver.design.SequencePlugin.protocol"><code class="xref py py-attr docutils literal notranslate"><span class="pre">protocol</span></code></a> does not declare or is not the evaluated TR.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">ValueError</span></code> and <code class="docutils literal notranslate"><span class="pre">AssertionError</span></code>, which pypulseqpp and PyPulseq raise
-for a protocol they cannot realize, are logged at WARNING and the message is
-the reply’s <code class="docutils literal notranslate"><span class="pre">info</span></code>. Any other exception is logged at ERROR, and the
-<code class="docutils literal notranslate"><span class="pre">info</span></code> is <code class="docutils literal notranslate"><span class="pre">&quot;&lt;ExceptionType&gt;</span> <span class="pre">in</span> <span class="pre">&lt;Plugin&gt;.evaluate&quot;</span></code>.</p></li>
+<li><p>The valid reply includes the evaluated protocol, scan duration multiplied
+by the number of averages (<code class="docutils literal notranslate"><span class="pre">nex</span></code>), status message and RF and gradient
+layouts. An unknown duration (<code class="docutils literal notranslate"><span class="pre">0.0</span></code>) is represented by <code class="docutils literal notranslate"><span class="pre">None</span></code>; an
+omitted RF or gradient layout is also represented by <code class="docutils literal notranslate"><span class="pre">None</span></code>, as is the
+RF layout when no RF is played.</p></li>
+<li><p>Exceptions during protocol evaluation produce an invalid reply with the
+requested values and are logged with their traceback.</p></li>
+<li><p>An RF layout control must be a declared protocol entry with positive
+resolved value. A gradient layout period following TR requires a declared
+TR and must equal the evaluated TR. Each violation raises a
+<code class="docutils literal notranslate"><span class="pre">ValueError</span></code> identifying the offending quantity.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">ValueError</span></code> and <code class="docutils literal notranslate"><span class="pre">AssertionError</span></code>, including infeasibility errors from
+pypulseqpp and PyPulseq, are logged at WARNING; the reply’s <code class="docutils literal notranslate"><span class="pre">info</span></code>
+contains the exception message. Other exceptions are logged at ERROR
+and reported as <code class="docutils literal notranslate"><span class="pre">&quot;&lt;ExceptionType&gt;</span> <span class="pre">in</span> <span class="pre">&lt;Plugin&gt;.evaluate&quot;</span></code>.</p></li>
 </ul>
 <p class="rubric">Examples</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">pypulseqpp</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pp</span>
@@ -595,7 +595,7 @@ the reply’s <code class="docutils literal notranslate"><span class="pre">info<
 </div><div class="sphx-glr-thumbcontainer" tooltip="The evaluation hook resolves the protocol and estimates scan time whenever the operator edits a parameter. It can reject a request before the full sequence is generated. This lesson builds an efficient evaluation of the 2D gradient-echo sequence, then compares it with the shipped plugin."><img alt="" src="../_images/sphx_glr_03_evaluate_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/03_evaluate.html"><span class="doc">3. Efficient evaluate()</span></a></p>
   <div class="sphx-glr-thumbnail-title">3. Efficient evaluate()</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="In lesson 3 evaluate() designed one TR of a gradient echo and counted the rest. In a 3D fast spin echo with variable refocusing angles, a TR contains an entire echo train. Optimizing the refocusing angles takes too long to repeat for every protocol edit."><img alt="" src="../_images/sphx_glr_05_fse_evaluate_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="Lesson 3 evaluated a gradient-echo protocol from a representative repetition. In 3D fast spin echo with variable refocusing angles, a repetition contains an entire echo train, and optimizing its refocusing angles for every protocol edit is computationally expensive."><img alt="" src="../_images/sphx_glr_05_fse_evaluate_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/05_fse_evaluate.html"><span class="doc">5. 3D FSE with an approximate evaluate()</span></a></p>
   <div class="sphx-glr-thumbnail-title">5. 3D FSE with an approximate evaluate()</div>
 </div></div></section>
@@ -622,11 +622,11 @@ the reply’s <code class="docutils literal notranslate"><span class="pre">info<
       </div>
     </a>
     <a class="right-next"
-       href="pulserver.design.SequencePlugin.enable_pmc.html"
+       href="pulserver.design.SequencePlugin.reads_exam.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">SequencePlugin.enable_pmc</p>
+        <p class="prev-next-title">SequencePlugin.reads_exam</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>

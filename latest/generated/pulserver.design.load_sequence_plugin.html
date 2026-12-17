@@ -521,28 +521,27 @@
 <dl class="py function">
 <dt class="sig sig-object py" id="pulserver.design.load_sequence_plugin">
 <span class="sig-prename descclassname"><span class="pre">pulserver.design.</span></span><span class="sig-name descname"><span class="pre">load_sequence_plugin</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/design/_plugin.html#load_sequence_plugin"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.design.load_sequence_plugin" title="Link to this definition">#</a></dt>
-<dd><p>Import a plugin file and instantiate the one SequencePlugin it defines.</p>
+<dd><p>Import a plugin file and instantiate its unique SequencePlugin subclass.</p>
 <p>The module is registered as <code class="docutils literal notranslate"><span class="pre">pulserver_plugin_&lt;file</span> <span class="pre">stem&gt;</span></code>; loading
-another file with the same stem replaces it. The plugin is instantiated at
-<code class="docutils literal notranslate"><span class="pre">options</span></code>, its option values by name (<code class="docutils literal notranslate"><span class="pre">SequencePlugin.options</span></code>),
-the defaults of its options for those left out.</p>
+another file with the same stem replaces the registered module. The
+instance receives the requested option values by name, accessible via
+<code class="docutils literal notranslate"><span class="pre">SequencePlugin.options</span></code>. Unspecified options retain their defaults.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>path</strong> (<em>Path</em>) – The plugin file.</p></li>
-<li><p><strong>options</strong> (<em>Mapping</em><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>]</em><em>, </em><em>default=None</em>) – Option values by name.</p></li>
+<li><p><strong>path</strong> (<em>Path</em>) – Plugin file.</p></li>
+<li><p><strong>options</strong> (<em>Mapping</em><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>]</em><em>, </em><em>default=None</em>) – Plugin option values by name.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>An instance of the plugin class the file defines.</p>
+<dd class="field-even"><p>Instance of the subclass defined in the file.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference internal" href="pulserver.design.SequencePlugin.html#pulserver.design.SequencePlugin" title="pulserver.design.SequencePlugin">SequencePlugin</a></p>
+<dd class="field-odd"><p><a class="reference internal" href="pulserver.design.SequencePlugin.html#pulserver.design.SequencePlugin" title="pulserver.design.SequencePlugin">pulserver.design.SequencePlugin</a></p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If the file defines no SequencePlugin subclass, or more than one; or
-    if <code class="docutils literal notranslate"><span class="pre">options</span></code> names an option the plugin does not declare, or gives
-    one a value it does not take.</p>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If the file defines zero or multiple SequencePlugin subclasses,
+    or an option name or value is not declared by the plugin.</p>
 </dd>
 </dl>
 <p class="rubric">Examples</p>

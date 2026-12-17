@@ -521,44 +521,44 @@
 <dl class="py method">
 <dt class="sig sig-object py" id="pulserver.design.SequencePlugin.design">
 <span class="sig-prename descclassname"><span class="pre">SequencePlugin.</span></span><span class="sig-name descname"><span class="pre">design</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/design/_plugin.html#SequencePlugin.design"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.design.SequencePlugin.design" title="Link to this definition">#</a></dt>
-<dd><p>Write the sequence of a request into <code class="docutils literal notranslate"><span class="pre">directory</span></code> as signed binary Pulseq.</p>
-<p>The request is evaluated as in <a class="reference internal" href="pulserver.design.SequencePlugin.validate.html#pulserver.design.SequencePlugin.validate" title="pulserver.design.SequencePlugin.validate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">validate()</span></code></a>,
-<a class="reference internal" href="pulserver.design.SequencePlugin.generate.html#pulserver.design.SequencePlugin.generate" title="pulserver.design.SequencePlugin.generate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">generate()</span></code></a> builds the sequence of the
-requested protocol, and each sequence is written into <code class="docutils literal notranslate"><span class="pre">directory</span></code>, which
-must exist. The request is designed as it stands, so a design that is a
-function of the evaluated protocol is made from <code class="docutils literal notranslate"><span class="pre">validate(...).values</span></code>.
-<code class="docutils literal notranslate"><span class="pre">exam</span></code> is passed to <code class="docutils literal notranslate"><span class="pre">evaluate</span></code> and <code class="docutils literal notranslate"><span class="pre">generate</span></code> as <code class="docutils literal notranslate"><span class="pre">validate</span></code> passes it.</p>
+<dd><p>Generate a requested sequence and write signed binary Pulseq files.</p>
+<p>The request is evaluated as in
+<a class="reference internal" href="pulserver.design.SequencePlugin.validate.html#pulserver.design.SequencePlugin.validate" title="pulserver.design.SequencePlugin.validate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">validate()</span></code></a>, then
+<a class="reference internal" href="pulserver.design.SequencePlugin.generate.html#pulserver.design.SequencePlugin.generate" title="pulserver.design.SequencePlugin.generate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">generate()</span></code></a> constructs the sequence
+from the requested protocol. To generate from resolved values, pass
+<code class="docutils literal notranslate"><span class="pre">validate(...).values</span></code> as the request. The output directory must exist.
+The exam cache directory is supplied to hooks that accept <code class="docutils literal notranslate"><span class="pre">exam</span></code>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>system</strong> (<a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Opts.html#pypulseqpp.Opts" title="(in pypulseqpp latest)"><em>pypulseqpp.Opts</em></a>) – The scanner limits the sequence is designed under.</p></li>
-<li><p><strong>request</strong> (Mapping[<code class="docutils literal notranslate"><span class="pre">ProtocolKey</span></code>, Any]) – Wire values by key, as <a class="reference internal" href="pulserver.design.SequencePlugin.validate.html#pulserver.design.SequencePlugin.validate" title="pulserver.design.SequencePlugin.validate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">validate()</span></code></a> takes them.</p></li>
-<li><p><strong>directory</strong> (<em>Path</em><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – Existing directory the files are written into.</p></li>
-<li><p><strong>exam</strong> (<em>Path</em><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>default=None</em>) – Directory of the current exam’s cache.</p></li>
+<li><p><strong>system</strong> (<a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Opts.html#pypulseqpp.Opts" title="(in pypulseqpp latest)"><em>pypulseqpp.Opts</em></a>) – Scanner limits used for sequence design.</p></li>
+<li><p><strong>request</strong> (Mapping[<code class="docutils literal notranslate"><span class="pre">ProtocolKey</span></code>, Any]) – Wire values by key, as accepted by <a class="reference internal" href="pulserver.design.SequencePlugin.validate.html#pulserver.design.SequencePlugin.validate" title="pulserver.design.SequencePlugin.validate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">validate()</span></code></a>.</p></li>
+<li><p><strong>directory</strong> (<em>Path</em><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – Existing output directory.</p></li>
+<li><p><strong>exam</strong> (<em>Path</em><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>default=None</em>) – Directory of the current exam cache.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p><ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">Validation</span></code> – As <a class="reference internal" href="pulserver.design.SequencePlugin.validate.html#pulserver.design.SequencePlugin.validate" title="pulserver.design.SequencePlugin.validate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">validate()</span></code></a> returns it.</p></li>
-<li><p><em>list of str</em> – Written paths in play order, prescans first; empty for an invalid
-request, for which nothing is written.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">Validation</span></code> – Protocol evaluation result, as returned by <a class="reference internal" href="pulserver.design.SequencePlugin.validate.html#pulserver.design.SequencePlugin.validate" title="pulserver.design.SequencePlugin.validate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">validate()</span></code></a>.</p></li>
+<li><p><em>list of str</em> – Written file paths in acquisition order, prescans first; empty for
+an invalid protocol (no files are written).</p></li>
 </ul>
 </p>
 </dd>
 <dt class="field-odd">Raises<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#TypeError" title="(in Python v3.15)"><strong>TypeError</strong></a> – If <a class="reference internal" href="pulserver.design.SequencePlugin.generate.html#pulserver.design.SequencePlugin.generate" title="pulserver.design.SequencePlugin.generate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">generate()</span></code></a> returns neither a sequence nor a list of them.</p>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#TypeError" title="(in Python v3.15)"><strong>TypeError</strong></a> – If <a class="reference internal" href="pulserver.design.SequencePlugin.generate.html#pulserver.design.SequencePlugin.generate" title="pulserver.design.SequencePlugin.generate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">generate()</span></code></a> returns neither a sequence nor a list of sequences.</p>
 </dd>
 </dl>
 <p class="rubric">Notes</p>
 <ul class="simple">
-<li><p>The main sequence, the last of a chain, is played as many times as the
-protocol’s averages (<code class="docutils literal notranslate"><span class="pre">nex</span></code>) ask, written into its block table after it is
-deduplicated (<a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.expand_repeats.html#pypulseqpp.Sequence.expand_repeats" title="(in pypulseqpp latest)"><code class="xref py py-meth docutils literal notranslate"><span class="pre">pypulseqpp.Sequence.expand_repeats()</span></code></a>), each repetition
-past the first numbered by <code class="docutils literal notranslate"><span class="pre">AVG</span></code>; one average writes it as designed.</p></li>
-<li><p>The first file is <code class="docutils literal notranslate"><span class="pre">sequence.seq</span></code>. Each later file of a chain is
-<code class="docutils literal notranslate"><span class="pre">sequence_prescan&lt;n&gt;.seq</span></code>, <code class="docutils literal notranslate"><span class="pre">n</span></code> counting from 2, or <code class="docutils literal notranslate"><span class="pre">sequence_main.seq</span></code>
-for the last, and each file names the next as its <code class="docutils literal notranslate"><span class="pre">NextSequence</span></code>
-definition, so the chain is one scan.</p></li>
+<li><p>The main sequence, last in the chain, is repeated according to
+<code class="docutils literal notranslate"><span class="pre">nex</span></code>. <a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.expand_repeats.html#pypulseqpp.Sequence.expand_repeats" title="(in pypulseqpp latest)"><code class="xref py py-meth docutils literal notranslate"><span class="pre">pypulseqpp.Sequence.expand_repeats()</span></code></a> expands the
+deduplicated block table and labels each repetition after the first
+with <code class="docutils literal notranslate"><span class="pre">AVG</span></code>. One average requires no expansion.</p></li>
+<li><p>The initial sequence file is <code class="docutils literal notranslate"><span class="pre">sequence.seq</span></code>. Subsequent prescans
+are named <code class="docutils literal notranslate"><span class="pre">sequence_prescan&lt;n&gt;.seq</span></code> with numbering starting at 2,
+and the last file is <code class="docutils literal notranslate"><span class="pre">sequence_main.seq</span></code>. The <code class="docutils literal notranslate"><span class="pre">NextSequence</span></code>
+definition in each preceding file links the chain into one scan.</p></li>
 </ul>
 <p class="rubric">Examples</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">pypulseqpp</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pp</span>
@@ -592,7 +592,7 @@ definition, so the chain is one scan.</p></li>
 </div><div class="sphx-glr-thumbcontainer" tooltip="The evaluation hook resolves the protocol and estimates scan time whenever the operator edits a parameter. It can reject a request before the full sequence is generated. This lesson builds an efficient evaluation of the 2D gradient-echo sequence, then compares it with the shipped plugin."><img alt="" src="../_images/sphx_glr_03_evaluate_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/03_evaluate.html"><span class="doc">3. Efficient evaluate()</span></a></p>
   <div class="sphx-glr-thumbnail-title">3. Efficient evaluate()</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="In lesson 3 evaluate() designed one TR of a gradient echo and counted the rest. In a 3D fast spin echo with variable refocusing angles, a TR contains an entire echo train. Optimizing the refocusing angles takes too long to repeat for every protocol edit."><img alt="" src="../_images/sphx_glr_05_fse_evaluate_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="Lesson 3 evaluated a gradient-echo protocol from a representative repetition. In 3D fast spin echo with variable refocusing angles, a repetition contains an entire echo train, and optimizing its refocusing angles for every protocol edit is computationally expensive."><img alt="" src="../_images/sphx_glr_05_fse_evaluate_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/05_fse_evaluate.html"><span class="doc">5. 3D FSE with an approximate evaluate()</span></a></p>
   <div class="sphx-glr-thumbnail-title">5. 3D FSE with an approximate evaluate()</div>
 </div></div></section>

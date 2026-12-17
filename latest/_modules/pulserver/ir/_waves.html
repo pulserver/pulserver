@@ -463,67 +463,65 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">plan_waves</span><span class="p">(</span>
     <span class="n">seq_path</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="nb">str</span><span class="p">,</span> <span class="n">budget</span><span class="p">:</span> <span class="n">WaveBudget</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">cache_ext</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">".pseg"</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""Lay out the waves of the cache beside a sequence file in a playout's waveform memory.</span>
+<span class="w">    </span><span class="sd">"""Determine a gradient waveform-memory layout for an IR cache.</span>
 
-<span class="sd">    With ``budget``, the layout is computed for it here, as :func:`convert`</span>
-<span class="sd">    computes the one a cache carries; without one, it is the layout the cache</span>
-<span class="sd">    carries. Every wave is held at once where that fits the budget's memory</span>
-<span class="sd">    on each gradient axis; otherwise each segment position that plays waves</span>
-<span class="sd">    holds a ring of ``slots`` slots, and the n-th instance of a segment in the</span>
-<span class="sd">    scan plays slot ``n % slots``.</span>
+<span class="sd">    With a supplied budget, compute the layout as in :func:`convert``.</span>
+<span class="sd">    Otherwise read the layout stored in the cache. A resident layout holds</span>
+<span class="sd">    all waveforms when the per-axis memory capacity permits. In a streamed</span>
+<span class="sd">    layout, each segment position containing waveforms has a ring buffer</span>
+<span class="sd">    of ``slots`` regions; the n-th segment instance uses slot</span>
+<span class="sd">    ``n % slots``.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    seq_path : Path | str</span>
-<span class="sd">        The first file of the chain; the cache is the file beside it.</span>
-<span class="sd">    budget : WaveBudget, default=None</span>
-<span class="sd">        The waveform memory to lay the waves out for; None reads the layout</span>
-<span class="sd">        the cache carries.</span>
+<span class="sd">        First file of the chain; its adjacent file is the IR cache.</span>
+<span class="sd">    budget : pulserver.ir.WaveBudget, default=None</span>
+<span class="sd">        Target waveform-memory budget; ``None`` selects the stored layout.</span>
 <span class="sd">    cache_ext : str, default='.pseg'</span>
-<span class="sd">        Extension of the cache, dot included.</span>
+<span class="sd">        IR cache extension including the dot.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
 <span class="sd">    dict[str, Any]</span>
-<span class="sd">        Layout of the waves; the keys are listed in Notes.</span>
+<span class="sd">        Waveform-memory layout, described in Notes.</span>
 
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
 <span class="sd">    ValueError</span>
-<span class="sd">        If the cache cannot be loaded, if neither layout fits, or if a</span>
-<span class="sd">        segment instance cannot be loaded in time.</span>
+<span class="sd">        If the cache cannot be loaded, neither layout fits, or loading</span>
+<span class="sd">        cannot be completed before a segment instance starts.</span>
 
 <span class="sd">    Notes</span>
 <span class="sd">    -----</span>
-<span class="sd">    Keys of the returned dict:</span>
+<span class="sd">    Returned fields:</span>
 
-<span class="sd">    - ``budget``: the budget it is laid out for, as :class:`WaveBudget`</span>
-<span class="sd">      fields;</span>
-<span class="sd">    - ``mode``: ``"none"``, ``"resident"`` or ``"streamed"``;</span>
-<span class="sd">    - ``samples``, ``resident_samples``, ``streamed_samples``: per axis,</span>
-<span class="sd">      what the mode holds, every wave at once, and the slots of every</span>
-<span class="sd">      position;</span>
-<span class="sd">    - ``waves``: per subsequence, the region of each wave, for a resident</span>
-<span class="sd">      layout;</span>
-<span class="sd">    - ``slots``: per segment, the ring of regions of each position, for a</span>
-<span class="sd">      streamed layout; ``samples`` is 0 where the position plays no wave;</span>
-<span class="sd">    - ``loading_checked``, ``least_spare_us``, ``tightest``: whether the</span>
-<span class="sd">      loading was checked; the least, over the instances after the first</span>
-<span class="sd">      up to the first whose loading ends after it starts, of how long</span>
-<span class="sd">      before its start its loading ends, on the scaled timeline, in µs;</span>
-<span class="sd">      and the subsequence and execution-stream position of the instance</span>
-<span class="sd">      it is found at.</span>
+<span class="sd">    - ``budget``: waveform-memory budget (fields of :class:`WaveBudget``).</span>
+<span class="sd">    - ``mode``: ``"none"``, ``"resident"`` or ``"streamed"``.</span>
+<span class="sd">    - ``samples``, ``resident_samples``, ``streamed_samples``: per-axis</span>
+<span class="sd">      sample capacity required by the selected layout, a resident layout,</span>
+<span class="sd">      and a streamed layout, respectively.</span>
+<span class="sd">    - ``waves``: memory region of each waveform by subsequence for a</span>
+<span class="sd">      resident layout.</span>
+<span class="sd">    - ``slots``: ring of regions for each segment position in a streamed</span>
+<span class="sd">      layout; ``samples`` is 0 for positions without combined waveforms.</span>
+<span class="sd">    - ``loading_checked``, ``least_spare_us``, ``tightest``: whether</span>
+<span class="sd">      loading-time verification was performed; minimum time remaining</span>
+<span class="sd">      between completion of loading and instance start on the scaled</span>
+<span class="sd">      timeline (µs); subsequence and execution-stream position of that</span>
+<span class="sd">      instance. The minimum considers instances after the first through</span>
+<span class="sd">      the first instance whose loading completes late.</span>
 
-<span class="sd">    A region holds ``samples`` samples on each axis it drives, from</span>
-<span class="sd">    ``offset`` in that axis's memory, -1 on another, sampled at the</span>
-<span class="sd">    centres of the raster intervals from ``start_us``, in µs from the</span>
-<span class="sd">    block's start, as ``sample_wave`` samples them.</span>
+<span class="sd">    A memory region contains ``samples`` points per driven axis. For each</span>
+<span class="sd">    axis, ``offset`` gives its memory location, or -1 if it is not driven.</span>
+<span class="sd">    Samples are taken at raster-interval centres beginning at ``start_us``</span>
+<span class="sd">    (µs from block start), using ``sample_wave``.</span>
 
-<span class="sd">    - With a load rate, the loading is checked on the playout's timeline scaled by</span>
-<span class="sd">      the headroom: the scan starts with its first instance's waves loaded, and</span>
-<span class="sd">      the waves of each later instance are loaded one instance after another, from</span>
-<span class="sd">      once the instance ``slots - 1`` before it has started, and have to be loaded</span>
-<span class="sd">      before it starts.</span>
+<span class="sd">    For nonzero loading rate, verify loading on the execution timeline</span>
+<span class="sd">    scaled by the budget headroom. The first instance is loaded before scan</span>
+<span class="sd">    start; subsequent instances load sequentially, starting no earlier than</span>
+<span class="sd">    the start of the instance ``slots - 1`` positions before them and</span>
+<span class="sd">    finishing before their own execution begins.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>

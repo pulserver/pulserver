@@ -520,16 +520,16 @@
 <dl class="py method">
 <dt class="sig sig-object py" id="pulserver.design.SequencePlugin.protocol_entries">
 <span class="sig-prename descclassname"><span class="pre">SequencePlugin.</span></span><span class="sig-name descname"><span class="pre">protocol_entries</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/design/_plugin.html#SequencePlugin.protocol_entries"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.design.SequencePlugin.protocol_entries" title="Link to this definition">#</a></dt>
-<dd><p>Return the entries the plugin lists with the given options.</p>
-<p>The hook a subclass overrides when an option adds, removes or changes
-entries. The default returns <a class="reference internal" href="pulserver.design.SequencePlugin.protocol.html#pulserver.design.SequencePlugin.protocol" title="pulserver.design.SequencePlugin.protocol"><code class="xref py py-attr docutils literal notranslate"><span class="pre">protocol</span></code></a>. The entries it returns
-keep every option of <a class="reference internal" href="pulserver.design.SequencePlugin.protocol.html#pulserver.design.SequencePlugin.protocol" title="pulserver.design.SequencePlugin.protocol"><code class="xref py py-attr docutils literal notranslate"><span class="pre">protocol</span></code></a>.</p>
+<dd><p>Return the protocol entries for the supplied plugin options.</p>
+<p>A subclass overrides this hook when options add, remove or change
+protocol entries. By default it returns <a class="reference internal" href="pulserver.design.SequencePlugin.html#pulserver.design.SequencePlugin.protocol" title="pulserver.design.SequencePlugin.protocol"><code class="xref py py-attr docutils literal notranslate"><span class="pre">protocol</span></code></a>. All declared
+plugin options must remain in the returned mapping.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>options</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><em>dict</em></a>) – The value of each option, by name.</p>
+<dd class="field-odd"><p><strong>options</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><em>dict</em></a>) – Plugin option values by name.</p>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>Entry by protocol key.</p>
+<dd class="field-even"><p>Entry definitions indexed by protocol key.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)">dict</a></p>

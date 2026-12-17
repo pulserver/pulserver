@@ -1,20 +1,20 @@
 # `gre2d`
 
-pypulseqpp's 2D gradient echo bound to the scanner UI.
+Scanner sequence plugin for 2D gradient echo, implemented in pypulseqpp.
 
-One shot, in play order: the placed saturation bands; the slice-selective
-excitation; the slice rephaser; the read prephaser with the phase encode; the
-readout; the spoiler with the phase rewinder; the wait to the next shot. The
-shots of the slices in a packet fill one TR.
+Each shot begins with prescribed saturation bands, followed by slice-selective
+excitation and slice rephasing. The readout prephaser and phase-encoding
+gradient precede the readout; the spoiler and phase rewinder precede the delay
+before the next shot. Shots for all slices in a packet occupy one TR.
 
 Sequence function: `pypulseqpp.sequences.sequence.gre2D_sequence.gre2d`.
-Reconstruction a console pairs it with: [`pics`](../recon/pics.md).
+Paired reconstruction plugin: [`pics`](../recon/pics.md).
 
 ## Protocol
 
-The console entries this plugin offers, at the sequence function's
-defaults. *Minimum* on the TE or TR menu asks for the shortest the plugin
-can play.
+Console parameters exposed by this plugin and their default values.
+Selecting *Minimum* for TE or TR requests the shortest duration achievable
+by the sequence design.
 
 | Entry | Argument | Default | Range or choices | Unit |
 | --- | --- | --- | --- | --- |
@@ -45,7 +45,7 @@ can play.
 | `exsat<n>_thickness` | `exsat<n>_thickness` | 40 | 5 to 200 | mm |
 | `swap_phase_freq` |  | True |  |  |
 
-`exsat<n>_` entries repeat for each of the 6 saturation bands, with band 1's defaults shown.
+`exsat<n>_` entries are repeated for each of the 6 saturation bands. The table shows the default values for band 1.
 
 :::{admonition} Source
 :class: dropdown

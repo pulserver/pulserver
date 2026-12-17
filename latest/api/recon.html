@@ -545,7 +545,7 @@
 <td><p>Imaging and calibration data, encoding counters and waveforms of a reconstruction unit.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.recon.ReconResult.html#pulserver.recon.ReconResult" title="pulserver.recon.ReconResult"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ReconResult</span></code></a></p></td>
-<td><p>Image array the runtime packages as an MRD image or DICOM dataset, with the acquisition its geometry is taken from and the rescale of its DICOM pixels.</p></td>
+<td><p>Reconstructed image array packaged by the runtime as MRD or DICOM, with acquisition-derived geometry and DICOM pixel rescaling information.</p></td>
 </tr>
 </tbody>
 </table>
@@ -587,7 +587,7 @@
 <td><p>Compress receiver channels as readouts arrive, using a basis estimated from calibration or leading imaging readouts.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.recon.ZeroFillAsymmetricEcho.html#pulserver.recon.ZeroFillAsymmetricEcho" title="pulserver.recon.ZeroFillAsymmetricEcho"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ZeroFillAsymmetricEcho</span></code></a></p></td>
-<td><p>Zero-fill a partial echo to the full echo that is symmetric about its <code class="docutils literal notranslate"><span class="pre">center_sample</span></code>.</p></td>
+<td><p>Zero-fill a partial echo to obtain a full echo symmetric about <code class="docutils literal notranslate"><span class="pre">center_sample</span></code>.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.recon.RemoveReadoutOversampling.html#pulserver.recon.RemoveReadoutOversampling" title="pulserver.recon.RemoveReadoutOversampling"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RemoveReadoutOversampling</span></code></a></p></td>
 <td><p>Crop a full echo to the readout field of view of the reconstruction.</p></td>
@@ -606,13 +606,13 @@
 </thead>
 <tbody>
 <tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.recon.coil_maps.html#pulserver.recon.coil_maps" title="pulserver.recon.coil_maps"><code class="xref py py-obj docutils literal notranslate"><span class="pre">coil_maps</span></code></a></p></td>
-<td><p>Return the coil sensitivities of a unit from its calibration k-space, the stream or the exam.</p></td>
+<td><p>Return coil sensitivities for a reconstruction unit from its calibration k-space, the series or the exam.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.recon.CoilCompression.html#pulserver.recon.CoilCompression" title="pulserver.recon.CoilCompression"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CoilCompression</span></code></a></p></td>
-<td><p>Reduce the receive channels of a unit’s k-space to virtual channels.</p></td>
+<td><p>Compress a reconstruction unit’s receiver-channel k-space into virtual channels.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.recon.MissingCalibration.html#pulserver.recon.MissingCalibration" title="pulserver.recon.MissingCalibration"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MissingCalibration</span></code></a></p></td>
-<td><p>No source holds coil sensitivities the unit can use.</p></td>
+<td><p>Exception indicating that no source provides compatible coil sensitivities for the reconstruction unit.</p></td>
 </tr>
 </tbody>
 </table>

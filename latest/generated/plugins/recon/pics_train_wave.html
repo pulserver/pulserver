@@ -507,11 +507,17 @@
                   
   <section class="tex2jax_ignore mathjax_ignore" id="pics-train-wave">
 <h1><code class="docutils literal notranslate"><span class="pre">pics_train_wave</span></code><a class="headerlink" href="#pics-train-wave" title="Link to this heading">#</a></h1>
-<p><code class="docutils literal notranslate"><span class="pre">pics_train</span></code> with the wave-CAIPI path of <code class="docutils literal notranslate"><span class="pre">pics_wave</span></code>: the one image the readouts of a train fill, wave-encoded or Cartesian.</p>
+<p>Apply <code class="docutils literal notranslate"><span class="pre">pics_train</span></code> with the wave-CAIPI reconstruction of <code class="docutils literal notranslate"><span class="pre">pics_wave</span></code>.</p>
+<p>Reconstruct one image from the readouts of an echo train; supports both
+wave-encoded and Cartesian acquisitions.</p>
 <p>Paired with: <a class="reference internal" href="../sequences/fse3d.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">fse3d</span></code></span></a>, <a class="reference internal" href="../sequences/mprage3d.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">mprage3d</span></code></span></a>.</p>
 <div class="dropdown admonition">
 <p class="admonition-title">Source</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="sd">"""``pics_train`` with the wave-CAIPI path of ``pics_wave``: the one image the readouts of a train fill, wave-encoded or Cartesian."""</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="sd">"""Apply ``pics_train`` with the wave-CAIPI reconstruction of ``pics_wave``.</span>
+
+<span class="sd">Reconstruct one image from the readouts of an echo train; supports both</span>
+<span class="sd">wave-encoded and Cartesian acquisitions.</span>
+<span class="sd">"""</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">pulserver.recon.handlers.pics_train_wave</span><span class="w"> </span><span class="kn">import</span> <span class="n">PLUGIN</span>  <span class="c1"># noqa: F401</span>
 </pre></div>

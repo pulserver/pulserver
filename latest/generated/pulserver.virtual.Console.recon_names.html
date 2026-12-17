@@ -520,10 +520,10 @@
 <dl class="py method">
 <dt class="sig sig-object py" id="pulserver.virtual.Console.recon_names">
 <span class="sig-prename descclassname"><span class="pre">Console.</span></span><span class="sig-name descname"><span class="pre">recon_names</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/virtual/_console.html#Console.recon_names"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.virtual.Console.recon_names" title="Link to this definition">#</a></dt>
-<dd><p>Return the names of the reconstruction plugins a scan can name.</p>
-<p>The shipped ones and those of <code class="docutils literal notranslate"><span class="pre">recon_plugins</span></code>. A console that
-reconstructs through a proxy lists the shipped ones only; a name the
-proxy holds is used all the same.</p>
+<dd><p>Return available reconstruction plugin names.</p>
+<p>List shipped plugins and those in <code class="docutils literal notranslate"><span class="pre">recon_plugins</span></code>. When using a remote proxy,
+only shipped plugins are listed, but additional plugins available to that proxy
+may be selected.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>Reconstruction plugin names.</p>

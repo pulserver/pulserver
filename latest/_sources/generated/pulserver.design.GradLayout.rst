@@ -30,10 +30,3 @@
 
 
 
-.. rubric:: Attributes
-
-.. autosummary::
-   :toctree:
-   :nosignatures:
-
-   ~GradLayout.repetitions

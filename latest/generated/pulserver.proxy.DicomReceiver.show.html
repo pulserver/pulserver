@@ -521,7 +521,7 @@
 <dt class="sig sig-object py" id="pulserver.proxy.DicomReceiver.show">
 <span class="sig-prename descclassname"><span class="pre">DicomReceiver.</span></span><span class="sig-name descname"><span class="pre">show</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/proxy/_receiver.html#DicomReceiver.show"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.proxy.DicomReceiver.show" title="Link to this definition">#</a></dt>
 <dd><p>Send <code class="docutils literal notranslate"><span class="pre">dataset</span></code> to the viewer at <code class="docutils literal notranslate"><span class="pre">viewer_port</span></code>; return whether it was shown.</p>
-<p>Nothing raises: a viewer that cannot be reached, or refuses, is logged.</p>
+<p>Connection failures and refusals are logged rather than raised.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>dataset</strong> (<em>pydicom.Dataset</em>) – The stored image.</p>

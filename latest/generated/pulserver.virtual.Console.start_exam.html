@@ -522,9 +522,9 @@
 <dt class="sig sig-object py" id="pulserver.virtual.Console.start_exam">
 <span class="sig-prename descclassname"><span class="pre">Console.</span></span><span class="sig-name descname"><span class="pre">start_exam</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/virtual/_console.html#Console.start_exam"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.virtual.Console.start_exam" title="Link to this definition">#</a></dt>
 <dd><p>Start an exam on a subject, in a coil; return its three-plane localizer as DICOM files.</p>
-<p><code class="docutils literal notranslate"><span class="pre">brainweb</span></code> names BrainWeb’s normal brain, and so does every subject
-of a console with field maps; any other subject, the vials. Without
-<code class="docutils literal notranslate"><span class="pre">coil</span></code>, the exam keeps the coil it had.</p>
+<p>Use BrainWeb’s normal brain for subject <code class="docutils literal notranslate"><span class="pre">brainweb</span></code> or whenever field maps are
+configured. Other subjects use the vial phantom. If <code class="docutils literal notranslate"><span class="pre">coil</span></code> is omitted, retain
+the current coil.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">

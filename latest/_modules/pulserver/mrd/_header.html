@@ -511,7 +511,7 @@
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    index</span>
-<span class="sd">        Position in the header's encoding list; what ``encoding_space_ref`` names.</span>
+<span class="sd">        Index in the header encoding list, referenced by ``encoding_space_ref``.</span>
 <span class="sd">    coils</span>
 <span class="sd">        Receive channels.</span>
 <span class="sd">    readout</span>
@@ -519,8 +519,8 @@
 <span class="sd">    phase_encodes, partitions</span>
 <span class="sd">        Extent along ``kspace_encode_step_1`` and ``kspace_encode_step_2``.</span>
 <span class="sd">    loops</span>
-<span class="sd">        Counters laid out as axes, outermost first: those of</span>
-<span class="sd">        ``LOOP_COUNTERS``, and ``segment`` if :meth:`from_header` was asked.</span>
+<span class="sd">        Counter axes, outermost first: ``LOOP_COUNTERS``, plus ``segment`` if requested in</span>
+<span class="sd">        :meth:`from_header`.</span>
 <span class="sd">    loop_sizes</span>
 <span class="sd">        Extent of each counter in ``loops``.</span>
 <span class="sd">    recon_matrix</span>
@@ -530,8 +530,8 @@
 <span class="sd">        Field of view of the image in metres, ordered as ``recon_matrix``;</span>
 <span class="sd">        ``None`` when the header states none.</span>
 <span class="sd">    cartesian</span>
-<span class="sd">        Whether the space samples a Cartesian grid: readouts are placed by</span>
-<span class="sd">        echo and lines by offset from the centre, else as they arrive.</span>
+<span class="sd">        For Cartesian sampling, align readouts and phase encodes to k-space centre;</span>
+<span class="sd">        otherwise use acquisition order and unshifted counters.</span>
 <span class="sd">    phase_center, partition_center</span>
 <span class="sd">        Counter of the k-space centre along ``kspace_encode_step_1`` and</span>
 <span class="sd">        ``kspace_encode_step_2``; ``None``: the counter is the grid position.</span>
@@ -568,11 +568,10 @@
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">EncodingSpace</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Read encoding space ``index`` of a parsed MRD header.</span>
 
-<span class="sd">        For a Cartesian space, ``phase_encodes`` and ``partitions`` are the encoded</span>
-<span class="sd">        matrix, the whole grid whatever number of lines an undersampled scan took,</span>
-<span class="sd">        and ``phase_center`` and ``partition_center`` place the counters on it.</span>
-<span class="sd">        ``recon_matrix`` and ``recon_fov`` fall back to the encoded space when the</span>
-<span class="sd">        header has no ``reconSpace``.</span>
+<span class="sd">        For Cartesian sampling, ``phase_encodes`` and ``partitions`` describe the full</span>
+<span class="sd">        encoded matrix, including unsampled positions. The ``phase_center`` and</span>
+<span class="sd">        ``partition_center`` counters determine the grid alignment. The encoded space also</span>
+<span class="sd">        defines ``recon_matrix`` and ``recon_fov`` if the header omits ``reconSpace``.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -581,8 +580,8 @@
 <span class="sd">        index : int, default=0</span>
 <span class="sd">            Position in the header's encoding list.</span>
 <span class="sd">        loops : Iterable[str], default=None</span>
-<span class="sd">            Counters laid out as axes where the header gives several values,</span>
-<span class="sd">            in ``LOOP_COUNTERS`` order then ``segment``; ``None``: all of them.</span>
+<span class="sd">            Counter axes with more than one value, ordered by ``LOOP_COUNTERS`` then</span>
+<span class="sd">            ``segment``; ``None`` includes all.</span>
 
 <span class="sd">        Raises</span>
 <span class="sd">        ------</span>
@@ -595,13 +594,13 @@
 
 <span class="sd">        Notes</span>
 <span class="sd">        -----</span>
-<span class="sd">        - For a non-Cartesian space, ``phase_encodes`` is the</span>
-<span class="sd">          ``kspace_encoding_step_1`` limit, which counts views, or the encoded matrix</span>
-<span class="sd">          when no limit is stated. ``partitions`` is 1 when the</span>
-<span class="sd">          ``kspace_encoding_step_2`` limit states a single partition, as for a</span>
-<span class="sd">          trajectory that encodes kz itself, and otherwise the larger of that limit</span>
-<span class="sd">          and the encoded matrix, as for a stack that is Cartesian along z. Both</span>
-<span class="sd">          centres are ``None``, so no counter is shifted.</span>
+<span class="sd">        - For non-Cartesian sampling, ``phase_encodes`` uses the number of views specified</span>
+<span class="sd">          by the ``kspace_encoding_step_1`` limit, or the encoded matrix if absent.</span>
+<span class="sd">          ``partitions`` is 1 for a single-partition ``kspace_encoding_step_2`` limit</span>
+<span class="sd">          (e.g. a three-dimensional trajectory that encodes kz directly). Otherwise it is</span>
+<span class="sd">          the larger of the counter extent and encoded matrix, as in a stack acquired with</span>
+<span class="sd">          Cartesian encoding along z. Both centres are ``None``, so no counter shift is</span>
+<span class="sd">          applied.</span>
 
 <span class="sd">        Examples</span>
 <span class="sd">        --------</span>
@@ -710,12 +709,12 @@
 <div class="viewcode-block" id="EncodingSpace.offset">
 <a class="viewcode-back" href="../../../generated/pulserver.mrd.EncodingSpace.offset.html#pulserver.mrd.EncodingSpace.offset">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">offset</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">axis</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Shift that places a counter of ``axis`` on this space's grid.</span>
+<span class="w">        </span><span class="sd">"""Return the counter offset for grid placement along ``axis``.</span>
 
-<span class="sd">        ``extent // 2 - center`` along ``phase_encode`` and, in a volume,</span>
-<span class="sd">        ``partition`` of a Cartesian space whose header states the centre, so the</span>
-<span class="sd">        centre line lands on ``extent // 2``; 0 for every other axis and for a</span>
-<span class="sd">        space that states no centre.</span>
+<span class="sd">        For a Cartesian encoding space with an explicit centre counter, the offset is</span>
+<span class="sd">        ``extent // 2 - center`` along ``phase_encode`` and (for volumes) ``partition``.</span>
+<span class="sd">        This centres k-space at grid index ``extent // 2``. The offset is 0 for other axes</span>
+<span class="sd">        or unspecified centres.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -775,7 +774,7 @@
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">shape</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="o">...</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">"""Shape of a buffer of this space, named by :attr:`~pulserver.mrd.EncodingSpace.axes`."""</span>
+<span class="w">        </span><span class="sd">"""Buffer shape for this encoding space, in :attr:`~pulserver.mrd.EncodingSpace.axes` order."""</span>
         <span class="n">varying</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">extent</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">extent</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">extents</span> <span class="k">if</span> <span class="n">extent</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">)</span>
         <span class="k">return</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">coils</span><span class="p">,</span> <span class="o">*</span><span class="n">varying</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">readout</span><span class="p">)</span></div>
 

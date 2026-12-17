@@ -503,10 +503,23 @@
             </div>
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.proxy.SequenceTable"><code class="docutils literal notranslate"><span class="pre">SequenceTable</span></code></a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gallery-examples-using-sequencetable">Gallery examples using <code class="docutils literal notranslate"><span class="pre">SequenceTable</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.proxy.SequenceTable"><code class="docutils literal notranslate"><span class="pre">SequenceTable</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.proxy.SequenceTable.counters"><code class="docutils literal notranslate"><span class="pre">SequenceTable.counters</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.proxy.SequenceTable.flags"><code class="docutils literal notranslate"><span class="pre">SequenceTable.flags</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.proxy.SequenceTable.center_sample"><code class="docutils literal notranslate"><span class="pre">SequenceTable.center_sample</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.proxy.SequenceTable.num_samples"><code class="docutils literal notranslate"><span class="pre">SequenceTable.num_samples</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.proxy.SequenceTable.trajectory_dimensions"><code class="docutils literal notranslate"><span class="pre">SequenceTable.trajectory_dimensions</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.proxy.SequenceTable.sample_time_us"><code class="docutils literal notranslate"><span class="pre">SequenceTable.sample_time_us</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.proxy.SequenceTable.encoding_space"><code class="docutils literal notranslate"><span class="pre">SequenceTable.encoding_space</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.proxy.SequenceTable.slice_offset_m"><code class="docutils literal notranslate"><span class="pre">SequenceTable.slice_offset_m</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.proxy.SequenceTable.spaces"><code class="docutils literal notranslate"><span class="pre">SequenceTable.spaces</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.proxy.SequenceTable.sequence_parameters"><code class="docutils literal notranslate"><span class="pre">SequenceTable.sequence_parameters</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.proxy.SequenceTable.fov_offset_m"><code class="docutils literal notranslate"><span class="pre">SequenceTable.fov_offset_m</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.proxy.SequenceTable.diffusion"><code class="docutils literal notranslate"><span class="pre">SequenceTable.diffusion</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.proxy.SequenceTable.recon_parameters"><code class="docutils literal notranslate"><span class="pre">SequenceTable.recon_parameters</span></code></a></li>
 </ul>
 </li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gallery-examples-using-sequencetable">Gallery examples using <code class="docutils literal notranslate"><span class="pre">SequenceTable</span></code></a></li>
 </ul>
             </nav>
         </div>
@@ -524,48 +537,165 @@
 <dt class="sig sig-object py" id="pulserver.proxy.SequenceTable">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pulserver.proxy.</span></span><span class="sig-name descname"><span class="pre">SequenceTable</span></span><a class="reference internal" href="../_modules/pulserver/proxy/_enrich.html#SequenceTable"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.proxy.SequenceTable" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
-<p>The readouts of a sequence chain as MRD describes them, in play order.</p>
-<p>k-space is not tabulated: <a class="reference internal" href="pulserver.proxy.SequenceTable.readout_k.html#pulserver.proxy.SequenceTable.readout_k" title="pulserver.proxy.SequenceTable.readout_k"><code class="xref py py-meth docutils literal notranslate"><span class="pre">readout_k()</span></code></a> integrates a readout’s when
-asked, through the <code class="docutils literal notranslate"><span class="pre">ReadoutTable</span></code> of its chain file. A counter no file of
-the chain writes is absent from <code class="docutils literal notranslate"><span class="pre">counters</span></code> and 0 on every readout.</p>
+<p>MRD readout metadata for a sequence chain, in acquisition order.</p>
+<p>Trajectories are computed on demand by <a class="reference internal" href="pulserver.proxy.SequenceTable.readout_k.html#pulserver.proxy.SequenceTable.readout_k" title="pulserver.proxy.SequenceTable.readout_k"><code class="xref py py-meth docutils literal notranslate"><span class="pre">readout_k()</span></code></a> using each subsequence’s
+<code class="docutils literal notranslate"><span class="pre">ReadoutTable</span></code>. Counters omitted by every subsequence are absent from <code class="docutils literal notranslate"><span class="pre">counters</span></code>
+and zero for all readouts.</p>
+<p class="rubric">Attributes</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.proxy.SequenceTable.counters">
+<span class="sig-name descname"><span class="pre">counters</span></span><a class="headerlink" href="#pulserver.proxy.SequenceTable.counters" title="Link to this definition">#</a></dt>
+<dd><p>Each <code class="docutils literal notranslate"><span class="pre">MRD_COUNTERS</span></code> label defined in the chain, with one <code class="docutils literal notranslate"><span class="pre">int32</span></code> per readout;
+0 in subsequences without that label.</p>
 <dl class="field-list simple">
-<dt class="field-odd">Attributes<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>counters</strong> (<em>dict[str, ndarray]</em>) – Every label of <code class="docutils literal notranslate"><span class="pre">MRD_COUNTERS</span></code> some file writes, one <code class="docutils literal notranslate"><span class="pre">int32</span></code> per
-readout, 0 in a file that never writes it.</p></li>
-<li><p><strong>flags</strong> (<em>ndarray</em>) – <code class="docutils literal notranslate"><span class="pre">uint64</span></code> ISMRMRD flag masks: the sequence’s non-boundary flags,
-first/last flags of each counter, <code class="docutils literal notranslate"><span class="pre">LAST_IN_MEASUREMENT</span></code> on the last.</p></li>
-<li><p><strong>center_sample, num_samples</strong> (<em>ndarray</em>) – As <code class="docutils literal notranslate"><span class="pre">ReadoutTable</span></code> states them, over the chain.</p></li>
-<li><p><strong>trajectory_dimensions</strong> (<em>ndarray</em>) – <code class="docutils literal notranslate"><span class="pre">int8</span></code> axes of k a readout carries as trajectory; 0 where k does
-not move and in a Cartesian space not <code class="docutils literal notranslate"><span class="pre">TableSpace.ramp_sampled</span></code>.</p></li>
-<li><p><strong>sample_time_us</strong> (<em>ndarray</em>) – <code class="docutils literal notranslate"><span class="pre">float32</span></code> dwell, in µs.</p></li>
-<li><p><strong>encoding_space</strong> (<em>ndarray</em>) – <code class="docutils literal notranslate"><span class="pre">int32</span></code> index into <a class="reference internal" href="pulserver.proxy.SequenceTable.spaces.html#pulserver.proxy.SequenceTable.spaces" title="pulserver.proxy.SequenceTable.spaces"><code class="xref py py-attr docutils literal notranslate"><span class="pre">spaces</span></code></a>.</p></li>
-<li><p><strong>slice_offset_m</strong> (<em>ndarray</em>) – <code class="docutils literal notranslate"><span class="pre">float64</span></code> slice centre along the logical slice axis from the
-field-of-view centre, in m (<code class="docutils literal notranslate"><span class="pre">SlicePositions</span></code>); 0 outside a stack.</p></li>
-<li><p><strong>spaces</strong> (<em>tuple of TableSpace</em>) – Numbered in chain order: each subsequence’s primary space, then its
-navigator space when it has <code class="docutils literal notranslate"><span class="pre">NAV</span></code> readouts; a noise prescan has none.</p></li>
-<li><p><strong>sequence_parameters</strong> (<em>dict[str, list[float]]</em>) – <code class="docutils literal notranslate"><span class="pre">TR</span></code> and <code class="docutils literal notranslate"><span class="pre">TI</span></code> minima and every distinct <code class="docutils literal notranslate"><span class="pre">TE</span></code> ascending, in ms,
-and every distinct <code class="docutils literal notranslate"><span class="pre">FlipAngle</span></code> ascending, in degrees.</p></li>
-<li><p><strong>fov_offset_m</strong> (<em>tuple of float</em>) – Field-of-view shift the chain is played at, in m, as <code class="docutils literal notranslate"><span class="pre">prescribe</span></code>
-takes it.</p></li>
-<li><p><strong>diffusion</strong> (<em>tuple of ndarray or None</em>) – <code class="docutils literal notranslate"><span class="pre">(b,</span> <span class="pre">g)</span></code> from the first chain file’s diffusion table
-(<a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.io.get_diffusion_table.html#pypulseqpp.io.get_diffusion_table" title="(in pypulseqpp latest)"><code class="xref py py-func docutils literal notranslate"><span class="pre">pypulseqpp.io.get_diffusion_table()</span></code></a>); None if none or unreadable.</p></li>
-<li><p><strong>recon_parameters</strong> (<em>dict[str, str]</em>) – <code class="docutils literal notranslate"><span class="pre">ReconParameters</span></code> definitions as written
-(<a class="reference internal" href="pulserver.design.set_recon_parameters.html#pulserver.design.set_recon_parameters" title="pulserver.design.set_recon_parameters"><code class="xref py py-func docutils literal notranslate"><span class="pre">pulserver.design.set_recon_parameters()</span></code></a>); a later file wins.</p></li>
-</ul>
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)">dict</a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a>, ndarray]</p>
 </dd>
 </dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.proxy.SequenceTable.flags">
+<span class="sig-name descname"><span class="pre">flags</span></span><a class="headerlink" href="#pulserver.proxy.SequenceTable.flags" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">uint64</span></code> ISMRMRD flag masks: the sequence’s non-boundary flags,
+first/last flags of each counter, <code class="docutils literal notranslate"><span class="pre">LAST_IN_MEASUREMENT</span></code> on the last.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.proxy.SequenceTable.center_sample">
+<span class="sig-name descname"><span class="pre">center_sample</span></span><a class="headerlink" href="#pulserver.proxy.SequenceTable.center_sample" title="Link to this definition">#</a></dt>
+<dt class="sig sig-object py" id="pulserver.proxy.SequenceTable.num_samples">
+<span class="sig-name descname"><span class="pre">num_samples</span></span><a class="headerlink" href="#pulserver.proxy.SequenceTable.num_samples" title="Link to this definition">#</a></dt>
+<dd><p>Echo centre indices and sample counts from each subsequence’s <code class="docutils literal notranslate"><span class="pre">ReadoutTable</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.proxy.SequenceTable.trajectory_dimensions">
+<span class="sig-name descname"><span class="pre">trajectory_dimensions</span></span><a class="headerlink" href="#pulserver.proxy.SequenceTable.trajectory_dimensions" title="Link to this definition">#</a></dt>
+<dd><p>Number of trajectory dimensions (<code class="docutils literal notranslate"><span class="pre">int8</span></code>); 0 for constant k-space and Cartesian
+readouts without ramp sampling (<code class="docutils literal notranslate"><span class="pre">TableSpace.ramp_sampled</span></code>).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.proxy.SequenceTable.sample_time_us">
+<span class="sig-name descname"><span class="pre">sample_time_us</span></span><a class="headerlink" href="#pulserver.proxy.SequenceTable.sample_time_us" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">float32</span></code> dwell, in µs.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.proxy.SequenceTable.encoding_space">
+<span class="sig-name descname"><span class="pre">encoding_space</span></span><a class="headerlink" href="#pulserver.proxy.SequenceTable.encoding_space" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">int32</span></code> index into <a class="reference internal" href="#pulserver.proxy.SequenceTable.spaces" title="pulserver.proxy.SequenceTable.spaces"><code class="xref py py-attr docutils literal notranslate"><span class="pre">spaces</span></code></a>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.proxy.SequenceTable.slice_offset_m">
+<span class="sig-name descname"><span class="pre">slice_offset_m</span></span><a class="headerlink" href="#pulserver.proxy.SequenceTable.slice_offset_m" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">float64</span></code> slice centre along the logical slice axis from the
+field-of-view centre, in m (<code class="docutils literal notranslate"><span class="pre">SlicePositions</span></code>); 0 outside a stack.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.proxy.SequenceTable.spaces">
+<span class="sig-name descname"><span class="pre">spaces</span></span><a class="headerlink" href="#pulserver.proxy.SequenceTable.spaces" title="Link to this definition">#</a></dt>
+<dd><p>Numbered in chain order: each subsequence’s primary space, then its
+navigator space when it has <code class="docutils literal notranslate"><span class="pre">NAV</span></code> readouts; a noise prescan has none.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)">tuple</a> of TableSpace</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.proxy.SequenceTable.sequence_parameters">
+<span class="sig-name descname"><span class="pre">sequence_parameters</span></span><a class="headerlink" href="#pulserver.proxy.SequenceTable.sequence_parameters" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">TR</span></code> and <code class="docutils literal notranslate"><span class="pre">TI</span></code> minima and every distinct <code class="docutils literal notranslate"><span class="pre">TE</span></code> ascending, in ms,
+and every distinct <code class="docutils literal notranslate"><span class="pre">FlipAngle</span></code> ascending, in degrees.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)">dict</a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a>, <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)">list</a>[<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)">float</a>]]</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.proxy.SequenceTable.fov_offset_m">
+<span class="sig-name descname"><span class="pre">fov_offset_m</span></span><a class="headerlink" href="#pulserver.proxy.SequenceTable.fov_offset_m" title="Link to this definition">#</a></dt>
+<dd><p>Field-of-view shift in metres along the logical axes, as specified in
+<code class="docutils literal notranslate"><span class="pre">prescribe</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)">tuple</a> of <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)">float</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.proxy.SequenceTable.diffusion">
+<span class="sig-name descname"><span class="pre">diffusion</span></span><a class="headerlink" href="#pulserver.proxy.SequenceTable.diffusion" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">(b,</span> <span class="pre">g)</span></code> from the first chain file’s diffusion table
+(<a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.io.get_diffusion_table.html#pypulseqpp.io.get_diffusion_table" title="(in pypulseqpp latest)"><code class="xref py py-func docutils literal notranslate"><span class="pre">pypulseqpp.io.get_diffusion_table()</span></code></a>); None if none or unreadable.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)">tuple</a> of ndarray or None</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.proxy.SequenceTable.recon_parameters">
+<span class="sig-name descname"><span class="pre">recon_parameters</span></span><a class="headerlink" href="#pulserver.proxy.SequenceTable.recon_parameters" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">ReconParameters</span></code> definitions as written
+(<a class="reference internal" href="pulserver.design.set_recon_parameters.html#pulserver.design.set_recon_parameters" title="pulserver.design.set_recon_parameters"><code class="xref py py-func docutils literal notranslate"><span class="pre">pulserver.design.set_recon_parameters()</span></code></a>); a later file wins.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)">dict</a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a>, <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a>]</p>
+</dd>
+</dl>
+</dd></dl>
+
 <p class="rubric">Notes</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">flags</span></code> boundaries are read within the readout’s encoding space and the
-other image-selecting counters, so a slice closes once per echo.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">trajectory_dimensions</span></code> counts every axis the encoding space varies along,
-up to the last, including those constant across the readout.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">sequence_parameters</span></code> come from the main sequence, the last of the chain,
-so that a prescan, such as the gradient-echo calibration ahead of an
-accelerated EPI, does not annotate the images; a parameter the main sequence
-neither defines nor measures is taken over the whole chain, and keys no file
-defines or measures are absent.</p></li>
+<li><p>Boundary flags are evaluated within each encoding space and combination of other
+image-selecting counters. A slice therefore closes once per echo.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">trajectory_dimensions</span></code> includes all axes up to the last varying k-space dimension
+of the encoding space, even if a particular readout is constant along an
+intermediate axis.</p></li>
+<li><p>Sequence parameters are derived from the main sequence (the last subsequence),
+rather than a prescan such as the gradient-echo calibration for accelerated EPI. If
+the main sequence does not define or measure a parameter, it is derived from the
+entire chain. Parameters unavailable in all subsequences are omitted.</p></li>
 </ul>
 <p class="rubric">Examples</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span>
@@ -587,14 +717,14 @@ defines or measures are absent.</p></li>
 
 <section id="gallery-examples-using-sequencetable">
 <h2>Gallery examples using <code class="docutils literal notranslate"><span class="pre">SequenceTable</span></code><a class="headerlink" href="#gallery-examples-using-sequencetable" title="Link to this heading">#</a></h2>
-<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an ISMRMRD (MRD) stream: a header followed by one acquisition per readout. Pulserver enriches this stream with information from the Pulseq sequence before it reaches your reconstruction plugin. In this lesson, you inspect the stream and learn how to group readouts into reconstruction units. Lesson 7 uses these units to reconstruct images."><img alt="" src="../_images/sphx_glr_06_reconstruction_plugin_thumb.png" />
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an MRD stream consisting of a header and one acquisition per readout. Pulserver enriches this stream using the Pulseq design before the reconstruction plugin receives it. This lesson examines the MRD metadata and the grouping of readouts into reconstruction units. Lesson 7 uses these units to reconstruct images."><img alt="" src="../_images/sphx_glr_06_reconstruction_plugin_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/06_reconstruction_plugin.html"><span class="doc">6. MRD data received by the recon</span></a></p>
   <div class="sphx-glr-thumbnail-title">6. MRD data received by the recon</div>
 </div></div><p class="rubric">Methods</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.proxy.SequenceTable.grid_offset_m.html#pulserver.proxy.SequenceTable.grid_offset_m" title="pulserver.proxy.SequenceTable.grid_offset_m"><code class="xref py py-obj docutils literal notranslate"><span class="pre">grid_offset_m</span></code></a></p></td>
-<td><p>Return where one readout's reconstruction grid puts its centre voxel, in m along the logical axes.</p></td>
+<td><p>Return the centre-voxel offset of a readout's reconstruction grid, in metres along the logical axes.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="pulserver.proxy.SequenceTable.read.html#pulserver.proxy.SequenceTable.read" title="pulserver.proxy.SequenceTable.read"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read</span></code></a></p></td>
 <td><p>Tabulate the <code class="docutils literal notranslate"><span class="pre">NextSequence</span></code> chain starting at a sequence file.</p></td>
@@ -603,52 +733,7 @@ defines or measures are absent.</p></li>
 <td><p>Return the k-space position of each sample of one readout, in 1/m.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="pulserver.proxy.SequenceTable.readout_phase_modulation.html#pulserver.proxy.SequenceTable.readout_phase_modulation" title="pulserver.proxy.SequenceTable.readout_phase_modulation"><code class="xref py py-obj docutils literal notranslate"><span class="pre">readout_phase_modulation</span></code></a></p></td>
-<td><p>Return the phase one readout's samples are corrected by, in rad, or None.</p></td>
-</tr>
-</tbody>
-</table>
-</div>
-<p class="rubric">Attributes</p>
-<div class="pst-scrollable-table-container"><table class="autosummary longtable table">
-<tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="pulserver.proxy.SequenceTable.diffusion.html#pulserver.proxy.SequenceTable.diffusion" title="pulserver.proxy.SequenceTable.diffusion"><code class="xref py py-obj docutils literal notranslate"><span class="pre">diffusion</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="pulserver.proxy.SequenceTable.fov_offset_m.html#pulserver.proxy.SequenceTable.fov_offset_m" title="pulserver.proxy.SequenceTable.fov_offset_m"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fov_offset_m</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="pulserver.proxy.SequenceTable.counters.html#pulserver.proxy.SequenceTable.counters" title="pulserver.proxy.SequenceTable.counters"><code class="xref py py-obj docutils literal notranslate"><span class="pre">counters</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="pulserver.proxy.SequenceTable.flags.html#pulserver.proxy.SequenceTable.flags" title="pulserver.proxy.SequenceTable.flags"><code class="xref py py-obj docutils literal notranslate"><span class="pre">flags</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="pulserver.proxy.SequenceTable.center_sample.html#pulserver.proxy.SequenceTable.center_sample" title="pulserver.proxy.SequenceTable.center_sample"><code class="xref py py-obj docutils literal notranslate"><span class="pre">center_sample</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="pulserver.proxy.SequenceTable.trajectory_dimensions.html#pulserver.proxy.SequenceTable.trajectory_dimensions" title="pulserver.proxy.SequenceTable.trajectory_dimensions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">trajectory_dimensions</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="pulserver.proxy.SequenceTable.sample_time_us.html#pulserver.proxy.SequenceTable.sample_time_us" title="pulserver.proxy.SequenceTable.sample_time_us"><code class="xref py py-obj docutils literal notranslate"><span class="pre">sample_time_us</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="pulserver.proxy.SequenceTable.encoding_space.html#pulserver.proxy.SequenceTable.encoding_space" title="pulserver.proxy.SequenceTable.encoding_space"><code class="xref py py-obj docutils literal notranslate"><span class="pre">encoding_space</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="pulserver.proxy.SequenceTable.num_samples.html#pulserver.proxy.SequenceTable.num_samples" title="pulserver.proxy.SequenceTable.num_samples"><code class="xref py py-obj docutils literal notranslate"><span class="pre">num_samples</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="pulserver.proxy.SequenceTable.slice_offset_m.html#pulserver.proxy.SequenceTable.slice_offset_m" title="pulserver.proxy.SequenceTable.slice_offset_m"><code class="xref py py-obj docutils literal notranslate"><span class="pre">slice_offset_m</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="pulserver.proxy.SequenceTable.spaces.html#pulserver.proxy.SequenceTable.spaces" title="pulserver.proxy.SequenceTable.spaces"><code class="xref py py-obj docutils literal notranslate"><span class="pre">spaces</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="pulserver.proxy.SequenceTable.sequence_parameters.html#pulserver.proxy.SequenceTable.sequence_parameters" title="pulserver.proxy.SequenceTable.sequence_parameters"><code class="xref py py-obj docutils literal notranslate"><span class="pre">sequence_parameters</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="pulserver.proxy.SequenceTable.recon_parameters.html#pulserver.proxy.SequenceTable.recon_parameters" title="pulserver.proxy.SequenceTable.recon_parameters"><code class="xref py py-obj docutils literal notranslate"><span class="pre">recon_parameters</span></code></a></p></td>
-<td><p></p></td>
+<td><p>Return the sample-wise phase correction of a readout, in rad, or None.</p></td>
 </tr>
 </tbody>
 </table>
@@ -703,10 +788,23 @@ defines or measures are absent.</p></li>
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.proxy.SequenceTable"><code class="docutils literal notranslate"><span class="pre">SequenceTable</span></code></a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gallery-examples-using-sequencetable">Gallery examples using <code class="docutils literal notranslate"><span class="pre">SequenceTable</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.proxy.SequenceTable"><code class="docutils literal notranslate"><span class="pre">SequenceTable</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.proxy.SequenceTable.counters"><code class="docutils literal notranslate"><span class="pre">SequenceTable.counters</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.proxy.SequenceTable.flags"><code class="docutils literal notranslate"><span class="pre">SequenceTable.flags</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.proxy.SequenceTable.center_sample"><code class="docutils literal notranslate"><span class="pre">SequenceTable.center_sample</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.proxy.SequenceTable.num_samples"><code class="docutils literal notranslate"><span class="pre">SequenceTable.num_samples</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.proxy.SequenceTable.trajectory_dimensions"><code class="docutils literal notranslate"><span class="pre">SequenceTable.trajectory_dimensions</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.proxy.SequenceTable.sample_time_us"><code class="docutils literal notranslate"><span class="pre">SequenceTable.sample_time_us</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.proxy.SequenceTable.encoding_space"><code class="docutils literal notranslate"><span class="pre">SequenceTable.encoding_space</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.proxy.SequenceTable.slice_offset_m"><code class="docutils literal notranslate"><span class="pre">SequenceTable.slice_offset_m</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.proxy.SequenceTable.spaces"><code class="docutils literal notranslate"><span class="pre">SequenceTable.spaces</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.proxy.SequenceTable.sequence_parameters"><code class="docutils literal notranslate"><span class="pre">SequenceTable.sequence_parameters</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.proxy.SequenceTable.fov_offset_m"><code class="docutils literal notranslate"><span class="pre">SequenceTable.fov_offset_m</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.proxy.SequenceTable.diffusion"><code class="docutils literal notranslate"><span class="pre">SequenceTable.diffusion</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.proxy.SequenceTable.recon_parameters"><code class="docutils literal notranslate"><span class="pre">SequenceTable.recon_parameters</span></code></a></li>
 </ul>
 </li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gallery-examples-using-sequencetable">Gallery examples using <code class="docutils literal notranslate"><span class="pre">SequenceTable</span></code></a></li>
 </ul>
   </nav></div>
 

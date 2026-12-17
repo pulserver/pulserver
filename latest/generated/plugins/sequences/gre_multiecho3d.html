@@ -517,18 +517,19 @@
                   
   <section class="tex2jax_ignore mathjax_ignore" id="gre-multiecho3d">
 <h1><code class="docutils literal notranslate"><span class="pre">gre_multiecho3d</span></code><a class="headerlink" href="#gre-multiecho3d" title="Link to this heading">#</a></h1>
-<p>pypulseqpp’s 3D multi-echo gradient echo bound to the scanner UI, its partitions counted by the number of slices.</p>
-<p>One TR, in play order: the slab-selective excitation; the read prephaser with
-the phase and partition encodes; the echoes, each a readout followed by the
-read gradient to the next echo; the spoiler with both rewinders after the last
-echo.</p>
+<p>Scanner sequence plugin for 3D multi-echo gradient echo, implemented in pypulseqpp.</p>
+<p>The console slice count specifies the number of partitions. One TR comprises
+slab-selective excitation, the readout prephaser and phase and partition
+encoding gradients, and successive readouts separated by the readout
+gradient transitions to the next echo. The spoiler and both encoding
+rewinders follow the final echo.</p>
 <p>Sequence function: <code class="docutils literal notranslate"><span class="pre">pypulseqpp.sequences.sequence.gre_multiecho3D_sequence.gre_multiecho3d</span></code>.
-Reconstruction a console pairs it with: <a class="reference internal" href="../recon/qsm.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">qsm</span></code></span></a>.</p>
+Paired reconstruction plugin: <a class="reference internal" href="../recon/qsm.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">qsm</span></code></span></a>.</p>
 <section id="protocol">
 <h2>Protocol<a class="headerlink" href="#protocol" title="Link to this heading">#</a></h2>
-<p>The console entries this plugin offers, at the sequence function’s
-defaults. <em>Minimum</em> on the TE or TR menu asks for the shortest the plugin
-can play.</p>
+<p>Console parameters exposed by this plugin and their default values.
+Selecting <em>Minimum</em> for TE or TR requests the shortest duration achievable
+by the sequence design.</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
 <tr class="row-odd"><th class="head"><p>Entry</p></th>
@@ -730,12 +731,13 @@ can play.</p>
 </div>
 <div class="dropdown admonition">
 <p class="admonition-title">Source</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="sd">"""pypulseqpp's 3D multi-echo gradient echo bound to the scanner UI, its partitions counted by the number of slices.</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="sd">"""Scanner sequence plugin for 3D multi-echo gradient echo, implemented in pypulseqpp.</span>
 
-<span class="sd">One TR, in play order: the slab-selective excitation; the read prephaser with</span>
-<span class="sd">the phase and partition encodes; the echoes, each a readout followed by the</span>
-<span class="sd">read gradient to the next echo; the spoiler with both rewinders after the last</span>
-<span class="sd">echo.</span>
+<span class="sd">The console slice count specifies the number of partitions. One TR comprises</span>
+<span class="sd">slab-selective excitation, the readout prephaser and phase and partition</span>
+<span class="sd">encoding gradients, and successive readouts separated by the readout</span>
+<span class="sd">gradient transitions to the next echo. The spoiler and both encoding</span>
+<span class="sd">rewinders follow the final echo.</span>
 <span class="sd">"""</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">pypulseqpp</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pp</span>

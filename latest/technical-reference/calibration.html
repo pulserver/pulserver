@@ -530,12 +530,13 @@
                   
   <section class="tex2jax_ignore mathjax_ignore" id="calibration-noise-and-coil-compression">
 <h1>Calibration, noise and coil compression<a class="headerlink" href="#calibration-noise-and-coil-compression" title="Link to this heading">#</a></h1>
-<p>Prewhitening makes the channels’ noise white, coil compression reduces their
-number, and sensitivity maps are estimated from calibration data. Each is
-expressed in a basis of the channels, and a quantity estimated in one basis
-does not describe data in another. bartorch computes all three;
-<a class="reference internal" href="../generated/pulserver.recon.coil_maps.html#pulserver.recon.coil_maps" title="pulserver.recon.coil_maps"><code class="xref py py-func docutils literal notranslate"><span class="pre">coil_maps()</span></code></a> returns stored maps only under the
-conditions of <em>Reuse</em>.</p>
+<p>Prewhitening decorrelates receiver noise, coil compression reduces the number
+of channels, and coil sensitivity maps are estimated from calibration data.
+All three operations depend on a particular receiver-channel basis. A quantity
+estimated in one basis is not generally applicable to data expressed in another.
+bartorch performs the numerical operations; <a class="reference internal" href="../generated/pulserver.recon.coil_maps.html#pulserver.recon.coil_maps" title="pulserver.recon.coil_maps"><code class="xref py py-func docutils literal notranslate"><span class="pre">coil_maps()</span></code></a>
+returns previously estimated sensitivity maps only if the conditions in <em>Reuse</em>
+are met.</p>
 <section id="signal-model">
 <h2>Signal model<a class="headerlink" href="#signal-model" title="Link to this heading">#</a></h2>
 <p>The signal of each channel <span class="math notranslate nohighlight">\(c\)</span> of <span class="math notranslate nohighlight">\(N_c\)</span> is the image <span class="math notranslate nohighlight">\(x\)</span> weighted by the
@@ -568,56 +569,60 @@ off. From <span class="math notranslate nohighlight">\(K\)</span> samples the co
 <span class="math notranslate nohighlight">\(\hat\Psi = (K-1)^{-1}\sum_k \mathbf{n}_k\mathbf{n}_k^H\)</span>, and <span class="math notranslate nohighlight">\(W = L^{-1}\)</span> for
 its Cholesky factorisation <span class="math notranslate nohighlight">\(\hat\Psi = LL^H\)</span>. Estimating <span class="math notranslate nohighlight">\(\hat\Psi\)</span> takes more
 noise samples than channels.</p>
-<p>The variance of the noise in a sample is inversely proportional to the dwell
-time. A readout of dwell time <span class="math notranslate nohighlight">\(\tau\)</span> is multiplied by <span class="math notranslate nohighlight">\(\sqrt{\tau/\tau_0}\,W\)</span>,
-<span class="math notranslate nohighlight">\(\tau_0\)</span> being the dwell time of the noise readouts, and by <span class="math notranslate nohighlight">\(W\)</span> alone where
-either dwell time is not stated. No other difference between the noise
-measurement and the readout is modelled.</p>
-<p><a class="reference internal" href="../generated/pulserver.recon.Prewhiten.html#pulserver.recon.Prewhiten" title="pulserver.recon.Prewhiten"><code class="xref py py-class docutils literal notranslate"><span class="pre">Prewhiten</span></code></a> takes <span class="math notranslate nohighlight">\(W\)</span> from the first of these:</p>
+<p>The noise variance per sample is inversely proportional to the dwell time.
+For a readout with dwell time <span class="math notranslate nohighlight">\(\tau\)</span>, prewhitening applies
+<span class="math notranslate nohighlight">\(\sqrt{\tau/\tau_0}\,W\)</span>, where <span class="math notranslate nohighlight">\(\tau_0\)</span> is the dwell time of the noise
+readouts. If either dwell time is unspecified, only <span class="math notranslate nohighlight">\(W\)</span> is applied. The model
+does not account for other differences between the noise and imaging
+readouts.</p>
+<p>The <a class="reference internal" href="../generated/pulserver.recon.Prewhiten.html#pulserver.recon.Prewhiten" title="pulserver.recon.Prewhiten"><code class="xref py py-class docutils literal notranslate"><span class="pre">Prewhiten</span></code></a> gadget determines <span class="math notranslate nohighlight">\(W\)</span> using the
+following sources in order:</p>
 <ol class="arabic simple">
-<li><p>the noise readouts that precede the first readout of any other kind in the
-stream;</p></li>
-<li><p>the exam’s <code class="docutils literal notranslate"><span class="pre">NOISE_COVARIANCE</span></code>, stored by a noise series, when its coil
-labels are those of the header;</p></li>
-<li><p>none, in which case readouts pass unchanged and a warning is logged once,
-or <a class="reference internal" href="../generated/pulserver.recon.MissingCalibration.html#pulserver.recon.MissingCalibration" title="pulserver.recon.MissingCalibration"><code class="xref py py-class docutils literal notranslate"><span class="pre">MissingCalibration</span></code></a> is raised for
-<code class="docutils literal notranslate"><span class="pre">required=True</span></code>.</p></li>
+<li><p>Noise readouts preceding the first non-noise readout in the stream.</p></li>
+<li><p>The exam’s <code class="docutils literal notranslate"><span class="pre">NOISE_COVARIANCE</span></code> entry, stored by a dedicated noise
+series, provided its coil labels match those in the header.</p></li>
+<li><p>No available estimate: readouts are passed through unchanged and a
+warning is logged once. With <code class="docutils literal notranslate"><span class="pre">required=True</span></code>,
+<a class="reference internal" href="../generated/pulserver.recon.MissingCalibration.html#pulserver.recon.MissingCalibration" title="pulserver.recon.MissingCalibration"><code class="xref py py-class docutils literal notranslate"><span class="pre">MissingCalibration</span></code></a> is raised instead.</p></li>
 </ol>
-<p>Noise readouts after the first readout of another kind are consumed and not
-used. The gadget applies <span class="math notranslate nohighlight">\(W\)</span> on arrival, so the imaging and the calibration
-readouts of every unit are whitened alike.</p>
+<p>Later noise readouts (following the first non-noise readout) are consumed
+without contributing to the estimate. The gadget applies prewhitening
+on arrival to both imaging and calibration readouts of every unit.</p>
 </section>
 <section id="coil-compression">
 <h2>Coil compression<a class="headerlink" href="#coil-compression" title="Link to this heading">#</a></h2>
-<p>The basis <span class="math notranslate nohighlight">\(A\)</span> is that of the channel covariance
-<span class="math notranslate nohighlight">\(\sum_k \mathbf{y}_k\mathbf{y}_k^H\)</span> over calibration samples. Every
-readout or unit of a slice is projected onto the same basis, so the virtual
-channels of successive units of that slice are the same. The basis is
-computed on the host, and so is the projection, except of the readouts a
-<code class="docutils literal notranslate"><span class="pre">CompressChannels(n,</span> <span class="pre">batch=b)</span></code> holds after the basis: up to <code class="docutils literal notranslate"><span class="pre">b</span></code> of them are
-projected together on the reconstruction’s device, one product per basis,
-onto the channels each would have alone (<code class="docutils literal notranslate"><span class="pre">projected_readouts</span></code>). The basis
-is estimated in one of two places:</p>
+<p>The compression matrix <span class="math notranslate nohighlight">\(A\)</span> is obtained from the calibration-sample channel
+covariance <span class="math notranslate nohighlight">\(\sum_k \mathbf{y}_k\mathbf{y}_k^H\)</span>. All readouts or reconstruction
+units at a slice location use the same compression matrix, maintaining a
+consistent virtual-channel basis across units. The basis and projection are
+computed on the host. An exception is the batch mode
+<code class="docutils literal notranslate"><span class="pre">CompressChannels(n,</span> <span class="pre">batch=b)</span></code>: after the basis has been determined, up to
+<code class="docutils literal notranslate"><span class="pre">b</span></code> pending readouts are projected together on the reconstruction device,
+using one matrix product per basis. The batch projection is equivalent
+to projecting each readout individually (<code class="docutils literal notranslate"><span class="pre">projected_readouts</span></code>).</p>
+<p>The basis can be estimated at two stages:</p>
 <ul class="simple">
-<li><p>as the readouts arrive, by the gadget
-<a class="reference internal" href="../generated/pulserver.recon.CompressChannels.html#pulserver.recon.CompressChannels" title="pulserver.recon.CompressChannels"><code class="xref py py-class docutils literal notranslate"><span class="pre">CompressChannels</span></code></a>, from the calibration readouts
-(<code class="docutils literal notranslate"><span class="pre">REF</span></code> or <code class="docutils literal notranslate"><span class="pre">IMA</span></code>) of the first contrast that lead the scan. They are held
-until the first readout that is not calibration, then placed, projected,
-ahead of it; every later readout is projected as it arrives. A Cartesian
-scan that opens with none gives the basis from its readouts up to the
-k-space centre line, a non-Cartesian one from its first <code class="docutils literal notranslate"><span class="pre">leading</span></code>
-readouts, as the <code class="docutils literal notranslate"><span class="pre">nufft</span></code> plugin’s readouts all cross the k-space centre.
-The buffers then hold <span class="math notranslate nohighlight">\(n\)</span> channels, which is what lets the units of every echo of a
-multi-echo volume be open together;</p></li>
-<li><p>as a unit closes, by <a class="reference internal" href="../generated/pulserver.recon.CoilCompression.html#pulserver.recon.CoilCompression" title="pulserver.recon.CoilCompression"><code class="xref py py-class docutils literal notranslate"><span class="pre">CoilCompression</span></code></a>, one basis
-per slice location, from the placed samples of the calibration k-space of
-the first unit of that location, or of its imaging k-space where that unit
-holds none. A slice far from the first one played is seen by other
-channels, and a basis fitted to the first would drop them. This is the place
-for a scan whose calibration lines are spread among its imaging lines, such
-as an echo train. With <code class="docutils literal notranslate"><span class="pre">by_slice=False</span></code> the stream has one basis, the
-first unit’s: the bands of a multiband unit and the slices whose
-maps unfold them have to share their virtual channels.</p></li>
+<li><p>On arrival, the gadget <a class="reference internal" href="../generated/pulserver.recon.CompressChannels.html#pulserver.recon.CompressChannels" title="pulserver.recon.CompressChannels"><code class="xref py py-class docutils literal notranslate"><span class="pre">CompressChannels</span></code></a> uses
+leading calibration readouts (<code class="docutils literal notranslate"><span class="pre">REF</span></code> or <code class="docutils literal notranslate"><span class="pre">IMA</span></code>) of the first contrast.
+It buffers these readouts until the first non-calibration readout, then
+projects and emits the calibration readouts before it. Every subsequent
+readout is projected on arrival. If a Cartesian scan has no leading
+calibration, the basis is estimated from readouts up to the k-space
+centre line; in a non-Cartesian scan, the first <code class="docutils literal notranslate"><span class="pre">leading</span></code> readouts are
+used (as in the <code class="docutils literal notranslate"><span class="pre">nufft</span></code> plugin, whose readouts cross the centre of
+k-space). Buffering then requires only <span class="math notranslate nohighlight">\(n\)</span> channels, reducing the memory
+required to keep units for every echo of a multi-echo volume open
+simultaneously.</p></li>
+<li><p>At unit closure, <a class="reference internal" href="../generated/pulserver.recon.CoilCompression.html#pulserver.recon.CoilCompression" title="pulserver.recon.CoilCompression"><code class="xref py py-class docutils literal notranslate"><span class="pre">CoilCompression</span></code></a> estimates
+one matrix per slice location using gridded samples from the calibration
+k-space of the first unit at that location, or its imaging k-space if
+no calibration is available. The location-dependent basis may be
+necessary because widely separated slices have different sensitivity
+distributions across the receiver array. This method accommodates
+calibration lines interleaved with imaging lines, as in an echo train.
+When <code class="docutils literal notranslate"><span class="pre">by_slice=False</span></code>, all units use the basis of the first unit of
+the stream; multiband reconstruction requires that the folded
+data and the sensitivity maps used for unfolding share a basis.</p></li>
 </ul>
 <p>If the signal of the channels lies in a subspace of dimension at most <span class="math notranslate nohighlight">\(n\)</span>,
 compression discards none of it, and SENSE with compressed data and compressed
@@ -632,7 +637,7 @@ own series and are not transformed.</p>
 <h2>Coil sensitivity maps<a class="headerlink" href="#coil-sensitivity-maps" title="Link to this heading">#</a></h2>
 <section id="calibration-k-space">
 <h3>Calibration k-space<a class="headerlink" href="#calibration-k-space" title="Link to this heading">#</a></h3>
-<p>The calibration k-space of a unit is <a class="reference internal" href="../generated/pulserver.recon.ReconData.ref.html#pulserver.recon.ReconData.ref" title="pulserver.recon.ReconData.ref"><code class="xref py py-attr docutils literal notranslate"><span class="pre">ReconData.ref</span></code></a>. It comes from one of three arrangements.</p>
+<p>The calibration k-space of a unit is <a class="reference internal" href="../generated/pulserver.recon.ReconData.html#pulserver.recon.ReconData.ref" title="pulserver.recon.ReconData.ref"><code class="xref py py-attr docutils literal notranslate"><span class="pre">ReconData.ref</span></code></a>. It comes from one of three arrangements.</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
 <tr class="row-odd"><th class="head"><p>Arrangement</p></th>
@@ -656,58 +661,66 @@ own series and are not transformed.</p>
 </tbody>
 </table>
 </div>
-<p>The estimate receives the calibration k-space of a Cartesian encoding space on
-the host, zero-filled onto the whole grid of the space, the lines its readouts
-cover being at their grid positions, and returns maps on that grid. For a
-non-Cartesian space <a class="reference internal" href="../generated/pulserver.recon.coil_maps.html#pulserver.recon.coil_maps" title="pulserver.recon.coil_maps"><code class="xref py py-func docutils literal notranslate"><span class="pre">coil_maps()</span></code></a> raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>.</p>
+<p>For Cartesian encoding spaces, the estimator receives the calibration
+k-space on the host, including zero-filled unsampled positions on the
+full encoding grid, and returns sensitivity maps on that grid.
+For non-Cartesian encoding spaces, <a class="reference internal" href="../generated/pulserver.recon.coil_maps.html#pulserver.recon.coil_maps" title="pulserver.recon.coil_maps"><code class="xref py py-func docutils literal notranslate"><span class="pre">coil_maps()</span></code></a>
+raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>.</p>
 </section>
 <section id="resolution">
 <h3>Resolution<a class="headerlink" href="#resolution" title="Link to this heading">#</a></h3>
-<p><a class="reference internal" href="../generated/pulserver.recon.coil_maps.html#pulserver.recon.coil_maps" title="pulserver.recon.coil_maps"><code class="xref py py-func docutils literal notranslate"><span class="pre">coil_maps()</span></code></a> returns the maps of a unit from the first of
-these sources, the location being the unit’s <code class="docutils literal notranslate"><span class="pre">slice</span></code> counter, and its <code class="docutils literal notranslate"><span class="pre">set</span></code>
-counter where that is not 0:</p>
+<p>For a reconstruction unit, <a class="reference internal" href="../generated/pulserver.recon.coil_maps.html#pulserver.recon.coil_maps" title="pulserver.recon.coil_maps"><code class="xref py py-func docutils literal notranslate"><span class="pre">coil_maps()</span></code></a> resolves
+the calibration source in the following order. The location is identified
+by the unit’s <code class="docutils literal notranslate"><span class="pre">slice</span></code> counter, together with the <code class="docutils literal notranslate"><span class="pre">set</span></code> counter if it
+is nonzero:</p>
 <ol class="arabic simple">
-<li><p>The unit’s own calibration k-space, from which the maps are estimated and
-stored for the slice, or for the slice and set, replacing any stored there.</p></li>
-<li><p>The maps stored in the stream for the slice and set, then for the slice.</p></li>
-<li><p>The exam’s <code class="docutils literal notranslate"><span class="pre">COIL_SENSITIVITIES</span></code>, which holds one set of maps, stored by a
-calibration series.</p></li>
+<li><p>The calibration k-space in the unit itself. The estimator computes the
+maps and updates the stored maps for the corresponding slice or
+slice-set pair.</p></li>
+<li><p>Maps stored in the stream for the slice-set pair, then for the slice.</p></li>
+<li><p>The exam’s <code class="docutils literal notranslate"><span class="pre">COIL_SENSITIVITIES</span></code> entry containing one set of maps saved
+by a calibration series.</p></li>
 <li><p>No source: <a class="reference internal" href="../generated/pulserver.recon.MissingCalibration.html#pulserver.recon.MissingCalibration" title="pulserver.recon.MissingCalibration"><code class="xref py py-class docutils literal notranslate"><span class="pre">MissingCalibration</span></code></a> is raised, or
-<code class="docutils literal notranslate"><span class="pre">None</span></code> returned for <code class="docutils literal notranslate"><span class="pre">required=False</span></code>.</p></li>
+<code class="docutils literal notranslate"><span class="pre">None</span></code> is returned for <code class="docutils literal notranslate"><span class="pre">required=False</span></code>.</p></li>
 </ol>
-<p>A sequence with calibration readouts of its own always uses them; a sequence
-designed without them takes the maps of the exam’s calibration series. Maps
-reach the exam only from a reconstruction plugin that assigns
-<code class="docutils literal notranslate"><span class="pre">context.coil_sensitivities</span></code>; maps a series estimates from its own calibration
-readouts stay in that series.</p>
-<p>The slice is the location because a calibration unit and the imaging units that
-use its maps may be in different encoding spaces. The set separates maps
-estimated from calibration readouts distorted as the images of their set are:
-a FLEET calibration ahead of an EPI reads its lines in both phase-encode
-polarities, set 0 forward and set 1 reversed, so each polarity of the EPI is
-unfolded by maps displaced as its own image is, and a calibration of set 0
-alone, such as a gradient echo, serves every set. A unit that needs maps before
-the unit that estimates them has closed finds none in the first three sources.</p>
+<p>Units containing calibration readouts use their own calibration. A sequence
+without calibration readouts can use maps from the exam’s calibration series.
+A reconstruction plugin explicitly publishes maps to the exam by assigning
+<code class="docutils literal notranslate"><span class="pre">context.coil_sensitivities</span></code>. Without that assignment, maps estimated in a
+series remain local to the series.</p>
+<p>The slice counter identifies location independently of encoding space,
+allowing imaging units to use maps computed in another encoding space.
+The set counter distinguishes calibration maps subject to the geometric
+distortions of the corresponding acquisition. For example, an EPI FLEET
+calibration may contain both phase-encoding polarities (set 0 forward,
+set 1 reversed); each polarity is then unfolded using maps with the
+corresponding displacement. Calibration in set 0 alone, such as a
+gradient echo, supplies maps for every set. An imaging unit that requires
+maps before a corresponding calibration unit closes cannot use the maps
+from that calibration unit.</p>
 </section>
 <section id="phase-pole">
 <h3>Phase pole<a class="headerlink" href="#phase-pole" title="Link to this heading">#</a></h3>
-<p><code class="docutils literal notranslate"><span class="pre">pics</span></code> and <code class="docutils literal notranslate"><span class="pre">pics_noncart</span></code> fit the maps with
-<code class="docutils literal notranslate"><span class="pre">apps.nlinv_maps(kspace,</span> <span class="pre">phase_pole=PHASE_POLE_STEP)</span></code> (<code class="docutils literal notranslate"><span class="pre">bart</span> <span class="pre">nlinv</span> <span class="pre">--phase-pole</span></code>)
-on the central <code class="docutils literal notranslate"><span class="pre">CALIBRATION_LINES</span></code> lines, or on the trajectory’s samples within
-24 grid units of the centre, zero-filled to the image grid. After Gauss-Newton
-step <code class="docutils literal notranslate"><span class="pre">PHASE_POLE_STEP</span></code> of BART’s eight, the phase poles the maps share are
-moved into the image and the remaining steps refine the maps around them.
-Without the correction, maps that share a phase pole go to zero there in every
-coil and the image has a dark spot at it.</p>
-<p>BART refuses the detection on a grid with an axis shorter than a twentieth of
-its longest, rounded up, so a slab of 3 partitions or fewer on a matrix of 48 or
-more is fitted without the correction.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">pics</span></code> and <code class="docutils literal notranslate"><span class="pre">pics_noncart</span></code> plugins estimate maps using
+<code class="docutils literal notranslate"><span class="pre">apps.nlinv_maps(kspace,</span> <span class="pre">phase_pole=PHASE_POLE_STEP)</span></code>
+(<code class="docutils literal notranslate"><span class="pre">bart</span> <span class="pre">nlinv</span> <span class="pre">--phase-pole</span></code>). Calibration consists of the central
+<code class="docutils literal notranslate"><span class="pre">CALIBRATION_LINES</span></code> lines or trajectory samples within 24 grid units of
+the centre, zero-filled to the image grid. Following Gauss–Newton step
+<code class="docutils literal notranslate"><span class="pre">PHASE_POLE_STEP</span></code> of BART’s eight steps, common phase poles are moved
+from the sensitivity maps into the image. Subsequent steps refine the
+maps around these phase poles. Without correction, a phase pole common
+to all maps creates a location at which every sensitivity goes to zero,
+resulting in a dark spot in the image.</p>
+<p>Phase-pole detection in BART requires every grid dimension to be at least
+one twentieth of the largest dimension, rounded up. Thin slabs may not meet
+this requirement; in that case, the correction is omitted.</p>
 </section>
 <section id="reuse">
 <h3>Reuse<a class="headerlink" href="#reuse" title="Link to this heading">#</a></h3>
-<p>Maps stored in the stream are returned only to a unit for which every field of
-the <code class="docutils literal notranslate"><span class="pre">CoilSensitivities</span></code> is equal to that of the unit.
-The fields are compared in this order, and the first that differs is reported.</p>
+<p>Maps stored in the stream are available only when all of the following
+<code class="docutils literal notranslate"><span class="pre">CoilSensitivities</span></code> fields match those of the target reconstruction unit.
+Fields are compared in order, and the diagnostic reports the first
+mismatch.</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
 <tr class="row-odd"><th class="head"><p>Field</p></th>
@@ -739,20 +752,20 @@ The fields are compared in this order, and the first that differs is reported.</
 </tbody>
 </table>
 </div>
-<p>Maps of the exam, measured by another series, are returned to a unit with the
-same <code class="docutils literal notranslate"><span class="pre">coils</span></code>, <code class="docutils literal notranslate"><span class="pre">noise</span></code>, <code class="docutils literal notranslate"><span class="pre">frame_of_reference</span></code> and <code class="docutils literal notranslate"><span class="pre">table_position</span></code>. On another
-position, orientation, grid or extent they are resliced onto the unit’s grid
-by <code class="docutils literal notranslate"><span class="pre">bartorch.tools.reslice</span></code>, which takes the transform between the grids
-from the two geometries, without registration, and interpolates the real and
-imaginary parts linearly. A unit whose grid reaches outside the calibration
-volume is refused, as is one whose geometry or that of the maps does not state
-the orientation. Maps with <code class="docutils literal notranslate"><span class="pre">basis</span></code> <code class="docutils literal notranslate"><span class="pre">None</span></code> are projected onto the basis of a
-compressed unit; maps of a compressed series serve only units compressed by the
-same basis.</p>
-<p><code class="docutils literal notranslate"><span class="pre">method</span></code> and <code class="docutils literal notranslate"><span class="pre">source</span></code>, the estimate and the <code class="docutils literal notranslate"><span class="pre">measurementID</span></code> of the series that
-measured the maps, are recorded and appear in a refusal; they are not compared.
-The comparison establishes that the maps and the unit share the listed
-quantities. It does not test the accuracy of the maps.</p>
+<p>Maps acquired in another series and stored in the exam can be reused
+when <code class="docutils literal notranslate"><span class="pre">coils</span></code>, <code class="docutils literal notranslate"><span class="pre">noise</span></code>, <code class="docutils literal notranslate"><span class="pre">frame_of_reference</span></code> and <code class="docutils literal notranslate"><span class="pre">table_position</span></code> match.
+A different position, orientation, grid or extent is handled by
+<code class="docutils literal notranslate"><span class="pre">bartorch.tools.reslice</span></code>. It transforms between the two known acquisition
+geometries without registration and linearly interpolates the real and
+imaginary components. Reuse fails if the target grid extends beyond the
+calibration volume or if either geometry lacks orientation information.
+Maps with <code class="docutils literal notranslate"><span class="pre">basis</span></code> equal to <code class="docutils literal notranslate"><span class="pre">None</span></code> can be projected into a compressed
+unit’s basis. Maps already compressed are suitable only for units using
+the same compression basis.</p>
+<p>The estimation <code class="docutils literal notranslate"><span class="pre">method</span></code> and <code class="docutils literal notranslate"><span class="pre">source</span></code> (the <code class="docutils literal notranslate"><span class="pre">measurementID</span></code> of the
+calibration series) are recorded and included in a diagnostic, but are
+not compared. These checks establish compatibility with the listed
+metadata; they do not establish the accuracy of the maps.</p>
 <p>Maps that are not returned are named, each source with why it was not used, in
 the message of <a class="reference internal" href="../generated/pulserver.recon.MissingCalibration.html#pulserver.recon.MissingCalibration" title="pulserver.recon.MissingCalibration"><code class="xref py py-class docutils literal notranslate"><span class="pre">MissingCalibration</span></code></a>:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>no coil sensitivities for slice 0; sources consulted:
@@ -788,18 +801,20 @@ the message of <a class="reference internal" href="../generated/pulserver.recon.
 </tbody>
 </table>
 </div>
-<p>The state in <code class="docutils literal notranslate"><span class="pre">context</span></code> belongs to one stream. What a series leaves to the next
-is what it stores in <code class="docutils literal notranslate"><span class="pre">context.exam</span></code> under the exam keys, which
-<a class="reference internal" href="../explanations/reconstruction.html"><span class="doc">Reconstruction units</span></a> describes. A calibration series publishes its whitening
-with <a class="reference internal" href="../generated/pulserver.recon.Prewhiten.publish.html#pulserver.recon.Prewhiten.publish" title="pulserver.recon.Prewhiten.publish"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Prewhiten.publish</span></code></a> and its maps
-by assigning <code class="docutils literal notranslate"><span class="pre">context.coil_sensitivities</span></code>.</p>
-<p>Whitening runs on arrival, in the <code class="docutils literal notranslate"><span class="pre">gadgets</span></code> of the plugin. Within <code class="docutils literal notranslate"><span class="pre">recon</span></code>, a
-unit is compressed before its maps are requested, because the maps record the
-basis in force when they are estimated. The whitening, the compression basis
-and the estimate are bartorch’s (<code class="docutils literal notranslate"><span class="pre">tools.whiten</span></code>, <code class="docutils literal notranslate"><span class="pre">tools.cc</span></code> and <code class="docutils literal notranslate"><span class="pre">tools.ccapply</span></code>,
-and the estimate the plugin names, such as <code class="docutils literal notranslate"><span class="pre">apps.nlinv_maps</span></code>); the interfaces
-above hold their results, compare them and route them between units and series.
-The course lessons on reconstruction plugins show the calls.</p>
+<p>The state in <code class="docutils literal notranslate"><span class="pre">context</span></code> is local to one stream. Data shared between series
+is stored explicitly in <code class="docutils literal notranslate"><span class="pre">context.exam</span></code> under the exam keys
+(<a class="reference internal" href="../explanations/reconstruction.html"><span class="doc">Reconstruction units</span></a>). A calibration series publishes
+its noise covariance with
+<a class="reference internal" href="../generated/pulserver.recon.Prewhiten.publish.html#pulserver.recon.Prewhiten.publish" title="pulserver.recon.Prewhiten.publish"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Prewhiten.publish</span></code></a> and its
+sensitivity maps by assigning <code class="docutils literal notranslate"><span class="pre">context.coil_sensitivities</span></code>.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">gadgets</span></code> apply prewhitening as readouts arrive. A completed unit
+must be compressed before estimating its maps in <code class="docutils literal notranslate"><span class="pre">recon</span></code>, since the maps’
+metadata describes the basis at the time of estimation. Numerical operations
+are provided by bartorch: <code class="docutils literal notranslate"><span class="pre">tools.whiten</span></code>, <code class="docutils literal notranslate"><span class="pre">tools.cc</span></code>,
+<code class="docutils literal notranslate"><span class="pre">tools.ccapply</span></code> and the estimator selected by the plugin, for example
+<code class="docutils literal notranslate"><span class="pre">apps.nlinv_maps</span></code>. Pulserver manages the resulting metadata and reuse
+between units and series. The course lessons on reconstruction plugins
+demonstrate the corresponding interfaces.</p>
 </section>
 <section id="see-also">
 <h2>See also<a class="headerlink" href="#see-also" title="Link to this heading">#</a></h2>

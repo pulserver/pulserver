@@ -463,13 +463,12 @@
 <div class="viewcode-block" id="LocalReconstruction">
 <a class="viewcode-back" href="../../../generated/pulserver.proxy.LocalReconstruction.html#pulserver.proxy.LocalReconstruction">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">LocalReconstruction</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Reconstructs series in this process, one at a time, as :class:`ReconProxy`'s workers do.</span>
+<span class="w">    </span><span class="sd">"""Sequential in-process reconstruction with the same enrichment as :class:`ReconProxy`.</span>
 
-<span class="sd">    For a host that starts no processes, such as a browser tab. A series is</span>
-<span class="sd">    checked and enriched as the proxy checks and enriches a stream, and</span>
-<span class="sd">    reconstructed on the host by the reconstruction plugin its config names.</span>
-<span class="sd">    The series of one exam share an :class:`~pulserver.recon.ExamCache` held</span>
-<span class="sd">    in memory.</span>
+<span class="sd">    Intended for hosts without worker processes, such as a browser tab. Each series is</span>
+<span class="sd">    checked and enriched using the proxy's rules and reconstructed by the plugin specified</span>
+<span class="sd">    in its configuration. Series of the same exam share an in-memory</span>
+<span class="sd">    :class:`~pulserver.recon.ExamCache`.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -503,15 +502,13 @@
         <span class="n">send</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">Any</span><span class="p">],</span> <span class="kc">None</span><span class="p">],</span>
         <span class="n">config</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Reconstruct one series, handing ``send`` what it emits; return whether it was reconstructed.</span>
+<span class="w">        </span><span class="sd">"""Reconstruct one series, pass each output to ``send``, and return success status.</span>
 
-<span class="sd">        ``header`` is the series' parsed MRD header, enriched in place;</span>
-<span class="sd">        ``items`` are its acquisitions and waveforms in play order; ``config``</span>
-<span class="sd">        is the config text a client would send. ``send`` receives the</span>
-<span class="sd">        reconstruction's images, DICOM datasets and texts as they are emitted.</span>
-<span class="sd">        A series the proxy would refuse ends with ``pulserver:`` and the</span>
-<span class="sd">        reason, and a reconstruction that fails with ``pulserver: &lt;plugin&gt;</span>
-<span class="sd">        failed:`` and the error, as the proxy's client receives them.</span>
+<span class="sd">        Enrich the parsed MRD header in place and process acquisitions and waveforms in</span>
+<span class="sd">        arrival order. The callback receives images, DICOM datasets and text as they are</span>
+<span class="sd">        emitted. Rejected series produce a diagnostic prefixed by ``pulserver:``;</span>
+<span class="sd">        reconstruction errors produce ``pulserver: &lt;plugin&gt; failed:`` and the error, as</span>
+<span class="sd">        for the proxy client.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>

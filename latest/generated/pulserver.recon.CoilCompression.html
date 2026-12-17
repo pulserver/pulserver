@@ -523,12 +523,11 @@
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pulserver.recon.</span></span><span class="sig-name descname"><span class="pre">CoilCompression</span></span><a class="reference internal" href="../_modules/pulserver/recon/_calibration.html#CoilCompression"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.recon.CoilCompression" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
 <p>Reduce the receive channels of a unit’s k-space to virtual channels.</p>
-<p>Each slice location has a basis of its own, estimated from the first unit
-of that location and applied to every later unit of it; with <code class="docutils literal notranslate"><span class="pre">by_slice</span></code>
-false the stream has one basis, that of the first unit. A basis holds the
-<code class="docutils literal notranslate"><span class="pre">n_virtual</span></code> eigenvectors of largest eigenvalue of the channel covariance
-over every placed sample of the calibration k-space, or of the imaging
-k-space where there is no calibration data (<a class="reference external" href="https://pulserver.github.io/bartorch/latest/generated/bartorch.tools.cc.html#bartorch.tools.cc" title="(in bartorch latest)"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.tools.cc()</span></code></a>).</p>
+<p>Estimate a compression basis from the first unit at each slice location and reuse it
+for subsequent units at that location. With <code class="docutils literal notranslate"><span class="pre">by_slice=False</span></code>, estimate a single
+basis for the stream. The basis comprises the <code class="docutils literal notranslate"><span class="pre">n_virtual</span></code> leading eigenvectors of
+the channel covariance over acquired samples in calibration k-space (or imaging
+k-space if calibration is unavailable; <a class="reference external" href="https://pulserver.github.io/bartorch/latest/generated/bartorch.tools.cc.html#bartorch.tools.cc" title="(in bartorch latest)"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.tools.cc()</span></code></a>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -542,13 +541,13 @@ k-space where there is no calibration data (<a class="reference external" href="
 <li><p>The virtual channels are uncorrelated and ordered by decreasing power.
 <a class="reference external" href="https://pulserver.github.io/bartorch/latest/generated/bartorch.tools.ccapply.html#bartorch.tools.ccapply" title="(in bartorch latest)"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.tools.ccapply()</span></code></a> projects the k-space of <code class="docutils literal notranslate"><span class="pre">data.data</span></code> and
 <code class="docutils literal notranslate"><span class="pre">data.ref</span></code> onto the basis, on the host.</p></li>
-<li><p>The bases are stored in <code class="docutils literal notranslate"><span class="pre">context.coil_compressions</span></code> by location (<code class="docutils literal notranslate"><span class="pre">None</span></code>
-for the stream’s one), and the basis applied last in
-<code class="docutils literal notranslate"><span class="pre">context.coil_compression</span></code>, which <a class="reference internal" href="pulserver.recon.coil_maps.html#pulserver.recon.coil_maps" title="pulserver.recon.coil_maps"><code class="xref py py-func docutils literal notranslate"><span class="pre">coil_maps()</span></code></a> records with the maps
-it estimates and which only units compressed by the same basis reuse:
-compress a unit before asking for its maps.</p></li>
-<li><p>The returned unit holds new buffers with <code class="docutils literal notranslate"><span class="pre">n_virtual</span></code> channels, and shares
-its <code class="docutils literal notranslate"><span class="pre">counters</span></code> and <code class="docutils literal notranslate"><span class="pre">acquisitions</span></code> with the unit it was made from.</p></li>
+<li><p>Bases are cached in <code class="docutils literal notranslate"><span class="pre">context.coil_compressions</span></code> by slice location (<code class="docutils literal notranslate"><span class="pre">None</span></code> for a
+stream-wide basis). The current basis is recorded in <code class="docutils literal notranslate"><span class="pre">context.coil_compression</span></code>
+and stored with the maps estimated by <a class="reference internal" href="pulserver.recon.coil_maps.html#pulserver.recon.coil_maps" title="pulserver.recon.coil_maps"><code class="xref py py-func docutils literal notranslate"><span class="pre">coil_maps()</span></code></a>. Maps are reused only for
+units compressed with the same basis, so coil compression must precede map
+estimation.</p></li>
+<li><p>The returned unit contains new buffers with <code class="docutils literal notranslate"><span class="pre">n_virtual</span></code> channels and shares
+<code class="docutils literal notranslate"><span class="pre">counters</span></code> and <code class="docutils literal notranslate"><span class="pre">acquisitions</span></code> with the input unit.</p></li>
 <li><p>Corresponds to Gadgetron’s <code class="docutils literal notranslate"><span class="pre">GenericReconEigenChannelGadget</span></code>, its basis
 computed per slice.</p></li>
 </ul>

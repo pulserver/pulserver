@@ -67,7 +67,7 @@
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="playout" href="pulserver.ir.playout.html" />
-    <link rel="prev" title="VendorProfile.rf_frequency" href="pulserver.ir.VendorProfile.rf_frequency.html" />
+    <link rel="prev" title="VendorProfile.as_pairs" href="pulserver.ir.VendorProfile.as_pairs.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="latest" />
@@ -520,22 +520,22 @@
 <dl class="py function">
 <dt class="sig sig-object py" id="pulserver.ir.read_vendor">
 <span class="sig-prename descclassname"><span class="pre">pulserver.ir.</span></span><span class="sig-name descname"><span class="pre">read_vendor</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/ir/_vendor.html#read_vendor"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.ir.read_vendor" title="Link to this definition">#</a></dt>
-<dd><p>Read a vendor file into the profile and grouping a conversion takes.</p>
-<p>The file holds a <code class="docutils literal notranslate"><span class="pre">[Grouping]</span></code> and a <code class="docutils literal notranslate"><span class="pre">[VendorProfile]</span></code> block, each closed
-by its <code class="docutils literal notranslate"><span class="pre">[...</span> <span class="pre">End]</span></code> line, with one <code class="docutils literal notranslate"><span class="pre">name:</span> <span class="pre">value</span></code> line per field and every
-field stated; blank lines and lines starting with <code class="docutils literal notranslate"><span class="pre">#</span></code> are skipped. A
-grouping field is a number or <code class="docutils literal notranslate"><span class="pre">true</span></code>/<code class="docutils literal notranslate"><span class="pre">false</span></code>; a profile field is a
-<code class="docutils literal notranslate"><span class="pre">Format</span></code> name and the SI value of one integer step, <code class="docutils literal notranslate"><span class="pre">0</span></code> for a float.</p>
+<dd><p>Read a vendor profile and virtual-segment grouping specification.</p>
+<p>The vendor file contains <code class="docutils literal notranslate"><span class="pre">[Grouping]</span></code> and <code class="docutils literal notranslate"><span class="pre">[VendorProfile]</span></code> blocks,
+closed by their corresponding <code class="docutils literal notranslate"><span class="pre">[...</span> <span class="pre">End]</span></code> lines. Each field must
+appear as one <code class="docutils literal notranslate"><span class="pre">name:</span> <span class="pre">value</span></code> line; blank and comment lines beginning
+with <code class="docutils literal notranslate"><span class="pre">#</span></code> are ignored. Grouping fields are numeric or Boolean
+(<code class="docutils literal notranslate"><span class="pre">true</span></code>/<code class="docutils literal notranslate"><span class="pre">false</span></code>). A profile field is a <code class="docutils literal notranslate"><span class="pre">Format</span></code> name followed by
+its integer step in SI units (0 for a floating-point quantity).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>path</strong> (<em>Path</em><em> | </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – The vendor file.</p>
+<dd class="field-odd"><p><strong>path</strong> (<em>Path</em><em> | </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – Vendor file.</p>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)">tuple</a> of (<a class="reference internal" href="pulserver.ir.VendorProfile.html#pulserver.ir.VendorProfile" title="pulserver.ir.VendorProfile">VendorProfile</a>, <a class="reference internal" href="pulserver.ir.Grouping.html#pulserver.ir.Grouping" title="pulserver.ir.Grouping">Grouping</a>)</p>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)">tuple</a> of (<a class="reference internal" href="pulserver.ir.VendorProfile.html#pulserver.ir.VendorProfile" title="pulserver.ir.VendorProfile">pulserver.ir.VendorProfile</a>, <a class="reference internal" href="pulserver.ir.Grouping.html#pulserver.ir.Grouping" title="pulserver.ir.Grouping">pulserver.ir.Grouping</a>)</p>
 </dd>
 <dt class="field-odd">Raises<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If the file states anything else, leaves a field out, or states one
-    twice: nothing falls back to a default.</p>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If a field is invalid, missing, or duplicated; no defaults apply.</p>
 </dd>
 </dl>
 <p class="rubric">Notes</p>
@@ -603,12 +603,12 @@ grouping field is a number or <code class="docutils literal notranslate"><span c
                   
 <div class="prev-next-area">
     <a class="left-prev"
-       href="pulserver.ir.VendorProfile.rf_frequency.html"
+       href="pulserver.ir.VendorProfile.as_pairs.html"
        title="previous page">
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">VendorProfile.rf_frequency</p>
+        <p class="prev-next-title">VendorProfile.as_pairs</p>
       </div>
     </a>
     <a class="right-next"

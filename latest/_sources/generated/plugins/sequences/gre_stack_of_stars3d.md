@@ -1,18 +1,19 @@
 # `gre_stack_of_stars3d`
 
-pypulseqpp's stack-of-stars gradient echo bound to the scanner UI, its partitions counted by the number of slices.
+Scanner sequence plugin for 3D stack-of-stars gradient echo, implemented in pypulseqpp.
 
-One TR, in play order: the slab-selective excitation; the spoke with its
-partition encode; the partition rewinder and spoiler.
+The console slice count specifies the number of partitions. Each TR comprises
+slab-selective excitation, a radial spoke with the partition-encoding
+gradient, and the partition rewinder and spoiler.
 
 Sequence function: `pypulseqpp.sequences.sequence.gre_stack_of_stars3D_sequence.gre_stack_of_stars3d`.
-Reconstruction a console pairs it with: [`pics_noncart`](../recon/pics_noncart.md).
+Paired reconstruction plugin: [`pics_noncart`](../recon/pics_noncart.md).
 
 ## Protocol
 
-The console entries this plugin offers, at the sequence function's
-defaults. *Minimum* on the TE or TR menu asks for the shortest the plugin
-can play.
+Console parameters exposed by this plugin and their default values.
+Selecting *Minimum* for TE or TR requests the shortest duration achievable
+by the sequence design.
 
 | Entry | Argument | Default | Range or choices | Unit |
 | --- | --- | --- | --- | --- |

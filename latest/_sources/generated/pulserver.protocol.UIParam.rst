@@ -31,7 +31,8 @@
 
 
 
-.. rubric:: Attributes
+
+.. rubric:: Other attributes
 
 .. autosummary::
    :toctree:

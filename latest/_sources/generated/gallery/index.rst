@@ -114,7 +114,7 @@ Course
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In lesson 3 evaluate() designed one TR of a gradient echo and counted the rest. In a 3D fast spin echo with variable refocusing angles, a TR contains an entire echo train. Optimizing the refocusing angles takes too long to repeat for every protocol edit.">
+    <div class="sphx-glr-thumbcontainer" tooltip="Lesson 3 evaluated a gradient-echo protocol from a representative repetition. In 3D fast spin echo with variable refocusing angles, a repetition contains an entire echo train, and optimizing its refocusing angles for every protocol edit is computationally expensive.">
 
 .. only:: html
 
@@ -131,7 +131,7 @@ Course
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an ISMRMRD (MRD) stream: a header followed by one acquisition per readout. Pulserver enriches this stream with information from the Pulseq sequence before it reaches your reconstruction plugin. In this lesson, you inspect the stream and learn how to group readouts into reconstruction units. Lesson 7 uses these units to reconstruct images.">
+    <div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an MRD stream consisting of a header and one acquisition per readout. Pulserver enriches this stream using the Pulseq design before the reconstruction plugin receives it. This lesson examines the MRD metadata and the grouping of readouts into reconstruction units. Lesson 7 uses these units to reconstruct images.">
 
 .. only:: html
 
@@ -207,7 +207,7 @@ Tours
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="This tour writes the evaluate() of a 3D gradient echo with pulserver.tools and the layouts of pulserver.design, and checks each value against the whole scan.">
+    <div class="sphx-glr-thumbcontainer" tooltip="This tour implements protocol evaluation for a 3D gradient echo with pulserver.tools and the RF and gradient layouts of pulserver.design. The evaluated quantities are compared with the complete scan.">
 
 .. only:: html
 
@@ -224,7 +224,7 @@ Tours
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="A spiral readout is an arbitrary gradient waveform, and a scanner plays it from a waveform memory of fixed size on each gradient axis. This tour converts a 2D spiral gradient echo for a given memory and sequencer, and plays the cache as the scanner&#x27;s playout would.">
+    <div class="sphx-glr-thumbcontainer" tooltip="Spiral readouts require arbitrary gradient waveforms stored in the scanner&#x27;s finite waveform memory on each gradient axis. This tour converts a 2D spiral gradient echo under specified memory and sequencer constraints and inspects the resulting playout.">
 
 .. only:: html
 

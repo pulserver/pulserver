@@ -453,29 +453,28 @@
 <div class="viewcode-block" id="memoized">
 <a class="viewcode-back" href="../../../generated/pulserver.tools.memoized.html#pulserver.tools.memoized">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">memoized</span><span class="p">(</span><span class="n">kind</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">compute</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[],</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Return ``compute()``, kept for the later calls of a warm design server under ``kind`` and ``key``.</span>
+<span class="w">    </span><span class="sd">"""Reuse a computed value across calls to the current warm design server.</span>
 
-<span class="sd">    A warm design server answers each call in a child process that ends with</span>
-<span class="sd">    it; a value kept here is read back by every later call of that server,</span>
-<span class="sd">    and by none after it stops. Outside a server, ``compute`` runs on every</span>
-<span class="sd">    call. ``key`` names everything the value depends on, the design limits</span>
-<span class="sd">    among them, and ``kind`` keeps one plugin's entries apart from</span>
-<span class="sd">    another's.</span>
+<span class="sd">    Each server call executes in a separate child process. The cached value</span>
+<span class="sd">    persists across calls within that server's lifetime. Outside a warm</span>
+<span class="sd">    server, every invocation runs ``compute``. The key must include all</span>
+<span class="sd">    dependencies, including design limits; ``kind`` separates the entries</span>
+<span class="sd">    of different plugins.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    kind : str</span>
-<span class="sd">        The kind of entry, one per quantity a plugin keeps.</span>
+<span class="sd">        Cache namespace for the quantity.</span>
 <span class="sd">    key : str</span>
-<span class="sd">        What the value depends on.</span>
+<span class="sd">        Identifier including all dependencies of the computed value.</span>
 <span class="sd">    compute : callable</span>
-<span class="sd">        Returns the value, which JSON holds: a value read back is the</span>
-<span class="sd">        JSON round trip of the one computed, tuples as lists.</span>
+<span class="sd">        Returns a JSON-serializable value; cached values follow JSON</span>
+<span class="sd">        round-trip semantics (e.g. tuples become lists).</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
 <span class="sd">    object</span>
-<span class="sd">        The value kept under ``key``, else that of ``compute()``.</span>
+<span class="sd">        Cached value if present, otherwise the result of ``compute()``.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>

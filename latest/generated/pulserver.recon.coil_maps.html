@@ -521,17 +521,15 @@
 <dl class="py function">
 <dt class="sig sig-object py" id="pulserver.recon.coil_maps">
 <span class="sig-prename descclassname"><span class="pre">pulserver.recon.</span></span><span class="sig-name descname"><span class="pre">coil_maps</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/recon/_calibration.html#coil_maps"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.recon.coil_maps" title="Link to this definition">#</a></dt>
-<dd><p>Return the coil sensitivities of a unit from the first source that has them.</p>
-<p>The sources, in order: the unit’s calibration k-space, <code class="docutils literal notranslate"><span class="pre">data.ref</span></code>, from which
-the maps are estimated and stored in <code class="docutils literal notranslate"><span class="pre">context.coil_maps</span></code>;
-<code class="docutils literal notranslate"><span class="pre">context.coil_maps</span></code> for the unit’s slice and set, then for its slice; and the
-exam’s <code class="docutils literal notranslate"><span class="pre">COIL_SENSITIVITIES</span></code>, as a calibration series stored them.</p>
+<dd><p>Return coil sensitivities for a reconstruction unit from the first compatible source.</p>
+<p>Search, in order: calibration k-space (<code class="docutils literal notranslate"><span class="pre">data.ref</span></code>, with estimated maps cached in
+<code class="docutils literal notranslate"><span class="pre">context.coil_maps</span></code>), cached maps for the current slice and set or slice alone, and
+exam-wide <code class="docutils literal notranslate"><span class="pre">COIL_SENSITIVITIES</span></code> provided by a calibration series.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>context</strong> (<a class="reference internal" href="pulserver.recon.ReconContext.html#pulserver.recon.ReconContext" title="pulserver.recon.ReconContext"><em>ReconContext</em></a>) – Scan context.</p></li>
-<li><p><strong>data</strong> (<a class="reference internal" href="pulserver.recon.ReconData.html#pulserver.recon.ReconData" title="pulserver.recon.ReconData"><em>ReconData</em></a>) – The unit that needs maps; <code class="docutils literal notranslate"><span class="pre">data.counters[&quot;slice&quot;]</span></code> is its slice,
-0 when the unit has no such counter.</p></li>
+<li><p><strong>data</strong> (<a class="reference internal" href="pulserver.recon.ReconData.html#pulserver.recon.ReconData" title="pulserver.recon.ReconData"><em>ReconData</em></a>) – Reconstruction unit; slice location is <code class="docutils literal notranslate"><span class="pre">data.counters[&quot;slice&quot;]</span></code>, or 0 if absent.</p></li>
 <li><p><strong>estimate</strong> (<em>callable</em>) – <code class="docutils literal notranslate"><span class="pre">estimate(kspace)</span> <span class="pre">-&gt;</span> <span class="pre">maps</span></code>, such as
 <a class="reference external" href="https://pulserver.github.io/bartorch/latest/generated/bartorch.apps.nlinv_maps.html#bartorch.apps.nlinv_maps" title="(in bartorch latest)"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.apps.nlinv_maps()</span></code></a>; <code class="docutils literal notranslate"><span class="pre">maps</span></code> lie on the grid of <code class="docutils literal notranslate"><span class="pre">kspace</span></code>.</p></li>
 <li><p><strong>required</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>default=True</em>) – Return <code class="docutils literal notranslate"><span class="pre">None</span></code>, rather than raise, when no source has usable maps.</p></li>
@@ -555,26 +553,24 @@ exam’s <code class="docutils literal notranslate"><span class="pre">COIL_SENSI
 </dl>
 <p class="rubric">Notes</p>
 <ul class="simple">
-<li><p>Maps estimated from <code class="docutils literal notranslate"><span class="pre">data.ref</span></code> are stored under the unit’s slice counter, or
-under <code class="docutils literal notranslate"><span class="pre">(slice,</span> <span class="pre">set)</span></code> where its set counter is not 0, replacing the maps
-stored there. They are logged at <code class="docutils literal notranslate"><span class="pre">INFO</span></code>, with the lines and the time they
-took. <code class="docutils literal notranslate"><span class="pre">estimate</span></code> receives the unit’s calibration k-space on the grid of its
-encoding space, a host torch tensor <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">[z,]</span> <span class="pre">y,</span> <span class="pre">x)</span></code> that is zero
-outside the lines it holds.</p></li>
-<li><p>A FLEET calibration reads its lines in each phase-encode polarity, set 0
-forward and set 1 reversed, as the EPI it calibrates reads its images, so
-each polarity is unfolded by maps distorted as it is.</p></li>
-<li><p>Maps of the stream serve only where <code class="docutils literal notranslate"><span class="pre">CoilSensitivities.incompatibility</span></code>
-finds nothing. Maps of the exam serve a unit with the same coils,
-prewhitening, frame of reference and table position; on another grid,
-position or orientation they are resliced onto the unit’s grid from the two
-geometries, <a class="reference external" href="https://pulserver.github.io/bartorch/latest/generated/bartorch.tools.reslice.html#bartorch.tools.reslice" title="(in bartorch latest)"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.tools.reslice()</span></code></a>, and refused where the unit’s grid
-reaches outside theirs. Maps estimated from uncompressed channels are
-projected onto the unit’s compression basis, as its k-space was. Maps stored
-in the stream or the exam that serve a unit are logged at <code class="docutils literal notranslate"><span class="pre">DEBUG</span></code>.</p></li>
-<li><p>The location is the slice counter, not the encoding space, so maps estimated
-from a calibration unit in an encoding space of its own serve the imaging
-units of its slice.</p></li>
+<li><p>Maps estimated from <code class="docutils literal notranslate"><span class="pre">data.ref</span></code> replace the cache entry for the current slice, or
+<code class="docutils literal notranslate"><span class="pre">(slice,</span> <span class="pre">set)</span></code> if the set is nonzero. The calibration lines and estimation time
+are logged at <code class="docutils literal notranslate"><span class="pre">INFO</span></code>. The estimator receives calibration k-space on its encoding
+grid as a host Torch tensor <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">[z,]</span> <span class="pre">y,</span> <span class="pre">x)</span></code> with zero-filled unsampled lines.</p></li>
+<li><p>FLEET calibration acquires lines at both phase-encoding polarities (set 0 forward
+and set 1 reversed). Reconstruction uses maps distorted in the same way as the
+corresponding EPI data.</p></li>
+<li><p>Stream-level maps require an empty result from
+<code class="docutils literal notranslate"><span class="pre">CoilSensitivities.incompatibility</span></code>. Exam-wide maps require matching receiver
+coils, prewhitening, frame of reference and table position. Different grids,
+positions or orientations are handled by geometry-based reslicing
+(<a class="reference external" href="https://pulserver.github.io/bartorch/latest/generated/bartorch.tools.reslice.html#bartorch.tools.reslice" title="(in bartorch latest)"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.tools.reslice()</span></code></a>), provided the unit’s grid remains within the
+calibration coverage. Maps for uncompressed channels are projected onto the
+compression basis used for the unit’s k-space. Cached maps reused by a unit are
+logged at <code class="docutils literal notranslate"><span class="pre">DEBUG</span></code>.</p></li>
+<li><p>The cache key identifies the slice rather than the encoding space. Thus maps from a
+separate calibration encoding space can be reused by an imaging unit at the same
+slice.</p></li>
 </ul>
 <p class="rubric">Examples</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>

@@ -473,10 +473,10 @@
 <div class="viewcode-block" id="TEPreset">
 <a class="viewcode-back" href="../../../generated/pulserver.protocol.TEPreset.html#pulserver.protocol.TEPreset">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">TEPreset</span><span class="p">(</span><span class="n">IntEnum</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Echo-time dropdown entries the UI shows as words.</span>
+<span class="w">    </span><span class="sd">"""Named echo-time presets in the scanner console.</span>
 
-<span class="sd">    Values are the scanner UI's preset codes; they travel as negative dropdown</span>
-<span class="sd">    options of a time entry.</span>
+<span class="sd">    The preset codes are negative values in the timing parameter's dropdown</span>
+<span class="sd">    options.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
@@ -496,10 +496,10 @@
 <div class="viewcode-block" id="TRPreset">
 <a class="viewcode-back" href="../../../generated/pulserver.protocol.TRPreset.html#pulserver.protocol.TRPreset">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">TRPreset</span><span class="p">(</span><span class="n">IntEnum</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Repetition-time dropdown entries the UI shows as words.</span>
+<span class="w">    </span><span class="sd">"""Named repetition-time presets in the scanner console.</span>
 
-<span class="sd">    The same code means different presets for TE and TR: ``-1`` is</span>
-<span class="sd">    ``TRPreset.MINIMUM`` here and ``TEPreset.MIN_FULL`` for an echo time.</span>
+<span class="sd">    The numerical codes depend on the parameter: ``-1`` represents</span>
+<span class="sd">    ``TRPreset.MINIMUM`` for TR and ``TEPreset.MIN_FULL`` for TE.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
@@ -517,21 +517,20 @@
 
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">Parameter</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""One protocol entry: its kind, current value and UI schema.</span>
+<span class="w">    </span><span class="sd">"""Current value and console schema of one protocol entry.</span>
 
-<span class="sd">    Mirrors ``pulseg_protocol_value`` in the interpreter. Numeric entries carry</span>
-<span class="sd">    a mode, range, increment, unit and, as a dropdown, up to five options; a</span>
-<span class="sd">    negative option of a time entry is a preset. A stringlist's options are</span>
-<span class="sd">    its choices and its value is one of them, as the option object: a member</span>
-<span class="sd">    where the options are the members of an enum, a string otherwise.</span>
-<span class="sd">    ``config`` and ``description`` entries are declared by the sequence and</span>
-<span class="sd">    never edited.</span>
+<span class="sd">    Corresponds to the interpreter's ``pulseg_protocol_value``. A numeric</span>
+<span class="sd">    entry specifies its input mode, range, increment, unit and up to five</span>
+<span class="sd">    dropdown options. Negative timing options represent named presets. For</span>
+<span class="sd">    a string-list entry, the value is one of its option objects: an enum</span>
+<span class="sd">    member for enumeration-based choices or a string otherwise. Configuration</span>
+<span class="sd">    and description entries are fixed by the sequence plugin.</span>
 
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
 <span class="sd">    ValueError</span>
-<span class="sd">        If a dropdown has no options or more than five, or a stringlist value</span>
-<span class="sd">        is not one of its options.</span>
+<span class="sd">        If a dropdown has zero or more than five options, or a string-list</span>
+<span class="sd">        value is not among its options.</span>
 <span class="sd">    """</span>
 
     <span class="n">kind</span><span class="p">:</span> <span class="n">Kind</span>

@@ -507,10 +507,16 @@
                   
   <section class="tex2jax_ignore mathjax_ignore" id="pics-train">
 <h1><code class="docutils literal notranslate"><span class="pre">pics_train</span></code><a class="headerlink" href="#pics-train" title="Link to this heading">#</a></h1>
-<p><code class="docutils literal notranslate"><span class="pre">pics</span></code> of the one image the readouts of a train fill, their place in the train (<code class="docutils literal notranslate"><span class="pre">ECO</span></code>) merged, one image per slice and loop position.</p>
+<p>Apply <code class="docutils literal notranslate"><span class="pre">pics</span></code> to acquisitions in which an echo train samples one image.</p>
+<p>Merge the echo counter (<code class="docutils literal notranslate"><span class="pre">ECO</span></code>) within each reconstruction unit, returning
+one image per slice and loop position.</p>
 <div class="dropdown admonition">
 <p class="admonition-title">Source</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="sd">"""``pics`` of the one image the readouts of a train fill, their place in the train (``ECO``) merged, one image per slice and loop position."""</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="sd">"""Apply ``pics`` to acquisitions in which an echo train samples one image.</span>
+
+<span class="sd">Merge the echo counter (``ECO``) within each reconstruction unit, returning</span>
+<span class="sd">one image per slice and loop position.</span>
+<span class="sd">"""</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">pulserver.recon.handlers.pics_train</span><span class="w"> </span><span class="kn">import</span> <span class="n">PLUGIN</span>  <span class="c1"># noqa: F401</span>
 </pre></div>

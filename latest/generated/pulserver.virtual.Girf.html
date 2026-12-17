@@ -522,10 +522,10 @@
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pulserver.virtual.</span></span><span class="sig-name descname"><span class="pre">Girf</span></span><a class="reference internal" href="../_modules/pulserver/virtual/_girf.html#Girf"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.virtual.Girf" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
 <p>A gradient impulse response function per physical axis.</p>
-<p>The gradient played along a physical axis is the one the cache asks for
-convolved with that axis’s impulse response, so the moment is too. The
-sum of each column of <code class="docutils literal notranslate"><span class="pre">impulse</span></code> times <code class="docutils literal notranslate"><span class="pre">dt_s</span></code> is the axis’s gain at zero
-frequency.</p>
+<p>The realized gradient and its time integral along each physical axis are obtained by
+convolution of the nominal gradient or moment with its impulse response. The
+zero-frequency gain for each axis is the corresponding column sum of <code class="docutils literal notranslate"><span class="pre">impulse</span></code>
+multiplied by <code class="docutils literal notranslate"><span class="pre">dt_s</span></code>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -555,10 +555,10 @@ apart from zero, in 1/s.</p></li>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.virtual.Girf.delay_lowpass.html#pulserver.virtual.Girf.delay_lowpass" title="pulserver.virtual.Girf.delay_lowpass"><code class="xref py py-obj docutils literal notranslate"><span class="pre">delay_lowpass</span></code></a></p></td>
-<td><p>Return a delay followed by a first-order low pass, alike on every axis, of unit gain at zero frequency.</p></td>
+<td><p>Return identical delayed first-order low-pass responses for all axes, with unit zero-frequency gain.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="pulserver.virtual.Girf.filtered.html#pulserver.virtual.Girf.filtered" title="pulserver.virtual.Girf.filtered"><code class="xref py py-obj docutils literal notranslate"><span class="pre">filtered</span></code></a></p></td>
-<td><p>Return the moment the response plays by <code class="docutils literal notranslate"><span class="pre">times_us</span></code>, from <code class="docutils literal notranslate"><span class="pre">moment(block,</span> <span class="pre">since_us)</span></code> of the gradients asked for, <code class="docutils literal notranslate"><span class="pre">(n,</span> <span class="pre">3)</span></code> along the physical axes.</p></td>
+<td><p>Return the impulse-response-filtered gradient moment at <code class="docutils literal notranslate"><span class="pre">times_us</span></code>, with shape <code class="docutils literal notranslate"><span class="pre">(n,</span> <span class="pre">3)</span></code> along the physical axes.</p></td>
 </tr>
 </tbody>
 </table>

@@ -520,13 +520,14 @@
 <dl class="py method">
 <dt class="sig sig-object py" id="pulserver.design.Protocol.to_wire">
 <span class="sig-prename descclassname"><span class="pre">Protocol.</span></span><span class="sig-name descname"><span class="pre">to_wire</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/design/_entries.html#Protocol.to_wire"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.design.Protocol.to_wire" title="Link to this definition">#</a></dt>
-<dd><p>Return the wire values of the protocol, the inverse of <a class="reference internal" href="pulserver.design.Protocol.from_wire.html#pulserver.design.Protocol.from_wire" title="pulserver.design.Protocol.from_wire"><code class="xref py py-meth docutils literal notranslate"><span class="pre">from_wire()</span></code></a>.</p>
-<p>A time showing a preset is its preset code. A float is rounded to six
-significant digits, the precision of a float32 parameter, and a time
-to the nearest microsecond, ties to even.</p>
+<dd><p>Convert protocol values to their wire representation.</p>
+<p>This is the inverse of <a class="reference internal" href="pulserver.design.Protocol.from_wire.html#pulserver.design.Protocol.from_wire" title="pulserver.design.Protocol.from_wire"><code class="xref py py-meth docutils literal notranslate"><span class="pre">from_wire()</span></code></a>.
+A timing preset is represented by its code. Other time values are rounded
+to integer microseconds, ties to even. Floats are rounded to six significant
+digits for compatibility with float32 scanner parameters.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Wire value by key.</p>
+<dd class="field-odd"><p>Wire values by protocol key.</p>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
 <dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)">dict</a></p>

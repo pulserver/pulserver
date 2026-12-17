@@ -29,14 +29,3 @@
 
 
 
-.. rubric:: Attributes
-
-.. autosummary::
-   :toctree:
-   :nosignatures:
-
-   ~GradRepetition.copies
-   ~GradRepetition.groups
-   ~GradRepetition.name
-   ~GradRepetition.shape
-   ~GradRepetition.period

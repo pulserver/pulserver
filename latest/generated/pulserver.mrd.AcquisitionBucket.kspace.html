@@ -521,8 +521,8 @@
 <dt class="sig sig-object py" id="pulserver.mrd.AcquisitionBucket.kspace">
 <span class="sig-prename descclassname"><span class="pre">AcquisitionBucket.</span></span><span class="sig-name descname"><span class="pre">kspace</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/mrd/_acquisitions.html#AcquisitionBucket.kspace"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.mrd.AcquisitionBucket.kspace" title="Link to this definition">#</a></dt>
 <dd><p>Stack <code class="docutils literal notranslate"><span class="pre">data</span></code> (or <code class="docutils literal notranslate"><span class="pre">ref</span></code>) as <code class="docutils literal notranslate"><span class="pre">(acquisitions,</span> <span class="pre">coils,</span> <span class="pre">samples)</span></code>.</p>
-<p>Torch tensors stack with Torch. Readouts of unequal shape come back as a
-tuple, and no acquisitions as an empty complex array.</p>
+<p>Torch tensors are stacked using Torch. Readouts of unequal shape are returned as a
+tuple; an empty bucket returns an empty complex array.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>reference</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>default=False</em>) – Stack the calibration acquisitions <code class="docutils literal notranslate"><span class="pre">ref</span></code> instead of <code class="docutils literal notranslate"><span class="pre">data</span></code>.</p>

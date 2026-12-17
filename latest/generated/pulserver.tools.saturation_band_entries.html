@@ -521,19 +521,20 @@
 <dl class="py function">
 <dt class="sig sig-object py" id="pulserver.tools.saturation_band_entries">
 <span class="sig-prename descclassname"><span class="pre">pulserver.tools.</span></span><span class="sig-name descname"><span class="pre">saturation_band_entries</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/tools/_saturation.html#saturation_band_entries"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.tools.saturation_band_entries" title="Link to this definition">#</a></dt>
-<dd><p>Return the protocol entries of <code class="docutils literal notranslate"><span class="pre">count</span></code> explicit saturation bands, none of them on.</p>
-<p><code class="docutils literal notranslate"><span class="pre">exsat_mask</span></code> has bit <code class="docutils literal notranslate"><span class="pre">n</span> <span class="pre">-</span> <span class="pre">1</span></code> set for each band <code class="docutils literal notranslate"><span class="pre">n</span></code> the operator
-places on the console’s graphic Rx. Each band has its normal along the
-physical axes, its centre’s distance from the isocentre along it and its
-thickness, in mm on the console. A band starts outside a head’s field of
-view, so one the operator has not placed saturates nothing imaged.
-<a class="reference internal" href="pulserver.tools.saturation_band_arguments.html#pulserver.tools.saturation_band_arguments" title="pulserver.tools.saturation_band_arguments"><code class="xref py py-func docutils literal notranslate"><span class="pre">saturation_band_arguments()</span></code></a> turns the values into a sequence function’s.</p>
+<dd><p>Return protocol entries for explicit saturation bands, initially disabled.</p>
+<p>In the console’s graphical prescription, bit <code class="docutils literal notranslate"><span class="pre">n</span> <span class="pre">-</span> <span class="pre">1</span></code> of
+<code class="docutils literal notranslate"><span class="pre">exsat_mask</span></code> enables band <code class="docutils literal notranslate"><span class="pre">n</span></code>. Each band is defined by a normal
+in the physical frame, centre position relative to isocentre along the
+normal and thickness (position and thickness in mm at the console). The
+default position is outside a typical head FOV.
+<a class="reference internal" href="pulserver.tools.saturation_band_arguments.html#pulserver.tools.saturation_band_arguments" title="pulserver.tools.saturation_band_arguments"><code class="xref py py-func docutils literal notranslate"><span class="pre">saturation_band_arguments()</span></code></a> converts these entries to
+sequence-function arguments.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>count</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>) – Bands offered, 1 to 6.</p>
+<dd class="field-odd"><p><strong>count</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>) – Number of available bands, 1 to 6.</p>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>Entry by protocol key, to be merged into a plugin’s <code class="docutils literal notranslate"><span class="pre">protocol</span></code>.</p>
+<dd class="field-even"><p>Entry definitions by protocol key, for inclusion in the plugin protocol.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)">dict</a></p>

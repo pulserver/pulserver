@@ -67,7 +67,7 @@
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="RfLayout" href="pulserver.design.RfLayout.html" />
-    <link rel="prev" title="DesignPeriod.period" href="pulserver.design.DesignPeriod.period.html" />
+    <link rel="prev" title="DesignPeriod" href="pulserver.design.DesignPeriod.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="latest" />
@@ -521,18 +521,19 @@
 <dl class="py function">
 <dt class="sig sig-object py" id="pulserver.design.design_period">
 <span class="sig-prename descclassname"><span class="pre">pulserver.design.</span></span><span class="sig-name descname"><span class="pre">design_period</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/design/_plugin.html#design_period"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.design.design_period" title="Link to this definition">#</a></dt>
-<dd><p>Return the period a scanner asked back for the <a class="reference internal" href="pulserver.design.DesignPeriod.html#pulserver.design.DesignPeriod" title="pulserver.design.DesignPeriod"><code class="xref py py-class docutils literal notranslate"><span class="pre">DesignPeriod</span></code></a> named <code class="docutils literal notranslate"><span class="pre">name</span></code>.</p>
-<p>The design limits carry it as <code class="docutils literal notranslate"><span class="pre">design_period_&lt;name&gt;_us</span></code>; a plugin plays
-the subsequences of that period at no shorter a period.</p>
+<dd><p>Return the scanner-requested duration of a named <a class="reference internal" href="pulserver.design.DesignPeriod.html#pulserver.design.DesignPeriod" title="pulserver.design.DesignPeriod"><code class="xref py py-class docutils literal notranslate"><span class="pre">DesignPeriod</span></code></a>.</p>
+<p>The design limits specify the duration as <code class="docutils literal notranslate"><span class="pre">design_period_&lt;name&gt;_us</span></code>.
+The plugin must not generate the associated subsequences with a shorter
+period.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>system</strong> (<a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Opts.html#pypulseqpp.Opts" title="(in pypulseqpp latest)"><em>pypulseqpp.Opts</em></a>) – The design limits of the call.</p></li>
-<li><p><strong>name</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – The name of a period the plugin’s evaluation states.</p></li>
+<li><p><strong>system</strong> (<a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Opts.html#pypulseqpp.Opts" title="(in pypulseqpp latest)"><em>pypulseqpp.Opts</em></a>) – Design limits for the call.</p></li>
+<li><p><strong>name</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – Name of a period specified in the plugin evaluation.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>The period in seconds; <code class="docutils literal notranslate"><span class="pre">None</span></code> where the scanner asked none.</p>
+<dd class="field-even"><p>Requested period in seconds, or <code class="docutils literal notranslate"><span class="pre">None</span></code> if unspecified.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)">float</a> or None</p>
@@ -567,12 +568,12 @@ the subsequences of that period at no shorter a period.</p>
                   
 <div class="prev-next-area">
     <a class="left-prev"
-       href="pulserver.design.DesignPeriod.period.html"
+       href="pulserver.design.DesignPeriod.html"
        title="previous page">
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">DesignPeriod.period</p>
+        <p class="prev-next-title">DesignPeriod</p>
       </div>
     </a>
     <a class="right-next"

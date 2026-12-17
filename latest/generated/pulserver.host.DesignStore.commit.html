@@ -520,22 +520,21 @@
 <dl class="py method">
 <dt class="sig sig-object py" id="pulserver.host.DesignStore.commit">
 <span class="sig-prename descclassname"><span class="pre">DesignStore.</span></span><span class="sig-name descname"><span class="pre">commit</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/host/_store.html#DesignStore.commit"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.host.DesignStore.commit" title="Link to this definition">#</a></dt>
-<dd><p>Publish a staged directory as the design of <code class="docutils literal notranslate"><span class="pre">identity</span></code>; return its identifier.</p>
-<p>The manifest is written with the identity, the identifier and the
-SHA-256 of every file of the stage. A design another process committed
-first is kept and the stage discarded. The scan’s other designs are
-removed.</p>
+<dd><p>Publish a staged design and return its identifier.</p>
+<p>The manifest records the identity, identifier and SHA-256 digest of
+each staged regular file. If another process has committed the same
+design, discard the stage and retain that design directory. Remove
+the scan’s other designs.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>identity</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – Identity of the design, as <code class="docutils literal notranslate"><span class="pre">design_identity</span></code> returns it.</p></li>
-<li><p><strong>staged</strong> (<em>Path</em>) – Directory from <a class="reference internal" href="pulserver.host.DesignStore.stage.html#pulserver.host.DesignStore.stage" title="pulserver.host.DesignStore.stage"><code class="xref py py-meth docutils literal notranslate"><span class="pre">stage()</span></code></a>, holding the design’s files.</p></li>
-<li><p><strong>manifest</strong> (<em>Mapping</em>) – Entries recorded in the manifest beside <code class="docutils literal notranslate"><span class="pre">id</span></code>, <code class="docutils literal notranslate"><span class="pre">identity</span></code> and
-<code class="docutils literal notranslate"><span class="pre">files</span></code>.</p></li>
+<li><p><strong>identity</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – SHA-256 design identity, from <code class="docutils literal notranslate"><span class="pre">design_identity</span></code>.</p></li>
+<li><p><strong>staged</strong> (<em>Path</em>) – Staging directory from <a class="reference internal" href="pulserver.host.DesignStore.stage.html#pulserver.host.DesignStore.stage" title="pulserver.host.DesignStore.stage"><code class="xref py py-meth docutils literal notranslate"><span class="pre">stage()</span></code></a>, containing the design files.</p></li>
+<li><p><strong>manifest</strong> (<em>Mapping</em>) – Additional manifest entries besides <code class="docutils literal notranslate"><span class="pre">id</span></code>, <code class="docutils literal notranslate"><span class="pre">identity</span></code> and <code class="docutils literal notranslate"><span class="pre">files</span></code>.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>The design identifier.</p>
+<dd class="field-even"><p>Design identifier.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a></p>

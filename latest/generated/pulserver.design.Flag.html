@@ -522,17 +522,16 @@
 <dt class="sig sig-object py" id="pulserver.design.Flag">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pulserver.design.</span></span><span class="sig-name descname"><span class="pre">Flag</span></span><a class="reference internal" href="../_modules/pulserver/design/_entries.html#Flag"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.design.Flag" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
-<p>An on/off setting bound to an argument of the sequence function.</p>
-<p><code class="docutils literal notranslate"><span class="pre">UIParam.SWAP_PHASE_FREQ:</span> <span class="pre">Flag(default=True)</span></code> is added to every
-plugin that does not declare its own: the swap exchanges the physical axes
-the readout and phase-encode directions run along and reaches the design as
-the prescription rotation, so no plugin acts on its value.</p>
+<p>Boolean protocol entry bound to a sequence-function argument.</p>
+<p>A plugin without an explicit <code class="docutils literal notranslate"><span class="pre">UIParam.SWAP_PHASE_FREQ</span></code> entry receives
+<code class="docutils literal notranslate"><span class="pre">Flag(default=True)</span></code> for that key. The interpreter encodes the exchange
+of readout and phase-encoding axes in the prescription rotation, so the
+plugin does not need to handle this flag.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>argument</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – Name of the sequence function argument it binds; <code class="docutils literal notranslate"><span class="pre">None</span></code> binds none.</p></li>
-<li><p><strong>default</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>optional</em>) – Value the protocol starts at; required where the entry binds an
-argument, <code class="docutils literal notranslate"><span class="pre">False</span></code> where it binds none.</p></li>
+<li><p><strong>argument</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – Name of the sequence-function argument; <code class="docutils literal notranslate"><span class="pre">None</span></code> binds no argument.</p></li>
+<li><p><strong>default</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>optional</em>) – Initial value; required for a bound argument, otherwise <code class="docutils literal notranslate"><span class="pre">False</span></code>.</p></li>
 </ul>
 </dd>
 </dl>
@@ -552,7 +551,7 @@ argument, <code class="docutils literal notranslate"><span class="pre">False</sp
 <div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="A sequence plugin exposes a Pulseq sequence function to the scanner through a protocol and two hooks:"><img alt="" src="../_images/sphx_glr_02_three_hooks_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/02_three_hooks.html"><span class="doc">2. Sequence plugin hooks</span></a></p>
   <div class="sphx-glr-thumbnail-title">2. Sequence plugin hooks</div>
-</div></div><p class="rubric">Attributes</p>
+</div></div><p class="rubric">Other attributes</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.design.Flag.argument.html#pulserver.design.Flag.argument" title="pulserver.design.Flag.argument"><code class="xref py py-obj docutils literal notranslate"><span class="pre">argument</span></code></a></p></td>

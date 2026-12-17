@@ -522,11 +522,10 @@
 <dt class="sig sig-object py" id="pulserver.virtual.Console.scan">
 <span class="sig-prename descclassname"><span class="pre">Console.</span></span><span class="sig-name descname"><span class="pre">scan</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/virtual/_console.html#Console.scan"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.virtual.Console.scan" title="Link to this definition">#</a></dt>
 <dd><p>Scan a stored design on the exam’s phantom; return the status of the reconstruction.</p>
-<p>The Fourier engine simulates the scan on the phantom’s tissue, sampled at
-<code class="docutils literal notranslate"><span class="pre">spacing</span></code> once per exam, where the excitation pulses excite it. The status
-is 1 when a text reports a refused or failed series, or when the scan is
-cancelled. <code class="docutils literal notranslate"><span class="pre">recon</span></code> names the reconstruction plugin; a console that
-reconstructs nothing ignores it.</p>
+<p>Simulate the acquisition with the Fourier engine using phantom tissue sampled once
+per exam at <code class="docutils literal notranslate"><span class="pre">spacing</span></code> and the sequence’s excitation. Return status 1 for a
+rejected or failed reconstruction or canceled scan. Select the reconstruction
+plugin with <code class="docutils literal notranslate"><span class="pre">recon</span></code>, ignored if reconstruction is disabled.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Raises<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If the console reconstructs, <code class="docutils literal notranslate"><span class="pre">recon</span></code> is <code class="docutils literal notranslate"><span class="pre">None</span></code> and the design

@@ -529,14 +529,15 @@
 <p>The ready-to-run acquisition and reconstruction plugins supplied by Pulserver.
 For the interfaces used to develop plugins, see <a class="reference internal" href="writing.html"><span class="doc">Writing plugins</span></a> and the
 <a class="reference internal" href="../examples/course.html"><span class="doc">Course</span></a>.</p>
-<p>Shipped plugins are searched last, so a file of the same name in a
-<code class="docutils literal notranslate"><span class="pre">--plugins</span></code> or <code class="docutils literal notranslate"><span class="pre">--recon-plugins</span></code> directory replaces one. PROPELLER, ZTE, MRA,
-3D phase-cycled bSSFP, navigated MPRAGE and FSE and others are in
+<p>Plugin files in the directories specified by <code class="docutils literal notranslate"><span class="pre">--plugins</span></code> or
+<code class="docutils literal notranslate"><span class="pre">--recon-plugins</span></code> take precedence over shipped plugins of the same name.
+Additional plugins, including PROPELLER, ZTE, MRA, 3D phase-cycled bSSFP,
+navigated MPRAGE and FSE, are available in
 <a class="reference external" href="https://github.com/pulserver/pulserver-contrib">pulserver-contrib</a>.</p>
 <section id="shipped-sequences">
 <span id="sequences"></span><h2>Sequences<a class="headerlink" href="#shipped-sequences" title="Link to this heading">#</a></h2>
-<p>Each plugin binds a pypulseqpp sequence to the scanner protocol. A console
-uses the paired reconstruction when the scan names none.</p>
+<p>Each plugin binds a pypulseqpp sequence function to the scanner protocol.
+The console uses the paired reconstruction plugin if none is specified for the scan.</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
 <tr class="row-odd"><th class="head"><p>Plugin</p></th>
@@ -627,19 +628,21 @@ uses the paired reconstruction when the scan names none.</p>
 <section id="protocol-conventions">
 <h3>Protocol conventions<a class="headerlink" href="#protocol-conventions" title="Link to this heading">#</a></h3>
 <ul class="simple">
-<li><p>A 3D sequence takes its number of partitions from the number of slices.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">Ry</span></code> undersamples the phase encode of the Cartesian sequences, the spokes of
-the radial ones and the interleaves of the spiral ones; <code class="docutils literal notranslate"><span class="pre">Rz</span></code> undersamples
-the partition encode of the 3D Cartesian ones.</p></li>
-<li><p>The MPRAGE sequences take their inversion time as <code class="docutils literal notranslate"><span class="pre">prep_time</span></code>.</p></li>
+<li><p>For 3D sequences, the number-of-slices parameter specifies the number of
+partitions.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">Ry</span></code> is the undersampling factor along the phase-encoding direction of
+Cartesian sequences, or for the spokes of radial sequences and the
+interleaves of spiral sequences. For 3D Cartesian sequences, <code class="docutils literal notranslate"><span class="pre">Rz</span></code> is the
+undersampling factor along the partition-encoding direction.</p></li>
+<li><p>The MPRAGE sequences specify inversion time through <code class="docutils literal notranslate"><span class="pre">prep_time</span></code>.</p></li>
 </ul>
 </section>
 <section id="shared-user-entries">
 <h3>Shared user entries<a class="headerlink" href="#shared-user-entries" title="Link to this heading">#</a></h3>
-<p>Each shipped plugin offers every one of these controls that its sequence
-function takes, at the same user entry in every plugin, each as a
-<code class="docutils literal notranslate"><span class="pre">user&lt;n&gt;_name</span></code> label and a <code class="docutils literal notranslate"><span class="pre">user&lt;n&gt;_value</span></code>; a plugin’s own user entries start at
-<code class="docutils literal notranslate"><span class="pre">user12</span></code>, and <code class="docutils literal notranslate"><span class="pre">user35</span></code> lies above all of them:</p>
+<p>Shipped plugins expose each applicable control at the same user entry
+across sequences. The wire format represents each entry with a
+<code class="docutils literal notranslate"><span class="pre">user&lt;n&gt;_name</span></code> label and a <code class="docutils literal notranslate"><span class="pre">user&lt;n&gt;_value</span></code>. Plugin-specific user entries
+start at <code class="docutils literal notranslate"><span class="pre">user12</span></code>; <code class="docutils literal notranslate"><span class="pre">user35</span></code> is reserved for the time-series TTL output.</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
 <tr class="row-odd"><th class="head"><p>User entry</p></th>
@@ -648,22 +651,22 @@ function takes, at the same user entry in every plugin, each as a
 </thead>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">user0</span></code></p></td>
-<td><p>Dummy scans; −1, the default, plays until the steady state, where the sequence chooses it (bSSFP, MPRAGE, ZTE and FSE count their own)</p></td>
+<td><p>Number of dummy scans; the default, −1, requests automatic calculation for steady state (bSSFP, MPRAGE, ZTE and FSE determine their own counts)</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">user1</span></code></p></td>
 <td><p>Partial echo, the fraction of the echo acquired</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">user2</span></code>, <code class="docutils literal notranslate"><span class="pre">user3</span></code></p></td>
-<td><p>Partial Fourier along the phase and the partition encodes</p></td>
+<td><p>Partial Fourier along the phase- and partition-encoding directions</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">user4</span></code>, <code class="docutils literal notranslate"><span class="pre">user5</span></code></p></td>
-<td><p>Calibration (ACS) lines along the phase and the partition encodes</p></td>
+<td><p>Calibration (ACS) lines along the phase- and partition-encoding directions</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">user6</span></code></p></td>
 <td><p>Readout oversampling</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">user7</span></code></p></td>
-<td><p>Echo spacing, in ms; 0 the shortest. In the MPRAGE plugins, the line spacing (inner TR) of the gradient-echo train</p></td>
+<td><p>Echo spacing (ms); 0 requests the minimum. In MPRAGE, this is the interval between consecutive lines (inner TR) of the gradient-echo train</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">user8</span></code></p></td>
 <td><p>Refocusing flip angle, in degrees</p></td>
@@ -675,7 +678,7 @@ function takes, at the same user entry in every plugin, each as a
 <td><p>Wave-encoding amplitude, in mT/m, and cycles per readout, shown while the <code class="docutils literal notranslate"><span class="pre">wave</span></code> option is on</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">user35</span></code></p></td>
-<td><p>TTL output per volume: 0, the default, off; 1 plays a digital output on trigger channel <code class="docutils literal notranslate"><span class="pre">ext1</span></code>, 1 ms or the excitation if shorter, at the first excitation of every volume of the time series, dummy volumes included, and none in the reference volume or the calibration (<code class="docutils literal notranslate"><span class="pre">epi2d</span></code>, <code class="docutils literal notranslate"><span class="pre">epi3d</span></code>)</p></td>
+<td><p>TTL output per volume (<code class="docutils literal notranslate"><span class="pre">epi2d</span></code>, <code class="docutils literal notranslate"><span class="pre">epi3d</span></code>): 0 (default) disables output; 1 generates a digital pulse on <code class="docutils literal notranslate"><span class="pre">ext1</span></code> at the first excitation of every time-series volume, including dummy volumes. Pulse duration is 1 ms or the excitation duration, whichever is shorter. No pulses occur during the reference or calibration acquisitions</p></td>
 </tr>
 </tbody>
 </table>
@@ -683,8 +686,9 @@ function takes, at the same user entry in every plugin, each as a
 </section>
 <section id="console-controls">
 <h3>Console controls<a class="headerlink" href="#console-controls" title="Link to this heading">#</a></h3>
-<p>The excitation, the fat saturation, the multiband factor and the explicit
-saturation bands are the console’s own controls:</p>
+<p>The following controls correspond to standard console parameters for
+excitation, fat saturation, multiband acceleration and explicit saturation
+bands:</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
 <tr class="row-odd"><th class="head"><p>Plugin</p></th>
@@ -703,31 +707,33 @@ saturation bands are the console’s own controls:</p>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">epi2d</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">multiband</span></code></p></td>
-<td><p>Simultaneous multislice factor; 1 plays one slice per excitation</p></td>
+<td><p>Simultaneous multislice factor; 1 selects single-slice excitation</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">gre2d</span></code>, <code class="docutils literal notranslate"><span class="pre">se2d</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">exsat_mask</span></code></p></td>
-<td><p>The explicit saturation bands placed, bit <code class="docutils literal notranslate"><span class="pre">n</span> <span class="pre">-</span> <span class="pre">1</span></code> for band <code class="docutils literal notranslate"><span class="pre">n</span></code>; none by default</p></td>
+<td><p>Bit mask of prescribed explicit saturation bands; bit <code class="docutils literal notranslate"><span class="pre">n</span> <span class="pre">-</span> <span class="pre">1</span></code> enables band <code class="docutils literal notranslate"><span class="pre">n</span></code>. Default: no bands</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p>The saturation bands of <code class="docutils literal notranslate"><span class="pre">gre2d</span></code> and <code class="docutils literal notranslate"><span class="pre">se2d</span></code> are placed graphically, as a
-console places an explicit band, and each is played before every excitation
-while it is placed. A plugin offers six bands and refuses a mask placing more.
-<code class="docutils literal notranslate"><span class="pre">exsat&lt;n&gt;_normal_x</span></code>, <code class="docutils literal notranslate"><span class="pre">_y</span></code> and <code class="docutils literal notranslate"><span class="pre">_z</span></code>, <code class="docutils literal notranslate"><span class="pre">exsat&lt;n&gt;_loc</span></code> and <code class="docutils literal notranslate"><span class="pre">exsat&lt;n&gt;_thickness</span></code>
-give each band’s normal along the physical axes, the distance of its centre
-from the isocentre along that normal, and its thickness, in mm. The
-field-of-view offset and rotation leave a band where it was placed.</p>
+<p>For <code class="docutils literal notranslate"><span class="pre">gre2d</span></code> and <code class="docutils literal notranslate"><span class="pre">se2d</span></code>, explicit saturation bands are prescribed
+graphically on the console. Every enabled band is applied before each
+excitation. The plugins support up to six bands and reject masks that
+exceed this limit. The <code class="docutils literal notranslate"><span class="pre">exsat&lt;n&gt;_normal_x</span></code>, <code class="docutils literal notranslate"><span class="pre">_y</span></code> and <code class="docutils literal notranslate"><span class="pre">_z</span></code> parameters
+specify the normal along the physical axes. The <code class="docutils literal notranslate"><span class="pre">exsat&lt;n&gt;_loc</span></code> and
+<code class="docutils literal notranslate"><span class="pre">exsat&lt;n&gt;_thickness</span></code> parameters specify the signed distance from the
+isocentre along that normal and the band thickness, respectively, in mm.
+The positions and orientations of the bands are unaffected by the
+field-of-view offset and rotation.</p>
 </section>
 <section id="options">
 <h3>Options<a class="headerlink" href="#options" title="Link to this heading">#</a></h3>
-<p>Choices that set what a sequence is, rather than a value tuned from scan to
-scan, are options: user entries declared with <code class="docutils literal notranslate"><span class="pre">reload=True</span></code>
-(<a class="reference internal" href="../generated/gallery/01-course/02_three_hooks.html#plugin-options"><span class="std std-ref">Options and user entries</span></a>), each holding the index of its choice. The shipped plugins declare their
-shared options at <code class="docutils literal notranslate"><span class="pre">user36</span></code> to <code class="docutils literal notranslate"><span class="pre">user44</span></code>, each at the same user entry in every
-plugin. An option one plugin alone has takes one of its own entries, from
-<code class="docutils literal notranslate"><span class="pre">user12</span></code>; <code class="docutils literal notranslate"><span class="pre">user45</span></code> reaches no console entry on a GE scanner.</p>
+<p>Configuration choices that determine the plugin variant are declared as
+user entries with <code class="docutils literal notranslate"><span class="pre">reload=True</span></code> (<a class="reference internal" href="../generated/gallery/01-course/02_three_hooks.html#plugin-options"><span class="std std-ref">Options and user entries</span></a>). Each stores the
+index of the selected option. Shared options in shipped plugins use
+<code class="docutils literal notranslate"><span class="pre">user36</span></code> through <code class="docutils literal notranslate"><span class="pre">user44</span></code>, with consistent indices across plugins.
+Plugin-specific options use entries starting at <code class="docutils literal notranslate"><span class="pre">user12</span></code>. On GE scanners,
+<code class="docutils literal notranslate"><span class="pre">user45</span></code> has no corresponding console entry.</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
 <tr class="row-odd"><th class="head"><p>Plugin</p></th>
@@ -740,7 +746,7 @@ plugin. An option one plugin alone has takes one of its own entries, from
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">fse3d</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">ordering</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">user39</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">&quot;radial&quot;</span></code>, angular wedges read centre-out at the TE echo, or <code class="docutils literal notranslate"><span class="pre">&quot;busse_radial&quot;</span></code>, radius then polar angle with the k-space centre at the first acquired echo, as a CUBE-like scan reads it</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&quot;radial&quot;</span></code>, angular wedges sampled centre-out at the echo corresponding to TE, or <code class="docutils literal notranslate"><span class="pre">&quot;busse_radial&quot;</span></code>, radius then polar angle with the k-space centre at the first acquired echo, as in a CUBE-like acquisition</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">fse3d</span></code></p></td>
 <td><p>Busse controls</p></td>
@@ -755,42 +761,42 @@ plugin. An option one plugin alone has takes one of its own entries, from
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">gre3d</span></code>, <code class="docutils literal notranslate"><span class="pre">gre_multiecho3d</span></code>, <code class="docutils literal notranslate"><span class="pre">mprage3d</span></code>, <code class="docutils literal notranslate"><span class="pre">fse3d</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">wave</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">user37</span></code></p></td>
-<td><p>Wave-CAIPI; the calibration region is acquired first without the wave, and <code class="docutils literal notranslate"><span class="pre">pics</span></code> reconstructs the wave-encoded volume</p></td>
+<td><p>Wave-CAIPI; the calibration region is acquired first without wave encoding. The wave-compatible reconstruction paired with each sequence (see the sequence table) reconstructs the wave-encoded volume</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">gre3d</span></code>, <code class="docutils literal notranslate"><span class="pre">se3d</span></code>, <code class="docutils literal notranslate"><span class="pre">gre_multiecho3d</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">elliptical</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">user40</span></code></p></td>
-<td><p>Only the phase encodes inside the ky-kz ellipse; on by default</p></td>
+<td><p>Sample only phase encodes within the ky–kz ellipse; enabled by default</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">gre_multiecho2d</span></code>, <code class="docutils literal notranslate"><span class="pre">gre_multiecho3d</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">flyback</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">user41</span></code></p></td>
-<td><p>Monopolar echoes, on by default; off reads even echoes reversed</p></td>
+<td><p>Monopolar echoes by default; disabling the option reverses the readout direction of even echoes</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">gre_multiecho3d</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">qsm_anatomy</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">user13</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">&quot;phantom&quot;</span></code> (0, the default), <code class="docutils literal notranslate"><span class="pre">&quot;brain&quot;</span></code> (1) or <code class="docutils literal notranslate"><span class="pre">&quot;body&quot;</span></code> (2): the maps the <code class="docutils literal notranslate"><span class="pre">qsm</span></code> reconstruction makes, stated to it as the <code class="docutils literal notranslate"><span class="pre">QsmAnatomy</span></code> recon parameter</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&quot;phantom&quot;</span></code> (0, the default), <code class="docutils literal notranslate"><span class="pre">&quot;brain&quot;</span></code> (1) or <code class="docutils literal notranslate"><span class="pre">&quot;body&quot;</span></code> (2): specifies the anatomy-dependent maps generated by the <code class="docutils literal notranslate"><span class="pre">qsm</span></code> reconstruction via the <code class="docutils literal notranslate"><span class="pre">QsmAnatomy</span></code> reconstruction parameter</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">gre_multiecho3d</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">sampling</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">user12</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">&quot;lattice&quot;</span></code>, the CAIPIRINHA lattice, the default; or <code class="docutils literal notranslate"><span class="pre">&quot;poisson&quot;</span></code>: a variable-density Poisson-disc draw at the undersampling <code class="docutils literal notranslate"><span class="pre">ry</span> <span class="pre">*</span> <span class="pre">rz</span></code>, for the compressed-sensing <code class="docutils literal notranslate"><span class="pre">pics</span></code> solve</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&quot;lattice&quot;</span></code>, the CAIPIRINHA lattice, the default; or <code class="docutils literal notranslate"><span class="pre">&quot;poisson&quot;</span></code>: a variable-density Poisson-disc sampling pattern with undersampling factor <code class="docutils literal notranslate"><span class="pre">ry</span> <span class="pre">*</span> <span class="pre">rz</span></code> for compressed-sensing reconstruction with <code class="docutils literal notranslate"><span class="pre">pics</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">epi2d</span></code>, <code class="docutils literal notranslate"><span class="pre">epi3d</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">calibration</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">user12</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">&quot;fleet&quot;</span></code> (0, the default): the central <code class="docutils literal notranslate"><span class="pre">n_acs_y</span></code> lines read by <code class="docutils literal notranslate"><span class="pre">n_shots</span> <span class="pre">*</span> <span class="pre">ry</span></code> interleaved EPI shots with the imaging train’s read lobe, blip, echo spacing and echo time, a slice’s (<code class="docutils literal notranslate"><span class="pre">epi3d</span></code>: a partition’s) shots in rapid succession at 10 degrees, once in each phase-encode polarity, so each polarity of the EPI is unfolded by coil sensitivities distorted as its image is (Polimeni et al., Magn Reson Med 2016); <code class="docutils literal notranslate"><span class="pre">&quot;gre&quot;</span></code> (1): a gradient echo per line, undistorted</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&quot;fleet&quot;</span></code> (0, default): acquire the central <code class="docutils literal notranslate"><span class="pre">n_acs_y</span></code> lines using <code class="docutils literal notranslate"><span class="pre">n_shots</span> <span class="pre">*</span> <span class="pre">ry</span></code> interleaved EPI shots with the imaging readout gradient, phase-encoding blip, echo spacing and echo time. Acquire the shots of each slice (<code class="docutils literal notranslate"><span class="pre">epi3d</span></code>: partition) in rapid succession at a flip angle of 10°, once for each phase-encoding polarity. This yields calibration with the same EPI distortion as the data in each polarity (Polimeni et al., Magn Reson Med 2016). <code class="docutils literal notranslate"><span class="pre">&quot;gre&quot;</span></code> (1): gradient-echo calibration with one echo per line, without EPI distortion</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">bssfp2d</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">retrospective</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">user44</span></code></p></td>
-<td><p>ECG gating: off, prospective, each slice triggered once, or every heartbeat with a trigger window, and acquired once per cardiac phase; on, retrospective, each segment cycled over <code class="docutils literal notranslate"><span class="pre">RETROSPECTIVE_WINDOW</span></code> heartbeats and binned into cardiac phases by the reconstruction</p></td>
+<td><p>ECG gating: off selects prospective gating with one trigger per slice or one per heartbeat when a trigger window is prescribed, acquiring each cardiac phase once per segment. On selects retrospective gating, acquiring each segment over <code class="docutils literal notranslate"><span class="pre">RETROSPECTIVE_WINDOW</span></code> heartbeats and binning readouts into cardiac phases during reconstruction</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">bssfp2d</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">ordering</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">user39</span></code></p></td>
-<td><p>Ungated: <code class="docutils literal notranslate"><span class="pre">&quot;sequential&quot;</span></code>, every frame in k-space order, <code class="docutils literal notranslate"><span class="pre">&quot;golden&quot;</span></code>, every line once a frame in golden-ratio order, for real-time or binned frames, or <code class="docutils literal notranslate"><span class="pre">&quot;interleaved&quot;</span></code>, the scanner’s real-time cine at reduced phase resolution, every <code class="docutils literal notranslate"><span class="pre">Ry</span></code>-th line a frame</p></td>
+<td><p>Ungated: <code class="docutils literal notranslate"><span class="pre">&quot;sequential&quot;</span></code>, sequential k-space order per frame; <code class="docutils literal notranslate"><span class="pre">&quot;golden&quot;</span></code>, every line once per frame in golden-ratio order for real-time or binned reconstruction; <code class="docutils literal notranslate"><span class="pre">&quot;interleaved&quot;</span></code>, reduced phase resolution with every <code class="docutils literal notranslate"><span class="pre">Ry</span></code>-th line acquired per real-time frame</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">gre_spiral2d</span></code>, <code class="docutils literal notranslate"><span class="pre">se_spiral2d</span></code>, <code class="docutils literal notranslate"><span class="pre">gre_stack_of_spirals3d</span></code>, <code class="docutils literal notranslate"><span class="pre">mprage_stack_of_spirals3d</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">variable_density</span></code></p></td>
@@ -803,21 +809,26 @@ plugin. An option one plugin alone has takes one of its own entries, from
 </section>
 <section id="balanced-ssfp-cine">
 <h3>Balanced SSFP cine<a class="headerlink" href="#balanced-ssfp-cine" title="Link to this heading">#</a></h3>
-<p><code class="docutils literal notranslate"><span class="pre">bssfp2d</span></code> takes its frames from the console’s number of frames. Ungated, each
-slice’s k-space is acquired that many times back to back, a free-running series
-that keeps its steady state from one frame to the next; under prospective gating
-they are the cardiac phases of each heartbeat, and under retrospective gating
-the cardiac phases the reconstruction bins. Each slice opens with a catalyst,
-its first dummies ramping the flip angle linearly up to the one prescribed. The
-default dummies bring the steady state within 5 %.</p>
-<p>Ungated, each slice is two files of the chain, its catalyst and dummies and then
-its frames. Every repetition rests at its ends, so the scanner plays one
-repetition per segment, the same segment for every line of every frame. A
-sequencer that takes a gap between segments needs room for it at the end of each
-repetition, which this design does not leave, so a conversion under its timing
-refuses it (<a class="reference internal" href="../explanations/scanner-representation.html"><span class="doc">PulSeg representation</span></a>).</p>
-<p>The trigger type, the <code class="docutils literal notranslate"><span class="pre">retrospective</span></code> option and the trigger window select one
-of three timings:</p>
+<p><code class="docutils literal notranslate"><span class="pre">bssfp2d</span></code> uses the console’s number-of-frames parameter to specify the
+number of acquired frames for a free-running sequence, the number of
+acquired cardiac phases per heartbeat for prospective gating, or the number
+of cardiac phases for retrospective binning. An ungated acquisition
+maintains the steady state between successive frames of the same slice.
+The initial dummy excitations of each slice form a catalyst that ramps the
+flip angle linearly up to the prescribed value. For ungated acquisitions,
+the default dummy count targets a relative deviation from steady state
+of 5 %; gating may impose other dummy counts.</p>
+<p>Each ungated slice comprises two files of the Pulseq sequence chain:
+one for the catalyst and dummy excitations, and one for the acquired frames.
+Gradient waveforms return to zero at repetition boundaries. This permits
+execution of one repetition per segment, reusing the virtual segment for
+every acquired line in every frame. A sequencer that requires a gap between
+segments needs a sufficiently long quiet interval at the end of each
+repetition. IR conversion rejects the design under sequencer timing that
+requires such an interval if the repetition provides none
+(<a class="reference internal" href="../explanations/scanner-representation.html"><span class="doc">PulSeg representation</span></a>).</p>
+<p>The trigger type, the <code class="docutils literal notranslate"><span class="pre">retrospective</span></code> option and the trigger window determine
+the gating and acquisition timing:</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
 <tr class="row-odd"><th class="head"><p>Trigger</p></th>
@@ -834,45 +845,49 @@ of three timings:</p>
 </tr>
 <tr class="row-odd"><td><p>None</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">ordering</span></code> <code class="docutils literal notranslate"><span class="pre">&quot;golden&quot;</span></code></p></td>
-<td><p>Every line of the grid once a frame, in golden-ratio order, so any run of readouts is an undersampled frame</p></td>
-<td><p>Real-time frames of an eighth of the lines; or, with <code class="docutils literal notranslate"><span class="pre">binning</span></code>, cardiac phases from the recorded ECG or pulse</p></td>
+<td><p>Every line of the grid once per frame, in golden-ratio order; consecutive subsets of readouts form undersampled frames</p></td>
+<td><p>Real-time frames from one eighth of the lines, or, with <code class="docutils literal notranslate"><span class="pre">binning</span></code>, cardiac phases derived from the recorded ECG or pulse</p></td>
 </tr>
 <tr class="row-even"><td><p>None</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">ordering</span></code> <code class="docutils literal notranslate"><span class="pre">&quot;interleaved&quot;</span></code></p></td>
-<td><p>The central phase resolution (<code class="docutils literal notranslate"><span class="pre">user12</span></code>, <code class="docutils literal notranslate"><span class="pre">REALTIME_PHASE_RESOLUTION</span></code> by default) of the lines, every <code class="docutils literal notranslate"><span class="pre">Ry</span></code>-th a frame from the frame number modulo <code class="docutils literal notranslate"><span class="pre">Ry</span></code>, so <code class="docutils literal notranslate"><span class="pre">Ry</span></code> frames sample every line once</p></td>
-<td><p>Real-time frames, solved together with the coil maps of the time-averaged k-space and a temporal total variation</p></td>
+<td><p>Select the central fraction of k-space specified by <code class="docutils literal notranslate"><span class="pre">user12</span></code> (default: <code class="docutils literal notranslate"><span class="pre">REALTIME_PHASE_RESOLUTION</span></code>). Acquire every <code class="docutils literal notranslate"><span class="pre">Ry</span></code>-th line per frame, with offset equal to the frame index modulo <code class="docutils literal notranslate"><span class="pre">Ry</span></code>. All selected lines are acquired over <code class="docutils literal notranslate"><span class="pre">Ry</span></code> frames</p></td>
+<td><p>Joint reconstruction of real-time frames using coil sensitivity maps from the time-averaged k-space and temporal total variation regularization</p></td>
 </tr>
 <tr class="row-odd"><td><p>ECG</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">retrospective</span></code> on</p></td>
-<td><p>Each segment cycled over <code class="docutils literal notranslate"><span class="pre">RETROSPECTIVE_WINDOW</span></code> heartbeats at the heart rate entered, so a line spans a whole beat a fifth longer than the nominal one</p></td>
-<td><p>Each readout placed in its beat by the recorded triggers, each line interpolated to every cardiac phase</p></td>
+<td><p>Acquire each segment over <code class="docutils literal notranslate"><span class="pre">RETROSPECTIVE_WINDOW</span></code> heartbeats at the prescribed heart rate, sampling each line across an interval 20 % longer than the nominal heartbeat</p></td>
+<td><p>Assign readouts to heartbeats using recorded triggers, then interpolate each line to the cardiac phases</p></td>
 </tr>
 <tr class="row-even"><td><p>ECG, respiratory</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">retrospective</span></code> off, window 0</p></td>
-<td><p>Each slice’s first excitation waits for one trigger; the slice then runs free at the heart rate entered</p></td>
+<td><p>Trigger the first excitation of each slice; acquire the remainder without a further trigger, at the prescribed heart rate</p></td>
 <td><p>One image per cardiac phase</p></td>
 </tr>
 <tr class="row-odd"><td><p>ECG, respiratory</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">retrospective</span></code> off, window &gt; 0</p></td>
-<td><p>Every heartbeat (breath) waits for its own trigger, opens with the catalyst and dummies again, and leaves the trigger window free for the next trigger</p></td>
+<td><p>Trigger each heartbeat or breath separately, beginning with the catalyst and dummy excitations and reserving the trigger window for the next trigger</p></td>
 <td><p>One image per cardiac phase</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p>Under a respiratory trigger each breath acquires one segment of every cardiac
-phase, timed to 15 breaths a minute with at least 1.5 s left for the next
-trigger. A gated slice is one train with no rest between its triggers, and
-repetitions that do not acquire fill the trigger delay and each nominal
-heartbeat after its cardiac phases. The train waits for its trigger itself, so
-the scanner sets the whole slice up before the trigger arrives.</p>
-<p>Retrospective and golden binned cines need the physiological record
-(<code class="docutils literal notranslate"><span class="pre">opuser1</span></code>). The reconstruction places each readout in its beat by the recorded
-triggers and rejects beats whose interval differs from the median by more than
-<code class="docutils literal notranslate"><span class="pre">ARRHYTHMIA_REJECTION</span></code> of it, filling from them only the cardiac phases of a
-line no regular beat reaches. Where the record is there, a prospective cine
-stretches such a beat to the median beat and drops its readouts played after the
-next trigger. No timing re-acquires a rejected beat.</p>
+<p>With respiratory triggering, each breath acquires one segment for every
+cardiac phase. The sequence uses a nominal breathing rate of 15 breaths
+per minute and reserves at least 1.5 s for the next trigger. Each gated
+slice is a continuous excitation train. Repetitions without readouts fill the trigger
+delay and the interval from the last acquired cardiac phase to the end of
+the nominal heartbeat. Trigger waits occur within the train, allowing the
+scanner to prepare the entire slice before the trigger arrives.</p>
+<p>Retrospective and golden-order binned cine reconstruction require the
+physiological record (<code class="docutils literal notranslate"><span class="pre">opuser1</span></code>). The reconstruction assigns each readout
+to a heartbeat using the recorded triggers. It rejects beats whose
+interval differs from the median by more than the fraction
+<code class="docutils literal notranslate"><span class="pre">ARRHYTHMIA_REJECTION</span></code>. Data from rejected beats are used only to fill
+cardiac phases of lines that could not be reconstructed from regular
+beats. For prospective cine with a physiological record, the reconstruction
+maps irregular beats to the median beat duration and discards readouts
+acquired after the next trigger. The sequence does not reacquire rejected
+beats.</p>
 </section>
 </section>
 <section id="reconstructions">
@@ -922,11 +937,15 @@ next trigger. No timing re-acquires a rejected beat.</p>
 </section>
 <section id="reconstruction-corrections">
 <h2>Reconstruction corrections<a class="headerlink" href="#reconstruction-corrections" title="Link to this heading">#</a></h2>
-<p>A client names one, such
-as <code class="docutils literal notranslate"><span class="pre">pics_noncart</span></code>, with no file.</p>
-<p>Each corrects every image in three steps, in this order. A recon parameter of
-0, <code class="docutils literal notranslate"><span class="pre">off</span></code>, <code class="docutils literal notranslate"><span class="pre">false</span></code> or <code class="docutils literal notranslate"><span class="pre">no</span></code> turns a step off; any other number, <code class="docutils literal notranslate"><span class="pre">on</span></code>, <code class="docutils literal notranslate"><span class="pre">true</span></code> or
-<code class="docutils literal notranslate"><span class="pre">yes</span></code> turns it on; otherwise the plugin argument decides (default on).</p>
+<p>A reconstruction client selects a plugin by name, such as <code class="docutils literal notranslate"><span class="pre">pics_noncart</span></code>,
+without a file extension.</p>
+<p>The shipped reconstruction plugins apply three image correction steps, in
+the order listed below, where applicable to the image and the available
+calibration data. The corresponding reconstruction parameter overrides the
+plugin argument: 0, <code class="docutils literal notranslate"><span class="pre">off</span></code>, <code class="docutils literal notranslate"><span class="pre">false</span></code> or <code class="docutils literal notranslate"><span class="pre">no</span></code> disables the step; any nonzero
+number, <code class="docutils literal notranslate"><span class="pre">on</span></code>, <code class="docutils literal notranslate"><span class="pre">true</span></code> or <code class="docutils literal notranslate"><span class="pre">yes</span></code> enables it. If the parameter is absent or
+unrecognised, the plugin argument determines whether the step is enabled
+(default: enabled).</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
 <tr class="row-odd"><th class="head"><p>Correction</p></th>
@@ -950,14 +969,16 @@ as <code class="docutils literal notranslate"><span class="pre">pics_noncart</sp
 </tbody>
 </table>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">IntensityCorrectionLevels</span></code> sets the receive-field fitting levels. For vial
-phantoms whose intensity ratios matter, use 2, or <code class="docutils literal notranslate"><span class="pre">IntensityCorrection</span></code> 0:</p>
+<p><code class="docutils literal notranslate"><span class="pre">IntensityCorrectionLevels</span></code> specifies the number of receive-field fitting
+levels. For vial phantoms where preservation of relative intensities is
+important, use two fitting levels or disable the correction with
+<code class="docutils literal notranslate"><span class="pre">IntensityCorrection=0</span></code>:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pulserver.design</span><span class="w"> </span><span class="kn">import</span> <span class="n">set_recon_parameters</span>
 
 <span class="n">set_recon_parameters</span><span class="p">(</span><span class="n">seq</span><span class="p">,</span> <span class="n">IntensityCorrectionLevels</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
 </pre></div>
 </div>
-<p>A site turns a step off with the plugin argument:</p>
+<p>A site-specific plugin can disable a correction through its constructor argument:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pulserver.recon.handlers.pics</span><span class="w"> </span><span class="kn">import</span> <span class="n">PicsRecon</span>
 
 <span class="n">PLUGIN</span> <span class="o">=</span> <span class="n">PicsRecon</span><span class="p">(</span><span class="n">intensity_correction</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>

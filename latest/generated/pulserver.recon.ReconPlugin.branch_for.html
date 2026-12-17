@@ -522,9 +522,9 @@
 <dt class="sig sig-object py" id="pulserver.recon.ReconPlugin.branch_for">
 <span class="sig-prename descclassname"><span class="pre">ReconPlugin.</span></span><span class="sig-name descname"><span class="pre">branch_for</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/recon/plugin.html#ReconPlugin.branch_for"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.recon.ReconPlugin.branch_for" title="Link to this definition">#</a></dt>
 <dd><p>Return the branch an acquisition belongs to, or <code class="docutils literal notranslate"><span class="pre">None</span></code> to drop it.</p>
-<p>Noise measurements belong to none. Navigator readouts belong to
-<code class="docutils literal notranslate"><span class="pre">&quot;navigator&quot;</span></code> when <code class="docutils literal notranslate"><span class="pre">triggers</span></code> declares it, else to none. Anything
-else belongs to the first branch <code class="docutils literal notranslate"><span class="pre">triggers</span></code> declares.</p>
+<p>The default implementation drops noise measurements. Navigator readouts use the
+<code class="docutils literal notranslate"><span class="pre">&quot;navigator&quot;</span></code> branch if defined in <code class="docutils literal notranslate"><span class="pre">triggers</span></code>, and are otherwise dropped. All
+other acquisitions use the first branch in <code class="docutils literal notranslate"><span class="pre">triggers</span></code>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>acquisition</strong> (<em>ismrmrd.Acquisition</em>) – Read for its flags.</p>
@@ -561,7 +561,7 @@ else belongs to the first branch <code class="docutils literal notranslate"><spa
 
 <section id="gallery-examples-using-reconplugin-branch-for">
 <h2>Gallery examples using <code class="docutils literal notranslate"><span class="pre">ReconPlugin.branch_for</span></code><a class="headerlink" href="#gallery-examples-using-reconplugin-branch-for" title="Link to this heading">#</a></h2>
-<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an ISMRMRD (MRD) stream: a header followed by one acquisition per readout. Pulserver enriches this stream with information from the Pulseq sequence before it reaches your reconstruction plugin. In this lesson, you inspect the stream and learn how to group readouts into reconstruction units. Lesson 7 uses these units to reconstruct images."><img alt="" src="../_images/sphx_glr_06_reconstruction_plugin_thumb.png" />
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an MRD stream consisting of a header and one acquisition per readout. Pulserver enriches this stream using the Pulseq design before the reconstruction plugin receives it. This lesson examines the MRD metadata and the grouping of readouts into reconstruction units. Lesson 7 uses these units to reconstruct images."><img alt="" src="../_images/sphx_glr_06_reconstruction_plugin_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/06_reconstruction_plugin.html"><span class="doc">6. MRD data received by the recon</span></a></p>
   <div class="sphx-glr-thumbnail-title">6. MRD data received by the recon</div>
 </div></div></section>

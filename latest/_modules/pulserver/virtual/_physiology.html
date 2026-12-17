@@ -454,15 +454,14 @@
 <div class="viewcode-block" id="PhysiologicalField">
 <a class="viewcode-back" href="../../../generated/pulserver.virtual.PhysiologicalField.html#pulserver.virtual.PhysiologicalField">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">PhysiologicalField</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""A field offset common to the whole object, a sum of sinusoids of time.</span>
+<span class="w">    </span><span class="sd">"""Spatially uniform, time-varying field offset represented by a sum of sinusoids.</span>
 
-<span class="sd">    At time ``t``, in s from the start of the scan, the field is</span>
-<span class="sd">    ``sum_k a_k sin(2 pi t / T_k + phi_k)`` Hz. Each readout precesses by the</span>
-<span class="sd">    offset at its excitation from that excitation's time on, so the image of</span>
-<span class="sd">    a shot moves along its phase encode as a field moves it; changes during</span>
-<span class="sd">    an echo train are neglected. The phase is applied to the whole readout,</span>
-<span class="sd">    so a pathway carried from an earlier excitation takes the latest</span>
-<span class="sd">    excitation's phase only, which a spoiled scan barely sees.</span>
+<span class="sd">    At scan time ``t`` (s), the frequency offset is ``sum_k a_k sin(2 pi t / T_k +</span>
+<span class="sd">    phi_k)`` Hz. Each readout uses the offset at its excitation and accumulates phase from</span>
+<span class="sd">    that time, approximating shot-dependent off-resonance shifts along phase encoding.</span>
+<span class="sd">    Variation within an echo train is neglected. The phase is applied to the entire</span>
+<span class="sd">    readout: surviving pathways from earlier excitations use only the most recent</span>
+<span class="sd">    excitation's phase, an approximation most appropriate for spoiled sequences.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>

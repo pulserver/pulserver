@@ -523,13 +523,11 @@
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pulserver.recon.</span></span><span class="sig-name descname"><span class="pre">RemoveReadoutOversampling</span></span><a class="reference internal" href="../_modules/pulserver/recon/gadgets.html#RemoveReadoutOversampling"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.recon.RemoveReadoutOversampling" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="pulserver.recon.Gadget.html#pulserver.recon.Gadget" title="pulserver.recon.plugin.Gadget"><code class="xref py py-class docutils literal notranslate"><span class="pre">Gadget</span></code></a></p>
 <p>Crop each readout to the readout field of view of the reconstruction.</p>
-<p>The ratio of the field of view of the readout’s encoding space to that of its
-reconstruction space is the oversampling. A readout of <code class="docutils literal notranslate"><span class="pre">n</span></code> samples is cropped
-to <code class="docutils literal notranslate"><span class="pre">n</span> <span class="pre">/</span> <span class="pre">ratio</span></code> samples in the image domain
-(<a class="reference external" href="https://pulserver.github.io/bartorch/latest/generated/bartorch.remove_readout_oversampling.html#bartorch.remove_readout_oversampling" title="(in bartorch latest)"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.remove_readout_oversampling()</span></code></a>); <code class="docutils literal notranslate"><span class="pre">center_sample</span></code> and the
-discards are divided by the ratio. The readout has to be a full echo with
-<code class="docutils literal notranslate"><span class="pre">center_sample</span></code> at <code class="docutils literal notranslate"><span class="pre">samples</span> <span class="pre">//</span> <span class="pre">2</span></code>, which <a class="reference internal" href="pulserver.recon.ZeroFillAsymmetricEcho.html#pulserver.recon.ZeroFillAsymmetricEcho" title="pulserver.recon.ZeroFillAsymmetricEcho"><code class="xref py py-class docutils literal notranslate"><span class="pre">ZeroFillAsymmetricEcho</span></code></a>
-makes of a partial one.</p>
+<p>The readout oversampling factor is the ratio of encoded to reconstructed field of
+view. Crop an n-sample readout to <code class="docutils literal notranslate"><span class="pre">n</span> <span class="pre">/</span> <span class="pre">ratio</span></code> samples in the image domain
+(<a class="reference external" href="https://pulserver.github.io/bartorch/latest/generated/bartorch.remove_readout_oversampling.html#bartorch.remove_readout_oversampling" title="(in bartorch latest)"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.remove_readout_oversampling()</span></code></a>), and divide <code class="docutils literal notranslate"><span class="pre">center_sample</span></code> and
+discard counts by the same ratio. The input must be a full echo centred at <code class="docutils literal notranslate"><span class="pre">samples</span>
+<span class="pre">//</span> <span class="pre">2</span></code>; <a class="reference internal" href="pulserver.recon.ZeroFillAsymmetricEcho.html#pulserver.recon.ZeroFillAsymmetricEcho" title="pulserver.recon.ZeroFillAsymmetricEcho"><code class="xref py py-class docutils literal notranslate"><span class="pre">ZeroFillAsymmetricEcho</span></code></a> provides this layout for partial echoes.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Raises<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – From a call, if a readout to be cropped is not a centred full echo.</p>
@@ -581,7 +579,7 @@ unchanged, as do navigator and noise readouts.</p></li>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.recon.RemoveReadoutOversampling.release.html#pulserver.recon.RemoveReadoutOversampling.release" title="pulserver.recon.RemoveReadoutOversampling.release"><code class="xref py py-obj docutils literal notranslate"><span class="pre">release</span></code></a></p></td>
-<td><p>Return the <code class="docutils literal notranslate"><span class="pre">(acquisition,</span> <span class="pre">readout)</span></code> pairs still held when the stream ends; the default holds none.</p></td>
+<td><p>Return buffered <code class="docutils literal notranslate"><span class="pre">(acquisition,</span> <span class="pre">readout)</span></code> pairs at the end of the stream; the default returns none.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="pulserver.recon.RemoveReadoutOversampling.startup.html#pulserver.recon.RemoveReadoutOversampling.startup" title="pulserver.recon.RemoveReadoutOversampling.startup"><code class="xref py py-obj docutils literal notranslate"><span class="pre">startup</span></code></a></p></td>
 <td><p>Read the readout oversampling of each encoding space from the header.</p></td>

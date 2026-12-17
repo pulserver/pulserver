@@ -522,11 +522,11 @@
 <dt class="sig sig-object py" id="pulserver.recon.ReconPlugin.reconstruct_file">
 <span class="sig-prename descclassname"><span class="pre">ReconPlugin.</span></span><span class="sig-name descname"><span class="pre">reconstruct_file</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/recon/plugin.html#ReconPlugin.reconstruct_file"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.recon.ReconPlugin.reconstruct_file" title="Link to this definition">#</a></dt>
 <dd><p>Reconstruct one ISMRMRD HDF5 file in this process, through the same hooks.</p>
-<p>The file’s waveforms are delivered before its acquisitions. With <code class="docutils literal notranslate"><span class="pre">store</span></code> or
-<code class="docutils literal notranslate"><span class="pre">design</span></code>, the file is a series as the scanner sends it, such as
-<a class="reference internal" href="pulserver.virtual.write_series.html#pulserver.virtual.write_series" title="pulserver.virtual.write_series"><code class="xref py py-func docutils literal notranslate"><span class="pre">pulserver.virtual.write_series()</span></code></a> or the proxy’s <code class="docutils literal notranslate"><span class="pre">--save-data</span></code> writes,
-and is enriched from the design it was played from, at the field-of-view
-offset its header states, as the proxy enriches it.</p>
+<p>Waveforms are delivered before acquisitions. When <code class="docutils literal notranslate"><span class="pre">store</span></code> or <code class="docutils literal notranslate"><span class="pre">design</span></code> is
+supplied, the file is treated as raw scanner output (e.g.
+<a class="reference internal" href="pulserver.virtual.write_series.html#pulserver.virtual.write_series" title="pulserver.virtual.write_series"><code class="xref py py-func docutils literal notranslate"><span class="pre">pulserver.virtual.write_series()</span></code></a> or the proxy’s <code class="docutils literal notranslate"><span class="pre">--save-data</span></code>). MRD
+enrichment uses the acquired design and the header field-of-view offset, as for
+the online proxy.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -568,9 +568,9 @@ and any other plugin output.</p>
 </dl>
 <p class="rubric">Notes</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">exam_directory</span></code> is shared with the runs of the exam’s other series
-(<a class="reference internal" href="pulserver.recon.ExamCache.html#pulserver.recon.ExamCache" title="pulserver.recon.ExamCache"><code class="xref py py-class docutils literal notranslate"><span class="pre">ExamCache</span></code></a>), so a series takes the coil maps or the susceptibility
-field an earlier one stored, as on the scanner.</p></li>
+<li><p>Sharing <code class="docutils literal notranslate"><span class="pre">exam_directory</span></code> between reconstructions of the same exam
+(<a class="reference internal" href="pulserver.recon.ExamCache.html#pulserver.recon.ExamCache" title="pulserver.recon.ExamCache"><code class="xref py py-class docutils literal notranslate"><span class="pre">ExamCache</span></code></a>) enables reuse of calibration artifacts, such as coil
+sensitivities or susceptibility fields, as for an online examination.</p></li>
 </ul>
 <p class="rubric">Examples</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span>
@@ -622,7 +622,7 @@ field an earlier one stored, as on the scanner.</p></li>
 
 <section id="gallery-examples-using-reconplugin-reconstruct-file">
 <h2>Gallery examples using <code class="docutils literal notranslate"><span class="pre">ReconPlugin.reconstruct_file</span></code><a class="headerlink" href="#gallery-examples-using-reconplugin-reconstruct-file" title="Link to this heading">#</a></h2>
-<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an ISMRMRD (MRD) stream: a header followed by one acquisition per readout. Pulserver enriches this stream with information from the Pulseq sequence before it reaches your reconstruction plugin. In this lesson, you inspect the stream and learn how to group readouts into reconstruction units. Lesson 7 uses these units to reconstruct images."><img alt="" src="../_images/sphx_glr_06_reconstruction_plugin_thumb.png" />
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an MRD stream consisting of a header and one acquisition per readout. Pulserver enriches this stream using the Pulseq design before the reconstruction plugin receives it. This lesson examines the MRD metadata and the grouping of readouts into reconstruction units. Lesson 7 uses these units to reconstruct images."><img alt="" src="../_images/sphx_glr_06_reconstruction_plugin_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/06_reconstruction_plugin.html"><span class="doc">6. MRD data received by the recon</span></a></p>
   <div class="sphx-glr-thumbnail-title">6. MRD data received by the recon</div>
 </div></div></section>

@@ -520,11 +520,11 @@
 <dl class="py method">
 <dt class="sig sig-object py" id="pulserver.virtual.RigidMotion.jumps">
 <span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">RigidMotion.</span></span><span class="sig-name descname"><span class="pre">jumps</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/virtual/_motion.html#RigidMotion.jumps"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.virtual.RigidMotion.jumps" title="Link to this definition">#</a></dt>
-<dd><p>Return a subject that holds still between sudden moves.</p>
-<p>The moves come at the times of a Poisson process of <code class="docutils literal notranslate"><span class="pre">rate_hz</span></code> over
-<code class="docutils literal notranslate"><span class="pre">duration_s</span></code>, so the pose is a Markov jump process. Each move adds
-to the pose a translation and a rotation vector whose components are
-normal, of standard deviations <code class="docutils literal notranslate"><span class="pre">translation_m</span></code> and <code class="docutils literal notranslate"><span class="pre">rotation_rad</span></code>.</p>
+<dd><p>Return a piecewise-constant pose model with random rigid-body jumps.</p>
+<p>Jump times follow a Poisson process at rate <code class="docutils literal notranslate"><span class="pre">rate_hz</span></code> over <code class="docutils literal notranslate"><span class="pre">duration_s</span></code>. The
+resulting pose is a Markov jump process. Each jump adds a translation and a
+rotation vector whose components follow normal distributions with standard
+deviations <code class="docutils literal notranslate"><span class="pre">translation_m</span></code> and <code class="docutils literal notranslate"><span class="pre">rotation_rad</span></code>, respectively.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">

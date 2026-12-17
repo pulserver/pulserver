@@ -440,7 +440,7 @@
                 <article class="bd-article">
                   
   <h1>Source code for pulserver.design._entries</h1><div class="highlight"><pre>
-<span></span><span class="sd">"""The entries a scanner-sequence plugin declares its protocol with, and the values they hold."""</span>
+<span></span><span class="sd">"""Protocol entry definitions and values in sequence-function units."""</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
@@ -471,20 +471,19 @@
 <a class="viewcode-back" href="../../../generated/pulserver.design.Float.html#pulserver.design.Float">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">Float</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""A number bound to an argument of the sequence function.</span>
+<span class="w">    </span><span class="sd">"""Floating-point protocol entry bound to a sequence-function argument.</span>
 
-<span class="sd">    The console shows the argument divided by ``scale``, in ``unit``, as a</span>
-<span class="sd">    type-in field and the values in ``options``. At a time key (``TE``,</span>
-<span class="sd">    ``TE2``, ``TR``, ``Trecovery``, ``prep_time``) the wire carries integer</span>
-<span class="sd">    microseconds whatever the unit, the argument is in seconds, and</span>
-<span class="sd">    ``presets`` adds the words the console shows for a time the design</span>
-<span class="sd">    chooses.</span>
+<span class="sd">    The console displays the argument divided by ``scale``, in ``unit``, with</span>
+<span class="sd">    manual entry and optional preset numeric values. For time keys (``TE``,</span>
+<span class="sd">    ``TE2``, ``TR``, ``Trecovery``, ``prep_time``), wire values are integer</span>
+<span class="sd">    microseconds and sequence-function arguments are in seconds, regardless of</span>
+<span class="sd">    ``unit``. The ``presets`` mapping defines named timing choices.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    argument : str, optional</span>
-<span class="sd">        Name of the sequence function argument it binds; ``None`` binds none,</span>
-<span class="sd">        and the hooks read the value from the protocol by key.</span>
+<span class="sd">        Sequence-function argument name; ``None`` leaves the value accessible</span>
+<span class="sd">        only by protocol key.</span>
 <span class="sd">    unit : str, default=""</span>
 <span class="sd">        Unit of the console value.</span>
 <span class="sd">    scale : float, default=1.0</span>
@@ -492,18 +491,17 @@
 <span class="sd">    range_min, range_max : float</span>
 <span class="sd">        Limits of the console value.</span>
 <span class="sd">    range_incr : float, optional</span>
-<span class="sd">        Step of the console value; ``None`` is 1, or 1 us at a time key.</span>
+<span class="sd">        Step of the console value; ``None`` defaults to 1 (1 µs for time keys).</span>
 <span class="sd">    options : tuple of float, default=()</span>
-<span class="sd">        Up to five values the console offers, in console units.</span>
+<span class="sd">        Up to five numeric choices in console units.</span>
 <span class="sd">    presets : mapping, default={}</span>
-<span class="sd">        ``TEPreset`` or ``TRPreset`` to the time it requests (s); time keys only.</span>
-<span class="sd">        ``None`` requests the shortest, a function maps the scanner limits.</span>
+<span class="sd">        Timing choices mapping TEPreset or TRPreset to seconds; time keys only.</span>
+<span class="sd">        ``None`` selects the minimum; a callable receives the scanner limits.</span>
 <span class="sd">    default : float, TEPreset or TRPreset, optional</span>
-<span class="sd">        Console value or preset the protocol starts at; required where the</span>
-<span class="sd">        entry binds an argument, ``range_min`` where it binds none.</span>
+<span class="sd">        Initial console value or preset; required for a bound argument,</span>
+<span class="sd">        otherwise defaults to ``range_min``.</span>
 <span class="sd">    description : str, optional</span>
-<span class="sd">        Name the console shows beside a user entry (``UserKey``); required</span>
-<span class="sd">        there and refused elsewhere.</span>
+<span class="sd">        Console label; required for a ``UserKey`` entry and invalid otherwise.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
@@ -537,43 +535,43 @@
 <a class="viewcode-back" href="../../../generated/pulserver.design.Int.html#pulserver.design.Int">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">Int</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""An integer bound to an argument of the sequence function.</span>
+<span class="w">    </span><span class="sd">"""Integer protocol entry or sequence-plugin option.</span>
 
-<span class="sd">    The console shows a type-in field and the values in ``options``. With</span>
-<span class="sd">    ``reload``, the entry is a plugin option: a user entry whose value is</span>
-<span class="sd">    passed to :meth:`~pulserver.design.SequencePlugin.protocol_entries` and</span>
-<span class="sd">    kept in ``SequencePlugin.options`` under ``argument``, binds no argument</span>
-<span class="sd">    of the sequence function, and reloads the plugin when a request changes it.</span>
+<span class="sd">    The console provides manual entry and up to five numeric choices. With</span>
+<span class="sd">    ``reload=True``, a user entry defines a plugin option rather than a</span>
+<span class="sd">    sequence-function argument. The option value is passed to</span>
+<span class="sd">    :meth:`~pulserver.design.SequencePlugin.protocol_entries` and stored in</span>
+<span class="sd">    ``SequencePlugin.options`` under ``argument``. A request changing the</span>
+<span class="sd">    value causes the plugin to reload.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    argument : str, optional</span>
-<span class="sd">        Name of the sequence function argument it binds, or of the option.</span>
+<span class="sd">        Name of the sequence-function argument or plugin option.</span>
 <span class="sd">    unit : str, default=""</span>
 <span class="sd">        Unit of the value.</span>
 <span class="sd">    range_min, range_max, range_incr : int</span>
 <span class="sd">        Limits and step.</span>
 <span class="sd">    options : tuple of int, default=()</span>
-<span class="sd">        Up to five values the console offers.</span>
+<span class="sd">        Up to five numeric choices.</span>
 <span class="sd">    default : int, optional</span>
-<span class="sd">        Value the protocol starts at; required where the entry binds an</span>
-<span class="sd">        argument without ``automatic``, and with ``reload``.</span>
+<span class="sd">        Initial value; required for a bound argument without ``automatic``</span>
+<span class="sd">        and for a plugin option.</span>
 <span class="sd">    automatic : int, optional</span>
-<span class="sd">        Wire value that selects the function's own choice (``None``); the</span>
-<span class="sd">        protocol starts at it where the argument's default is ``None``.</span>
+<span class="sd">        Wire value converted to ``None`` in the sequence function; the initial</span>
+<span class="sd">        protocol value if the argument default is ``None``.</span>
 <span class="sd">    description : str, optional</span>
-<span class="sd">        Name the console shows beside a user entry; required there and</span>
-<span class="sd">        refused elsewhere.</span>
+<span class="sd">        Console label; required for a user entry and invalid otherwise.</span>
 <span class="sd">    reload : bool, default=False</span>
-<span class="sd">        Whether the entry is a plugin option.</span>
+<span class="sd">        Whether the entry defines a sequence-plugin option.</span>
 
 <span class="sd">    Notes</span>
 <span class="sd">    -----</span>
-<span class="sd">    - At ``UIParam.NEX`` with no argument it is the number of signal averages: the</span>
-<span class="sd">      main sequence of the design is played that many times, written into its</span>
-<span class="sd">      block table (:meth:`pypulseqpp.Sequence.expand_repeats`), each repetition</span>
-<span class="sd">      past the first numbered by ``AVG``; it travels as a float, as the</span>
-<span class="sd">      interpreter's NEX does, and holds a whole number.</span>
+<span class="sd">    - At ``UIParam.NEX`` without an argument, the entry specifies the number of</span>
+<span class="sd">      signal averages. The block table of the main sequence is expanded with</span>
+<span class="sd">      :meth:`pypulseqpp.Sequence.expand_repeats`; ``AVG`` numbers each repetition</span>
+<span class="sd">      after the first. The interpreter exchanges this integer-valued parameter</span>
+<span class="sd">      as a float.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
@@ -604,21 +602,21 @@
 <a class="viewcode-back" href="../../../generated/pulserver.design.Choice.html#pulserver.design.Choice">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">Choice</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""A setting the console makes from a ``StrEnum``, bound to an argument of the sequence function.</span>
+<span class="w">    </span><span class="sd">"""Enumeration-based protocol entry bound to a sequence-function argument.</span>
 
-<span class="sd">    The argument receives the chosen member, a ``str`` equal to its value; the</span>
-<span class="sd">    wire carries its index in definition order. A key such as</span>
-<span class="sd">    ``UIParam.EXCITATION`` is a console setting rather than a field: the</span>
-<span class="sd">    interpreter maps it to the scanner's own controls.</span>
+<span class="sd">    The sequence function receives the selected ``StrEnum`` member, whose</span>
+<span class="sd">    string value equals the option name. The wire representation uses the</span>
+<span class="sd">    index in definition order. For keys such as ``UIParam.EXCITATION``, the</span>
+<span class="sd">    interpreter maps the console setting to the native scanner controls.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    argument : str</span>
-<span class="sd">        Name of the sequence function argument it binds.</span>
+<span class="sd">        Name of the sequence-function argument.</span>
 <span class="sd">    choices : type of StrEnum</span>
-<span class="sd">        The enum whose members are the settings.</span>
+<span class="sd">        Enumeration of available settings.</span>
 <span class="sd">    default : StrEnum, optional</span>
-<span class="sd">        Member the protocol starts at, or its value; required.</span>
+<span class="sd">        Initial member or its value; required.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
@@ -640,20 +638,19 @@
 <a class="viewcode-back" href="../../../generated/pulserver.design.Flag.html#pulserver.design.Flag">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">Flag</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""An on/off setting bound to an argument of the sequence function.</span>
+<span class="w">    </span><span class="sd">"""Boolean protocol entry bound to a sequence-function argument.</span>
 
-<span class="sd">    ``UIParam.SWAP_PHASE_FREQ: Flag(default=True)`` is added to every</span>
-<span class="sd">    plugin that does not declare its own: the swap exchanges the physical axes</span>
-<span class="sd">    the readout and phase-encode directions run along and reaches the design as</span>
-<span class="sd">    the prescription rotation, so no plugin acts on its value.</span>
+<span class="sd">    A plugin without an explicit ``UIParam.SWAP_PHASE_FREQ`` entry receives</span>
+<span class="sd">    ``Flag(default=True)`` for that key. The interpreter encodes the exchange</span>
+<span class="sd">    of readout and phase-encoding axes in the prescription rotation, so the</span>
+<span class="sd">    plugin does not need to handle this flag.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    argument : str, optional</span>
-<span class="sd">        Name of the sequence function argument it binds; ``None`` binds none.</span>
+<span class="sd">        Name of the sequence-function argument; ``None`` binds no argument.</span>
 <span class="sd">    default : bool, optional</span>
-<span class="sd">        Value the protocol starts at; required where the entry binds an</span>
-<span class="sd">        argument, ``False`` where it binds none.</span>
+<span class="sd">        Initial value; required for a bound argument, otherwise ``False``.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
@@ -956,23 +953,23 @@
 <div class="viewcode-block" id="Protocol">
 <a class="viewcode-back" href="../../../generated/pulserver.design.Protocol.html#pulserver.design.Protocol">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">Protocol</span><span class="p">(</span><span class="n">Mapping</span><span class="p">[</span><span class="n">ProtocolKey</span><span class="p">,</span> <span class="n">Any</span><span class="p">]):</span>
-<span class="w">    </span><span class="sd">"""The values of a plugin's protocol, in the units of the sequence function's arguments.</span>
+<span class="w">    </span><span class="sd">"""Immutable mapping of protocol keys to values in sequence-function units.</span>
 
-<span class="sd">    An immutable mapping from ``ProtocolKey`` to value. A time is in seconds, a</span>
-<span class="sd">    float in the unit of the argument it binds (metres for a length), an integer</span>
-<span class="sd">    an ``int``, a flag a ``bool``, a choice a member of its enum and an</span>
-<span class="sd">    option an ``int``.</span>
+<span class="sd">    Time values use seconds, and floating-point values use the units of the</span>
+<span class="sd">    bound argument (metres for length). Integer and option values are</span>
+<span class="sd">    integers, flags are Boolean values, and choices are enumeration members.</span>
 
 <span class="sd">    Notes</span>
 <span class="sd">    -----</span>
-<span class="sd">    - The wire carries integer microseconds for a time and the entry's own unit</span>
-<span class="sd">      for a float, to six significant digits. :meth:`~pulserver.design.Protocol.from_wire`</span>
-<span class="sd">      and :meth:`to_wire` are the only conversions between the two.</span>
-<span class="sd">    - A time entry showing a preset holds what the preset requests, a number of</span>
-<span class="sd">      seconds or ``None`` for the sequence function's own shortest choice;</span>
-<span class="sd">      :meth:`preset` names the preset.</span>
-<span class="sd">    - The prescription entries bind no argument and keep the units of the wire:</span>
-<span class="sd">      mm for the offset, unitless for the rotation.</span>
+<span class="sd">    - Wire time values use integer microseconds; other floating-point values</span>
+<span class="sd">      use console units and six significant digits.</span>
+<span class="sd">      :meth:`~pulserver.design.Protocol.from_wire` and :meth:`to_wire` convert</span>
+<span class="sd">      between wire and argument representations.</span>
+<span class="sd">    - A timing preset resolves to seconds or to ``None`` for the shortest</span>
+<span class="sd">      duration selectable by the sequence function. :meth:`preset` identifies</span>
+<span class="sd">      the selected preset.</span>
+<span class="sd">    - Prescription entries bind no sequence-function argument and retain wire</span>
+<span class="sd">      units: millimetres for offsets and a dimensionless rotation matrix.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
@@ -1032,33 +1029,32 @@
         <span class="n">values</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="n">ProtocolKey</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span>
         <span class="n">system</span><span class="p">:</span> <span class="n">pp</span><span class="o">.</span><span class="n">Opts</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Protocol</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return the protocol that wire values stand for.</span>
+<span class="w">        </span><span class="sd">"""Convert wire values to protocol values.</span>
 
-<span class="sd">        Keys of a configuration value or a user entry's name hold no value and</span>
-<span class="sd">        are skipped.</span>
+<span class="sd">        Configuration keys and user-entry description keys have no corresponding</span>
+<span class="sd">        protocol value and are skipped.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
 <span class="sd">        entries : Mapping[``ProtocolKey``, ``Entry``]</span>
-<span class="sd">            The declared entries: :attr:`SequencePlugin.protocol`.</span>
+<span class="sd">            Entry definitions from :attr:`SequencePlugin.protocol`.</span>
 <span class="sd">        values : Mapping[``ProtocolKey``, Any]</span>
-<span class="sd">            Wire values by key: integer microseconds or preset code for a</span>
-<span class="sd">            time, the entry's unit for a float, an option for a choice.</span>
+<span class="sd">            Values by key: integer microseconds or preset codes for times,</span>
+<span class="sd">            console units for floats, and option values for choices.</span>
 <span class="sd">        system : pypulseqpp.Opts</span>
-<span class="sd">            The scanner limits a callable preset is a function of.</span>
+<span class="sd">            Scanner limits supplied to callable timing presets.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
-<span class="sd">        Protocol</span>
-<span class="sd">            The values in argument units.</span>
+<span class="sd">        pulserver.design.Protocol</span>
+<span class="sd">            Values in sequence-function units.</span>
 
 <span class="sd">        Raises</span>
 <span class="sd">        ------</span>
 <span class="sd">        ValueError</span>
-<span class="sd">            If a key is neither a declared entry nor a prescription entry, a</span>
-<span class="sd">            time is a preset its entry does not offer, a choice is not one</span>
-<span class="sd">            of its options, or an option names another choice than the one</span>
-<span class="sd">            the plugin is loaded with.</span>
+<span class="sd">            If a key is neither declared nor reserved for the prescription, a</span>
+<span class="sd">            preset or choice is not available, or a requested plugin option</span>
+<span class="sd">            differs from the value used to instantiate the plugin.</span>
 
 <span class="sd">        Examples</span>
 <span class="sd">        --------</span>
@@ -1106,16 +1102,17 @@
 <div class="viewcode-block" id="Protocol.to_wire">
 <a class="viewcode-back" href="../../../generated/pulserver.design.Protocol.to_wire.html#pulserver.design.Protocol.to_wire">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">to_wire</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="n">ProtocolKey</span><span class="p">,</span> <span class="nb">float</span> <span class="o">|</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">bool</span> <span class="o">|</span> <span class="nb">str</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">"""Return the wire values of the protocol, the inverse of :meth:`~pulserver.design.Protocol.from_wire`.</span>
+<span class="w">        </span><span class="sd">"""Convert protocol values to their wire representation.</span>
 
-<span class="sd">        A time showing a preset is its preset code. A float is rounded to six</span>
-<span class="sd">        significant digits, the precision of a float32 parameter, and a time</span>
-<span class="sd">        to the nearest microsecond, ties to even.</span>
+<span class="sd">        This is the inverse of :meth:`~pulserver.design.Protocol.from_wire`.</span>
+<span class="sd">        A timing preset is represented by its code. Other time values are rounded</span>
+<span class="sd">        to integer microseconds, ties to even. Floats are rounded to six significant</span>
+<span class="sd">        digits for compatibility with float32 scanner parameters.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
 <span class="sd">        dict</span>
-<span class="sd">            Wire value by key.</span>
+<span class="sd">            Wire values by protocol key.</span>
 
 <span class="sd">        Examples</span>
 <span class="sd">        --------</span>
@@ -1149,9 +1146,9 @@
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">arguments</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">"""The values by the name of the sequence function argument each binds.</span>
+<span class="w">        </span><span class="sd">"""Protocol values indexed by sequence-function argument name.</span>
 
-<span class="sd">        The prescription entries bind no argument and are left out.</span>
+<span class="sd">        Prescription entries are excluded because they bind no argument.</span>
 <span class="sd">        """</span>
         <span class="n">arguments</span> <span class="o">=</span> <span class="p">{}</span>
         <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_values</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
@@ -1163,21 +1160,21 @@
 <div class="viewcode-block" id="Protocol.preset">
 <a class="viewcode-back" href="../../../generated/pulserver.design.Protocol.preset.html#pulserver.design.Protocol.preset">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">preset</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="n">ProtocolKey</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">TEPreset</span> <span class="o">|</span> <span class="n">TRPreset</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return the preset a time key shows, or ``None`` where it shows none.</span>
+<span class="w">        </span><span class="sd">"""Return the selected timing preset, if any.</span>
 
-<span class="sd">        The preset is the key of the entry's ``presets`` the wire value</span>
-<span class="sd">        selected: a :class:`~pulserver.protocol.TEPreset` or</span>
-<span class="sd">        :class:`~pulserver.protocol.TRPreset` member.</span>
+<span class="sd">        The return value is the member of :class:`~pulserver.protocol.TEPreset` or</span>
+<span class="sd">        :class:`~pulserver.protocol.TRPreset` selected by the wire value from</span>
+<span class="sd">        the entry's ``presets`` mapping.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
 <span class="sd">        key : ``ProtocolKey``</span>
-<span class="sd">            A time entry's key.</span>
+<span class="sd">            Time-entry key.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
-<span class="sd">        TEPreset or TRPreset or None</span>
-<span class="sd">            The preset the wire value selected.</span>
+<span class="sd">        pulserver.protocol.TEPreset or pulserver.protocol.TRPreset or None</span>
+<span class="sd">            Selected preset, or ``None`` if no preset is selected.</span>
 
 <span class="sd">        Examples</span>
 <span class="sd">        --------</span>
@@ -1197,26 +1194,25 @@
 <div class="viewcode-block" id="Protocol.replace">
 <a class="viewcode-back" href="../../../generated/pulserver.design.Protocol.replace.html#pulserver.design.Protocol.replace">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">replace</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">changes</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="n">ProtocolKey</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Protocol</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return a protocol holding ``changes`` in place of the values they name.</span>
+<span class="w">        </span><span class="sd">"""Return a new protocol with selected values replaced.</span>
 
-<span class="sd">        The values are in argument units, and a time given in seconds no</span>
-<span class="sd">        longer shows a preset.</span>
+<span class="sd">        Replacement values use sequence-function units. Replacing a time value</span>
+<span class="sd">        with seconds clears its timing preset.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
 <span class="sd">        changes : Mapping[``ProtocolKey``, Any]</span>
-<span class="sd">            New values by key, in argument units.</span>
+<span class="sd">            Replacement values in sequence-function units, by protocol key.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
-<span class="sd">        Protocol</span>
-<span class="sd">            A new protocol; this one is unchanged.</span>
+<span class="sd">        pulserver.design.Protocol</span>
+<span class="sd">            New protocol; the original is unchanged.</span>
 
 <span class="sd">        Raises</span>
 <span class="sd">        ------</span>
 <span class="sd">        ValueError</span>
-<span class="sd">            If a key is not in the protocol, or a choice is not one of its</span>
-<span class="sd">            options.</span>
+<span class="sd">            If a key is absent from the protocol or a choice is not available.</span>
 
 <span class="sd">        Examples</span>
 <span class="sd">        --------</span>

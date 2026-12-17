@@ -67,7 +67,7 @@
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="Grouping.as_values" href="pulserver.ir.Grouping.as_values.html" />
-    <link rel="prev" title="WaveBudget.raster_us" href="pulserver.ir.WaveBudget.raster_us.html" />
+    <link rel="prev" title="WaveBudget" href="pulserver.ir.WaveBudget.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="latest" />
@@ -503,7 +503,14 @@
             </div>
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.ir.Grouping"><code class="docutils literal notranslate"><span class="pre">Grouping</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.ir.Grouping"><code class="docutils literal notranslate"><span class="pre">Grouping</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.ir.Grouping.boundary_gradient_hz_per_m"><code class="docutils literal notranslate"><span class="pre">Grouping.boundary_gradient_hz_per_m</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.ir.Grouping.split_by_pulses"><code class="docutils literal notranslate"><span class="pre">Grouping.split_by_pulses</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.ir.Grouping.split_by_readouts"><code class="docutils literal notranslate"><span class="pre">Grouping.split_by_readouts</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.ir.Grouping.split_navigators"><code class="docutils literal notranslate"><span class="pre">Grouping.split_navigators</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.ir.Grouping.split_edge_delays"><code class="docutils literal notranslate"><span class="pre">Grouping.split_edge_delays</span></code></a></li>
+</ul>
+</li>
 </ul>
             </nav>
         </div>
@@ -521,54 +528,84 @@
 <dt class="sig sig-object py" id="pulserver.ir.Grouping">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pulserver.ir.</span></span><span class="sig-name descname"><span class="pre">Grouping</span></span><a class="reference internal" href="../_modules/pulserver/ir/_convert.html#Grouping"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.ir.Grouping" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
-<p>Rule by which the blocks of a repetition are grouped into virtual segments.</p>
-<p>The repetition is cut into contiguous runs of blocks, each a virtual
-segment the interpreter prepares once and plays as segment instances. A
-boundary may fall between two blocks only where every gradient is within
-<a class="reference internal" href="pulserver.ir.Grouping.boundary_gradient_hz_per_m.html#pulserver.ir.Grouping.boundary_gradient_hz_per_m" title="pulserver.ir.Grouping.boundary_gradient_hz_per_m"><code class="xref py py-attr docutils literal notranslate"><span class="pre">boundary_gradient_hz_per_m</span></code></a> of zero at the join, and falls only at
-the last such join between a readout and the next RF pulse. The default suits
-an interpreter that begins a segment by setting its gradients; one that can
-begin a segment under a gradient states a large <code class="docutils literal notranslate"><span class="pre">boundary_gradient_hz_per_m</span></code>.</p>
+<p>Rules for grouping the blocks of a repetition into virtual segments.</p>
+<p>A virtual segment contains consecutive blocks that can be prepared
+once by the interpreter and executed as segment instances. Boundaries
+are permitted only at joins where all gradients are within
+<a class="reference internal" href="#pulserver.ir.Grouping.boundary_gradient_hz_per_m" title="pulserver.ir.Grouping.boundary_gradient_hz_per_m"><code class="xref py py-attr docutils literal notranslate"><span class="pre">boundary_gradient_hz_per_m</span></code></a> of zero, at the last such join
+between a readout and the next RF pulse. The default supports an
+interpreter that sets gradients at segment start. An interpreter able
+to start a segment under a gradient can specify a larger threshold.</p>
+<p class="rubric">Attributes</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.ir.Grouping.boundary_gradient_hz_per_m">
+<span class="sig-name descname"><span class="pre">boundary_gradient_hz_per_m</span></span><a class="headerlink" href="#pulserver.ir.Grouping.boundary_gradient_hz_per_m" title="Link to this definition">#</a></dt>
+<dd><p>Maximum absolute gradient amplitude at a boundary, in Hz/m.</p>
 <dl class="field-list simple">
-<dt class="field-odd">Attributes<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>boundary_gradient_hz_per_m</strong> (<em>float</em>) – Largest gradient amplitude, in Hz/m, at a join where a boundary may
-fall.</p></li>
-<li><p><strong>split_by_pulses, split_by_readouts</strong> – Whether runs that play different RF events, or different ADC events,
-are different virtual segments.</p></li>
-<li><p><strong>split_navigators</strong> (<em>bool</em>) – Whether a navigator readout is a virtual segment of its own.</p></li>
-<li><p><strong>split_edge_delays</strong> (<em>bool</em>) – Whether a pure delay may be a virtual segment of its own, a wait.</p></li>
-</ul>
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)">float</a></p>
 </dd>
 </dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.ir.Grouping.split_by_pulses">
+<span class="sig-name descname"><span class="pre">split_by_pulses</span></span><a class="headerlink" href="#pulserver.ir.Grouping.split_by_pulses" title="Link to this definition">#</a></dt>
+<dt class="sig sig-object py" id="pulserver.ir.Grouping.split_by_readouts">
+<span class="sig-name descname"><span class="pre">split_by_readouts</span></span><a class="headerlink" href="#pulserver.ir.Grouping.split_by_readouts" title="Link to this definition">#</a></dt>
+<dd><p>Create separate virtual segments for different RF or ADC events,
+respectively.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.ir.Grouping.split_navigators">
+<span class="sig-name descname"><span class="pre">split_navigators</span></span><a class="headerlink" href="#pulserver.ir.Grouping.split_navigators" title="Link to this definition">#</a></dt>
+<dd><p>Place a navigator readout in a separate virtual segment.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)">bool</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.ir.Grouping.split_edge_delays">
+<span class="sig-name descname"><span class="pre">split_edge_delays</span></span><a class="headerlink" href="#pulserver.ir.Grouping.split_edge_delays" title="Link to this definition">#</a></dt>
+<dd><p>Allow a pure delay to form a separate waiting segment.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)">bool</a></p>
+</dd>
+</dl>
+</dd></dl>
+
 <p class="rubric">Notes</p>
 <ul class="simple">
-<li><p>The preparation, excitation and refocusing pulses from the repetition’s
-start, or from the first RF pulse after a readout, up to the next readout
-play in one segment with it.</p></li>
-<li><p>A boundary must fall where the <code class="docutils literal notranslate"><span class="pre">NOROT</span></code> or <code class="docutils literal notranslate"><span class="pre">PMC</span></code> label changes, since the
-interpreter sets one prescription rotation per segment instance; conversion
-fails when such a change falls under a gradient.</p></li>
-<li><p>A section the <code class="docutils literal notranslate"><span class="pre">PACK_START</span></code> and <code class="docutils literal notranslate"><span class="pre">PACK_END</span></code> labels mark
-(<code class="docutils literal notranslate"><span class="pre">pypulseqpp.Sequence.pack_sections</span></code>) is cut at its start and at its end,
-both refused under a gradient, and nowhere inside: a <code class="docutils literal notranslate"><span class="pre">NOROT</span></code> or <code class="docutils literal notranslate"><span class="pre">PMC</span></code>
-change inside it is refused, and its pure delays, however long, stay blocks
-of it. A plain pure delay right after a section that is no wait of its own
-under <code class="docutils literal notranslate"><span class="pre">split_edge_delays</span></code> ends the section’s segment as its quiet tail, as
-it ends any other segment.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">split_by_pulses</span></code> and <code class="docutils literal notranslate"><span class="pre">split_by_readouts</span></code> move no boundary: repetitions
-whose blocks play other definitions at the same positions (duration, RF and
-gradient definitions, or readouts) become variants of the segment;
+<li><p>Preparation, excitation and refocusing pulses from the start of a
+repetition (or first RF pulse following a readout) to the next readout
+form one segment together with that readout.</p></li>
+<li><p>A change in the <code class="docutils literal notranslate"><span class="pre">NOROT</span></code> or <code class="docutils literal notranslate"><span class="pre">PMC</span></code> label requires a boundary because
+the interpreter sets one prescription rotation per segment instance.
+Conversion fails if the gradient at that join exceeds the threshold.</p></li>
+<li><p>Packed sections delimited by <code class="docutils literal notranslate"><span class="pre">PACK_START</span></code> and <code class="docutils literal notranslate"><span class="pre">PACK_END</span></code>
+(<code class="docutils literal notranslate"><span class="pre">pypulseqpp.Sequence.pack_sections</span></code>) require boundaries at their
+start and end, subject to the same gradient condition. Internal
+boundaries, including changes in <code class="docutils literal notranslate"><span class="pre">NOROT</span></code> or <code class="docutils literal notranslate"><span class="pre">PMC</span></code>, are not
+permitted; pure delays remain internal. A pure delay immediately
+after the packed section that does not constitute a separate waiting
+segment forms the quiet tail, as for any other segment.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">split_by_pulses</span></code> and <code class="docutils literal notranslate"><span class="pre">split_by_readouts</span></code> preserve existing
+boundaries: different block definitions at corresponding positions
+(duration, RF, gradient or ADC) create segment variants.
 <code class="docutils literal notranslate"><span class="pre">split_navigators</span></code> and <code class="docutils literal notranslate"><span class="pre">split_edge_delays</span></code> add boundaries.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">split_edge_delays</span></code>: a conversion under a <a class="reference internal" href="pulserver.ir.SequencerTiming.html#pulserver.ir.SequencerTiming" title="pulserver.ir.SequencerTiming"><code class="xref py py-class docutils literal notranslate"><span class="pre">SequencerTiming</span></code></a> makes a
-wait of every pure delay at least
-<a class="reference internal" href="pulserver.ir.SequencerTiming.shortest_wait_segment_us.html#pulserver.ir.SequencerTiming.shortest_wait_segment_us" title="pulserver.ir.SequencerTiming.shortest_wait_segment_us"><code class="xref py py-attr docutils literal notranslate"><span class="pre">SequencerTiming.shortest_wait_segment_us</span></code></a> long, wherever it falls, and
-keeps every shorter one in the segment around it; without one, every pure
-delay at the edge of a segment is a wait. A pure delay that waits for an
-input trigger is a wait wherever it falls in the first case and at a
-segment’s edge in the second. An interpreter that inserts transmit-to-receive
-switching time at every segment boundary needs as few segments as possible,
-and sets this False.</p></li>
+<li><p>With <code class="docutils literal notranslate"><span class="pre">split_edge_delays</span></code> and a <a class="reference internal" href="pulserver.ir.SequencerTiming.html#pulserver.ir.SequencerTiming" title="pulserver.ir.SequencerTiming"><code class="xref py py-class docutils literal notranslate"><span class="pre">SequencerTiming</span></code></a>, each pure
+delay of at least <a class="reference internal" href="pulserver.ir.SequencerTiming.shortest_wait_segment_us.html#pulserver.ir.SequencerTiming.shortest_wait_segment_us" title="pulserver.ir.SequencerTiming.shortest_wait_segment_us"><code class="xref py py-attr docutils literal notranslate"><span class="pre">SequencerTiming.shortest_wait_segment_us</span></code></a>
+forms a waiting segment irrespective of its position. Shorter delays
+remain in the surrounding segment. Without sequencer timing, pure
+delays at segment edges form separate waiting segments. An input-trigger
+wait forms a waiting segment anywhere in the first case, and at an edge
+in the second. Interpreters requiring transmit-to-receive switching
+time at every boundary may disable this rule to minimize segment count.</p></li>
 </ul>
 <p class="rubric">Examples</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">pulserver</span><span class="w"> </span><span class="kn">import</span> <span class="n">ir</span>
@@ -588,27 +625,6 @@ and sets this False.</p></li>
 </tbody>
 </table>
 </div>
-<p class="rubric">Attributes</p>
-<div class="pst-scrollable-table-container"><table class="autosummary longtable table">
-<tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="pulserver.ir.Grouping.boundary_gradient_hz_per_m.html#pulserver.ir.Grouping.boundary_gradient_hz_per_m" title="pulserver.ir.Grouping.boundary_gradient_hz_per_m"><code class="xref py py-obj docutils literal notranslate"><span class="pre">boundary_gradient_hz_per_m</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="pulserver.ir.Grouping.split_by_pulses.html#pulserver.ir.Grouping.split_by_pulses" title="pulserver.ir.Grouping.split_by_pulses"><code class="xref py py-obj docutils literal notranslate"><span class="pre">split_by_pulses</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="pulserver.ir.Grouping.split_by_readouts.html#pulserver.ir.Grouping.split_by_readouts" title="pulserver.ir.Grouping.split_by_readouts"><code class="xref py py-obj docutils literal notranslate"><span class="pre">split_by_readouts</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="pulserver.ir.Grouping.split_edge_delays.html#pulserver.ir.Grouping.split_edge_delays" title="pulserver.ir.Grouping.split_edge_delays"><code class="xref py py-obj docutils literal notranslate"><span class="pre">split_edge_delays</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="pulserver.ir.Grouping.split_navigators.html#pulserver.ir.Grouping.split_navigators" title="pulserver.ir.Grouping.split_navigators"><code class="xref py py-obj docutils literal notranslate"><span class="pre">split_navigators</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-</tbody>
-</table>
-</div>
 </section>
 
 
@@ -623,12 +639,12 @@ and sets this False.</p></li>
                   
 <div class="prev-next-area">
     <a class="left-prev"
-       href="pulserver.ir.WaveBudget.raster_us.html"
+       href="pulserver.ir.WaveBudget.html"
        title="previous page">
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">WaveBudget.raster_us</p>
+        <p class="prev-next-title">WaveBudget</p>
       </div>
     </a>
     <a class="right-next"
@@ -658,7 +674,14 @@ and sets this False.</p></li>
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.ir.Grouping"><code class="docutils literal notranslate"><span class="pre">Grouping</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.ir.Grouping"><code class="docutils literal notranslate"><span class="pre">Grouping</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.ir.Grouping.boundary_gradient_hz_per_m"><code class="docutils literal notranslate"><span class="pre">Grouping.boundary_gradient_hz_per_m</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.ir.Grouping.split_by_pulses"><code class="docutils literal notranslate"><span class="pre">Grouping.split_by_pulses</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.ir.Grouping.split_by_readouts"><code class="docutils literal notranslate"><span class="pre">Grouping.split_by_readouts</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.ir.Grouping.split_navigators"><code class="docutils literal notranslate"><span class="pre">Grouping.split_navigators</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.ir.Grouping.split_edge_delays"><code class="docutils literal notranslate"><span class="pre">Grouping.split_edge_delays</span></code></a></li>
+</ul>
+</li>
 </ul>
   </nav></div>
 

@@ -37,13 +37,11 @@
 
 
 
-.. rubric:: Attributes
+
+.. rubric:: Other attributes
 
 .. autosummary::
    :toctree:
    :nosignatures:
 
-   ~SequencePlugin.enable_pmc
-   ~SequencePlugin.protocol
    ~SequencePlugin.reads_exam
-   ~SequencePlugin.strict_limits

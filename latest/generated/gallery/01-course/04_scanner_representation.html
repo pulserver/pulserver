@@ -537,15 +537,15 @@ when developing a sequence offline. This lesson shows how to verify the
 design and inspect its PulSeg representation.</p>
 <p><strong>Learning objectives</strong></p>
 <ul class="simple">
-<li><p>See the checks a design must pass, and what the operator reads on failure.</p></li>
-<li><p>Fix a failing design at a lower slew rate.</p></li>
-<li><p>See a scan of hundreds of blocks become a few segments the scanner
-prepares once, and what changes each time they play.</p></li>
+<li><p>Identify the checks and the diagnostic reported when a design violates a limit.</p></li>
+<li><p>Redesign a sequence at a lower slew rate after a PNS violation.</p></li>
+<li><p>Inspect how virtual segments and their instances represent a sequence of
+hundreds of blocks, and which parameters change between instances.</p></li>
 </ul>
 <p>Previous: <a class="reference internal" href="03_evaluate.html"><span class="doc">3. Efficient evaluate()</span></a>. Next: <a class="reference internal" href="05_fse_evaluate.html"><span class="doc">5. 3D FSE with an approximate evaluate()</span></a>.</p>
 <section id="the-whole-scan">
 <h2>The whole scan<a class="headerlink" href="#the-whole-scan" title="Link to this heading">#</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">gre2d</span></code> at 64 x 64, as in lesson 1, written to a Pulseq file.</p>
+<p>Generate the 64 x 64 <code class="docutils literal notranslate"><span class="pre">gre2d</span></code> sequence from lesson 1 as a Pulseq file.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span><span class="w">
 </span><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <a class="sphx-glr-backref-module-pathlib sphx-glr-backref-type-py-class reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="pathlib.Path"><span class="n">Path</span></a><span class="w">
 </span><span class="w">
@@ -600,16 +600,19 @@ rheobase-chronaxie model:</p>
 <div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>PNS of 134% of the chronaxie threshold exceeds 100%, on z in block 221
 </pre></div>
 </div>
-<p>Refused. pulserver then designs again at a lower slew rate, as done by hand
-below; a strict plugin (<code class="docutils literal notranslate"><span class="pre">strict_limits</span></code>) shows this message instead
+<p>The design raises a PNS violation. Pulserver’s interactive design
+workflow can redesign at a lower slew rate, as demonstrated below. With
+<code class="docutils literal notranslate"><span class="pre">strict_limits</span></code>, the plugin rejects the design instead
 (<a class="reference internal" href="../../../explanations/safety-checks.html"><span class="doc">Safety checks</span></a>).</p>
-<p>Gradients and slew rate stay within limits, but the slice rephaser drives
-the nerve response just above threshold.</p>
+<p>Although gradient amplitudes and slew rates remain within their limits,
+the slice-selection rephasing gradient produces an estimated nerve
+response just above threshold.</p>
 <img src="../../../_images/sphx_glr_04_scanner_representation_001.png" srcset="../../../_images/sphx_glr_04_scanner_representation_001.png" alt="04 scanner representation" class = "sphx-glr-single-img"/></section>
 <section id="design-at-a-lower-slew-rate">
 <h2>Design at a lower slew rate<a class="headerlink" href="#design-at-a-lower-slew-rate" title="Link to this heading">#</a></h2>
-<p>Design at a lower slew rate and check against the same scanner. A scanner
-can send such a design limit (<code class="docutils literal notranslate"><span class="pre">design_max_slew</span></code>).</p>
+<p>Reduce the design slew-rate limit and repeat the check against the same
+scanner limits. The scanner can specify this design constraint through
+<code class="docutils literal notranslate"><span class="pre">design_max_slew</span></code>.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Opts.html#pypulseqpp.Opts" title="pypulseqpp.Opts"><span class="n">gentle</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Opts.html#pypulseqpp.Opts" title="pypulseqpp.Opts"><span class="n">pp</span><span class="o">.</span><span class="n">Opts</span></a><span class="p">(</span><span class="w">
 </span>    <span class="n">max_grad</span><span class="o">=</span><span class="mi">50</span><span class="p">,</span><span class="w">
 </span>    <span class="n">grad_unit</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">mT/m</span><span class="s2">&quot;</span><span class="p">,</span><span class="w">
@@ -629,7 +632,7 @@ can send such a design limit (<code class="docutils literal notranslate"><span c
 <img src="../../../_images/sphx_glr_04_scanner_representation_002.png" srcset="../../../_images/sphx_glr_04_scanner_representation_002.png" alt="04 scanner representation" class = "sphx-glr-single-img"/><div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>no problems
 </pre></div>
 </div>
-<p>Same TE and TR, nerve response under threshold.</p>
+<p>TE and TR are unchanged; the estimated nerve response is below threshold.</p>
 </section>
 <section id="segments">
 <h2>Segments<a class="headerlink" href="#segments" title="Link to this heading">#</a></h2>
@@ -655,7 +658,7 @@ segment 0: 5 block(s), RF, gradients and ADC
 segment 1: 1 block(s), a pure delay
 </pre></div>
 </div>
-<p>Segment 0 excites, encodes and reads out; segment 1 waits for the next TR:</p>
+<p>Segment 0 contains excitation, encoding and readout; segment 1 contains the delay to the next TR:</p>
 <img src="../../../_images/sphx_glr_04_scanner_representation_003.png" srcset="../../../_images/sphx_glr_04_scanner_representation_003.png" alt="04 scanner representation" class = "sphx-glr-single-img"/></section>
 <section id="changes-between-trs">
 <h2>Changes between TRs<a class="headerlink" href="#changes-between-trs" title="Link to this heading">#</a></h2>
@@ -668,24 +671,24 @@ specify parameters for individual executions, including:</p>
 <li><p>ADC phase and frequency offsets, or no acquisition;</p></li>
 <li><p>trigger waits and digital outputs.</p></li>
 </ul>
-<p><a class="reference internal" href="../../pulserver.ir.played_blocks.html#pulserver.ir.played_blocks" title="pulserver.ir.played_blocks"><code class="xref py py-func docutils literal notranslate"><span class="pre">played_blocks()</span></code></a> walks the cache with the scanner’s C library:</p>
+<p>The <a class="reference internal" href="../../pulserver.ir.played_blocks.html#pulserver.ir.played_blocks" title="pulserver.ir.played_blocks"><code class="xref py py-func docutils literal notranslate"><span class="pre">played_blocks()</span></code></a> function uses the scanner’s C library to traverse the IR cache:</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="numpy.ndarray"><span class="n">gy</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">played</span></a><span class="p">[</span><span class="s2">&quot;</span><span class="s2">gradient_hz_per_m</span><span class="s2">&quot;</span><span class="p">]</span><span class="p">[</span><span class="p">:</span><span class="p">,</span> <span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="int"><span class="n">blocks</span></a><span class="p">)</span><span class="w">
 </span><a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-attribute reference external" href="https://numpy.org/doc/stable/reference/arrays.scalars.html#numpy.int64" title="numpy.int64"><span class="n">phase_encoding</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ufunc.html#numpy.ufunc" title="numpy.ufunc"><span class="n">np</span><span class="o">.</span><span class="n">abs</span></a><span class="p">(</span><a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="numpy.ndarray"><span class="n">gy</span></a><span class="p">)</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="str"><span class="n">axis</span></a><span class="o">=</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">argmax</span><span class="p">(</span><span class="p">)</span><span class="w">
 </span><a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="numpy.ndarray"><span class="n">rf_phase</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">played</span></a><span class="p">[</span><span class="s2">&quot;</span><span class="s2">rf_phase_rad</span><span class="s2">&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="int"><span class="n">blocks</span></a><span class="p">)</span><span class="p">[</span><span class="p">:</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span><span class="w">
 </span><a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="numpy.ndarray"><span class="n">acquires</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">played</span></a><span class="p">[</span><span class="s2">&quot;</span><span class="s2">adc</span><span class="s2">&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="int"><span class="n">blocks</span></a><span class="p">)</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="str"><span class="n">axis</span></a><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<img src="../../../_images/sphx_glr_04_scanner_representation_004.png" srcset="../../../_images/sphx_glr_04_scanner_representation_004.png" alt="04 scanner representation" class = "sphx-glr-single-img"/><p>Dummy TRs play segment 0 without phase encoding or ADC. Then the phase
-encode steps through 64 lines, and the RF phase follows the 117° quadratic
-spoiling schedule. Preparation does not grow with the scan
-(<a class="reference internal" href="../../../explanations/scanner-representation.html"><span class="doc">PulSeg representation</span></a>).</p>
+<img src="../../../_images/sphx_glr_04_scanner_representation_004.png" srcset="../../../_images/sphx_glr_04_scanner_representation_004.png" alt="04 scanner representation" class = "sphx-glr-single-img"/><p>During dummy repetitions, segment 0 is executed without phase encoding
+or ADC. The imaging repetitions then traverse 64 phase-encoding lines
+with the 117° quadratic RF spoiling schedule. Reusing these virtual
+segments avoids preparing a separate block pattern for every line (<a class="reference internal" href="../../../explanations/scanner-representation.html"><span class="doc">PulSeg representation</span></a>).</p>
 </section>
 <section id="take-home">
 <h2>Take-home<a class="headerlink" href="#take-home" title="Link to this heading">#</a></h2>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">ir.check_limits</span></code> tests the design on the physical axes, against the
-scanner’s limits; a refusal names the limit.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">ir.check_limits</span></code> checks the design in the physical gradient frame
+against the scanner’s limits and reports any violations.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">ir.convert</span></code> represents the scan as virtual segments and their instances.</p></li>
-<li><p>Between TRs, only amplitudes, phases, offsets and acquisition change.</p></li>
+<li><p>In this sequence, amplitudes, phases, offsets and ADC enablement vary between instances.</p></li>
 </ul>
 </section>
 <section id="task-statement">
@@ -706,7 +709,7 @@ phase-encoding amplitude and RF phase of every TR from pulserver.ir.played_block
 <li><p><a class="reference internal" href="../../pulserver.ir.convert.html#pulserver.ir.convert" title="pulserver.ir.convert"><code class="xref py py-func docutils literal notranslate"><span class="pre">convert()</span></code></a>, <a class="reference internal" href="../../pulserver.ir.segmentation.html#pulserver.ir.segmentation" title="pulserver.ir.segmentation"><code class="xref py py-func docutils literal notranslate"><span class="pre">segmentation()</span></code></a> and <a class="reference internal" href="../../pulserver.ir.played_blocks.html#pulserver.ir.played_blocks" title="pulserver.ir.played_blocks"><code class="xref py py-func docutils literal notranslate"><span class="pre">played_blocks()</span></code></a> for conversion and inspection.</p></li>
 <li><p><a class="reference internal" href="../../../explanations/scanner-representation.html"><span class="doc">PulSeg representation</span></a> for the underlying representation.</p></li>
 </ul>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.861 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 1.285 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-generated-gallery-01-course-04-scanner-representation-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../../_downloads/5fbc9d094c76c242c318affc1eaa7b11/04_scanner_representation.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">04_scanner_representation.ipynb</span></code></a></p>

@@ -1,6 +1,9 @@
 # `pics_noncart_train`
 
-``pics_noncart`` of the one image the readouts of a train fill, their place in the train (``ECO``) merged, one image per slice and loop position.
+Apply ``pics_noncart`` to acquisitions in which an echo train samples one image.
+
+Merge the echo counter (``ECO``) within each reconstruction unit, returning
+one image per slice and loop position.
 
 Paired with: [`mprage_stack_of_spirals3d`](../sequences/mprage_stack_of_spirals3d.md), [`mprage_stack_of_stars3d`](../sequences/mprage_stack_of_stars3d.md).
 

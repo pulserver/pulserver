@@ -512,39 +512,38 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">Prewhiten</span><span class="p">(</span><span class="n">Gadget</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Whiten the channels of each readout with the stream's noise measurement.</span>
 
-<span class="sd">    Readouts flagged ``IS_NOISE_MEASUREMENT`` are collected and consumed: no unit</span>
-<span class="sd">    receives them. At the first readout that is not noise, the whitening matrix</span>
-<span class="sd">    ``W`` is computed from the collected samples (:func:`bartorch.tools.whiten`),</span>
-<span class="sd">    stored in ``context.noise`` and applied from the left to every readout of the</span>
-<span class="sd">    stream, that one included, so the noise of the whitened channels has unit</span>
-<span class="sd">    covariance.</span>
+<span class="sd">    Readouts flagged ``IS_NOISE_MEASUREMENT`` are collected and consumed before</span>
+<span class="sd">    reconstruction. At the first non-noise readout, compute the whitening matrix ``W``</span>
+<span class="sd">    from the accumulated noise samples (:func:`bartorch.tools.whiten`), store it in</span>
+<span class="sd">    ``context.noise``, and left-multiply this and subsequent readouts by ``W`` to obtain</span>
+<span class="sd">    unit channel noise covariance.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    required : bool, default=False</span>
-<span class="sd">        Raise :class:`~pulserver.recon.MissingCalibration`, not log a warning,</span>
-<span class="sd">        when the first non-noise readout finds no ``W``.</span>
+<span class="sd">        Raise :class:`~pulserver.recon.MissingCalibration` instead of warning if whitening</span>
+<span class="sd">        is unavailable for the first non-noise readout.</span>
 
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
 <span class="sd">    ValueError</span>
-<span class="sd">        From a call, if the collected noise has at most as many samples as</span>
-<span class="sd">        channels, or a readout does not have the channels of ``W``.</span>
+<span class="sd">        If noise samples do not outnumber channels, or a readout has a channel count</span>
+<span class="sd">        incompatible with ``W``.</span>
 
 <span class="sd">    Notes</span>
 <span class="sd">    -----</span>
 <span class="sd">    - ``W Ψ W^H = I`` for the channel covariance ``Ψ`` of the collected samples.</span>
-<span class="sd">    - A readout whose ``sample_time_us`` differs from that of the noise readouts is</span>
-<span class="sd">      also multiplied by the square root of the ratio of the two, the noise</span>
-<span class="sd">      variance of a sample being inversely proportional to its dwell time. Noise</span>
-<span class="sd">      readouts after the first readout that is not noise are consumed and not</span>
-<span class="sd">      used.</span>
-<span class="sd">    - Without noise readouts, ``W`` is the exam's ``NOISE_COVARIANCE``, which</span>
-<span class="sd">      :meth:`startup` loads when its coil labels are those of the header. With</span>
-<span class="sd">      neither, readouts pass unchanged and a warning is logged once.</span>
-<span class="sd">    - A plugin that rejects noise readouts with ``reject_flags`` gives the gadget no</span>
-<span class="sd">      noise to estimate from. Noise readouts of zeros, which a noiseless</span>
-<span class="sd">      simulation plays, count as none.</span>
+<span class="sd">    - Correct for a difference between the imaging and calibration dwell times</span>
+<span class="sd">      (``sample_time_us``) by multiplying by the square root of their ratio, since sample</span>
+<span class="sd">      noise variance is inversely proportional to dwell time. Noise readouts after the</span>
+<span class="sd">      first non-noise acquisition are discarded.</span>
+<span class="sd">    - If no noise measurement is available, use the exam's ``NOISE_COVARIANCE`` loaded</span>
+<span class="sd">      during :meth:`startup` when coil labels match the header. With neither source</span>
+<span class="sd">      available, pass readouts unchanged and issue a single warning (or raise if</span>
+<span class="sd">      required).</span>
+<span class="sd">    - A plugin that rejects noise acquisitions via ``reject_flags`` cannot estimate noise</span>
+<span class="sd">      covariance in this gadget. Zero-valued noise readouts from noiseless simulations</span>
+<span class="sd">      also provide no calibration.</span>
 <span class="sd">    - Corresponds to Gadgetron's ``NoiseAdjustGadget``.</span>
 
 <span class="sd">    Examples</span>
@@ -585,7 +584,7 @@
 <div class="viewcode-block" id="Prewhiten.startup">
 <a class="viewcode-back" href="../../../generated/pulserver.recon.Prewhiten.startup.html#pulserver.recon.Prewhiten.startup">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">startup</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""Begin a stream; take the exam's stored noise covariance when its coil labels are those of the header.</span>
+<span class="w">        </span><span class="sd">"""Initialize the stream using exam noise covariance if its coil labels match the MRD header.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -644,10 +643,10 @@
 <div class="viewcode-block" id="Prewhiten.publish">
 <a class="viewcode-back" href="../../../generated/pulserver.recon.Prewhiten.publish.html#pulserver.recon.Prewhiten.publish">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">publish</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Store the whitening of the stream as the exam's ``NOISE_COVARIANCE``.</span>
+<span class="w">        </span><span class="sd">"""Store the stream's prewhitening calibration as the exam's ``NOISE_COVARIANCE``.</span>
 
-<span class="sd">        For the ``finish`` of a plugin that reconstructs a noise series, whose</span>
-<span class="sd">        readouts are all noise, so that no readout resolves the whitening.</span>
+<span class="sd">        Call from the ``finish`` hook of a noise-only reconstruction plugin: no non-noise</span>
+<span class="sd">        readout is available to trigger the whitening calculation.</span>
 
 <span class="sd">        Raises</span>
 <span class="sd">        ------</span>
@@ -711,15 +710,14 @@
 <div class="viewcode-block" id="CompressChannels">
 <a class="viewcode-back" href="../../../generated/pulserver.recon.CompressChannels.html#pulserver.recon.CompressChannels">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">CompressChannels</span><span class="p">(</span><span class="n">Gadget</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Project the receive channels of each readout onto ``n_virtual`` virtual channels as it arrives.</span>
+<span class="w">    </span><span class="sd">"""Project incoming readouts onto ``n_virtual`` virtual receiver channels.</span>
 
-<span class="sd">    The calibration readouts (``REF`` or ``IMA``) that lead a scan are held</span>
-<span class="sd">    until the first readout that is not one, and, where the header's encoding</span>
-<span class="sd">    limits state several slices, until every slice has given some. The basis</span>
-<span class="sd">    is the ``n_virtual`` eigenvectors of largest eigenvalue of their channel</span>
-<span class="sd">    covariance (:func:`bartorch.tools.cc`), from the readouts of the first</span>
-<span class="sd">    contrast, or from all where none is of it; it is stored in</span>
-<span class="sd">    ``context.coil_compression``.</span>
+<span class="sd">    Buffer the initial calibration readouts (``REF`` or ``IMA``) until the first</span>
+<span class="sd">    non-calibration readout and, for multislice encodings, until every prescribed slice</span>
+<span class="sd">    has contributed calibration data. The compression basis contains the ``n_virtual``</span>
+<span class="sd">    leading eigenvectors of channel covariance (:func:`bartorch.tools.cc`), estimated from</span>
+<span class="sd">    the first contrast (all calibration readouts if that contrast is absent), and is</span>
+<span class="sd">    stored in ``context.coil_compression``.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -728,10 +726,11 @@
 <span class="sd">    geometric : bool, default=False</span>
 <span class="sd">        Keep a basis per position along the readout.</span>
 <span class="sd">    leading : int, default=0</span>
-<span class="sd">        Readouts that give the basis of a stream of a non-Cartesian encoding</span>
-<span class="sd">        space that opens with no calibration readout.</span>
+<span class="sd">        Number of initial non-Cartesian readouts used to estimate the basis if no leading</span>
+<span class="sd">        calibration is available.</span>
 <span class="sd">    batch : int, default=1</span>
-<span class="sd">        Most readouts projected together; 1 projects each as it arrives.</span>
+<span class="sd">        Maximum number of readouts projected together; 1 processes each readout on</span>
+<span class="sd">        arrival.</span>
 
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
@@ -749,58 +748,48 @@
 
 <span class="sd">    Notes</span>
 <span class="sd">    -----</span>
-<span class="sd">    - The held readouts are then given on, projected, ahead of the readout that</span>
-<span class="sd">      released them, and every later readout is projected as it arrives, so a</span>
-<span class="sd">      buffer holds ``n_virtual`` channels. Readouts held when the stream ends are</span>
-<span class="sd">      given on by :meth:`release`. The maps :func:`~pulserver.recon.coil_maps`</span>
-<span class="sd">      estimates record the basis.</span>
-<span class="sd">    - Navigator and odd/even phase-reference readouts are held, projected and given</span>
-<span class="sd">      on with the readouts around them, so every readout of a buffer or a phase</span>
-<span class="sd">      fit has the same channels; they give no basis.</span>
-<span class="sd">    - A Cartesian stream whose first readout of neither kind is not a calibration</span>
-<span class="sd">      readout holds its readouts until every slice its header's encoding limits</span>
-<span class="sd">      state has read the k-space centre line of their encoding space, the</span>
-<span class="sd">      header's ``center``, and they give the basis.</span>
-<span class="sd">    - A stream of an encoding space the header does not state as Cartesian that</span>
-<span class="sd">      opens without calibration holds its first ``leading`` readouts of neither</span>
-<span class="sd">      kind, as a non-Cartesian scan whose every readout crosses the k-space</span>
-<span class="sd">      centre does, and they give the basis; with ``leading`` 0 it passes</span>
-<span class="sd">      unchanged.</span>
+<span class="sd">    - Once the basis is available, release compressed buffered readouts before processing</span>
+<span class="sd">      the readout that triggered release. Subsequent readouts are compressed on arrival,</span>
+<span class="sd">      producing buffers with ``n_virtual`` channels. :meth:`release` processes readouts</span>
+<span class="sd">      remaining at the end of the stream. Coil maps estimated by</span>
+<span class="sd">      :func:`~pulserver.recon.coil_maps` retain the corresponding compression basis.</span>
+<span class="sd">    - Navigator and odd/even phase-reference readouts are compressed and released with</span>
+<span class="sd">      neighbouring readouts, so all samples used by a buffer or phase fit have matching</span>
+<span class="sd">      virtual channels. They do not contribute to basis estimation.</span>
+<span class="sd">    - If a Cartesian stream starts without calibration readouts (excluding navigators and</span>
+<span class="sd">      phase references), buffer acquisitions until every prescribed slice has acquired the</span>
+<span class="sd">      central k-space line specified by ``center``. Estimate the basis from those lines.</span>
+<span class="sd">    - For a non-Cartesian encoding without leading calibration data, estimate the basis</span>
+<span class="sd">      from the first ``leading`` eligible readouts, e.g. for trajectories crossing the</span>
+<span class="sd">      k-space centre on every readout. With ``leading=0``, readouts pass unchanged.</span>
 <span class="sd">    - A stream whose readouts have no more than ``n_virtual`` channels passes</span>
 <span class="sd">      unchanged, as do noise readouts.</span>
-<span class="sd">    - Place the gadget after :class:`Prewhiten`, so the basis is that of whitened</span>
-<span class="sd">      channels, and before any gadget that changes the header of a readout: a held</span>
-<span class="sd">      readout is given on with its acquisition as this gadget received it.</span>
-<span class="sd">    - With ``geometric``, the basis is one per position along the readout in image</span>
-<span class="sd">      space, estimated from the held calibration readouts on their readout grid,</span>
-<span class="sd">      neighbouring bases rotated onto each other so each virtual channel's</span>
-<span class="sd">      sensitivity stays smooth along the readout (Zhang et al., Magn Reson Med</span>
-<span class="sd">      2013, doi:10.1002/mrm.24267), and each readout is projected position by</span>
-<span class="sd">      position.</span>
-<span class="sd">    - A readout is taken onto its grid by ``grid(acquisition, samples)``, which</span>
-<span class="sd">      returns ``(matrix, reverse[, on_grid])`` with ``data @ matrix`` the readout</span>
-<span class="sd">      on the grid, run backwards where ``reverse``, or ``None`` for a readout</span>
-<span class="sd">      sampled on its grid; the projected readout is returned on its own samples,</span>
-<span class="sd">      so the resampling that follows takes it onto the grid unchanged, or with</span>
-<span class="sd">      ``on_grid`` on the grid itself, marked so that the resampling passes it on.</span>
-<span class="sd">      Without ``grid`` every readout is taken as sampled on its grid. A readout</span>
-<span class="sd">      whose grid is of another length than the basis's, as that of a field pair</span>
-<span class="sd">      sampled on its own matrix, is projected by the basis resampled onto its grid</span>
-<span class="sd">      by physical position (``geometric_basis_on``), the two grids'</span>
-<span class="sd">      ``(columns, fov)`` given by ``geometry(space)`` for their encoding spaces;</span>
-<span class="sd">      without ``geometry`` it cannot be projected.</span>
-<span class="sd">    - With ``batch`` above 1, readouts after the basis are held and given on</span>
-<span class="sd">      projected together, in the order they arrived, by one product on the</span>
-<span class="sd">      reconstruction's device (``context.device``, the host where ``None``;</span>
-<span class="sd">      ``projected_readouts``): once ``batch`` are held, and at a readout that ends</span>
-<span class="sd">      an image or a segment (``LAST_IN_SLICE``, ``CONTRAST``, ``PHASE``,</span>
-<span class="sd">      ``REPETITION``, ``SET``, ``AVERAGE``, ``SEGMENT`` or ``MEASUREMENT``), so a</span>
-<span class="sd">      unit closing at any of them waits for none. A navigator or phase-reference</span>
-<span class="sd">      readout, and the readout after a run of them, is given on at once with</span>
-<span class="sd">      those held before it: the fits later gadgets make of it, such as a</span>
-<span class="sd">      read-gradient delay, can change the grid the next readouts are projected</span>
-<span class="sd">      through. The readouts are those ``batch`` 1 gives, to single-precision</span>
-<span class="sd">      round-off.</span>
+<span class="sd">    - Place after :class:`Prewhiten` so compression operates on whitened channels, and</span>
+<span class="sd">      before gadgets that modify readout headers: retained acquisitions are released with</span>
+<span class="sd">      their metadata as received by this gadget.</span>
+<span class="sd">    - With geometric compression, estimate a separate basis at each image-space position</span>
+<span class="sd">      along the readout from gridded calibration data. Align neighbouring bases to</span>
+<span class="sd">      maintain smooth virtual-coil sensitivities along readout (Zhang et al., Magn Reson</span>
+<span class="sd">      Med 2013, doi:10.1002/mrm.24267). Apply the projection position by position.</span>
+<span class="sd">    - The ``grid(acquisition, samples)`` callback returns ``(matrix, reverse[,</span>
+<span class="sd">      on_grid])``: ``data @ matrix`` maps samples onto the grid, with order reversed when</span>
+<span class="sd">      requested; ``None`` denotes samples already on the grid. Projection returns data on</span>
+<span class="sd">      the original sampling grid unless ``on_grid`` is set, in which case output is marked</span>
+<span class="sd">      as gridded for subsequent resampling. Without a callback, input is assumed to be on</span>
+<span class="sd">      the grid. If the readout and basis grids have different lengths (e.g. a field pair</span>
+<span class="sd">      on its own matrix), resample the basis in physical coordinates using</span>
+<span class="sd">      ``geometric_basis_on`` and the respective ``(columns, fov)`` values returned by</span>
+<span class="sd">      ``geometry(space)``. Without this geometry callback, projection between these grids</span>
+<span class="sd">      is unavailable.</span>
+<span class="sd">    - With ``batch&gt;1``, buffer subsequent readouts and project them in arrival order with</span>
+<span class="sd">      a single matrix product on ``context.device`` (CPU if ``None``;</span>
+<span class="sd">      ``projected_readouts``). Release a batch when full or at any image, segment or</span>
+<span class="sd">      measurement boundary (``LAST_IN_SLICE``, ``CONTRAST``, ``PHASE``, ``REPETITION``,</span>
+<span class="sd">      ``SET``, ``AVERAGE``, ``SEGMENT`` or ``MEASUREMENT``) to avoid delaying unit</span>
+<span class="sd">      closure. Release immediately at navigator or phase-reference readouts and after a</span>
+<span class="sd">      contiguous run of them, since downstream fits (e.g. read-gradient delay) may change</span>
+<span class="sd">      the next projection grid. Results agree with ``batch=1`` to single-precision</span>
+<span class="sd">      rounding.</span>
 <span class="sd">    - Corresponds to Gadgetron's ``PCACoilGadget`` and ``CoilReductionGadget``.</span>
 
 <span class="sd">    Examples</span>
@@ -898,7 +887,7 @@
 <div class="viewcode-block" id="CompressChannels.startup">
 <a class="viewcode-back" href="../../../generated/pulserver.recon.CompressChannels.startup.html#pulserver.recon.CompressChannels.startup">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">startup</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""Begin a stream with no readout held.</span>
+<span class="w">        </span><span class="sd">"""Initialize an empty readout queue for the stream.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -1028,7 +1017,7 @@
 <div class="viewcode-block" id="CompressChannels.release">
 <a class="viewcode-back" href="../../../generated/pulserver.recon.CompressChannels.release.html#pulserver.recon.CompressChannels.release">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">release</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]]:</span>
-<span class="w">        </span><span class="sd">"""Return the readouts held, projected onto the basis they give, in the order they arrived.</span>
+<span class="w">        </span><span class="sd">"""Return buffered readouts in arrival order after estimating and applying their compression basis.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
@@ -1137,19 +1126,15 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">ZeroFillAsymmetricEcho</span><span class="p">(</span><span class="n">Gadget</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Zero-fill a partial echo to the full echo that is symmetric about its ``center_sample``.</span>
 
-<span class="sd">    A readout whose echo does not lie at ``samples // 2`` has more samples on one</span>
-<span class="sd">    side of the echo than the other. Zeros are added on the shorter side, making a</span>
-<span class="sd">    full echo of ``2 * max(center_sample, samples - center_sample)`` samples. The</span>
-<span class="sd">    zeros are recorded as discarded: ``discard_pre`` and ``discard_post`` grow by</span>
-<span class="sd">    the zeros added at each end, and ``center_sample`` becomes the centre of the</span>
-<span class="sd">    full echo.</span>
+<span class="sd">    For an asymmetric echo, pad the shorter side with zeros to ``2 * max(center_sample,</span>
+<span class="sd">    samples - center_sample)`` samples. Record added samples in ``discard_pre`` and</span>
+<span class="sd">    ``discard_post`` and update ``center_sample`` to the centre of the padded readout.</span>
 
 <span class="sd">    Notes</span>
 <span class="sd">    -----</span>
-<span class="sd">    - A readout already centred passes unchanged, as do navigator and noise</span>
-<span class="sd">      readouts and a readout carrying a trajectory over more than one axis, which</span>
-<span class="sd">      is not an echo along one line. An acquisition that states no</span>
-<span class="sd">      ``center_sample`` is centred.</span>
+<span class="sd">    - Centred echoes, navigator readouts, noise readouts and readouts with trajectories</span>
+<span class="sd">      varying over multiple axes are unchanged. If ``center_sample`` is absent, assume a</span>
+<span class="sd">      centred echo.</span>
 <span class="sd">    - Corresponds to Gadgetron's ``AsymmetricEchoAdjustROGadget``.</span>
 
 <span class="sd">    Examples</span>
@@ -1201,13 +1186,11 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">RemoveReadoutOversampling</span><span class="p">(</span><span class="n">Gadget</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Crop each readout to the readout field of view of the reconstruction.</span>
 
-<span class="sd">    The ratio of the field of view of the readout's encoding space to that of its</span>
-<span class="sd">    reconstruction space is the oversampling. A readout of ``n`` samples is cropped</span>
-<span class="sd">    to ``n / ratio`` samples in the image domain</span>
-<span class="sd">    (:func:`bartorch.remove_readout_oversampling`); ``center_sample`` and the</span>
-<span class="sd">    discards are divided by the ratio. The readout has to be a full echo with</span>
-<span class="sd">    ``center_sample`` at ``samples // 2``, which :class:`ZeroFillAsymmetricEcho`</span>
-<span class="sd">    makes of a partial one.</span>
+<span class="sd">    The readout oversampling factor is the ratio of encoded to reconstructed field of</span>
+<span class="sd">    view. Crop an n-sample readout to ``n / ratio`` samples in the image domain</span>
+<span class="sd">    (:func:`bartorch.remove_readout_oversampling`), and divide ``center_sample`` and</span>
+<span class="sd">    discard counts by the same ratio. The input must be a full echo centred at ``samples</span>
+<span class="sd">    // 2``; :class:`ZeroFillAsymmetricEcho` provides this layout for partial echoes.</span>
 
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>

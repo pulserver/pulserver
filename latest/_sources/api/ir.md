@@ -26,5 +26,5 @@ The Course lesson {doc}`Safety checks and PulSeg representation </generated/gall
 
 | Object | Description |
 | --- | --- |
-| {obj}`~pulserver.ir.segmentation` | Subsequences, segments, readouts, readout labels and RF spectral statistics of a sequence, from the chain or from its cache. |
+| {obj}`~pulserver.ir.segmentation` | Return subsequence, virtual-segment, readout, label and RF spectral information from a Pulseq sequence chain or its IR cache. |
 | {obj}`~pulserver.ir.played_blocks` | Iterate through the resolved blocks of an IR cache, optionally including gradient waveforms. |

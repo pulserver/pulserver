@@ -66,7 +66,7 @@
     <link rel="icon" href="../_static/pulserver-mark.svg"/>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="ReconData.data" href="pulserver.recon.ReconData.data.html" />
+    <link rel="next" title="ReconResult" href="pulserver.recon.ReconResult.html" />
     <link rel="prev" title="ReconContext.memos" href="pulserver.recon.ReconContext.memos.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
@@ -503,7 +503,15 @@
             </div>
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.recon.ReconData"><code class="docutils literal notranslate"><span class="pre">ReconData</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.recon.ReconData"><code class="docutils literal notranslate"><span class="pre">ReconData</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.recon.ReconData.branch"><code class="docutils literal notranslate"><span class="pre">ReconData.branch</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.recon.ReconData.data"><code class="docutils literal notranslate"><span class="pre">ReconData.data</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.recon.ReconData.ref"><code class="docutils literal notranslate"><span class="pre">ReconData.ref</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.recon.ReconData.counters"><code class="docutils literal notranslate"><span class="pre">ReconData.counters</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.recon.ReconData.waveforms"><code class="docutils literal notranslate"><span class="pre">ReconData.waveforms</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.recon.ReconData.acquisitions"><code class="docutils literal notranslate"><span class="pre">ReconData.acquisitions</span></code></a></li>
+</ul>
+</li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gallery-examples-using-recondata">Gallery examples using <code class="docutils literal notranslate"><span class="pre">ReconData</span></code></a></li>
 </ul>
             </nav>
@@ -522,38 +530,89 @@
 <dt class="sig sig-object py" id="pulserver.recon.ReconData">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pulserver.recon.</span></span><span class="sig-name descname"><span class="pre">ReconData</span></span><a class="reference internal" href="../_modules/pulserver/recon/_buffers.html#ReconData"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.recon.ReconData" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
-<p>The readouts of one reconstruction unit, as <a class="reference internal" href="pulserver.recon.ReconPlugin.recon.html#pulserver.recon.ReconPlugin.recon" title="pulserver.recon.ReconPlugin.recon"><code class="xref py py-meth docutils literal notranslate"><span class="pre">ReconPlugin.recon()</span></code></a> receives them.</p>
-<p>A unit is the set of readouts of one branch and encoding space that share
-every image counter not listed in the plugin’s <code class="docutils literal notranslate"><span class="pre">axes</span></code>; the plugin documents
-how a unit is closed. A unit is allocated on its first readout and released
-once <a class="reference internal" href="pulserver.recon.ReconPlugin.recon.html#pulserver.recon.ReconPlugin.recon" title="pulserver.recon.ReconPlugin.recon"><code class="xref py py-meth docutils literal notranslate"><span class="pre">ReconPlugin.recon()</span></code></a> has returned.</p>
+<p>Readouts of one reconstruction unit passed to <a class="reference internal" href="pulserver.recon.ReconPlugin.recon.html#pulserver.recon.ReconPlugin.recon" title="pulserver.recon.ReconPlugin.recon"><code class="xref py py-meth docutils literal notranslate"><span class="pre">ReconPlugin.recon()</span></code></a>.</p>
+<p>A unit comprises readouts of one branch and encoding space, with equal image counters
+except those in the plugin’s <code class="docutils literal notranslate"><span class="pre">axes</span></code> or <code class="docutils literal notranslate"><span class="pre">merge</span></code>. It is allocated at the first
+readout and released after <a class="reference internal" href="pulserver.recon.ReconPlugin.recon.html#pulserver.recon.ReconPlugin.recon" title="pulserver.recon.ReconPlugin.recon"><code class="xref py py-meth docutils literal notranslate"><span class="pre">ReconPlugin.recon()</span></code></a> returns.</p>
+<p class="rubric">Attributes</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.recon.ReconData.branch">
+<span class="sig-name descname"><span class="pre">branch</span></span><a class="headerlink" href="#pulserver.recon.ReconData.branch" title="Link to this definition">#</a></dt>
+<dd><p>The branch the unit belongs to.</p>
 <dl class="field-list simple">
-<dt class="field-odd">Attributes<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>branch</strong> (<em>str</em>) – The branch the unit belongs to.</p></li>
-<li><p><strong>data</strong> (<em>ReconBuffer or None</em>) – K-space of the imaging readouts, with the unit’s <code class="docutils literal notranslate"><span class="pre">axes</span></code> along the
-header’s encoded axes.</p></li>
-<li><p><strong>ref</strong> (<em>ReconBuffer or None</em>) – K-space of the calibration readouts, as <code class="docutils literal notranslate"><span class="pre">data</span></code> but cropped to the
-lines covered (<code class="docutils literal notranslate"><span class="pre">ReconBuffer.origin</span></code>); <code class="docutils literal notranslate"><span class="pre">None</span></code> if none.</p></li>
-<li><p><strong>counters</strong> (<em>dict[str, int]</em>) – The unit’s image counters not listed in <code class="docutils literal notranslate"><span class="pre">axes</span></code>, by MRD name.</p></li>
-<li><p><strong>waveforms</strong> (<em>tuple</em>) – The waveforms received since the previous close; units that close
-together share them.</p></li>
-<li><p><strong>acquisitions</strong> (<em>list</em>) – Every readout the unit received, as received and in arrival order,
-whichever buffer it was placed in.</p></li>
-</ul>
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a></p>
 </dd>
 </dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.recon.ReconData.data">
+<span class="sig-name descname"><span class="pre">data</span></span><a class="headerlink" href="#pulserver.recon.ReconData.data" title="Link to this definition">#</a></dt>
+<dd><p>Imaging k-space, with the unit’s <code class="docutils literal notranslate"><span class="pre">axes</span></code> and the MRD encoded axes.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="pulserver.recon.ReconBuffer.html#pulserver.recon.ReconBuffer" title="pulserver.recon.ReconBuffer">ReconBuffer</a> or None</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.recon.ReconData.ref">
+<span class="sig-name descname"><span class="pre">ref</span></span><a class="headerlink" href="#pulserver.recon.ReconData.ref" title="Link to this definition">#</a></dt>
+<dd><p>Calibration k-space cropped to acquired lines (<code class="docutils literal notranslate"><span class="pre">ReconBuffer.origin</span></code>); <code class="docutils literal notranslate"><span class="pre">None</span></code>
+if absent.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="pulserver.recon.ReconBuffer.html#pulserver.recon.ReconBuffer" title="pulserver.recon.ReconBuffer">ReconBuffer</a> or None</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.recon.ReconData.counters">
+<span class="sig-name descname"><span class="pre">counters</span></span><a class="headerlink" href="#pulserver.recon.ReconData.counters" title="Link to this definition">#</a></dt>
+<dd><p>The unit’s image counters not listed in <code class="docutils literal notranslate"><span class="pre">axes</span></code>, by MRD name.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)">dict</a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a>, <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)">int</a>]</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.recon.ReconData.waveforms">
+<span class="sig-name descname"><span class="pre">waveforms</span></span><a class="headerlink" href="#pulserver.recon.ReconData.waveforms" title="Link to this definition">#</a></dt>
+<dd><p>Waveforms received since the previous unit closed; shared by units closing
+simultaneously.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)">tuple</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.recon.ReconData.acquisitions">
+<span class="sig-name descname"><span class="pre">acquisitions</span></span><a class="headerlink" href="#pulserver.recon.ReconData.acquisitions" title="Link to this definition">#</a></dt>
+<dd><p>All acquisitions in their original form and arrival order, irrespective of buffer
+assignment.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)">list</a></p>
+</dd>
+</dl>
+</dd></dl>
+
 <p class="rubric">Notes</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">data</span></code> is <code class="docutils literal notranslate"><span class="pre">None</span></code> when the unit placed no imaging readout: the plugin is
-not <code class="docutils literal notranslate"><span class="pre">buffered</span></code>, the header describes no encoding space, or every readout
-was calibration only.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">data</span></code> is <code class="docutils literal notranslate"><span class="pre">None</span></code> when no imaging acquisition was placed (buffering disabled, no
+encoding space specified, or calibration-only data).</p></li>
 <li><p>A readout flagged as calibration and imaging is in <code class="docutils literal notranslate"><span class="pre">data</span></code> and <code class="docutils literal notranslate"><span class="pre">ref</span></code>; one
 flagged as calibration only is in <code class="docutils literal notranslate"><span class="pre">ref</span></code> alone; a phase-correction readout
 is in neither.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">acquisitions</span></code> is all a plugin that is not <code class="docutils literal notranslate"><span class="pre">buffered</span></code> is given; a
-<code class="docutils literal notranslate"><span class="pre">compact</span></code> unit of a non-Cartesian space lists headers alone
-(<code class="docutils literal notranslate"><span class="pre">ismrmrd.AcquisitionHeader</span></code>).</p></li>
+<li><p>Unbuffered plugins use <code class="docutils literal notranslate"><span class="pre">acquisitions</span></code> alone. Compact non-Cartesian units retain
+only acquisition headers (<code class="docutils literal notranslate"><span class="pre">ismrmrd.AcquisitionHeader</span></code>).</p></li>
 </ul>
 <p class="rubric">Examples</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">pulserver.recon</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">recon</span>
@@ -566,37 +625,13 @@ is in neither.</p></li>
 
 <section id="gallery-examples-using-recondata">
 <h2>Gallery examples using <code class="docutils literal notranslate"><span class="pre">ReconData</span></code><a class="headerlink" href="#gallery-examples-using-recondata" title="Link to this heading">#</a></h2>
-<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an ISMRMRD (MRD) stream: a header followed by one acquisition per readout. Pulserver enriches this stream with information from the Pulseq sequence before it reaches your reconstruction plugin. In this lesson, you inspect the stream and learn how to group readouts into reconstruction units. Lesson 7 uses these units to reconstruct images."><img alt="" src="../_images/sphx_glr_06_reconstruction_plugin_thumb.png" />
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an MRD stream consisting of a header and one acquisition per readout. Pulserver enriches this stream using the Pulseq design before the reconstruction plugin receives it. This lesson examines the MRD metadata and the grouping of readouts into reconstruction units. Lesson 7 uses these units to reconstruct images."><img alt="" src="../_images/sphx_glr_06_reconstruction_plugin_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/06_reconstruction_plugin.html"><span class="doc">6. MRD data received by the recon</span></a></p>
   <div class="sphx-glr-thumbnail-title">6. MRD data received by the recon</div>
 </div><div class="sphx-glr-thumbcontainer" tooltip="Noise prewhitening, coil compression and readout conditioning can operate on each acquisition before it enters the reconstruction buffer. A Pulserver reconstruction plugin specifies these operations as a chain of gadgets. This lesson reconstructs a simulated acquisition with a 32-channel head coil, then demonstrates how plugins share calibration between series of an exam."><img alt="" src="../_images/sphx_glr_08_receive_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/08_receive.html"><span class="doc">8. Per-readout processing with gadgets</span></a></p>
   <div class="sphx-glr-thumbnail-title">8. Per-readout processing with gadgets</div>
-</div></div><p class="rubric">Attributes</p>
-<div class="pst-scrollable-table-container"><table class="autosummary longtable table">
-<tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="pulserver.recon.ReconData.data.html#pulserver.recon.ReconData.data" title="pulserver.recon.ReconData.data"><code class="xref py py-obj docutils literal notranslate"><span class="pre">data</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="pulserver.recon.ReconData.ref.html#pulserver.recon.ReconData.ref" title="pulserver.recon.ReconData.ref"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ref</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="pulserver.recon.ReconData.waveforms.html#pulserver.recon.ReconData.waveforms" title="pulserver.recon.ReconData.waveforms"><code class="xref py py-obj docutils literal notranslate"><span class="pre">waveforms</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="pulserver.recon.ReconData.branch.html#pulserver.recon.ReconData.branch" title="pulserver.recon.ReconData.branch"><code class="xref py py-obj docutils literal notranslate"><span class="pre">branch</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="pulserver.recon.ReconData.counters.html#pulserver.recon.ReconData.counters" title="pulserver.recon.ReconData.counters"><code class="xref py py-obj docutils literal notranslate"><span class="pre">counters</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="pulserver.recon.ReconData.acquisitions.html#pulserver.recon.ReconData.acquisitions" title="pulserver.recon.ReconData.acquisitions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">acquisitions</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-</tbody>
-</table>
-</div>
-</section>
+</div></div></section>
 </section>
 
 
@@ -620,11 +655,11 @@ is in neither.</p></li>
       </div>
     </a>
     <a class="right-next"
-       href="pulserver.recon.ReconData.data.html"
+       href="pulserver.recon.ReconResult.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">ReconData.data</p>
+        <p class="prev-next-title">ReconResult</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>
@@ -646,7 +681,15 @@ is in neither.</p></li>
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.recon.ReconData"><code class="docutils literal notranslate"><span class="pre">ReconData</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.recon.ReconData"><code class="docutils literal notranslate"><span class="pre">ReconData</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.recon.ReconData.branch"><code class="docutils literal notranslate"><span class="pre">ReconData.branch</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.recon.ReconData.data"><code class="docutils literal notranslate"><span class="pre">ReconData.data</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.recon.ReconData.ref"><code class="docutils literal notranslate"><span class="pre">ReconData.ref</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.recon.ReconData.counters"><code class="docutils literal notranslate"><span class="pre">ReconData.counters</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.recon.ReconData.waveforms"><code class="docutils literal notranslate"><span class="pre">ReconData.waveforms</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.recon.ReconData.acquisitions"><code class="docutils literal notranslate"><span class="pre">ReconData.acquisitions</span></code></a></li>
+</ul>
+</li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gallery-examples-using-recondata">Gallery examples using <code class="docutils literal notranslate"><span class="pre">ReconData</span></code></a></li>
 </ul>
   </nav></div>

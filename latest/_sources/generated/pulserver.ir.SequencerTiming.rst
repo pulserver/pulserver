@@ -29,20 +29,13 @@
 
 
 
-.. rubric:: Attributes
+
+.. rubric:: Other attributes
 
 .. autosummary::
    :toctree:
    :nosignatures:
 
-   ~SequencerTiming.adc_tail_us
    ~SequencerTiming.ends_early
-   ~SequencerTiming.min_wait_us
-   ~SequencerTiming.quiet_margin_us
    ~SequencerTiming.quiet_tail_us
-   ~SequencerTiming.raster_us
-   ~SequencerTiming.rf_tail_us
    ~SequencerTiming.shortest_wait_segment_us
-   ~SequencerTiming.tail_us
-   ~SequencerTiming.trigger_tail_us
-   ~SequencerTiming.gap_us

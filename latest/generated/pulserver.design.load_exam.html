@@ -67,7 +67,7 @@
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="set_recon_parameters" href="pulserver.design.set_recon_parameters.html" />
-    <link rel="prev" title="GradRepetition.period" href="pulserver.design.GradRepetition.period.html" />
+    <link rel="prev" title="GradRepetition.from_sequence" href="pulserver.design.GradRepetition.from_sequence.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="latest" />
@@ -521,18 +521,17 @@
 <dl class="py function">
 <dt class="sig sig-object py" id="pulserver.design.load_exam">
 <span class="sig-prename descclassname"><span class="pre">pulserver.design.</span></span><span class="sig-name descname"><span class="pre">load_exam</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/design/_plugin.html#load_exam"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.design.load_exam" title="Link to this definition">#</a></dt>
-<dd><p>Return the cache of the exam whose directory a design hook was given.</p>
-<p>The values the exam’s reconstructions stored, such as <code class="docutils literal notranslate"><span class="pre">b0_map</span></code>,
-<code class="docutils literal notranslate"><span class="pre">b1_map</span></code> and <code class="docutils literal notranslate"><span class="pre">coil_sensitivities</span></code>, as a
-<a class="reference internal" href="pulserver.recon.ExamCache.html#pulserver.recon.ExamCache" title="pulserver.recon.ExamCache"><code class="xref py py-class docutils literal notranslate"><span class="pre">ExamCache</span></code></a> over <code class="docutils literal notranslate"><span class="pre">exam</span></code>. A key no
-reconstruction stored raises <code class="docutils literal notranslate"><span class="pre">KeyError</span></code>. The values are those of the
-series that measured them, on their own grid.</p>
+<dd><p>Open the current exam cache from a design hook.</p>
+<p>The <a class="reference internal" href="pulserver.recon.ExamCache.html#pulserver.recon.ExamCache" title="pulserver.recon.ExamCache"><code class="xref py py-class docutils literal notranslate"><span class="pre">ExamCache</span></code></a> provides values stored by
+reconstruction plugins, such as <code class="docutils literal notranslate"><span class="pre">b0_map</span></code>, <code class="docutils literal notranslate"><span class="pre">b1_map</span></code> and
+<code class="docutils literal notranslate"><span class="pre">coil_sensitivities</span></code>. Retrieved values retain the grid of the series
+from which they were measured. A missing key raises <code class="docutils literal notranslate"><span class="pre">KeyError</span></code>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>exam</strong> (<em>Path</em><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – Directory of the exam’s cache.</p>
+<dd class="field-odd"><p><strong>exam</strong> (<em>Path</em><em> or </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – Directory of the exam cache.</p>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>The cache; reads and writes go to <code class="docutils literal notranslate"><span class="pre">exam</span></code>.</p>
+<dd class="field-even"><p>Cache mapping; reads and writes access <code class="docutils literal notranslate"><span class="pre">exam</span></code>.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p>MutableMapping</p>
@@ -568,12 +567,12 @@ series that measured them, on their own grid.</p>
                   
 <div class="prev-next-area">
     <a class="left-prev"
-       href="pulserver.design.GradRepetition.period.html"
+       href="pulserver.design.GradRepetition.from_sequence.html"
        title="previous page">
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">GradRepetition.period</p>
+        <p class="prev-next-title">GradRepetition.from_sequence</p>
       </div>
     </a>
     <a class="right-next"

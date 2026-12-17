@@ -517,17 +517,18 @@
                   
   <section class="tex2jax_ignore mathjax_ignore" id="fse3d">
 <h1><code class="docutils literal notranslate"><span class="pre">fse3d</span></code><a class="headerlink" href="#fse3d" title="Link to this heading">#</a></h1>
-<p>pypulseqpp’s 3D fast spin echo bound to the scanner UI, its partitions counted by the number of slices.</p>
-<p>One echo train, in play order: the slab-selective excitation with the read
-prephaser; then, per echo, the refocusing pulse at its flip in the train, the
-phase and partition encodes, the readout and the encode rewinders.</p>
+<p>Scanner sequence plugin for 3D fast spin echo, implemented in pypulseqpp.</p>
+<p>The console slice count specifies the number of partitions. Each echo train
+starts with slab-selective excitation and the readout prephaser. Each echo
+comprises the refocusing pulse at its prescribed flip angle, phase and
+partition encoding gradients, the readout and encoding rewinders.</p>
 <p>Sequence function: <code class="docutils literal notranslate"><span class="pre">pypulseqpp.sequences.sequence.fse3D_sequence.fse3d</span></code>.
-Reconstruction a console pairs it with: <a class="reference internal" href="../recon/pics_train_wave.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">pics_train_wave</span></code></span></a>.</p>
+Paired reconstruction plugin: <a class="reference internal" href="../recon/pics_train_wave.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">pics_train_wave</span></code></span></a>.</p>
 <section id="protocol">
 <h2>Protocol<a class="headerlink" href="#protocol" title="Link to this heading">#</a></h2>
-<p>The console entries this plugin offers, at the sequence function’s
-defaults. <em>Minimum</em> on the TE or TR menu asks for the shortest the plugin
-can play.</p>
+<p>Console parameters exposed by this plugin and their default values.
+Selecting <em>Minimum</em> for TE or TR requests the shortest duration achievable
+by the sequence design.</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
 <tr class="row-odd"><th class="head"><p>Entry</p></th>
@@ -741,11 +742,12 @@ can play.</p>
 </div>
 <div class="dropdown admonition">
 <p class="admonition-title">Source</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="sd">"""pypulseqpp's 3D fast spin echo bound to the scanner UI, its partitions counted by the number of slices.</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="sd">"""Scanner sequence plugin for 3D fast spin echo, implemented in pypulseqpp.</span>
 
-<span class="sd">One echo train, in play order: the slab-selective excitation with the read</span>
-<span class="sd">prephaser; then, per echo, the refocusing pulse at its flip in the train, the</span>
-<span class="sd">phase and partition encodes, the readout and the encode rewinders.</span>
+<span class="sd">The console slice count specifies the number of partitions. Each echo train</span>
+<span class="sd">starts with slab-selective excitation and the readout prephaser. Each echo</span>
+<span class="sd">comprises the refocusing pulse at its prescribed flip angle, phase and</span>
+<span class="sd">partition encoding gradients, the readout and encoding rewinders.</span>
 <span class="sd">"""</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">dataclasses</span>

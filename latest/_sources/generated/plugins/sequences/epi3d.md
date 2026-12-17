@@ -1,20 +1,21 @@
 # `epi3d`
 
-pypulseqpp's 3D gradient-echo EPI bound to the scanner UI, its partitions counted by the number of slices.
+Scanner sequence plugin for 3D gradient-echo EPI, implemented in pypulseqpp.
 
-One shot, in play order: the slab excitation; the navigator lines, read
-lobes without blips; the phase and partition prephasers; the echo train, each
-line a read lobe with its blips; the rewinders; the wait to the next shot. One
-shot of every shell makes one volume TR.
+The console slice count specifies the number of partitions. Each shot starts
+with slab excitation, followed by navigator readouts without phase blips and
+the phase and partition prephasers. The imaging echo train contains readout
+lobes with phase and partition blips, followed by rewinders and the delay
+before the next shot. One shot from each shell constitutes one volume TR.
 
 Sequence function: `pypulseqpp.sequences.sequence.epi3D_sequence.NAVIGATOR_LINES`.
-Reconstruction a console pairs it with: [`epi_3d`](../recon/epi_3d.md).
+Paired reconstruction plugin: [`epi_3d`](../recon/epi_3d.md).
 
 ## Protocol
 
-The console entries this plugin offers, at the sequence function's
-defaults. *Minimum* on the TE or TR menu asks for the shortest the plugin
-can play.
+Console parameters exposed by this plugin and their default values.
+Selecting *Minimum* for TE or TR requests the shortest duration achievable
+by the sequence design.
 
 | Entry | Argument | Default | Range or choices | Unit |
 | --- | --- | --- | --- | --- |

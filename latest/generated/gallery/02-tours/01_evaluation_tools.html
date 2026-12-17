@@ -528,9 +528,10 @@ to download the full example code.</p>
 <span id="sphx-glr-generated-gallery-02-tours-01-evaluation-tools-py"></span><h1>Evaluation tools on a 3D gradient echo<a class="headerlink" href="#evaluation-tools-on-a-3d-gradient-echo" title="Link to this heading">#</a></h1>
 <a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/pulserver/blob/gh-pages/latest/_colab/02-tours/01_evaluation_tools.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
 </a>
-<p>This tour writes the <code class="docutils literal notranslate"><span class="pre">evaluate()</span></code> of a 3D gradient echo with
-<a class="reference internal" href="../../../api/tools.html"><span class="doc">pulserver.tools</span></a> and the layouts of <a class="reference internal" href="../../../api/design.html"><span class="doc">pulserver.design</span></a>, and checks
-each value against the whole scan.</p>
+<p>This tour implements protocol evaluation for a 3D gradient echo with
+<a class="reference internal" href="../../../api/tools.html"><span class="doc">pulserver.tools</span></a> and the RF and gradient layouts of
+<a class="reference internal" href="../../../api/design.html"><span class="doc">pulserver.design</span></a>. The evaluated quantities are
+compared with the complete scan.</p>
 <p><strong>Learning objectives</strong></p>
 <ul class="simple">
 <li><p>Design only the centre and edge views of a 3D encoding.</p></li>
@@ -539,9 +540,9 @@ each value against the whole scan.</p>
 <li><p>Count the scan time without designing the scan.</p></li>
 </ul>
 <p><strong>Prerequisites:</strong> lessons 2 and 3 of the <a class="reference internal" href="../../../examples/course.html"><span class="doc">course</span></a>.</p>
-<p>The sequence is pypulseqpp’s <code class="docutils literal notranslate"><span class="pre">gre3d</span></code>, one view per TR. <code class="docutils literal notranslate"><span class="pre">evaluate()</span></code>
-designs the centre and edge views of both encoding axes; the timings and
-layouts follow from them, the scan time from a count.</p>
+<p>The pypulseqpp <code class="docutils literal notranslate"><span class="pre">gre3d</span></code> sequence acquires one view per TR. The evaluation
+samples the centre and outermost views of both encoding axes to determine
+timing and layouts; scan time is calculated from the view count.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span><span class="w">
 </span><span class="kn">import</span><span class="w"> </span><span class="nn">pypulseqpp</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pp</span><span class="w">
 </span><span class="kn">from</span><span class="w"> </span><span class="nn">pypulseqpp</span><span class="nn">.</span><span class="nn">sequences</span><span class="nn">.</span><span class="nn">sequence</span><span class="nn">.</span><span class="nn">gre3D_sequence</span><span class="w"> </span><span class="kn">import</span> <span class="n">gre3d</span><span class="w">
@@ -571,10 +572,10 @@ layouts follow from them, the scan time from a count.</p>
 </span></pre></div></div>
 <section id="edge-views">
 <h2>Edge views<a class="headerlink" href="#edge-views" title="Link to this heading">#</a></h2>
-<p>The sequence samples only the centre and outermost lines of each encoding
-axis where <code class="docutils literal notranslate"><span class="pre">ry</span></code> is half the matrix, with no calibration lines and no partial
-Fourier. The design plays a few TRs with every timing and the largest
-encodes.</p>
+<p>The representative sequence samples only the central and outermost
+lines of each encoding axis, using an undersampling factor of half the
+corresponding matrix size, without calibration lines or partial Fourier.
+These TRs include the sequence timing and maximum encoding gradient amplitudes.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">one</span></a> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">args</span></a><span class="p">)</span><span class="w">
 </span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">one</span></a><span class="p">[</span><span class="s2">&quot;</span><span class="s2">n_dummy</span><span class="s2">&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="mi">0</span><span class="w">
 </span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">one</span></a><span class="p">[</span><span class="s2">&quot;</span><span class="s2">ry</span><span class="s2">&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">args</span></a><span class="p">[</span><span class="s2">&quot;</span><span class="s2">n_y</span><span class="s2">&quot;</span><span class="p">]</span> <span class="o">/</span><span class="o">/</span> <span class="mi">2</span><span class="p">)</span><span class="w">
@@ -600,11 +601,13 @@ whole scan: 8192 blocks
 </section>
 <section id="achieved-values">
 <h2>Achieved values<a class="headerlink" href="#achieved-values" title="Link to this heading">#</a></h2>
-<p>TE and TR are the <code class="docutils literal notranslate"><span class="pre">TE</span></code> and <code class="docutils literal notranslate"><span class="pre">TR</span></code> definitions of the design. The receiver
-bandwidth is <a class="reference internal" href="../../pulserver.tools.readout_bandwidth.html#pulserver.tools.readout_bandwidth" title="pulserver.tools.readout_bandwidth"><code class="xref py py-func docutils literal notranslate"><span class="pre">readout_bandwidth()</span></code></a>, the inverse of the
-dwell time of the first ADC event, and <a class="reference internal" href="../../pulserver.tools.pixel_bandwidth.html#pulserver.tools.pixel_bandwidth" title="pulserver.tools.pixel_bandwidth"><code class="xref py py-func docutils literal notranslate"><span class="pre">pixel_bandwidth()</span></code></a>
-the inverse of its window. The slice thickness of a 3D sequence is the <code class="docutils literal notranslate"><span class="pre">z</span></code>
-of its <code class="docutils literal notranslate"><span class="pre">FOV</span></code> over the <code class="docutils literal notranslate"><span class="pre">z</span></code> of its <code class="docutils literal notranslate"><span class="pre">Matrix</span></code>. All hold for every TR.</p>
+<p>TE and TR are recorded in the corresponding definitions of the design.
+The receiver bandwidth (<a class="reference internal" href="../../pulserver.tools.readout_bandwidth.html#pulserver.tools.readout_bandwidth" title="pulserver.tools.readout_bandwidth"><code class="xref py py-func docutils literal notranslate"><span class="pre">readout_bandwidth()</span></code></a>) is
+the inverse of the dwell time of the first ADC event. The pixel bandwidth
+(<a class="reference internal" href="../../pulserver.tools.pixel_bandwidth.html#pulserver.tools.pixel_bandwidth" title="pulserver.tools.pixel_bandwidth"><code class="xref py py-func docutils literal notranslate"><span class="pre">pixel_bandwidth()</span></code></a>) is the inverse of that
+event’s acquisition window. The reconstructed slice thickness in 3D
+encoding is the z component of <code class="docutils literal notranslate"><span class="pre">FOV</span></code> divided by the z component of
+<code class="docutils literal notranslate"><span class="pre">Matrix</span></code>. These values are common to all TRs.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="kn">from</span><span class="w"> </span><span class="nn">pulserver</span><span class="nn">.</span><span class="nn">tools</span><span class="w"> </span><span class="kn">import</span> <a class="sphx-glr-backref-module-pulserver-tools sphx-glr-backref-type-py-function reference internal" href="../../pulserver.tools.pixel_bandwidth.html#pulserver.tools.pixel_bandwidth" title="pulserver.tools.pixel_bandwidth"><span class="n">pixel_bandwidth</span></a><span class="p">,</span> <a class="sphx-glr-backref-module-pulserver-tools sphx-glr-backref-type-py-function reference internal" href="../../pulserver.tools.readout_bandwidth.html#pulserver.tools.readout_bandwidth" title="pulserver.tools.readout_bandwidth"><span class="n">readout_bandwidth</span></a><span class="w">
 </span><span class="w">
 </span><span class="k">for</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="str"><span class="n">name</span></a><span class="p">,</span> <a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.html#pypulseqpp.Sequence" title="pypulseqpp.Sequence"><span class="n">seq</span></a> <span class="ow">in</span> <span class="p">(</span><span class="p">(</span><span class="s2">&quot;</span><span class="s2">edge views</span><span class="s2">&quot;</span><span class="p">,</span> <a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.html#pypulseqpp.Sequence" title="pypulseqpp.Sequence"><span class="n">edges</span></a><span class="p">)</span><span class="p">,</span> <span class="p">(</span><span class="s2">&quot;</span><span class="s2">whole scan</span><span class="s2">&quot;</span><span class="p">,</span> <a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.html#pypulseqpp.Sequence" title="pypulseqpp.Sequence"><span class="n">full</span></a><span class="p">)</span><span class="p">)</span><span class="p">:</span><span class="w">
@@ -624,8 +627,9 @@ whole scan: TE 2.588 ms, TR 5.756 ms, bandwidth 250000 Hz, pixel bandwidth 976.6
 </section>
 <section id="rf-layout">
 <h2>RF layout<a class="headerlink" href="#rf-layout" title="Link to this heading">#</a></h2>
-<p><a class="reference internal" href="../../pulserver.design.RfLayout.from_sequence.html#pulserver.design.RfLayout.from_sequence" title="pulserver.design.RfLayout.from_sequence"><code class="xref py py-meth docutils literal notranslate"><span class="pre">RfLayout.from_sequence</span></code></a> takes the pulses of the
-first TR. Every TR plays the same pulse, so this is the scan’s layout.</p>
+<p>The <a class="reference internal" href="../../pulserver.design.RfLayout.from_sequence.html#pulserver.design.RfLayout.from_sequence" title="pulserver.design.RfLayout.from_sequence"><code class="xref py py-meth docutils literal notranslate"><span class="pre">RfLayout.from_sequence</span></code></a>
+method extracts the RF instances from the first TR. In this example,
+all repetitions use the same RF pulse, so this layout represents the scan.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="kn">from</span><span class="w"> </span><span class="nn">pulserver</span><span class="nn">.</span><span class="nn">design</span><span class="w"> </span><span class="kn">import</span> <span class="n">RfLayout</span><span class="w">
 </span><span class="w">
 </span><span class="k">for</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="str"><span class="n">name</span></a><span class="p">,</span> <a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.html#pypulseqpp.Sequence" title="pypulseqpp.Sequence"><span class="n">seq</span></a> <span class="ow">in</span> <span class="p">(</span><span class="p">(</span><span class="s2">&quot;</span><span class="s2">edge views</span><span class="s2">&quot;</span><span class="p">,</span> <a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.html#pypulseqpp.Sequence" title="pypulseqpp.Sequence"><span class="n">edges</span></a><span class="p">)</span><span class="p">,</span> <span class="p">(</span><span class="s2">&quot;</span><span class="s2">whole scan</span><span class="s2">&quot;</span><span class="p">,</span> <a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.html#pypulseqpp.Sequence" title="pypulseqpp.Sequence"><span class="n">full</span></a><span class="p">)</span><span class="p">)</span><span class="p">:</span><span class="w">
@@ -642,9 +646,10 @@ whole scan: 1 pulse per 5.756 ms, amplitude [1.0]
 </section>
 <section id="gradient-layout">
 <h2>Gradient layout<a class="headerlink" href="#gradient-layout" title="Link to this heading">#</a></h2>
-<p><a class="reference internal" href="../../pulserver.design.GradRepetition.from_sequence.html#pulserver.design.GradRepetition.from_sequence" title="pulserver.design.GradRepetition.from_sequence"><code class="xref py py-meth docutils literal notranslate"><span class="pre">GradRepetition.from_sequence</span></code></a> picks the
-repetition of most gradient energy. The edge views play the largest
-encodes, so the edge design finds the scan’s heaviest TR.</p>
+<p>The <a class="reference internal" href="../../pulserver.design.GradRepetition.from_sequence.html#pulserver.design.GradRepetition.from_sequence" title="pulserver.design.GradRepetition.from_sequence"><code class="xref py py-meth docutils literal notranslate"><span class="pre">GradRepetition.from_sequence</span></code></a>
+method selects the repetition with the highest gradient energy. The
+outermost views have the maximum encoding gradient amplitudes and identify
+the highest-gradient-energy TR in this sequence.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="kn">from</span><span class="w"> </span><span class="nn">pulserver</span><span class="nn">.</span><span class="nn">design</span><span class="w"> </span><span class="kn">import</span> <span class="n">GradRepetition</span><span class="w">
 </span><span class="w">
 </span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="float"><span class="n">tr</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.html#pypulseqpp.Sequence" title="pypulseqpp.Sequence"><span class="n">edges</span></a><span class="o">.</span><span class="n">definitions</span><span class="p">[</span><span class="s2">&quot;</span><span class="s2">TR</span><span class="s2">&quot;</span><span class="p">]</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w">
@@ -663,9 +668,10 @@ whole scan: peak |G| x, y, z = [49.89, 25.88, 34.14] mT/m
 </section>
 <section id="scan-time">
 <h2>Scan time<a class="headerlink" href="#scan-time" title="Link to this heading">#</a></h2>
-<p>Dummies, then one TR per view. <a class="reference internal" href="../../pulserver.tools.dummy_count.html#pulserver.tools.dummy_count" title="pulserver.tools.dummy_count"><code class="xref py py-func docutils literal notranslate"><span class="pre">dummy_count()</span></code></a> gives the
-dummy count at this TR and flip angle; the view count comes from
-pypulseqpp’s sampling function, as in <code class="docutils literal notranslate"><span class="pre">gre3d</span></code>.</p>
+<p>Scan duration includes the dummy repetitions and one TR per acquired view.
+<a class="reference internal" href="../../pulserver.tools.dummy_count.html#pulserver.tools.dummy_count" title="pulserver.tools.dummy_count"><code class="xref py py-func docutils literal notranslate"><span class="pre">dummy_count()</span></code></a> determines the number of dummy
+repetitions at the prescribed TR and flip angle. The view count follows
+from the same pypulseqpp sampling function used by <code class="docutils literal notranslate"><span class="pre">gre3d</span></code>.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="kn">from</span><span class="w"> </span><span class="nn">pulserver</span><span class="nn">.</span><span class="nn">tools</span><span class="w"> </span><span class="kn">import</span> <a class="sphx-glr-backref-module-pulserver-tools sphx-glr-backref-type-py-function reference internal" href="../../pulserver.tools.dummy_count.html#pulserver.tools.dummy_count" title="pulserver.tools.dummy_count"><span class="n">dummy_count</span></a><span class="w">
 </span><span class="w">
 </span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="int"><span class="n">calibrating</span></a><span class="p">,</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="int"><span class="n">imaging</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-function reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.count_cartesian_plane_sampling.html#pypulseqpp.count_cartesian_plane_sampling" title="pypulseqpp.count_cartesian_plane_sampling"><span class="n">pp</span><span class="o">.</span><span class="n">count_cartesian_plane_sampling</span></a><span class="p">(</span><span class="w">
@@ -681,7 +687,7 @@ pypulseqpp’s sampling function, as in <code class="docutils literal notranslat
 <div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>counted 16.900 s, designed 16.900 s
 </pre></div>
 </div>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.163 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.225 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-generated-gallery-02-tours-01-evaluation-tools-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../../_downloads/4f6a1999c74890d2e9959f9b4c14147a/01_evaluation_tools.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">01_evaluation_tools.ipynb</span></code></a></p>

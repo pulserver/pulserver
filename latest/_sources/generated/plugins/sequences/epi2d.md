@@ -1,20 +1,20 @@
 # `epi2d`
 
-pypulseqpp's 2D gradient-echo EPI bound to the scanner UI.
+Scanner sequence plugin for 2D gradient-echo EPI, implemented in pypulseqpp.
 
-One shot, in play order: the fat saturation pulse; its spoiler; the
-slice-selective excitation; the read, phase and slice prephasers; the echo
-train, each line a read lobe with the phase blip; the rewinders; the wait to
-the next shot. The shots of a slice group fill one TR.
+Each shot consists of a fat-saturation pulse and spoiler, slice-selective
+excitation, readout, phase and slice prephasers, the EPI echo train with phase
+blips, rewinders and the delay before the next shot. The shots of one slice
+group occupy one TR.
 
 Sequence function: `pypulseqpp.sequences.sequence.epi2D_sequence.NAVIGATOR_LINES`.
-Reconstruction a console pairs it with: [`epi_2d`](../recon/epi_2d.md).
+Paired reconstruction plugin: [`epi_2d`](../recon/epi_2d.md).
 
 ## Protocol
 
-The console entries this plugin offers, at the sequence function's
-defaults. *Minimum* on the TE or TR menu asks for the shortest the plugin
-can play.
+Console parameters exposed by this plugin and their default values.
+Selecting *Minimum* for TE or TR requests the shortest duration achievable
+by the sequence design.
 
 | Entry | Argument | Default | Range or choices | Unit |
 | --- | --- | --- | --- | --- |

@@ -1,13 +1,15 @@
 # Reconstruction client messages
 
-The reconstruction client is the scanner-side program that streams each
-series to the proxy's TCP port ({doc}`../user-guide/running`), one series
-per connection, as Gadgetron MRD streaming messages, and returns the images to
-the console.
+The scanner-side reconstruction client streams one series per TCP
+connection to the reconstruction proxy
+({doc}`../user-guide/running`) using Gadgetron MRD streaming messages.
+The client receives reconstructed images from the proxy and returns them
+to the scanner console.
 
-The proxy replaces counters, flags, encoding spaces and trajectory from the
-design ({doc}`../explanations/raw-data`). A client sends what the scanner
-measured, the design identifier and the recon plugin's name.
+The proxy derives the encoding counters, flags, encoding spaces and
+trajectory from the associated design during MRD enrichment
+({doc}`../explanations/raw-data`). The client transmits the measured data,
+design identifier and reconstruction plugin name.
 
 ## Messages
 
@@ -21,25 +23,28 @@ A series is sent in this order:
 | `WAVEFORM` | 1026 | Optional, anywhere after the header: physiological waveforms, passed to the reconstruction unchanged |
 | `CLOSE` | 4 | The end of the series |
 
-The design names no reconstruction, so the proxy refuses a series whose config
-names none, or that sends no config, unless it forwards with a
-`--forward-config`. A path ending in `.py` names the plugin by the file's stem;
-the proxy searches its own `--plugins` directories for that name, whatever the
-path's directory.
+A stored design does not specify a reconstruction plugin. A series without a
+plugin name in its configuration, or without a configuration message, is
+rejected unless the proxy forwards it with `--forward-config`. For a path
+ending in `.py`, the proxy extracts the plugin name from the file stem and
+searches its own `--plugins` directories; the path's directory is ignored.
 
-The client then reads until the proxy's `CLOSE`: images (`IMAGE`, 1022), DICOM
-datasets (`DICOM_WITHNAME`, 1018) and texts (`TEXT`, 5), in the order the
-reconstruction produces them. Nothing is returned before the series has ended
-whole, with the client's `CLOSE` or a last acquisition flagged
-`LAST_IN_MEASUREMENT`: a reconstruction may finish on the last readout, and
-what it produces then is held until that end. A text beginning `pulserver:`
-reports a series that failed. A refused series receives that text and a `CLOSE`
-at once; the proxy then discards what the client still sends until it closes
-the connection, so the client can finish sending and read the reason.
+After sending the series, the client reads messages until the proxy's
+`CLOSE`: images (`IMAGE`, 1022), DICOM datasets (`DICOM_WITHNAME`, 1018)
+and text messages (`TEXT`, 5), in reconstruction output order. Results
+are withheld until the series has ended successfully, either with the
+client's `CLOSE` or the final acquisition flagged
+`LAST_IN_MEASUREMENT`, even if the reconstruction finishes on receipt of
+the last readout. A text message beginning `pulserver:` reports a series
+failure. The proxy responds immediately to a rejected series with this
+message and a `CLOSE`; it then discards incoming messages until the client
+closes the connection. This allows the client to complete transmission
+and receive the diagnostic.
 
-A client ends a scan the scanner stopped by shutting its side of the connection
-for writing without a `CLOSE`, then reading the reply as usual. The series is
-refused and nothing it produced is returned, even when every readout arrived.
+For an acquisition stopped by the scanner, the client closes the write
+side of the TCP connection without sending a `CLOSE` and reads the
+response. The series is rejected and all reconstruction outputs withheld,
+even if the full expected number of readouts was transmitted.
 
 ## Header
 
@@ -50,15 +55,16 @@ refused and nothing it produced is returned, even when every readout arrived.
 | `experimentalConditions.H1resonanceFrequency_Hz` | Required by the MRD schema | DICOM `ImagingFrequency` |
 | `acquisitionSystemInformation.receiverChannels` | Optional | The coil count of a reconstruction buffer laid out before its first acquisition |
 | `ExamID`, a `userParameterString`, or else `studyInformation.studyInstanceUID`, or else `studyInformation.studyID` | Optional | The exam; the series of one exam share its exam cache, and a series without one is an exam of its own |
-| `fov_offset_mm`, a `userParameterString` | Optional | The position of the field-of-view centre, three millimetres along the logical readout, phase and slice axes separated by spaces; a difference from the offset the design was converted at is applied to the samples as a receive phase. Without it, the converted offset |
+| `fov_offset_mm`, a `userParameterString` | Optional | Field-of-view centre position, specified by three space-separated coordinates in mm along the logical readout, phase and slice axes. The proxy applies a receive-phase correction for the difference between this offset and the offset used in IR conversion. Default: the converted offset |
 | `subjectInformation`, `studyInformation`, `measurementInformation`, `acquisitionSystemInformation` | Optional | Copied into the DICOM datasets; `relativeTablePosition` is not |
 | `measurementInformation.measurementID` | A non-negative integer when `systemVendor` names GE | The DICOM series number on a GE system: of the first series the reconstruction returns, and `100 × measurementID + k` of the `k`-th after it |
 | `dicom:<attribute>`, a `userParameterString` | Optional | A DICOM attribute of every image ({ref}`dicom-attributes`) |
-| `encoding` | Optional | Replaced by one encoding space per subsequence, and one more for the navigator readouts of a subsequence that has them. The reconstruction space is the sequence's matrix size and field of view, one slice deep for a stack of 2D slices; the encoded space of a Cartesian space has the readout widened to the full echo, oversampling included, and its field of view in proportion. The encoding limits are the extremes of the counters the readouts reach, centred on the k-space centre line and partition the sequence defines. A matrix size or field of view the sequence does not define is kept from the client's encoding at the same index |
-| `sequenceParameters` | Optional | TR, TE, TI and flip angles replaced by those the main sequence, the last of the chain, defines, a parameter it does not state taken over the whole chain; TR and TE it does not define are measured by pypulseqpp's `test_report_dict`, flip angles it does not define are the distinct values of `rf_flip_angles` |
+| `encoding` | Optional | Replaced with one encoding space per subsequence plus a separate encoding space for navigator readouts when present. The reconstruction space uses the sequence-defined matrix size and field of view, with a slice dimension of one for 2D stacks. For Cartesian data, the encoded readout dimension and field of view include the full echo and oversampling. The encoding limits are the minimum and maximum counters reached, using the sequence-defined k-space centre line and partition as the centre. Matrix size and FOV values not specified by the sequence are retained from the client's encoding space at the same index |
+| `sequenceParameters` | Optional | Replaced with TR, TE, TI and flip angles defined by the main sequence (the last file of the chain). For parameters absent from that sequence, the proxy considers the whole chain, using pypulseqpp's `test_report_dict` for otherwise unspecified TR and TE and the distinct values from `rf_flip_angles` for otherwise unspecified flip angles |
 
-A header that the ISMRMRD schema does not accept, or that names no design the
-store holds for its scan, is refused before any acquisition is read.
+The proxy rejects a header before reading acquisitions if it does not
+conform to the ISMRMRD schema or if the design identifier does not resolve
+to a stored design for the scan.
 
 (viewer-message)=
 ### Viewer message
@@ -70,12 +76,13 @@ to the viewer on the receiver's host as an `AVR1` message: the four bytes
 (dicom-attributes)=
 ### DICOM attributes
 
-A client states the DICOM attributes the MRD header has no element for as
-`userParameterString` entries named `dicom:<attribute>`. The DICOM builder
-reads them once, with the rest of the header, into the attributes every image
-of the series starts from; an entry whose value names a quantity of the image
-is filled in for each image instead. An image's own meta attributes take
-precedence over both. `<attribute>` is one of:
+The client can supply DICOM attributes without a dedicated MRD header
+element through `userParameterString` entries named `dicom:<attribute>`.
+The DICOM builder reads them with the rest of the header and uses them as
+defaults for every image of the series. Entries whose values refer to
+image-specific quantities are resolved separately for each image. Image
+meta attributes take precedence over both mechanisms. Supported attribute
+names are:
 
 | Form | Example | Resolved by |
 | --- | --- | --- |
@@ -94,20 +101,20 @@ of the image it is written into; `{{` and `}}` are literal braces:
 | `instance_number`, `series_number` | The image's `InstanceNumber` and `SeriesNumber` |
 | `instance_number+N`, `instance_number-N`, `series_number+N`, `series_number-N` | Either number plus or minus the integer `N`, as in `{instance_number+1000}` |
 
-An attribute that resolves to no tag, for want of the dictionary, is logged and
-left out. `pulserver replay --dicom-dictionary` names another dictionary for a
-series replayed where the header's is not.
+An attribute that cannot be resolved to a DICOM tag because the dictionary
+is unavailable is logged and omitted. `pulserver replay --dicom-dictionary`
+can specify a replacement dictionary when replaying a series.
 
 ## Acquisitions
 
-The proxy matches acquisitions to readouts by their position in the stream, so
-a client sends every readout the sequence chain plays, those of dummy scans,
-noise scans and navigators included, and no other.
+The proxy matches acquisition messages to readouts in execution order.
+The client must send precisely the readouts of the sequence chain,
+including dummy-scan, noise-scan and navigator readouts.
 
 | Field | Client | Proxy |
 | --- | --- | --- |
 | `number_of_samples` | The sample count of the readout's ADC event | Checked |
-| `active_channels`, data | The samples, demodulated by each ADC's frequency and phase offsets | Multiplied by the phase a field-of-view offset adds to a readout under a moving gradient and by the phase that centres the reconstruction grid (below); an ADC phase modulation the sequence file stores is not applied |
+| `active_channels`, data | Samples demodulated using each ADC event's frequency and phase offsets | Applies the phase corresponding to the field-of-view displacement along the gradient trajectory and the phase for reconstruction-grid centring (below). ADC phase modulation stored in the Pulseq file is not applied |
 | `scan_counter` | 0 on every acquisition, or increasing by one from any start | Checked |
 | `flags` | None, or `LAST_IN_MEASUREMENT` on the last acquisition | Replaced |
 | `idx`, `sample_time_us`, `encoding_space_ref` | Any value | Replaced |
@@ -116,22 +123,24 @@ noise scans and navigators included, and no other.
 | `position` | The prescribed field-of-view centre, in mm from isocentre | Moved along `slice_dir` to the centre of the readout's slice, for a stack of 2D slices whose sequence defines `SlicePositions`, and by half a voxel along each axis of even matrix size (below); an image takes it from its reference acquisition |
 | `measurement_uid`, `read_dir`, `phase_dir`, `slice_dir`, `patient_table_position`, `acquisition_time_stamp`, `physiology_time_stamp`, `user_int`, `user_float` | The scanner's values, as MRD defines them | Passed on unchanged; an image takes them from its reference acquisition |
 
-The reconstruction grid is centred on the field of view: the voxel centres of
-an axis of `n` voxels lie symmetrically about the prescribed centre, at
-`(i - (n - 1) / 2)` voxels from it. An FFT puts the centre on voxel `n // 2`
-instead, half a voxel off along an axis of even `n`, so each acquisition's
-`position` is moved by `FOV / (2 n)` along each such axis of its encoding
-space's matrix, and its samples are given the phase of the same shift of the
-field of view. Voxel `n // 2` of the reconstruction, which MRD's `position`
-locates, then lies half a voxel past the prescribed centre, and the content
-moves with it.
+The target reconstruction grid is centred on the prescribed field of view.
+The voxel centres on an axis of `n` voxels lie at
+`(i - (n - 1) / 2)` voxel widths relative to the prescribed centre.
+An FFT places the centre at index `n // 2`, which is half a voxel beyond
+the prescribed centre for an even matrix size. To account for this, the
+proxy translates each acquisition's `position` by `FOV / (2 n)` along
+each even-sized axis of its encoding space's matrix and applies the
+corresponding field-of-view shift as a phase modulation of the acquired
+samples. In MRD, `position` locates voxel `n // 2`, which then lies
+half a voxel beyond the prescribed centre. The image content is shifted
+consistently with this geometry.
 
-A series is refused, and its reconstruction stopped, when an acquisition has a
-sample count other than its readout's, when the scan counters skip or repeat
-one, when an acquisition before the last is flagged `LAST_IN_MEASUREMENT`,
-when the stream carries more or fewer acquisitions than the chain plays, or
-when it ends without a `CLOSE` or a last acquisition flagged
-`LAST_IN_MEASUREMENT`.
+The proxy rejects a series and stops reconstruction if any of the following
+conditions holds: an acquisition has an incorrect sample count; scan
+counters skip or repeat a value; an acquisition other than the last is
+flagged `LAST_IN_MEASUREMENT`; the number of acquisitions differs from
+the number of executed readouts; or the stream ends without a `CLOSE`
+or a final acquisition flagged `LAST_IN_MEASUREMENT`.
 
 ## See also
 

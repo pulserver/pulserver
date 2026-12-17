@@ -524,7 +524,7 @@
 <p>The Course lesson <a class="reference internal" href="../generated/gallery/01-course/02_three_hooks.html"><span class="doc">Sequence plugin hooks</span></a> demonstrates the definition of a scanner protocol.</p>
 <section id="parameter-names">
 <h2>Parameter names<a class="headerlink" href="#parameter-names" title="Link to this heading">#</a></h2>
-<p>Each parameter name is a member of a <code class="docutils literal notranslate"><span class="pre">StrEnum</span></code>, so it compares and hashes as its wire name. The keys remain enum members until a wire block formats them.</p>
+<p>Parameter keys are <code class="docutils literal notranslate"><span class="pre">StrEnum</span></code> members, with the equality and hashing behaviour of their string representations in the wire format. Pulserver retains the enum members internally and serializes them when formatting wire blocks.</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
 <tr class="row-odd"><th class="head"><p>Object</p></th>
@@ -533,13 +533,13 @@
 </thead>
 <tbody>
 <tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.protocol.UIParam.html#pulserver.protocol.UIParam" title="pulserver.protocol.UIParam"><code class="xref py py-obj docutils literal notranslate"><span class="pre">UIParam</span></code></a></p></td>
-<td><p>Collects the keys of every UI control, and returns the keys of the six explicit saturation bands, <code class="docutils literal notranslate"><span class="pre">exsat1</span></code> to <code class="docutils literal notranslate"><span class="pre">exsat6</span></code>.</p></td>
+<td><p>Console control keys, including access to the keys of the six explicit saturation bands, <code class="docutils literal notranslate"><span class="pre">exsat1</span></code> to <code class="docutils literal notranslate"><span class="pre">exsat6</span></code>.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.protocol.UserKey.html#pulserver.protocol.UserKey" title="pulserver.protocol.UserKey"><code class="xref py py-obj docutils literal notranslate"><span class="pre">UserKey</span></code></a></p></td>
-<td><p>Keys of the float user entries, <code class="docutils literal notranslate"><span class="pre">user0_value</span></code> to <code class="docutils literal notranslate"><span class="pre">user45_value</span></code>.</p></td>
+<td><p>Custom numeric user-entry keys, <code class="docutils literal notranslate"><span class="pre">user0_value</span></code> to <code class="docutils literal notranslate"><span class="pre">user45_value</span></code>.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.protocol.ConfigKey.html#pulserver.protocol.ConfigKey" title="pulserver.protocol.ConfigKey"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ConfigKey</span></code></a></p></td>
-<td><p>Keys the sequence declares to the interpreter rather than shows.</p></td>
+<td><p>Configuration keys communicated to the interpreter but not displayed as console controls.</p></td>
 </tr>
 </tbody>
 </table>
@@ -555,19 +555,19 @@
 </thead>
 <tbody>
 <tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.protocol.SequenceType.html#pulserver.protocol.SequenceType" title="pulserver.protocol.SequenceType"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SequenceType</span></code></a></p></td>
-<td><p>Options of <code class="docutils literal notranslate"><span class="pre">sequence_type</span></code>.</p></td>
+<td><p>Sequence type choices (<code class="docutils literal notranslate"><span class="pre">sequence_type</span></code>).</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.protocol.ImagingMode.html#pulserver.protocol.ImagingMode" title="pulserver.protocol.ImagingMode"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ImagingMode</span></code></a></p></td>
-<td><p>Options of <code class="docutils literal notranslate"><span class="pre">imaging_mode</span></code>.</p></td>
+<td><p>Imaging mode choices (<code class="docutils literal notranslate"><span class="pre">imaging_mode</span></code>).</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.protocol.PreparationType.html#pulserver.protocol.PreparationType" title="pulserver.protocol.PreparationType"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PreparationType</span></code></a></p></td>
-<td><p>Options of <code class="docutils literal notranslate"><span class="pre">preparation_type</span></code>.</p></td>
+<td><p>Preparation type choices (<code class="docutils literal notranslate"><span class="pre">preparation_type</span></code>).</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.protocol.TriggerType.html#pulserver.protocol.TriggerType" title="pulserver.protocol.TriggerType"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TriggerType</span></code></a></p></td>
-<td><p>Options of <code class="docutils literal notranslate"><span class="pre">trigger_type</span></code>: Pulseq trigger channel names.</p></td>
+<td><p>Trigger type choices (<code class="docutils literal notranslate"><span class="pre">trigger_type</span></code>), corresponding to Pulseq trigger channel names.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.protocol.Excitation.html#pulserver.protocol.Excitation" title="pulserver.protocol.Excitation"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Excitation</span></code></a></p></td>
-<td><p>Options of <code class="docutils literal notranslate"><span class="pre">excitation</span></code>: the excitations pypulseqpp’s sequences take.</p></td>
+<td><p>Excitation choices (<code class="docutils literal notranslate"><span class="pre">excitation</span></code>) accepted by pypulseqpp sequence functions.</p></td>
 </tr>
 </tbody>
 </table>

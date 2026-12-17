@@ -521,54 +521,51 @@
 <dl class="py function">
 <dt class="sig sig-object py" id="pulserver.tools.heaviest_encoding">
 <span class="sig-prename descclassname"><span class="pre">pulserver.tools.</span></span><span class="sig-name descname"><span class="pre">heaviest_encoding</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/tools/_evaluation.html#heaviest_encoding"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.tools.heaviest_encoding" title="Link to this definition">#</a></dt>
-<dd><p>Return a copy of <code class="docutils literal notranslate"><span class="pre">repetition</span></code> with its phase encodes rescaled to those of the heaviest train of <code class="docutils literal notranslate"><span class="pre">views</span></code>.</p>
-<p><code class="docutils literal notranslate"><span class="pre">repetition</span></code> is one train of the scan as its sequence function designs it,
-the <code class="docutils literal notranslate"><span class="pre">k</span></code>-th ADC block reading the <code class="docutils literal notranslate"><span class="pre">k</span></code>-th echo of a train. The heaviest
-train is the one of most phase-encoding gradient energy: each axis’ unit
-encode energy times the sum of its squared encodes; <code class="docutils literal notranslate"><span class="pre">views</span></code> returns the
-views of every train of the scan. The rescaled train is a new sequence, of
-the timing and RF of <code class="docutils literal notranslate"><span class="pre">repetition</span></code>, which is left as designed.</p>
+<dd><p>Construct a copy of a train with the highest-energy phase encodings.</p>
+<p>A train contains one ADC block per echo. For each train from <code class="docutils literal notranslate"><span class="pre">views</span></code>,
+the phase-encoding gradient energy is the sum, over both encoding axes,
+of the unit gradient energy multiplied by the sum of squared normalized
+encodings. Rescale the designed train to the encodings maximizing this
+quantity without changing its timing or RF.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>repetition</strong> (<a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.html#pypulseqpp.Sequence" title="(in pypulseqpp latest)"><em>pypulseqpp.Sequence</em></a>) – One train as designed, one ADC block per echo.</p></li>
-<li><p><strong>views</strong> (<em>callable</em>) – Returns the views of every train of the scan, one list per train.</p></li>
-<li><p><strong>n_y</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>) – Matrix along the two phase-encoding axes; the encodes are normalized
-to <code class="docutils literal notranslate"><span class="pre">[-1,</span> <span class="pre">1)</span></code> about <code class="docutils literal notranslate"><span class="pre">n</span> <span class="pre">//</span> <span class="pre">2</span></code>.</p></li>
-<li><p><strong>n_z</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>) – Matrix along the two phase-encoding axes; the encodes are normalized
-to <code class="docutils literal notranslate"><span class="pre">[-1,</span> <span class="pre">1)</span></code> about <code class="docutils literal notranslate"><span class="pre">n</span> <span class="pre">//</span> <span class="pre">2</span></code>.</p></li>
-<li><p><strong>encodes</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><em>tuple</em></a><em> of </em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>) – Block offsets from each ADC block at which a phase encode plays.</p></li>
-<li><p><strong>units_from</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><em>tuple</em></a><em> of </em><a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.html#pypulseqpp.Sequence" title="(in pypulseqpp latest)"><em>pypulseqpp.Sequence</em></a><em>, </em><em>default=</em><em>(</em><em>)</em>) – Further designs of the same sequence function whose <code class="docutils literal notranslate"><span class="pre">LIN</span></code> and
-<code class="docutils literal notranslate"><span class="pre">PAR</span></code> labels let more shapes of encode be read.</p></li>
-<li><p><strong>key</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>default=None</em>) – What the trains depend on, under which a warm design server keeps the
-heaviest one; <code class="docutils literal notranslate"><span class="pre">None</span></code> keeps nothing.</p></li>
+<li><p><strong>repetition</strong> (<a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.html#pypulseqpp.Sequence" title="(in pypulseqpp latest)"><em>pypulseqpp.Sequence</em></a>) – Designed train with one ADC block per echo.</p></li>
+<li><p><strong>views</strong> (<em>callable</em>) – Returns all scan views, one list per train.</p></li>
+<li><p><strong>n_y</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>) – Matrix sizes of the two phase-encoding axes; encodings are normalized
+to <code class="docutils literal notranslate"><span class="pre">[-1,</span> <span class="pre">1)</span></code> relative to <code class="docutils literal notranslate"><span class="pre">n</span> <span class="pre">//</span> <span class="pre">2</span></code>.</p></li>
+<li><p><strong>n_z</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>) – Matrix sizes of the two phase-encoding axes; encodings are normalized
+to <code class="docutils literal notranslate"><span class="pre">[-1,</span> <span class="pre">1)</span></code> relative to <code class="docutils literal notranslate"><span class="pre">n</span> <span class="pre">//</span> <span class="pre">2</span></code>.</p></li>
+<li><p><strong>encodes</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><em>tuple</em></a><em> of </em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>) – Block offsets relative to each ADC block containing phase encoding.</p></li>
+<li><p><strong>units_from</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><em>tuple</em></a><em> of </em><a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.html#pypulseqpp.Sequence" title="(in pypulseqpp latest)"><em>pypulseqpp.Sequence</em></a><em>, </em><em>default=</em><em>(</em><em>)</em>) – Additional designs of the same sequence function; their <code class="docutils literal notranslate"><span class="pre">LIN</span></code> and
+<code class="docutils literal notranslate"><span class="pre">PAR</span></code> labels identify further encoding gradient shapes.</p></li>
+<li><p><strong>key</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>default=None</em>) – Warm-server cache key covering all train dependencies. <code class="docutils literal notranslate"><span class="pre">None</span></code>
+disables caching.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>The rescaled train, with the definitions of <code class="docutils literal notranslate"><span class="pre">repetition</span></code>.</p>
+<dd class="field-even"><p>Rescaled train with the original sequence definitions.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.html#pypulseqpp.Sequence" title="(in pypulseqpp latest)">pypulseqpp.Sequence</a></p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If a train holds more views than <code class="docutils literal notranslate"><span class="pre">repetition</span></code> has echoes.</p>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If a train has more views than the designed train has echoes.</p>
 </dd>
 </dl>
 <p class="rubric">Notes</p>
 <ul class="simple">
-<li><p>A view <code class="docutils literal notranslate"><span class="pre">(line,</span> <span class="pre">partition)</span></code> encodes <code class="docutils literal notranslate"><span class="pre">ky</span> <span class="pre">=</span> <span class="pre">(line</span> <span class="pre">-</span> <span class="pre">n_y</span> <span class="pre">//</span> <span class="pre">2)</span> <span class="pre">/</span> <span class="pre">(n_y</span> <span class="pre">/</span> <span class="pre">2)</span></code>
-and <code class="docutils literal notranslate"><span class="pre">kz</span></code> alike; <code class="docutils literal notranslate"><span class="pre">None</span></code> encodes the centre.</p></li>
-<li><p>The y and z gradients of the blocks at <code class="docutils literal notranslate"><span class="pre">encodes</span></code>, offsets from each ADC
-block, are read as that echo’s encodes: an event is one where events of its
-shape at that offset play in the echoes read on <code class="docutils literal notranslate"><span class="pre">repetition</span></code> and
-<code class="docutils literal notranslate"><span class="pre">units_from</span></code> (designs of the same sequence function whose echoes carry
-their views as <code class="docutils literal notranslate"><span class="pre">LIN</span></code> and <code class="docutils literal notranslate"><span class="pre">PAR</span></code>), most of them at one amplitude per unit
-encode, and it plays that amplitude or none. An event of a shape read only
-on the other side of the ADC, the rewinder of the last echo, takes that unit
-negated. Every other gradient is kept as designed.</p></li>
-<li><p>Under a warm design server the heaviest train and the unit energies are kept
-for the calls after this one under <code class="docutils literal notranslate"><span class="pre">key</span></code>, which names what the trains
-depend on.</p></li>
+<li><p>For a view <code class="docutils literal notranslate"><span class="pre">(line,</span> <span class="pre">partition)</span></code>, the normalized encoding is
+<code class="docutils literal notranslate"><span class="pre">ky</span> <span class="pre">=</span> <span class="pre">(line</span> <span class="pre">-</span> <span class="pre">n_y</span> <span class="pre">//</span> <span class="pre">2)</span> <span class="pre">/</span> <span class="pre">(n_y</span> <span class="pre">/</span> <span class="pre">2)</span></code>, with the analogous expression
+for <code class="docutils literal notranslate"><span class="pre">kz</span></code>. A <code class="docutils literal notranslate"><span class="pre">None</span></code> view represents the centre of k-space.</p></li>
+<li><p>Identify phase-encoding gradients on y and z at the specified block
+offsets using matching gradient shapes and the <code class="docutils literal notranslate"><span class="pre">LIN</span></code> and <code class="docutils literal notranslate"><span class="pre">PAR</span></code> labels
+in <code class="docutils literal notranslate"><span class="pre">repetition</span></code> and <code class="docutils literal notranslate"><span class="pre">units_from</span></code>. Matching gradients have consistent
+amplitude per unit encoding, or zero amplitude. A matching shape on
+the opposite side of the ADC (e.g. the last echo’s rewinder) uses the
+negated unit gradient. All other gradients are unchanged.</p></li>
+<li><p>The warm server caches the highest-energy train using <code class="docutils literal notranslate"><span class="pre">key</span></code> together
+with the unit gradient energies.</p></li>
 </ul>
 <p class="rubric">Examples</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">pypulseqpp</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pp</span>
@@ -596,7 +593,7 @@ depend on.</p></li>
 
 <section id="gallery-examples-using-heaviest-encoding">
 <h2>Gallery examples using <code class="docutils literal notranslate"><span class="pre">heaviest_encoding</span></code><a class="headerlink" href="#gallery-examples-using-heaviest-encoding" title="Link to this heading">#</a></h2>
-<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="In lesson 3 evaluate() designed one TR of a gradient echo and counted the rest. In a 3D fast spin echo with variable refocusing angles, a TR contains an entire echo train. Optimizing the refocusing angles takes too long to repeat for every protocol edit."><img alt="" src="../_images/sphx_glr_05_fse_evaluate_thumb.png" />
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="Lesson 3 evaluated a gradient-echo protocol from a representative repetition. In 3D fast spin echo with variable refocusing angles, a repetition contains an entire echo train, and optimizing its refocusing angles for every protocol edit is computationally expensive."><img alt="" src="../_images/sphx_glr_05_fse_evaluate_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/05_fse_evaluate.html"><span class="doc">5. 3D FSE with an approximate evaluate()</span></a></p>
   <div class="sphx-glr-thumbnail-title">5. 3D FSE with an approximate evaluate()</div>
 </div></div></section>

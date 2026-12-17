@@ -521,14 +521,13 @@
 <dl class="py method">
 <dt class="sig sig-object py" id="pulserver.design.SequencePlugin.listing">
 <span class="sig-prename descclassname"><span class="pre">SequencePlugin.</span></span><span class="sig-name descname"><span class="pre">listing</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/design/_plugin.html#SequencePlugin.listing"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.design.SequencePlugin.listing" title="Link to this definition">#</a></dt>
-<dd><p>Return the protocol with its schema, at the entries’ defaults.</p>
-<p>The <code class="docutils literal notranslate"><span class="pre">PRESCRIPTION</span></code> entries of <code class="docutils literal notranslate"><span class="pre">pulserver.protocol</span></code>
-follow the declared ones, not editable in the UI: the offset at zero
-(mm), the rotation at the identity.</p>
+<dd><p>Return the protocol schema and initial values.</p>
+<p>The non-editable <code class="docutils literal notranslate"><span class="pre">PRESCRIPTION</span></code> entries from <code class="docutils literal notranslate"><span class="pre">pulserver.protocol</span></code>
+follow the declared entries, with zero field-of-view offset (mm)
+and the identity rotation matrix.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
-<dd class="field-odd"><p><code class="docutils literal notranslate"><span class="pre">pulserver.protocol.Parameter</span></code> by key, in the order the
-interpreter lists them.</p>
+<dd class="field-odd"><p><code class="docutils literal notranslate"><span class="pre">pulserver.protocol.Parameter</span></code> by key, in console listing order.</p>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
 <dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)">dict</a></p>

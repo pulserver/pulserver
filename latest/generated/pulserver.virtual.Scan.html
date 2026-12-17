@@ -524,7 +524,7 @@
 <dt class="sig sig-object py" id="pulserver.virtual.Scan">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pulserver.virtual.</span></span><span class="sig-name descname"><span class="pre">Scan</span></span><a class="reference internal" href="../_modules/pulserver/virtual/_stream.html#Scan"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.virtual.Scan" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
-<p>The cache beside a sequence file acquired of a phantom’s tissue by the Fourier engine, against a scan clock.</p>
+<p>Clock-synchronized virtual acquisition of phantom tissue from the stored IR cache.</p>
 <p>The blocks are acquired as <code class="docutils literal notranslate"><span class="pre">FourierPlayer</span></code>
 acquires them.</p>
 <dl class="field-list simple">
@@ -569,19 +569,19 @@ none by default.</p></li>
 
 <section id="gallery-examples-using-scan">
 <h2>Gallery examples using <code class="docutils literal notranslate"><span class="pre">Scan</span></code><a class="headerlink" href="#gallery-examples-using-scan" title="Link to this heading">#</a></h2>
-<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an ISMRMRD (MRD) stream: a header followed by one acquisition per readout. Pulserver enriches this stream with information from the Pulseq sequence before it reaches your reconstruction plugin. In this lesson, you inspect the stream and learn how to group readouts into reconstruction units. Lesson 7 uses these units to reconstruct images."><img alt="" src="../_images/sphx_glr_06_reconstruction_plugin_thumb.png" />
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an MRD stream consisting of a header and one acquisition per readout. Pulserver enriches this stream using the Pulseq design before the reconstruction plugin receives it. This lesson examines the MRD metadata and the grouping of readouts into reconstruction units. Lesson 7 uses these units to reconstruct images."><img alt="" src="../_images/sphx_glr_06_reconstruction_plugin_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/06_reconstruction_plugin.html"><span class="doc">6. MRD data received by the recon</span></a></p>
   <div class="sphx-glr-thumbnail-title">6. MRD data received by the recon</div>
 </div></div><p class="rubric">Methods</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.virtual.Scan.chunks.html#pulserver.virtual.Scan.chunks" title="pulserver.virtual.Scan.chunks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">chunks</span></code></a></p></td>
-<td><p>Play the scan in spans of whole blocks; yield each once released.</p></td>
+<td><p>Simulate spans of complete blocks and yield each at its scheduled time.</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p class="rubric">Attributes</p>
+<p class="rubric">Other attributes</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.virtual.Scan.duration.html#pulserver.virtual.Scan.duration" title="pulserver.virtual.Scan.duration"><code class="xref py py-obj docutils literal notranslate"><span class="pre">duration</span></code></a></p></td>

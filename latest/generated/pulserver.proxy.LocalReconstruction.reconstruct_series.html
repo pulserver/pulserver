@@ -520,14 +520,12 @@
 <dl class="py method">
 <dt class="sig sig-object py" id="pulserver.proxy.LocalReconstruction.reconstruct_series">
 <span class="sig-prename descclassname"><span class="pre">LocalReconstruction.</span></span><span class="sig-name descname"><span class="pre">reconstruct_series</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/proxy/_local.html#LocalReconstruction.reconstruct_series"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.proxy.LocalReconstruction.reconstruct_series" title="Link to this definition">#</a></dt>
-<dd><p>Reconstruct one series, handing <code class="docutils literal notranslate"><span class="pre">send</span></code> what it emits; return whether it was reconstructed.</p>
-<p><code class="docutils literal notranslate"><span class="pre">header</span></code> is the series’ parsed MRD header, enriched in place;
-<code class="docutils literal notranslate"><span class="pre">items</span></code> are its acquisitions and waveforms in play order; <code class="docutils literal notranslate"><span class="pre">config</span></code>
-is the config text a client would send. <code class="docutils literal notranslate"><span class="pre">send</span></code> receives the
-reconstruction’s images, DICOM datasets and texts as they are emitted.
-A series the proxy would refuse ends with <code class="docutils literal notranslate"><span class="pre">pulserver:</span></code> and the
-reason, and a reconstruction that fails with <code class="docutils literal notranslate"><span class="pre">pulserver:</span> <span class="pre">&lt;plugin&gt;</span>
-<span class="pre">failed:</span></code> and the error, as the proxy’s client receives them.</p>
+<dd><p>Reconstruct one series, pass each output to <code class="docutils literal notranslate"><span class="pre">send</span></code>, and return success status.</p>
+<p>Enrich the parsed MRD header in place and process acquisitions and waveforms in
+arrival order. The callback receives images, DICOM datasets and text as they are
+emitted. Rejected series produce a diagnostic prefixed by <code class="docutils literal notranslate"><span class="pre">pulserver:</span></code>;
+reconstruction errors produce <code class="docutils literal notranslate"><span class="pre">pulserver:</span> <span class="pre">&lt;plugin&gt;</span> <span class="pre">failed:</span></code> and the error, as
+for the proxy client.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">

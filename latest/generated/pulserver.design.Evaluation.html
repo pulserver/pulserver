@@ -66,7 +66,7 @@
     <link rel="icon" href="../_static/pulserver-mark.svg"/>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="Evaluation.duration" href="pulserver.design.Evaluation.duration.html" />
+    <link rel="next" title="DesignPeriod" href="pulserver.design.DesignPeriod.html" />
     <link rel="prev" title="Flag.default" href="pulserver.design.Flag.default.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
@@ -503,7 +503,19 @@
             </div>
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.Evaluation"><code class="docutils literal notranslate"><span class="pre">Evaluation</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.Evaluation"><code class="docutils literal notranslate"><span class="pre">Evaluation</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.Evaluation.protocol"><code class="docutils literal notranslate"><span class="pre">Evaluation.protocol</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.Evaluation.duration"><code class="docutils literal notranslate"><span class="pre">Evaluation.duration</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.Evaluation.info"><code class="docutils literal notranslate"><span class="pre">Evaluation.info</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.Evaluation.rf_layout"><code class="docutils literal notranslate"><span class="pre">Evaluation.rf_layout</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.Evaluation.grad_layout"><code class="docutils literal notranslate"><span class="pre">Evaluation.grad_layout</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.Evaluation.sequence"><code class="docutils literal notranslate"><span class="pre">Evaluation.sequence</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.Evaluation.echo_spacing"><code class="docutils literal notranslate"><span class="pre">Evaluation.echo_spacing</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.Evaluation.pixel_bandwidth"><code class="docutils literal notranslate"><span class="pre">Evaluation.pixel_bandwidth</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.Evaluation.frame_time"><code class="docutils literal notranslate"><span class="pre">Evaluation.frame_time</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.Evaluation.periods"><code class="docutils literal notranslate"><span class="pre">Evaluation.periods</span></code></a></li>
+</ul>
+</li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gallery-examples-using-evaluation">Gallery examples using <code class="docutils literal notranslate"><span class="pre">Evaluation</span></code></a></li>
 </ul>
             </nav>
@@ -522,50 +534,145 @@
 <dt class="sig sig-object py" id="pulserver.design.Evaluation">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pulserver.design.</span></span><span class="sig-name descname"><span class="pre">Evaluation</span></span><a class="reference internal" href="../_modules/pulserver/design/_plugin.html#Evaluation"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.design.Evaluation" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
-<p>The outcome of <a class="reference internal" href="pulserver.design.SequencePlugin.evaluate.html#pulserver.design.SequencePlugin.evaluate" title="pulserver.design.SequencePlugin.evaluate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">SequencePlugin.evaluate()</span></code></a> for a valid protocol.</p>
-<p>The defaults of <code class="docutils literal notranslate"><span class="pre">duration</span></code>, <code class="docutils literal notranslate"><span class="pre">rf_layout</span></code>, <code class="docutils literal notranslate"><span class="pre">grad_layout</span></code>, <code class="docutils literal notranslate"><span class="pre">sequence</span></code>,
-<code class="docutils literal notranslate"><span class="pre">echo_spacing</span></code>, <code class="docutils literal notranslate"><span class="pre">pixel_bandwidth</span></code>, <code class="docutils literal notranslate"><span class="pre">frame_time</span></code> and <code class="docutils literal notranslate"><span class="pre">periods</span></code> state
-no estimate and are not invalid. <code class="docutils literal notranslate"><span class="pre">sequence</span></code> holds the repetitions or the
-echo train with the largest gradients of the scan, such as the views at the
-edges of k-space, so that what is read on it bounds what the scan plays.</p>
+<p>Result of protocol evaluation by <a class="reference internal" href="pulserver.design.SequencePlugin.evaluate.html#pulserver.design.SequencePlugin.evaluate" title="pulserver.design.SequencePlugin.evaluate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">SequencePlugin.evaluate()</span></code></a>.</p>
+<p>The default values of <code class="docutils literal notranslate"><span class="pre">duration</span></code>, <code class="docutils literal notranslate"><span class="pre">rf_layout</span></code>, <code class="docutils literal notranslate"><span class="pre">grad_layout</span></code>,
+<code class="docutils literal notranslate"><span class="pre">sequence</span></code>, <code class="docutils literal notranslate"><span class="pre">echo_spacing</span></code>, <code class="docutils literal notranslate"><span class="pre">pixel_bandwidth</span></code>, <code class="docutils literal notranslate"><span class="pre">frame_time</span></code> and
+<code class="docutils literal notranslate"><span class="pre">periods</span></code> indicate unavailable estimates, not an invalid protocol. A
+representative sequence contains the repetitions or echo train with the
+largest gradients (e.g. at the edges of k-space), so their checks bound
+the corresponding quantities for the complete scan.</p>
+<p class="rubric">Attributes</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.design.Evaluation.protocol">
+<span class="sig-name descname"><span class="pre">protocol</span></span><a class="headerlink" href="#pulserver.design.Evaluation.protocol" title="Link to this definition">#</a></dt>
+<dd><p>Resolved protocol returned to the console, including achieved design
+values such as the shortest echo time.</p>
 <dl class="field-list simple">
-<dt class="field-odd">Attributes<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>protocol</strong> (<em>pulserver.design._entries.Protocol</em>) – The protocol the console shows back, holding the values the design
-achieves, such as the shortest echo time.</p></li>
-<li><p><strong>duration</strong> (<em>float</em>) – Scan time in seconds; <code class="docutils literal notranslate"><span class="pre">0.0</span></code> reports an unknown scan time.</p></li>
-<li><p><strong>info</strong> (<em>str</em>) – A note shown with the valid protocol. Whitespace, newlines included, is
-folded to single spaces on the wire.</p></li>
-<li><p><strong>rf_layout</strong> (<em>pulserver.design._rf.RfLayout | tuple[()]</em>) – The RF one TR plays, from which a scanner estimates the RF of a
-protocol before it is designed. <code class="docutils literal notranslate"><span class="pre">()</span></code> or <code class="docutils literal notranslate"><span class="pre">[]</span></code>: no estimate.</p></li>
-<li><p><strong>grad_layout</strong> (<em>pulserver.design._grad.GradLayout | tuple[()]</em>) – Per subsequence, the repetition of most gradient energy and its period,
-for the heating estimate. <code class="docutils literal notranslate"><span class="pre">()</span></code> or <code class="docutils literal notranslate"><span class="pre">[]</span></code>: no estimate.</p></li>
-<li><p><strong>sequence</strong> (<em>pypulseqpp._sequence.Sequence | None</em>) – A representative design of the protocol in the logical frame, checked
-for nerve stimulation and slew rate. <code class="docutils literal notranslate"><span class="pre">None</span></code>: none stated.</p></li>
-<li><p><strong>echo_spacing</strong> (<em>float | None</em>) – Spacing of the echoes of the train, in seconds, as an EPI or FSE train
-states it. <code class="docutils literal notranslate"><span class="pre">None</span></code>: none stated.</p></li>
-<li><p><strong>pixel_bandwidth</strong> (<em>float | None</em>) – Receive bandwidth across one pixel of the readout field of view, in Hz.
-<code class="docutils literal notranslate"><span class="pre">None</span></code>: the console divides the bandwidth by the readout matrix.</p></li>
-<li><p><strong>frame_time</strong> (<em>float | None</em>) – Time of one frame of a scan of several, in seconds: the volume TR of a
-time series, the frame of a cine. <code class="docutils literal notranslate"><span class="pre">None</span></code>: none stated.</p></li>
-<li><p><strong>periods</strong> (<em>tuple[pulserver.protocol._wire.DesignPeriod, …]</em>) – The periods of the design a scanner may lengthen
-(<a class="reference internal" href="pulserver.design.DesignPeriod.html#pulserver.design.DesignPeriod" title="pulserver.design.DesignPeriod"><code class="xref py py-class docutils literal notranslate"><span class="pre">DesignPeriod</span></code></a>), each at most once by name.</p></li>
-</ul>
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="pulserver.design.Protocol.html#pulserver.design.Protocol" title="pulserver.design.Protocol">pulserver.design.Protocol</a></p>
 </dd>
 </dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.design.Evaluation.duration">
+<span class="sig-name descname"><span class="pre">duration</span></span><a class="headerlink" href="#pulserver.design.Evaluation.duration" title="Link to this definition">#</a></dt>
+<dd><p>Estimated scan duration in seconds; <code class="docutils literal notranslate"><span class="pre">0.0</span></code> means unknown.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)">float</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.design.Evaluation.info">
+<span class="sig-name descname"><span class="pre">info</span></span><a class="headerlink" href="#pulserver.design.Evaluation.info" title="Link to this definition">#</a></dt>
+<dd><p>Status message returned with the protocol; whitespace is collapsed
+to single spaces on the wire.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.design.Evaluation.rf_layout">
+<span class="sig-name descname"><span class="pre">rf_layout</span></span><a class="headerlink" href="#pulserver.design.Evaluation.rf_layout" title="Link to this definition">#</a></dt>
+<dd><p>RF definitions and instances of one TR for scanner RF estimates.
+<code class="docutils literal notranslate"><span class="pre">()</span></code> or <code class="docutils literal notranslate"><span class="pre">[]</span></code> indicates no estimate.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="pulserver.design.RfLayout.html#pulserver.design.RfLayout" title="pulserver.design.RfLayout">pulserver.design.RfLayout</a> | <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)">tuple</a>[()]</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.design.Evaluation.grad_layout">
+<span class="sig-name descname"><span class="pre">grad_layout</span></span><a class="headerlink" href="#pulserver.design.Evaluation.grad_layout" title="Link to this definition">#</a></dt>
+<dd><p>Highest-gradient-energy repetition and period of each subsequence for
+heating estimates. <code class="docutils literal notranslate"><span class="pre">()</span></code> or <code class="docutils literal notranslate"><span class="pre">[]</span></code> indicates no estimate.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="pulserver.design.GradLayout.html#pulserver.design.GradLayout" title="pulserver.design.GradLayout">pulserver.design.GradLayout</a> | <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)">tuple</a>[()]</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.design.Evaluation.sequence">
+<span class="sig-name descname"><span class="pre">sequence</span></span><a class="headerlink" href="#pulserver.design.Evaluation.sequence" title="Link to this definition">#</a></dt>
+<dd><p>Representative sequence in the logical frame, checked for PNS and
+slew rate. <code class="docutils literal notranslate"><span class="pre">None</span></code> indicates no representative sequence.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.html#pypulseqpp.Sequence" title="(in pypulseqpp latest)">pypulseqpp.Sequence</a> | None</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.design.Evaluation.echo_spacing">
+<span class="sig-name descname"><span class="pre">echo_spacing</span></span><a class="headerlink" href="#pulserver.design.Evaluation.echo_spacing" title="Link to this definition">#</a></dt>
+<dd><p>Echo spacing in seconds, e.g. for EPI or FSE; <code class="docutils literal notranslate"><span class="pre">None</span></code> if unspecified.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)">float</a> | None</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.design.Evaluation.pixel_bandwidth">
+<span class="sig-name descname"><span class="pre">pixel_bandwidth</span></span><a class="headerlink" href="#pulserver.design.Evaluation.pixel_bandwidth" title="Link to this definition">#</a></dt>
+<dd><p>Receiver bandwidth per pixel in the readout direction, in Hz.
+With <code class="docutils literal notranslate"><span class="pre">None</span></code>, the console divides bandwidth by readout matrix size.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)">float</a> | None</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.design.Evaluation.frame_time">
+<span class="sig-name descname"><span class="pre">frame_time</span></span><a class="headerlink" href="#pulserver.design.Evaluation.frame_time" title="Link to this definition">#</a></dt>
+<dd><p>Frame duration in seconds (e.g. volume TR in a time series or cine
+frame duration); <code class="docutils literal notranslate"><span class="pre">None</span></code> if unspecified.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)">float</a> | None</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.design.Evaluation.periods">
+<span class="sig-name descname"><span class="pre">periods</span></span><a class="headerlink" href="#pulserver.design.Evaluation.periods" title="Link to this definition">#</a></dt>
+<dd><p>Design periods that the scanner may lengthen (<a class="reference internal" href="pulserver.design.DesignPeriod.html#pulserver.design.DesignPeriod" title="pulserver.design.DesignPeriod"><code class="xref py py-class docutils literal notranslate"><span class="pre">DesignPeriod</span></code></a>),
+with distinct names.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)">tuple</a>[<a class="reference internal" href="pulserver.design.DesignPeriod.html#pulserver.design.DesignPeriod" title="pulserver.design.DesignPeriod">pulserver.design.DesignPeriod</a>, …]</p>
+</dd>
+</dl>
+</dd></dl>
+
 <p class="rubric">Notes</p>
 <ul class="simple">
-<li><p>Every control of <code class="docutils literal notranslate"><span class="pre">rf_layout</span></code> must be an entry of
-<a class="reference internal" href="pulserver.design.SequencePlugin.protocol.html#pulserver.design.SequencePlugin.protocol" title="pulserver.design.SequencePlugin.protocol"><code class="xref py py-attr docutils literal notranslate"><span class="pre">SequencePlugin.protocol</span></code></a> whose value in <code class="docutils literal notranslate"><span class="pre">protocol</span></code> is positive,
-and a <code class="docutils literal notranslate"><span class="pre">grad_layout</span></code> period whose control is the TR must be the TR of
-<code class="docutils literal notranslate"><span class="pre">protocol</span></code>, or the protocol is invalid.</p></li>
-<li><p>An empty <code class="docutils literal notranslate"><span class="pre">grad_layout</span></code> leaves the gradient heating to the check of the
-stored design.</p></li>
-<li><p>The design service checks nerve stimulation and slew rate on <code class="docutils literal notranslate"><span class="pre">sequence</span></code>
-before the scan is designed and lowers the slew rate the protocol is
-designed under where they exceed their limits, so that the console shows
-what will play. Without <code class="docutils literal notranslate"><span class="pre">sequence</span></code>, the slew rate is lowered only when
-the generated design fails the check.</p></li>
+<li><p>Every RF layout control must correspond to an entry of
+<a class="reference internal" href="pulserver.design.SequencePlugin.html#pulserver.design.SequencePlugin.protocol" title="pulserver.design.SequencePlugin.protocol"><code class="xref py py-attr docutils literal notranslate"><span class="pre">SequencePlugin.protocol</span></code></a> with a positive resolved value. A
+gradient layout period controlled by TR must equal the resolved TR.
+Otherwise, the protocol is invalid.</p></li>
+<li><p>If the gradient layout is empty, the service estimates gradient heating
+from the stored design.</p></li>
+<li><p>The design service checks PNS and slew rate on the representative sequence
+before scan generation. If a limit is exceeded, it reduces the slew-rate
+limit for sequence design, allowing the console to display the resulting
+protocol. Without a representative sequence, this adjustment occurs only
+if the generated design fails the check.</p></li>
 </ul>
 <p class="rubric">Examples</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">pulserver.design</span><span class="w"> </span><span class="kn">import</span> <span class="n">Evaluation</span><span class="p">,</span> <span class="n">Protocol</span><span class="p">,</span> <span class="n">Float</span>
@@ -582,46 +689,10 @@ the generated design fails the check.</p></li>
 <div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The evaluation hook resolves the protocol and estimates scan time whenever the operator edits a parameter. It can reject a request before the full sequence is generated. This lesson builds an efficient evaluation of the 2D gradient-echo sequence, then compares it with the shipped plugin."><img alt="" src="../_images/sphx_glr_03_evaluate_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/03_evaluate.html"><span class="doc">3. Efficient evaluate()</span></a></p>
   <div class="sphx-glr-thumbnail-title">3. Efficient evaluate()</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="In lesson 3 evaluate() designed one TR of a gradient echo and counted the rest. In a 3D fast spin echo with variable refocusing angles, a TR contains an entire echo train. Optimizing the refocusing angles takes too long to repeat for every protocol edit."><img alt="" src="../_images/sphx_glr_05_fse_evaluate_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="Lesson 3 evaluated a gradient-echo protocol from a representative repetition. In 3D fast spin echo with variable refocusing angles, a repetition contains an entire echo train, and optimizing its refocusing angles for every protocol edit is computationally expensive."><img alt="" src="../_images/sphx_glr_05_fse_evaluate_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/05_fse_evaluate.html"><span class="doc">5. 3D FSE with an approximate evaluate()</span></a></p>
   <div class="sphx-glr-thumbnail-title">5. 3D FSE with an approximate evaluate()</div>
-</div></div><p class="rubric">Attributes</p>
-<div class="pst-scrollable-table-container"><table class="autosummary longtable table">
-<tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="pulserver.design.Evaluation.duration.html#pulserver.design.Evaluation.duration" title="pulserver.design.Evaluation.duration"><code class="xref py py-obj docutils literal notranslate"><span class="pre">duration</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="pulserver.design.Evaluation.echo_spacing.html#pulserver.design.Evaluation.echo_spacing" title="pulserver.design.Evaluation.echo_spacing"><code class="xref py py-obj docutils literal notranslate"><span class="pre">echo_spacing</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="pulserver.design.Evaluation.frame_time.html#pulserver.design.Evaluation.frame_time" title="pulserver.design.Evaluation.frame_time"><code class="xref py py-obj docutils literal notranslate"><span class="pre">frame_time</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="pulserver.design.Evaluation.grad_layout.html#pulserver.design.Evaluation.grad_layout" title="pulserver.design.Evaluation.grad_layout"><code class="xref py py-obj docutils literal notranslate"><span class="pre">grad_layout</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="pulserver.design.Evaluation.info.html#pulserver.design.Evaluation.info" title="pulserver.design.Evaluation.info"><code class="xref py py-obj docutils literal notranslate"><span class="pre">info</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="pulserver.design.Evaluation.periods.html#pulserver.design.Evaluation.periods" title="pulserver.design.Evaluation.periods"><code class="xref py py-obj docutils literal notranslate"><span class="pre">periods</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="pulserver.design.Evaluation.pixel_bandwidth.html#pulserver.design.Evaluation.pixel_bandwidth" title="pulserver.design.Evaluation.pixel_bandwidth"><code class="xref py py-obj docutils literal notranslate"><span class="pre">pixel_bandwidth</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="pulserver.design.Evaluation.rf_layout.html#pulserver.design.Evaluation.rf_layout" title="pulserver.design.Evaluation.rf_layout"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rf_layout</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="pulserver.design.Evaluation.sequence.html#pulserver.design.Evaluation.sequence" title="pulserver.design.Evaluation.sequence"><code class="xref py py-obj docutils literal notranslate"><span class="pre">sequence</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="pulserver.design.Evaluation.protocol.html#pulserver.design.Evaluation.protocol" title="pulserver.design.Evaluation.protocol"><code class="xref py py-obj docutils literal notranslate"><span class="pre">protocol</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-</tbody>
-</table>
-</div>
-</section>
+</div></div></section>
 </section>
 
 
@@ -645,11 +716,11 @@ the generated design fails the check.</p></li>
       </div>
     </a>
     <a class="right-next"
-       href="pulserver.design.Evaluation.duration.html"
+       href="pulserver.design.DesignPeriod.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">Evaluation.duration</p>
+        <p class="prev-next-title">DesignPeriod</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>
@@ -671,7 +742,19 @@ the generated design fails the check.</p></li>
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.Evaluation"><code class="docutils literal notranslate"><span class="pre">Evaluation</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.Evaluation"><code class="docutils literal notranslate"><span class="pre">Evaluation</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.Evaluation.protocol"><code class="docutils literal notranslate"><span class="pre">Evaluation.protocol</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.Evaluation.duration"><code class="docutils literal notranslate"><span class="pre">Evaluation.duration</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.Evaluation.info"><code class="docutils literal notranslate"><span class="pre">Evaluation.info</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.Evaluation.rf_layout"><code class="docutils literal notranslate"><span class="pre">Evaluation.rf_layout</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.Evaluation.grad_layout"><code class="docutils literal notranslate"><span class="pre">Evaluation.grad_layout</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.Evaluation.sequence"><code class="docutils literal notranslate"><span class="pre">Evaluation.sequence</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.Evaluation.echo_spacing"><code class="docutils literal notranslate"><span class="pre">Evaluation.echo_spacing</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.Evaluation.pixel_bandwidth"><code class="docutils literal notranslate"><span class="pre">Evaluation.pixel_bandwidth</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.Evaluation.frame_time"><code class="docutils literal notranslate"><span class="pre">Evaluation.frame_time</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.Evaluation.periods"><code class="docutils literal notranslate"><span class="pre">Evaluation.periods</span></code></a></li>
+</ul>
+</li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gallery-examples-using-evaluation">Gallery examples using <code class="docutils literal notranslate"><span class="pre">Evaluation</span></code></a></li>
 </ul>
   </nav></div>

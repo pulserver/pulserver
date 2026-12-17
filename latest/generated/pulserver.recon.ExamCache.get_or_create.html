@@ -527,7 +527,7 @@ and every other access waits until the factory returns.</p>
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>key</strong> (<em>Hashable</em>) – Artifact name.</p></li>
-<li><p><strong>factory</strong> (<em>Callable</em><em>[</em><em>[</em><em>]</em><em>, </em><em>Any</em><em>]</em>) – Creates the artifact; not called when <code class="docutils literal notranslate"><span class="pre">key</span></code> is held.</p></li>
+<li><p><strong>factory</strong> (<em>Callable</em><em>[</em><em>[</em><em>]</em><em>, </em><em>Any</em><em>]</em>) – Creates the artifact if <code class="docutils literal notranslate"><span class="pre">key</span></code> is absent.</p></li>
 <li><p><strong>cleanup</strong> (<em>Callable</em><em>[</em><em>[</em><em>Any</em><em>]</em><em>, </em><em>None</em><em>]</em><em>, </em><em>default=None</em>) – Stored with a value the factory created; see <a class="reference internal" href="pulserver.recon.ExamCache.set.html#pulserver.recon.ExamCache.set" title="pulserver.recon.ExamCache.set"><code class="xref py py-meth docutils literal notranslate"><span class="pre">set()</span></code></a>.</p></li>
 </ul>
 </dd>

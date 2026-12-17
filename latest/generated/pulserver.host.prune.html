@@ -520,26 +520,24 @@
 <dl class="py function">
 <dt class="sig sig-object py" id="pulserver.host.prune">
 <span class="sig-prename descclassname"><span class="pre">pulserver.host.</span></span><span class="sig-name descname"><span class="pre">prune</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/host/_store.html#prune"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.host.prune" title="Link to this definition">#</a></dt>
-<dd><p>Remove scan directories of a store root, least recently used first; return their names.</p>
-<p>A scan is used when anything in its directory, or in a design of it, is
-written, or a design of it is found again. Scans unused for longer than
-<code class="docutils literal notranslate"><span class="pre">max_age</span></code> seconds are removed, then the least recently used until the
-root holds at most <code class="docutils literal notranslate"><span class="pre">max_bytes</span></code>. A scan used within the last day is kept
-whatever the limits, since it may still be playing or reconstructing.
-Stages older than an hour, left by a process that ended mid-design, are
-removed as well.</p>
+<dd><p>Remove scan directories in least-recently-used order.</p>
+<p>Last use includes any write to a scan or its designs, or a successful
+design lookup. Remove scans unused for longer than <code class="docutils literal notranslate"><span class="pre">max_age</span></code> and then
+the least recently used scans until the root contains at most
+<code class="docutils literal notranslate"><span class="pre">max_bytes</span></code>. Scans used within the last day are retained regardless
+of limits because acquisition or reconstruction may be active. Staging
+directories older than one hour are also removed.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>root</strong> (<em>Path</em><em> | </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – Store root.</p></li>
-<li><p><strong>max_age</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>default=None</em>) – Longest time since last use, in s.</p></li>
-<li><p><strong>max_bytes</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>, </em><em>default=None</em>) – Largest total size of the root’s scans, in bytes.</p></li>
-<li><p><strong>now</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>default=None</em>) – Time in s since the epoch to measure use against; the current time
-when None.</p></li>
+<li><p><strong>root</strong> (<em>Path</em><em> | </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – Design-store root.</p></li>
+<li><p><strong>max_age</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>default=None</em>) – Maximum time since last use, in seconds.</p></li>
+<li><p><strong>max_bytes</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>, </em><em>default=None</em>) – Maximum total size of scan directories, in bytes.</p></li>
+<li><p><strong>now</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>default=None</em>) – Reference time in seconds since the epoch; current time if omitted.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>Names of the scans removed.</p>
+<dd class="field-even"><p>Names of removed scan directories.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)">list</a> of <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a></p>

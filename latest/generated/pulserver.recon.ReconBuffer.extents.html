@@ -520,9 +520,9 @@
 <dl class="py property">
 <dt class="sig sig-object py" id="pulserver.recon.ReconBuffer.extents">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">ReconBuffer.</span></span><span class="sig-name descname"><span class="pre">extents</span></span><a class="headerlink" href="#pulserver.recon.ReconBuffer.extents" title="Link to this definition">#</a></dt>
-<dd><p>Extent of each axis of <a class="reference internal" href="pulserver.recon.ReconBuffer.kspace.html#pulserver.recon.ReconBuffer.kspace" title="pulserver.recon.ReconBuffer.kspace"><code class="xref py py-attr docutils literal notranslate"><span class="pre">kspace</span></code></a>, by name.</p>
-<p>Axes that do not vary are absent, so <code class="docutils literal notranslate"><span class="pre">extents.get(&quot;slice&quot;,</span> <span class="pre">1)</span></code> answers for
-any scan.</p>
+<dd><p>Extent of each axis of <a class="reference internal" href="pulserver.recon.ReconBuffer.html#pulserver.recon.ReconBuffer.kspace" title="pulserver.recon.ReconBuffer.kspace"><code class="xref py py-attr docutils literal notranslate"><span class="pre">kspace</span></code></a>, by name.</p>
+<p>Singleton counter axes are omitted; <code class="docutils literal notranslate"><span class="pre">extents.get(&quot;slice&quot;,</span> <span class="pre">1)</span></code> returns the slice
+extent for any scan.</p>
 </dd></dl>
 
 </section>

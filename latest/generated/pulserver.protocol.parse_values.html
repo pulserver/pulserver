@@ -520,29 +520,28 @@
 <dl class="py function">
 <dt class="sig sig-object py" id="pulserver.protocol.parse_values">
 <span class="sig-prename descclassname"><span class="pre">pulserver.protocol.</span></span><span class="sig-name descname"><span class="pre">parse_values</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/protocol/_wire.html#parse_values"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.protocol.parse_values" title="Link to this definition">#</a></dt>
-<dd><p>Read a value block against the listing it was edited from.</p>
-<p>Lines for read-only entries are ignored, and with <code class="docutils literal notranslate"><span class="pre">unlisted=&quot;skip&quot;</span></code> so
-are lines naming a parameter the listing does not declare. A stringlist’s
-value is the option object the listing holds, which is a member of the
-choices’ enum where the listing comes from a scanner sequence.</p>
+<dd><p>Parse a value block using its protocol listing.</p>
+<p>Read-only entries are ignored. With <code class="docutils literal notranslate"><span class="pre">unlisted=&quot;skip&quot;</span></code>, unknown
+parameters are also ignored. String-list entries resolve to the option
+objects in the listing, including enum members for a sequence plugin
+listing with enumeration-based choices.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>text</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – A block as <a class="reference internal" href="pulserver.protocol.format_values.html#pulserver.protocol.format_values" title="pulserver.protocol.format_values"><code class="xref py py-func docutils literal notranslate"><span class="pre">format_values()</span></code></a> writes it.</p></li>
-<li><p><strong>listing</strong> (dict[str, <code class="docutils literal notranslate"><span class="pre">Parameter</span></code>]) – The schema the values are read against.</p></li>
-<li><p><strong>unlisted</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>default=&quot;refuse&quot;</em>) – <code class="docutils literal notranslate"><span class="pre">&quot;refuse&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;skip&quot;</span></code>: what to do with a line naming a parameter <code class="docutils literal notranslate"><span class="pre">listing</span></code> does not declare.</p></li>
+<li><p><strong>text</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – Value block from <a class="reference internal" href="pulserver.protocol.format_values.html#pulserver.protocol.format_values" title="pulserver.protocol.format_values"><code class="xref py py-func docutils literal notranslate"><span class="pre">format_values()</span></code></a>.</p></li>
+<li><p><strong>listing</strong> (dict[str, <code class="docutils literal notranslate"><span class="pre">Parameter</span></code>]) – Protocol schema used to parse the values.</p></li>
+<li><p><strong>unlisted</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>default=&quot;refuse&quot;</em>) – <code class="docutils literal notranslate"><span class="pre">&quot;refuse&quot;</span></code> rejects and <code class="docutils literal notranslate"><span class="pre">&quot;skip&quot;</span></code> ignores unknown parameters.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>Values of the editable entries named in <code class="docutils literal notranslate"><span class="pre">text</span></code>.</p>
+<dd class="field-even"><p>Values by editable protocol key present in the block.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)">dict</a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a>, <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)">float</a> | <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)">int</a> | <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)">bool</a> | <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a>]</p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If a line names a parameter the listing does not declare and
-    <code class="docutils literal notranslate"><span class="pre">unlisted</span></code> is <code class="docutils literal notranslate"><span class="pre">&quot;refuse&quot;</span></code>, or carries a value that parameter cannot
-    take, which the message names.</p>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If an unknown parameter is present and <code class="docutils literal notranslate"><span class="pre">unlisted=&quot;refuse&quot;</span></code>,
+    or a parameter value is inadmissible. The message names the entry.</p>
 </dd>
 </dl>
 <p class="rubric">Examples</p>

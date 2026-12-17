@@ -1,20 +1,21 @@
 # `se3d`
 
-pypulseqpp's 3D spin echo bound to the scanner UI, its partitions counted by the number of slices.
+Scanner sequence plugin for 3D spin echo, implemented in pypulseqpp.
 
-One TR, in play order: the slab-selective excitation; the wait and the
-crusher before the refocusing pulse; the non-selective refocusing pulse; the
-crusher after it; the read prephaser with the phase and partition encodes; the
-readout; the spoiler with both rewinders; the wait to the next TR.
+The console slice count specifies the number of partitions. One TR comprises
+slab-selective excitation, a delay and crusher before the non-selective
+refocusing pulse, the second crusher, the readout prephaser and phase and
+partition encoding gradients, the readout, the spoiler with both encoding
+rewinders, and the delay before the next TR.
 
 Sequence function: `pypulseqpp.sequences.sequence.se3D_sequence.se3d`.
-Reconstruction a console pairs it with: [`pics`](../recon/pics.md).
+Paired reconstruction plugin: [`pics`](../recon/pics.md).
 
 ## Protocol
 
-The console entries this plugin offers, at the sequence function's
-defaults. *Minimum* on the TE or TR menu asks for the shortest the plugin
-can play.
+Console parameters exposed by this plugin and their default values.
+Selecting *Minimum* for TE or TR requests the shortest duration achievable
+by the sequence design.
 
 | Entry | Argument | Default | Range or choices | Unit |
 | --- | --- | --- | --- | --- |

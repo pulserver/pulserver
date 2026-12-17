@@ -520,15 +520,16 @@
 <dl class="py method">
 <dt class="sig sig-object py" id="pulserver.virtual.Phantom.proton_density">
 <span class="sig-prename descclassname"><span class="pre">Phantom.</span></span><span class="sig-name descname"><span class="pre">proton_density</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/virtual/_phantom.html#Phantom.proton_density"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.virtual.Phantom.proton_density" title="Link to this definition">#</a></dt>
-<dd><p>Return the magnitude of the intensity of a slab <code class="docutils literal notranslate"><span class="pre">thickness</span></code> thick at each of <code class="docutils literal notranslate"><span class="pre">(n,</span> <span class="pre">3)</span></code> physical points, in metres.</p>
-<p>Each ellipse stands for a disc <code class="docutils literal notranslate"><span class="pre">thickness</span></code> thick about its plane, so a
-slab through it at any orientation shows its section, and overlapping
-ellipses add.</p>
+<dd><p>Return the slab proton-density magnitude at <code class="docutils literal notranslate"><span class="pre">(n,</span> <span class="pre">3)</span></code> physical positions in metres.</p>
+<p>Each ellipse is represented by a disc of width <code class="docutils literal notranslate"><span class="pre">thickness</span></code>
+centred on its plane. Oblique slabs intersect these discs.
+The intensities of overlapping ellipses are summed before the
+magnitude is calculated.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>points</strong> (<em>np.ndarray</em>) – <code class="docutils literal notranslate"><span class="pre">(n,</span> <span class="pre">3)</span></code> physical points, in m.</p></li>
-<li><p><strong>normal</strong> (<em>np.ndarray</em>) – Slab normal; unused, as every ellipse is a disc.</p></li>
+<li><p><strong>normal</strong> (<em>np.ndarray</em>) – Slab normal, unused by this disc model.</p></li>
 <li><p><strong>thickness</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>) – Slab thickness, in m.</p></li>
 </ul>
 </dd>

@@ -67,7 +67,7 @@
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="Protocol.from_wire" href="pulserver.design.Protocol.from_wire.html" />
-    <link rel="prev" title="SequencePlugin.strict_limits" href="pulserver.design.SequencePlugin.strict_limits.html" />
+    <link rel="prev" title="SequencePlugin.reads_exam" href="pulserver.design.SequencePlugin.reads_exam.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="latest" />
@@ -524,21 +524,21 @@
 <dt class="sig sig-object py" id="pulserver.design.Protocol">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pulserver.design.</span></span><span class="sig-name descname"><span class="pre">Protocol</span></span><a class="reference internal" href="../_modules/pulserver/design/_entries.html#Protocol"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.design.Protocol" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Mapping</span></code></a>[<code class="xref py py-class docutils literal notranslate"><span class="pre">FloatKey</span></code> | <code class="xref py py-class docutils literal notranslate"><span class="pre">IntKey</span></code> | <code class="xref py py-class docutils literal notranslate"><span class="pre">BoolKey</span></code> | <code class="xref py py-class docutils literal notranslate"><span class="pre">EnumKey</span></code> | <a class="reference internal" href="pulserver.protocol.ConfigKey.html#pulserver.protocol.ConfigKey" title="pulserver.protocol._keys.ConfigKey"><code class="xref py py-class docutils literal notranslate"><span class="pre">ConfigKey</span></code></a> | <a class="reference internal" href="pulserver.protocol.UserKey.html#pulserver.protocol.UserKey" title="pulserver.protocol._keys.UserKey"><code class="xref py py-class docutils literal notranslate"><span class="pre">UserKey</span></code></a> | <code class="xref py py-class docutils literal notranslate"><span class="pre">UserNameKey</span></code>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Any</span></code></a>]</p>
-<p>The values of a plugin’s protocol, in the units of the sequence function’s arguments.</p>
-<p>An immutable mapping from <code class="docutils literal notranslate"><span class="pre">ProtocolKey</span></code> to value. A time is in seconds, a
-float in the unit of the argument it binds (metres for a length), an integer
-an <code class="docutils literal notranslate"><span class="pre">int</span></code>, a flag a <code class="docutils literal notranslate"><span class="pre">bool</span></code>, a choice a member of its enum and an
-option an <code class="docutils literal notranslate"><span class="pre">int</span></code>.</p>
+<p>Immutable mapping of protocol keys to values in sequence-function units.</p>
+<p>Time values use seconds, and floating-point values use the units of the
+bound argument (metres for length). Integer and option values are
+integers, flags are Boolean values, and choices are enumeration members.</p>
 <p class="rubric">Notes</p>
 <ul class="simple">
-<li><p>The wire carries integer microseconds for a time and the entry’s own unit
-for a float, to six significant digits. <a class="reference internal" href="pulserver.design.Protocol.from_wire.html#pulserver.design.Protocol.from_wire" title="pulserver.design.Protocol.from_wire"><code class="xref py py-meth docutils literal notranslate"><span class="pre">from_wire()</span></code></a>
-and <a class="reference internal" href="pulserver.design.Protocol.to_wire.html#pulserver.design.Protocol.to_wire" title="pulserver.design.Protocol.to_wire"><code class="xref py py-meth docutils literal notranslate"><span class="pre">to_wire()</span></code></a> are the only conversions between the two.</p></li>
-<li><p>A time entry showing a preset holds what the preset requests, a number of
-seconds or <code class="docutils literal notranslate"><span class="pre">None</span></code> for the sequence function’s own shortest choice;
-<a class="reference internal" href="pulserver.design.Protocol.preset.html#pulserver.design.Protocol.preset" title="pulserver.design.Protocol.preset"><code class="xref py py-meth docutils literal notranslate"><span class="pre">preset()</span></code></a> names the preset.</p></li>
-<li><p>The prescription entries bind no argument and keep the units of the wire:
-mm for the offset, unitless for the rotation.</p></li>
+<li><p>Wire time values use integer microseconds; other floating-point values
+use console units and six significant digits.
+<a class="reference internal" href="pulserver.design.Protocol.from_wire.html#pulserver.design.Protocol.from_wire" title="pulserver.design.Protocol.from_wire"><code class="xref py py-meth docutils literal notranslate"><span class="pre">from_wire()</span></code></a> and <a class="reference internal" href="pulserver.design.Protocol.to_wire.html#pulserver.design.Protocol.to_wire" title="pulserver.design.Protocol.to_wire"><code class="xref py py-meth docutils literal notranslate"><span class="pre">to_wire()</span></code></a> convert
+between wire and argument representations.</p></li>
+<li><p>A timing preset resolves to seconds or to <code class="docutils literal notranslate"><span class="pre">None</span></code> for the shortest
+duration selectable by the sequence function. <a class="reference internal" href="pulserver.design.Protocol.preset.html#pulserver.design.Protocol.preset" title="pulserver.design.Protocol.preset"><code class="xref py py-meth docutils literal notranslate"><span class="pre">preset()</span></code></a> identifies
+the selected preset.</p></li>
+<li><p>Prescription entries bind no sequence-function argument and retain wire
+units: millimetres for offsets and a dimensionless rotation matrix.</p></li>
 </ul>
 <p class="rubric">Examples</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">pypulseqpp</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pp</span>
@@ -559,7 +559,7 @@ mm for the offset, unitless for the rotation.</p></li>
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>entries</strong> (Mapping[<code class="docutils literal notranslate"><span class="pre">ProtocolKey</span></code>, <code class="docutils literal notranslate"><span class="pre">Entry</span></code>]) – The declared entries the values belong to, as
-<a class="reference internal" href="pulserver.design.SequencePlugin.protocol.html#pulserver.design.SequencePlugin.protocol" title="pulserver.design.SequencePlugin.protocol"><code class="xref py py-attr docutils literal notranslate"><span class="pre">SequencePlugin.protocol</span></code></a> holds them.</p></li>
+<a class="reference internal" href="pulserver.design.SequencePlugin.html#pulserver.design.SequencePlugin.protocol" title="pulserver.design.SequencePlugin.protocol"><code class="xref py py-attr docutils literal notranslate"><span class="pre">SequencePlugin.protocol</span></code></a> holds them.</p></li>
 <li><p><strong>values</strong> (Mapping[<code class="docutils literal notranslate"><span class="pre">ProtocolKey</span></code>, Any]) – The value of each key, in argument units.</p></li>
 <li><p><strong>presets</strong> (Mapping[<code class="docutils literal notranslate"><span class="pre">ProtocolKey</span></code>, TEPreset | TRPreset], default=None) – The preset each time key shows, by the key its entry declares it with.</p></li>
 </ul>
@@ -579,25 +579,25 @@ mm for the offset, unitless for the rotation.</p></li>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.design.Protocol.from_wire.html#pulserver.design.Protocol.from_wire" title="pulserver.design.Protocol.from_wire"><code class="xref py py-obj docutils literal notranslate"><span class="pre">from_wire</span></code></a></p></td>
-<td><p>Return the protocol that wire values stand for.</p></td>
+<td><p>Convert wire values to protocol values.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="pulserver.design.Protocol.preset.html#pulserver.design.Protocol.preset" title="pulserver.design.Protocol.preset"><code class="xref py py-obj docutils literal notranslate"><span class="pre">preset</span></code></a></p></td>
-<td><p>Return the preset a time key shows, or <code class="docutils literal notranslate"><span class="pre">None</span></code> where it shows none.</p></td>
+<td><p>Return the selected timing preset, if any.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.design.Protocol.replace.html#pulserver.design.Protocol.replace" title="pulserver.design.Protocol.replace"><code class="xref py py-obj docutils literal notranslate"><span class="pre">replace</span></code></a></p></td>
-<td><p>Return a protocol holding <code class="docutils literal notranslate"><span class="pre">changes</span></code> in place of the values they name.</p></td>
+<td><p>Return a new protocol with selected values replaced.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="pulserver.design.Protocol.to_wire.html#pulserver.design.Protocol.to_wire" title="pulserver.design.Protocol.to_wire"><code class="xref py py-obj docutils literal notranslate"><span class="pre">to_wire</span></code></a></p></td>
-<td><p>Return the wire values of the protocol, the inverse of <a class="reference internal" href="pulserver.design.Protocol.from_wire.html#pulserver.design.Protocol.from_wire" title="pulserver.design.Protocol.from_wire"><code class="xref py py-meth docutils literal notranslate"><span class="pre">from_wire()</span></code></a>.</p></td>
+<td><p>Convert protocol values to their wire representation.</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p class="rubric">Attributes</p>
+<p class="rubric">Other attributes</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.design.Protocol.arguments.html#pulserver.design.Protocol.arguments" title="pulserver.design.Protocol.arguments"><code class="xref py py-obj docutils literal notranslate"><span class="pre">arguments</span></code></a></p></td>
-<td><p>The values by the name of the sequence function argument each binds.</p></td>
+<td><p>Protocol values indexed by sequence-function argument name.</p></td>
 </tr>
 </tbody>
 </table>
@@ -617,12 +617,12 @@ mm for the offset, unitless for the rotation.</p></li>
                   
 <div class="prev-next-area">
     <a class="left-prev"
-       href="pulserver.design.SequencePlugin.strict_limits.html"
+       href="pulserver.design.SequencePlugin.reads_exam.html"
        title="previous page">
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">SequencePlugin.strict_limits</p>
+        <p class="prev-next-title">SequencePlugin.reads_exam</p>
       </div>
     </a>
     <a class="right-next"

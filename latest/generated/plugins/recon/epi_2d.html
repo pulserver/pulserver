@@ -507,11 +507,15 @@
                   
   <section class="tex2jax_ignore mathjax_ignore" id="epi-2d">
 <h1><code class="docutils literal notranslate"><span class="pre">epi_2d</span></code><a class="headerlink" href="#epi-2d" title="Link to this heading">#</a></h1>
-<p>2D EPI: ramp sampling and odd/even phase corrected per readout, then GRAPPA or SENSE per slice or multiband group.</p>
+<p>Reconstruct 2D EPI using per-readout ramp-sampling and odd/even phase correction.</p>
+<p>GRAPPA or SENSE is applied to each slice or multiband group.</p>
 <p>Paired with: <a class="reference internal" href="../sequences/epi2d.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">epi2d</span></code></span></a>.</p>
 <div class="dropdown admonition">
 <p class="admonition-title">Source</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="sd">"""2D EPI: ramp sampling and odd/even phase corrected per readout, then GRAPPA or SENSE per slice or multiband group."""</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="sd">"""Reconstruct 2D EPI using per-readout ramp-sampling and odd/even phase correction.</span>
+
+<span class="sd">GRAPPA or SENSE is applied to each slice or multiband group.</span>
+<span class="sd">"""</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">pulserver.recon.handlers.epi2d</span><span class="w"> </span><span class="kn">import</span> <span class="n">PLUGIN</span>  <span class="c1"># noqa: F401</span>
 </pre></div>

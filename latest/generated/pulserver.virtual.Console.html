@@ -522,18 +522,17 @@
 <dt class="sig sig-object py" id="pulserver.virtual.Console">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pulserver.virtual.</span></span><span class="sig-name descname"><span class="pre">Console</span></span><a class="reference internal" href="../_modules/pulserver/virtual/_console.html#Console"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.virtual.Console" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
-<p>What a scanner console asks of pulserver, answered in this process.</p>
-<p>A console lists a plugin’s protocol, validates and generates designs with the
-text blocks the interpreter sends, starts an exam on a subject with one of the
-virtual scanner’s coils, and scans a stored design on it. Images return as
-DICOM from the reconstruction proxy at <code class="docutils literal notranslate"><span class="pre">recon</span></code>, or from the plugins of
-<code class="docutils literal notranslate"><span class="pre">recon_plugins</span></code> run in this process as the proxy runs them; with neither, a
-scan returns no images.</p>
+<p>In-process virtual scanner console for design, acquisition and reconstruction.</p>
+<p>List protocol entries and validate or generate designs using the interpreter’s text
+blocks, start an exam with a specified subject and coil, and acquire a stored design.
+DICOM images are returned by the reconstruction proxy (<code class="docutils literal notranslate"><span class="pre">recon</span></code>) or local
+reconstruction plugins (<code class="docutils literal notranslate"><span class="pre">recon_plugins</span></code>). No images are returned if neither is
+configured.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>plugins</strong> (<code class="docutils literal notranslate"><span class="pre">PluginPath</span></code>) – Directories of the scanner-sequence plugins, in search order: a name
-is the plugin of the first directory holding <code class="docutils literal notranslate"><span class="pre">&lt;name&gt;.py</span></code>.</p></li>
+<li><p><strong>plugins</strong> (<code class="docutils literal notranslate"><span class="pre">PluginPath</span></code>) – Scanner-sequence plugin directories, in search order; use the first matching
+<code class="docutils literal notranslate"><span class="pre">&lt;name&gt;.py</span></code>.</p></li>
 <li><p><strong>limits</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – Text of the <code class="docutils literal notranslate"><span class="pre">[Limits]</span></code> block every design is made under; its <code class="docutils literal notranslate"><span class="pre">B0</span></code>
 is the virtual magnet’s field.</p></li>
 <li><p><strong>store</strong> (<em>Path</em><em> | </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – Design store, one directory per scan; each design a console generates or
@@ -546,12 +545,12 @@ order, run in this process (<a class="reference internal" href="pulserver.proxy.
 <li><p><strong>coil</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>default='body'</em>) – Name of the coil an exam is started with unless it names another.</p></li>
 <li><p><strong>fields</strong> (<em>Path</em><em> | </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>default=None</em>) – Directory of the coils’ field maps <code class="docutils literal notranslate"><span class="pre">&lt;coil&gt;.npz</span></code> and VOPs
 <code class="docutils literal notranslate"><span class="pre">&lt;coil&gt;_vops.npz</span></code>; None: the coils are <a class="reference internal" href="pulserver.virtual.COILS.html#pulserver.virtual.COILS" title="pulserver.virtual.COILS"><code class="xref py py-data docutils literal notranslate"><span class="pre">COILS</span></code></a>.</p></li>
-<li><p><strong>speed</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>default=None</em>) – Scan time elapsed per wall-clock second once the scan’s simulation is
-far enough ahead of its clock; as fast as it is simulated without it.</p></li>
+<li><p><strong>speed</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>default=None</em>) – Scan seconds per wall-clock second when simulation is ahead of the scan clock;
+<code class="docutils literal notranslate"><span class="pre">None</span></code> runs as fast as possible.</p></li>
 <li><p><strong>device</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>default=None</em>) – Device a scan is simulated on, as
 <code class="docutils literal notranslate"><span class="pre">FourierPlayer</span></code> takes it.</p></li>
-<li><p><strong>motion</strong> (<a class="reference internal" href="pulserver.virtual.RigidMotion.html#pulserver.virtual.RigidMotion" title="pulserver.virtual.RigidMotion"><em>RigidMotion</em></a><em>, </em><em>default=None</em>) – How the subject moves during every scan, from each scan’s start.</p></li>
-<li><p><strong>girf</strong> (<a class="reference internal" href="pulserver.virtual.Girf.html#pulserver.virtual.Girf" title="pulserver.virtual.Girf"><em>Girf</em></a><em>, </em><em>default=None</em>) – The impulse response every scan’s gradients play through.</p></li>
+<li><p><strong>motion</strong> (<a class="reference internal" href="pulserver.virtual.RigidMotion.html#pulserver.virtual.RigidMotion" title="pulserver.virtual.RigidMotion"><em>RigidMotion</em></a><em>, </em><em>default=None</em>) – Subject motion model, relative to each scan’s start time.</p></li>
+<li><p><strong>girf</strong> (<a class="reference internal" href="pulserver.virtual.Girf.html#pulserver.virtual.Girf" title="pulserver.virtual.Girf"><em>Girf</em></a><em>, </em><em>default=None</em>) – Gradient impulse response function applied to each scan.</p></li>
 <li><p><strong>noise</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>default=None</em>) – Standard deviation of the thermal receive noise of a channel, in the
 units of the readouts; None: noiseless readouts.</p></li>
 </ul>
@@ -595,10 +594,10 @@ transmit coil.</p></li>
 </div><div class="sphx-glr-thumbcontainer" tooltip="The evaluation hook resolves the protocol and estimates scan time whenever the operator edits a parameter. It can reject a request before the full sequence is generated. This lesson builds an efficient evaluation of the 2D gradient-echo sequence, then compares it with the shipped plugin."><img alt="" src="../_images/sphx_glr_03_evaluate_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/03_evaluate.html"><span class="doc">3. Efficient evaluate()</span></a></p>
   <div class="sphx-glr-thumbnail-title">3. Efficient evaluate()</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="In lesson 3 evaluate() designed one TR of a gradient echo and counted the rest. In a 3D fast spin echo with variable refocusing angles, a TR contains an entire echo train. Optimizing the refocusing angles takes too long to repeat for every protocol edit."><img alt="" src="../_images/sphx_glr_05_fse_evaluate_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="Lesson 3 evaluated a gradient-echo protocol from a representative repetition. In 3D fast spin echo with variable refocusing angles, a repetition contains an entire echo train, and optimizing its refocusing angles for every protocol edit is computationally expensive."><img alt="" src="../_images/sphx_glr_05_fse_evaluate_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/05_fse_evaluate.html"><span class="doc">5. 3D FSE with an approximate evaluate()</span></a></p>
   <div class="sphx-glr-thumbnail-title">5. 3D FSE with an approximate evaluate()</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an ISMRMRD (MRD) stream: a header followed by one acquisition per readout. Pulserver enriches this stream with information from the Pulseq sequence before it reaches your reconstruction plugin. In this lesson, you inspect the stream and learn how to group readouts into reconstruction units. Lesson 7 uses these units to reconstruct images."><img alt="" src="../_images/sphx_glr_06_reconstruction_plugin_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an MRD stream consisting of a header and one acquisition per readout. Pulserver enriches this stream using the Pulseq design before the reconstruction plugin receives it. This lesson examines the MRD metadata and the grouping of readouts into reconstruction units. Lesson 7 uses these units to reconstruct images."><img alt="" src="../_images/sphx_glr_06_reconstruction_plugin_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/06_reconstruction_plugin.html"><span class="doc">6. MRD data received by the recon</span></a></p>
   <div class="sphx-glr-thumbnail-title">6. MRD data received by the recon</div>
 </div><div class="sphx-glr-thumbcontainer" tooltip="In this lesson, you write a reconstruction plugin that returns an image. You start with the inverse FFT and then replace the reconstruction hook with a regularized reconstruction from undersampled k-space, using bartorch. The same plugin interface can be used for non-Cartesian data."><img alt="" src="../_images/sphx_glr_07_recon_plugin_thumb.png" />
@@ -611,19 +610,19 @@ transmit coil.</p></li>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.virtual.Console.answer.html#pulserver.virtual.Console.answer" title="pulserver.virtual.Console.answer"><code class="xref py py-obj docutils literal notranslate"><span class="pre">answer</span></code></a></p></td>
-<td><p>Answer one request of a console, handing <code class="docutils literal notranslate"><span class="pre">reply</span></code> each message of the answer.</p></td>
+<td><p>Process one console request and pass each response message to <code class="docutils literal notranslate"><span class="pre">reply</span></code>.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="pulserver.virtual.Console.coils.html#pulserver.virtual.Console.coils" title="pulserver.virtual.Console.coils"><code class="xref py py-obj docutils literal notranslate"><span class="pre">coils</span></code></a></p></td>
-<td><p>Return each coil an exam can be started with.</p></td>
+<td><p>Return the available coil configurations for an exam.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.virtual.Console.design.html#pulserver.virtual.Console.design" title="pulserver.virtual.Console.design"><code class="xref py py-obj docutils literal notranslate"><span class="pre">design</span></code></a></p></td>
-<td><p>Answer a design call; the id of a generated or imported design is <code class="docutils literal notranslate"><span class="pre">design</span></code>.</p></td>
+<td><p>Execute a design call and return its response.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="pulserver.virtual.Console.plugin_names.html#pulserver.virtual.Console.plugin_names" title="pulserver.virtual.Console.plugin_names"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plugin_names</span></code></a></p></td>
-<td><p>Return the names of the plugins a console can list.</p></td>
+<td><p>Return the available scanner-sequence plugin names.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.virtual.Console.recon_names.html#pulserver.virtual.Console.recon_names" title="pulserver.virtual.Console.recon_names"><code class="xref py py-obj docutils literal notranslate"><span class="pre">recon_names</span></code></a></p></td>
-<td><p>Return the names of the reconstruction plugins a scan can name.</p></td>
+<td><p>Return available reconstruction plugin names.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="pulserver.virtual.Console.scan.html#pulserver.virtual.Console.scan" title="pulserver.virtual.Console.scan"><code class="xref py py-obj docutils literal notranslate"><span class="pre">scan</span></code></a></p></td>
 <td><p>Scan a stored design on the exam's phantom; return the status of the reconstruction.</p></td>

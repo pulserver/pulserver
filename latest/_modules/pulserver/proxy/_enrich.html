@@ -577,25 +577,25 @@
 <a class="viewcode-back" href="../../../generated/pulserver.proxy.SequenceTable.html#pulserver.proxy.SequenceTable">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">eq</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">SequenceTable</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""The readouts of a sequence chain as MRD describes them, in play order.</span>
+<span class="w">    </span><span class="sd">"""MRD readout metadata for a sequence chain, in acquisition order.</span>
 
-<span class="sd">    k-space is not tabulated: :meth:`readout_k` integrates a readout's when</span>
-<span class="sd">    asked, through the ``ReadoutTable`` of its chain file. A counter no file of</span>
-<span class="sd">    the chain writes is absent from ``counters`` and 0 on every readout.</span>
+<span class="sd">    Trajectories are computed on demand by :meth:`readout_k` using each subsequence's</span>
+<span class="sd">    ``ReadoutTable``. Counters omitted by every subsequence are absent from ``counters``</span>
+<span class="sd">    and zero for all readouts.</span>
 
 <span class="sd">    Attributes</span>
 <span class="sd">    ----------</span>
 <span class="sd">    counters : dict[str, ndarray]</span>
-<span class="sd">        Every label of ``MRD_COUNTERS`` some file writes, one ``int32`` per</span>
-<span class="sd">        readout, 0 in a file that never writes it.</span>
+<span class="sd">        Each ``MRD_COUNTERS`` label defined in the chain, with one ``int32`` per readout;</span>
+<span class="sd">        0 in subsequences without that label.</span>
 <span class="sd">    flags : ndarray</span>
 <span class="sd">        ``uint64`` ISMRMRD flag masks: the sequence's non-boundary flags,</span>
 <span class="sd">        first/last flags of each counter, ``LAST_IN_MEASUREMENT`` on the last.</span>
 <span class="sd">    center_sample, num_samples : ndarray</span>
-<span class="sd">        As ``ReadoutTable`` states them, over the chain.</span>
+<span class="sd">        Echo centre indices and sample counts from each subsequence's ``ReadoutTable``.</span>
 <span class="sd">    trajectory_dimensions : ndarray</span>
-<span class="sd">        ``int8`` axes of k a readout carries as trajectory; 0 where k does</span>
-<span class="sd">        not move and in a Cartesian space not ``TableSpace.ramp_sampled``.</span>
+<span class="sd">        Number of trajectory dimensions (``int8``); 0 for constant k-space and Cartesian</span>
+<span class="sd">        readouts without ramp sampling (``TableSpace.ramp_sampled``).</span>
 <span class="sd">    sample_time_us : ndarray</span>
 <span class="sd">        ``float32`` dwell, in µs.</span>
 <span class="sd">    encoding_space : ndarray</span>
@@ -610,8 +610,8 @@
 <span class="sd">        ``TR`` and ``TI`` minima and every distinct ``TE`` ascending, in ms,</span>
 <span class="sd">        and every distinct ``FlipAngle`` ascending, in degrees.</span>
 <span class="sd">    fov_offset_m : tuple of float</span>
-<span class="sd">        Field-of-view shift the chain is played at, in m, as ``prescribe``</span>
-<span class="sd">        takes it.</span>
+<span class="sd">        Field-of-view shift in metres along the logical axes, as specified in</span>
+<span class="sd">        ``prescribe``.</span>
 <span class="sd">    diffusion : tuple of ndarray or None</span>
 <span class="sd">        ``(b, g)`` from the first chain file's diffusion table</span>
 <span class="sd">        (:func:`pypulseqpp.io.get_diffusion_table`); None if none or unreadable.</span>
@@ -621,15 +621,15 @@
 
 <span class="sd">    Notes</span>
 <span class="sd">    -----</span>
-<span class="sd">    - ``flags`` boundaries are read within the readout's encoding space and the</span>
-<span class="sd">      other image-selecting counters, so a slice closes once per echo.</span>
-<span class="sd">    - ``trajectory_dimensions`` counts every axis the encoding space varies along,</span>
-<span class="sd">      up to the last, including those constant across the readout.</span>
-<span class="sd">    - ``sequence_parameters`` come from the main sequence, the last of the chain,</span>
-<span class="sd">      so that a prescan, such as the gradient-echo calibration ahead of an</span>
-<span class="sd">      accelerated EPI, does not annotate the images; a parameter the main sequence</span>
-<span class="sd">      neither defines nor measures is taken over the whole chain, and keys no file</span>
-<span class="sd">      defines or measures are absent.</span>
+<span class="sd">    - Boundary flags are evaluated within each encoding space and combination of other</span>
+<span class="sd">      image-selecting counters. A slice therefore closes once per echo.</span>
+<span class="sd">    - ``trajectory_dimensions`` includes all axes up to the last varying k-space dimension</span>
+<span class="sd">      of the encoding space, even if a particular readout is constant along an</span>
+<span class="sd">      intermediate axis.</span>
+<span class="sd">    - Sequence parameters are derived from the main sequence (the last subsequence),</span>
+<span class="sd">      rather than a prescan such as the gradient-echo calibration for accelerated EPI. If</span>
+<span class="sd">      the main sequence does not define or measure a parameter, it is derived from the</span>
+<span class="sd">      entire chain. Parameters unavailable in all subsequences are omitted.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
@@ -755,13 +755,12 @@
 <div class="viewcode-block" id="SequenceTable.grid_offset_m">
 <a class="viewcode-back" href="../../../generated/pulserver.proxy.SequenceTable.grid_offset_m.html#pulserver.proxy.SequenceTable.grid_offset_m">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">grid_offset_m</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">index</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return where one readout's reconstruction grid puts its centre voxel, in m along the logical axes.</span>
+<span class="w">        </span><span class="sd">"""Return the centre-voxel offset of a readout's reconstruction grid, in metres along the logical axes.</span>
 
-<span class="sd">        An FFT places the field-of-view centre on voxel ``n // 2`` of an</span>
-<span class="sd">        ``n``-voxel axis. The grid is centred instead, its voxel centres</span>
-<span class="sd">        symmetric about the field-of-view centre, which puts voxel ``n // 2``</span>
-<span class="sd">        half a voxel past it along each axis of even ``n``: ``FOV / (2 n)``,</span>
-<span class="sd">        and 0 along an axis of odd ``n`` or one voxel.</span>
+<span class="sd">        An FFT places the field-of-view centre at index ``n // 2`` on an axis of length</span>
+<span class="sd">        ``n``. To obtain voxel centres symmetric about the field of view, the offset of</span>
+<span class="sd">        that voxel is ``FOV / (2 n)`` for even ``n`` and zero for odd ``n`` (including one</span>
+<span class="sd">        voxel).</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -775,9 +774,9 @@
 
 <span class="sd">        Notes</span>
 <span class="sd">        -----</span>
-<span class="sd">        - A navigator space that states no matrix size or field of view is on the grid</span>
-<span class="sd">          of its file's imaging space, so its readouts carry the phase of the readouts</span>
-<span class="sd">          they navigate; any other such space is at zero.</span>
+<span class="sd">        - A navigator encoding space without a matrix size or field of view uses the</span>
+<span class="sd">          corresponding imaging grid, preserving the phase relation to the imaging</span>
+<span class="sd">          readouts. For other spaces without this geometry, the offset is zero.</span>
 
 <span class="sd">        Examples</span>
 <span class="sd">        --------</span>
@@ -817,12 +816,12 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">readout_phase_modulation</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span> <span class="n">index</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">fov_offset_m</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return the phase one readout's samples are corrected by, in rad, or None.</span>
+<span class="w">        </span><span class="sd">"""Return the sample-wise phase correction of a readout, in rad, or None.</span>
 
-<span class="sd">        What the shift :attr:`fov_offset_m` the cache was converted at adds</span>
-<span class="sd">        beyond the frequency and phase offsets the scanner plays: the</span>
-<span class="sd">        curvature about the line through the middle of the sampling window,</span>
-<span class="sd">        computed from this table's k-space. None when nothing is applied.</span>
+<span class="sd">        Compute the nonlinear phase associated with the converted field-of-view offset</span>
+<span class="sd">        (:attr:`fov_offset_m`), after subtracting the linear phase and frequency offsets</span>
+<span class="sd">        applied by the scanner at the middle of the sampling window. Returns None if no</span>
+<span class="sd">        correction is needed.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -839,12 +838,11 @@
 
 <span class="sd">        Notes</span>
 <span class="sd">        -----</span>
-<span class="sd">        - ``fov_offset_m``, in m along the logical axes, is the position the object is</span>
-<span class="sd">          at when it differs from the converted shift: the difference is applied in</span>
-<span class="sd">          full, as ``2 pi (fov_offset_m - self.fov_offset_m) . k``.</span>
-<span class="sd">        - A phase modulation the sequence file stores is not applied: Pulseq carries a</span>
-<span class="sd">          shift computed at design time there, and the shift applied is the converted</span>
-<span class="sd">          one.</span>
+<span class="sd">        - When the object position differs from the position used at conversion, add the</span>
+<span class="sd">          full residual phase ``2 pi (fov_offset_m - self.fov_offset_m) . k``. Both</span>
+<span class="sd">          offsets are in metres along the logical axes.</span>
+<span class="sd">        - Any phase modulation stored in the sequence file is ignored. The correction uses</span>
+<span class="sd">          the field-of-view offset at conversion, rather than the design-time offset.</span>
 
 <span class="sd">        Examples</span>
 <span class="sd">        --------</span>
@@ -890,8 +888,7 @@
 <span class="sd">        path : Path | str</span>
 <span class="sd">            The first file of the chain.</span>
 <span class="sd">        fov_offset_m : tuple of float, default=(0.0, 0.0, 0.0)</span>
-<span class="sd">            Field-of-view shift the chain was converted at, in m, recorded as</span>
-<span class="sd">            :attr:`fov_offset_m`.</span>
+<span class="sd">            Field-of-view shift at conversion, in m, recorded as :attr:`fov_offset_m`.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
@@ -902,7 +899,7 @@
 <span class="sd">        FileNotFoundError</span>
 <span class="sd">            If a file of the chain does not exist.</span>
 <span class="sd">        ValueError</span>
-<span class="sd">            If the chain names a file it has already played.</span>
+<span class="sd">            If the sequence chain refers to an earlier file (cycle).</span>
 
 <span class="sd">        Examples</span>
 <span class="sd">        --------</span>
@@ -1151,30 +1148,29 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">enrich_header</span><span class="p">(</span><span class="n">header</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">table</span><span class="p">:</span> <span class="n">SequenceTable</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Write the table's encoding spaces and sequence parameters into an MRD header, in place.</span>
 
-<span class="sd">    For every space, sets ``reconSpace`` from the sequence's matrix and field</span>
-<span class="sd">    of view when defined, and ``encodedSpace``, ``encodingLimits`` and</span>
-<span class="sd">    ``trajectory`` (``OTHER`` or ``CARTESIAN``). Other fields of an existing</span>
-<span class="sd">    encoding are kept; missing encodings are appended. Sequence parameters the</span>
-<span class="sd">    table holds replace the header's.</span>
+<span class="sd">    For each encoding space, set ``reconSpace`` from the sequence matrix and field of view</span>
+<span class="sd">    when available, and set ``encodedSpace``, ``encodingLimits`` and ``trajectory``</span>
+<span class="sd">    (``OTHER`` or ``CARTESIAN``). Preserve other fields of existing encodings and append</span>
+<span class="sd">    missing encodings. Replace header sequence parameters with the values from the table.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    header : ismrmrd.xsd.ismrmrdHeader</span>
 <span class="sd">        Parsed MRD header; modified in place.</span>
 <span class="sd">    table : SequenceTable</span>
-<span class="sd">        Readouts of the chain the series was played from.</span>
+<span class="sd">        Readout metadata of the acquired sequence chain.</span>
 
 <span class="sd">    Notes</span>
 <span class="sd">    -----</span>
-<span class="sd">    - ``encodedSpace`` is set from the matrix and field of view with the readout</span>
-<span class="sd">      of a Cartesian space widened to the samples of its full echo</span>
-<span class="sd">      (``TableSpace.readout_samples``) and its partitions to those its readouts</span>
-<span class="sd">      encode where they exceed the matrix (``TableSpace.partitions``), the field</span>
-<span class="sd">      of view along each growing in proportion, so that the ratio of the encoded</span>
-<span class="sd">      to the reconstructed field of view is the oversampling.</span>
-<span class="sd">    - ``encodingLimits`` are the extremes of the counters of its readouts, with</span>
-<span class="sd">      the centre the sequence defines for ``kspace_encoding_step_1`` and</span>
-<span class="sd">      ``kspace_encoding_step_2`` and the middle of the range for the others.</span>
+<span class="sd">    - ``encodedSpace`` derives from the sequence matrix and field of view. For Cartesian</span>
+<span class="sd">      data, the encoded readout extent includes the full echo</span>
+<span class="sd">      (``TableSpace.readout_samples``), and the encoded partition extent is increased when</span>
+<span class="sd">      more partitions are acquired than reconstructed (``TableSpace.partitions``). Each</span>
+<span class="sd">      encoded field of view is scaled in proportion to the corresponding matrix size; the</span>
+<span class="sd">      encoded-to-reconstructed field-of-view ratio is the oversampling factor.</span>
+<span class="sd">    - ``encodingLimits`` contains the minimum and maximum observed readout counters. The</span>
+<span class="sd">      centre is sequence-defined for ``kspace_encoding_step_1`` and</span>
+<span class="sd">      ``kspace_encoding_step_2``, and the midpoint of the range for other counters.</span>
 <span class="sd">    - The diffusion table becomes the ``diffusion_table`` user parameter string,</span>
 <span class="sd">      one ``x y z b`` row per volume (:func:`pulserver.mrd.diffusion_table`). Each</span>
 <span class="sd">      recon parameter of the table becomes a user parameter string of its name,</span>
@@ -1313,24 +1309,22 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">enrich_acquisition</span><span class="p">(</span>
     <span class="n">acquisition</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">table</span><span class="p">:</span> <span class="n">SequenceTable</span><span class="p">,</span> <span class="n">index</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">fov_offset_m</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Stamp row ``index`` of the table on one acquisition, in place.</span>
+<span class="w">    </span><span class="sd">"""Enrich one acquisition in place using readout metadata at row ``index``.</span>
 
-<span class="sd">    Sets the encoding counters, flags, ``sample_time_us`` and</span>
-<span class="sd">    ``encoding_space_ref``, and ``center_sample`` unless k does not move</span>
-<span class="sd">    across the readout, in which case the received value stays. A readout</span>
-<span class="sd">    whose k moves gets it as ``traj``, trailing constant axes dropped, unless</span>
-<span class="sd">    it is a Cartesian readout sampled on its flat top alone. A readout shorter</span>
-<span class="sd">    than the scanner's frame, the longest readout of the scan, arrives padded</span>
-<span class="sd">    to it with its own samples first: it is cut to the row's count.</span>
+<span class="sd">    Update encoding counters, flags, ``sample_time_us``, ``encoding_space_ref`` and, for</span>
+<span class="sd">    varying k-space, ``center_sample``. Store the trajectory in ``traj`` with trailing</span>
+<span class="sd">    constant axes removed, except for constant k-space and Cartesian flat-top sampling.</span>
+<span class="sd">    Trim readouts padded to the scanner frame size (the longest readout) to the sample</span>
+<span class="sd">    count in the table.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    acquisition : ismrmrd.Acquisition</span>
 <span class="sd">        A received readout; modified in place.</span>
 <span class="sd">    table : SequenceTable</span>
-<span class="sd">        Readouts of the chain the series was played from.</span>
+<span class="sd">        Readout metadata of the acquired sequence chain.</span>
 <span class="sd">    index : int</span>
-<span class="sd">        Row of ``table`` the acquisition is, in play order.</span>
+<span class="sd">        Acquisition index in the sequence chain, in acquisition order.</span>
 <span class="sd">    fov_offset_m : array_like, default=None</span>
 <span class="sd">        Position of the object along the logical readout, phase and slice</span>
 <span class="sd">        axes, in m, as for :meth:`SequenceTable.readout_phase_modulation`.</span>
@@ -1342,18 +1336,16 @@
 
 <span class="sd">    Notes</span>
 <span class="sd">    -----</span>
-<span class="sd">    - The received ``position``, the field-of-view centre, is moved along</span>
-<span class="sd">      ``slice_dir`` to the centre of the readout's slice</span>
-<span class="sd">      (:attr:`SequenceTable.slice_offset_m`), and along each axis to the centre of</span>
-<span class="sd">      the voxel an FFT reconstructs there, :meth:`SequenceTable.grid_offset_m`, so</span>
-<span class="sd">      that the reconstruction grid is centred on the field of view.</span>
-<span class="sd">    - The samples are left as received, except where</span>
-<span class="sd">      :meth:`SequenceTable.readout_phase_modulation` gives a phase, with the</span>
-<span class="sd">      object at ``fov_offset_m`` when given, moved by the grid offset. That is the</span>
-<span class="sd">      part of a shifted field of view a receiver cannot apply itself: under a</span>
-<span class="sd">      gradient that holds one value, a shift is a phase and a frequency offset,</span>
-<span class="sd">      but under one that does not, the phase curves over the readout and is</span>
-<span class="sd">      applied here; and the half voxel that centres the grid.</span>
+<span class="sd">    - The received ``position`` denotes the field-of-view centre. Shift it along</span>
+<span class="sd">      ``slice_dir`` to the slice centre (:attr:`SequenceTable.slice_offset_m`) and along</span>
+<span class="sd">      each axis by the centre-voxel offset (:meth:`SequenceTable.grid_offset_m`). This</span>
+<span class="sd">      centres the reconstruction grid on the field of view.</span>
+<span class="sd">    - Samples are unchanged except for the phase correction computed by</span>
+<span class="sd">      :meth:`SequenceTable.readout_phase_modulation`, with the object at ``fov_offset_m``</span>
+<span class="sd">      (if specified) plus the grid offset. With a constant readout gradient, a</span>
+<span class="sd">      field-of-view shift produces linear phase, representable by receiver phase and</span>
+<span class="sd">      frequency offsets. With a varying gradient, it also produces nonlinear phase,</span>
+<span class="sd">      corrected here, together with the phase due to the half-voxel grid offset.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>

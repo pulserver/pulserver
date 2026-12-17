@@ -520,17 +520,16 @@
 <dl class="py method">
 <dt class="sig sig-object py" id="pulserver.design.GradLayout.from_repetitions">
 <span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">GradLayout.</span></span><span class="sig-name descname"><span class="pre">from_repetitions</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/design/_grad.html#GradLayout.from_repetitions"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.design.GradLayout.from_repetitions" title="Link to this definition">#</a></dt>
-<dd><p>Return the layout of the repetitions given, <code class="docutils literal notranslate"><span class="pre">None</span></code> left out; empty where none is given.</p>
+<dd><p>Construct a gradient layout, omitting unavailable repetitions.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>repetitions</strong> (<a class="reference internal" href="pulserver.design.Evaluation.sequence.html#pulserver.design.Evaluation.sequence" title="pulserver.design.Evaluation.sequence"><em>sequence</em></a><em> of </em><a class="reference internal" href="pulserver.design.GradRepetition.html#pulserver.design.GradRepetition" title="pulserver.design.GradRepetition"><em>GradRepetition</em></a><em> or </em><em>None</em>) – Typically the results of <a class="reference internal" href="pulserver.design.GradRepetition.from_sequence.html#pulserver.design.GradRepetition.from_sequence" title="pulserver.design.GradRepetition.from_sequence"><code class="xref py py-meth docutils literal notranslate"><span class="pre">GradRepetition.from_sequence()</span></code></a>, in chain order.</p>
+<dd class="field-odd"><p><strong>repetitions</strong> (<a class="reference internal" href="pulserver.design.Evaluation.html#pulserver.design.Evaluation.sequence" title="pulserver.design.Evaluation.sequence"><em>sequence</em></a><em> of </em><a class="reference internal" href="pulserver.design.GradRepetition.html#pulserver.design.GradRepetition" title="pulserver.design.GradRepetition"><em>pulserver.design.GradRepetition</em></a><em> or </em><em>None</em>) – Typically the results of <a class="reference internal" href="pulserver.design.GradRepetition.from_sequence.html#pulserver.design.GradRepetition.from_sequence" title="pulserver.design.GradRepetition.from_sequence"><code class="xref py py-meth docutils literal notranslate"><span class="pre">GradRepetition.from_sequence()</span></code></a>, in chain order.</p>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p><code class="docutils literal notranslate"><span class="pre">()</span></code>, the layout that states no estimate, where every item is
-<code class="docutils literal notranslate"><span class="pre">None</span></code> or none is given.</p>
+<dd class="field-even"><p>Gradient layout, or <code class="docutils literal notranslate"><span class="pre">()</span></code> if no repetition is available.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference internal" href="pulserver.design.GradLayout.html#pulserver.design.GradLayout" title="pulserver.design.GradLayout">GradLayout</a> or <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)">tuple</a></p>
+<dd class="field-odd"><p><a class="reference internal" href="pulserver.design.GradLayout.html#pulserver.design.GradLayout" title="pulserver.design.GradLayout">pulserver.design.GradLayout</a> or <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)">tuple</a></p>
 </dd>
 </dl>
 <p class="rubric">Examples</p>

@@ -503,10 +503,12 @@
             </div>
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.RfLayout"><code class="docutils literal notranslate"><span class="pre">RfLayout</span></code></a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gallery-examples-using-rflayout">Gallery examples using <code class="docutils literal notranslate"><span class="pre">RfLayout</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.RfLayout"><code class="docutils literal notranslate"><span class="pre">RfLayout</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.RfLayout.instances"><code class="docutils literal notranslate"><span class="pre">RfLayout.instances</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.RfLayout.period"><code class="docutils literal notranslate"><span class="pre">RfLayout.period</span></code></a></li>
 </ul>
 </li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gallery-examples-using-rflayout">Gallery examples using <code class="docutils literal notranslate"><span class="pre">RfLayout</span></code></a></li>
 </ul>
             </nav>
         </div>
@@ -524,19 +526,36 @@
 <dt class="sig sig-object py" id="pulserver.design.RfLayout">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pulserver.design.</span></span><span class="sig-name descname"><span class="pre">RfLayout</span></span><a class="reference internal" href="../_modules/pulserver/design/_rf.html#RfLayout"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.design.RfLayout" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
-<p>The RF definitions a plugin plays and the instances of one TR.</p>
-<p>An instance plays the RF amplitude <code class="docutils literal notranslate"><span class="pre">amplitude</span> <span class="pre">*</span> <span class="pre">peak_hz</span> <span class="pre">*</span> <span class="pre">waveform</span></code> of its
-definition, as <a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.rf_instances.html#pypulseqpp.Sequence.rf_instances" title="(in pypulseqpp latest)"><code class="xref py py-meth docutils literal notranslate"><span class="pre">pypulseqpp.Sequence.rf_instances()</span></code></a> states.</p>
+<p>RF definitions and instances within one TR.</p>
+<p>Each RF instance scales its definition’s waveform by
+<code class="docutils literal notranslate"><span class="pre">amplitude</span> <span class="pre">*</span> <span class="pre">peak_hz</span></code>, as defined by <a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.rf_instances.html#pypulseqpp.Sequence.rf_instances" title="(in pypulseqpp latest)"><code class="xref py py-meth docutils literal notranslate"><span class="pre">pypulseqpp.Sequence.rf_instances()</span></code></a>.</p>
+<p class="rubric">Attributes</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.design.RfLayout.instances">
+<span class="sig-name descname"><span class="pre">instances</span></span><a class="headerlink" href="#pulserver.design.RfLayout.instances" title="Link to this definition">#</a></dt>
+<dd><p>RF definitions numbered by first occurrence, and ordered instances
+within one TR.</p>
 <dl class="field-list simple">
-<dt class="field-odd">Attributes<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>instances</strong> (<em>pp.RfInstances</em>) – The definitions, numbered by first play, and the instances of one TR in
-play order.</p></li>
-<li><p><strong>period</strong> (<em>float</em>) – The TR in seconds.</p></li>
-</ul>
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>pp.RfInstances</p>
 </dd>
-<dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">period</span></code> is not positive.</p>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.design.RfLayout.period">
+<span class="sig-name descname"><span class="pre">period</span></span><a class="headerlink" href="#pulserver.design.RfLayout.period" title="Link to this definition">#</a></dt>
+<dd><p>TR in seconds.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)">float</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="field-list simple">
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If the period is not positive.</p>
 </dd>
 </dl>
 <p class="rubric">Examples</p>
@@ -562,29 +581,17 @@ play order.</p></li>
 <div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The evaluation hook resolves the protocol and estimates scan time whenever the operator edits a parameter. It can reject a request before the full sequence is generated. This lesson builds an efficient evaluation of the 2D gradient-echo sequence, then compares it with the shipped plugin."><img alt="" src="../_images/sphx_glr_03_evaluate_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/03_evaluate.html"><span class="doc">3. Efficient evaluate()</span></a></p>
   <div class="sphx-glr-thumbnail-title">3. Efficient evaluate()</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="In lesson 3 evaluate() designed one TR of a gradient echo and counted the rest. In a 3D fast spin echo with variable refocusing angles, a TR contains an entire echo train. Optimizing the refocusing angles takes too long to repeat for every protocol edit."><img alt="" src="../_images/sphx_glr_05_fse_evaluate_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="Lesson 3 evaluated a gradient-echo protocol from a representative repetition. In 3D fast spin echo with variable refocusing angles, a repetition contains an entire echo train, and optimizing its refocusing angles for every protocol edit is computationally expensive."><img alt="" src="../_images/sphx_glr_05_fse_evaluate_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/05_fse_evaluate.html"><span class="doc">5. 3D FSE with an approximate evaluate()</span></a></p>
   <div class="sphx-glr-thumbnail-title">5. 3D FSE with an approximate evaluate()</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="This tour writes the evaluate() of a 3D gradient echo with pulserver.tools and the layouts of pulserver.design, and checks each value against the whole scan."><img alt="" src="../_images/sphx_glr_01_evaluation_tools_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="This tour implements protocol evaluation for a 3D gradient echo with pulserver.tools and the RF and gradient layouts of pulserver.design. The evaluated quantities are compared with the complete scan."><img alt="" src="../_images/sphx_glr_01_evaluation_tools_thumb.png" />
 <p><a class="reference internal" href="gallery/02-tours/01_evaluation_tools.html"><span class="doc">Evaluation tools on a 3D gradient echo</span></a></p>
   <div class="sphx-glr-thumbnail-title">Evaluation tools on a 3D gradient echo</div>
 </div></div><p class="rubric">Methods</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.design.RfLayout.from_sequence.html#pulserver.design.RfLayout.from_sequence" title="pulserver.design.RfLayout.from_sequence"><code class="xref py py-obj docutils literal notranslate"><span class="pre">from_sequence</span></code></a></p></td>
-<td><p>Return the layout of the RF of one TR of <code class="docutils literal notranslate"><span class="pre">sequence</span></code>.</p></td>
-</tr>
-</tbody>
-</table>
-</div>
-<p class="rubric">Attributes</p>
-<div class="pst-scrollable-table-container"><table class="autosummary longtable table">
-<tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="pulserver.design.RfLayout.instances.html#pulserver.design.RfLayout.instances" title="pulserver.design.RfLayout.instances"><code class="xref py py-obj docutils literal notranslate"><span class="pre">instances</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="pulserver.design.RfLayout.period.html#pulserver.design.RfLayout.period" title="pulserver.design.RfLayout.period"><code class="xref py py-obj docutils literal notranslate"><span class="pre">period</span></code></a></p></td>
-<td><p></p></td>
+<td><p>Construct an RF layout from one TR of a sequence.</p></td>
 </tr>
 </tbody>
 </table>
@@ -639,10 +646,12 @@ play order.</p></li>
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.RfLayout"><code class="docutils literal notranslate"><span class="pre">RfLayout</span></code></a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gallery-examples-using-rflayout">Gallery examples using <code class="docutils literal notranslate"><span class="pre">RfLayout</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.RfLayout"><code class="docutils literal notranslate"><span class="pre">RfLayout</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.RfLayout.instances"><code class="docutils literal notranslate"><span class="pre">RfLayout.instances</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.RfLayout.period"><code class="docutils literal notranslate"><span class="pre">RfLayout.period</span></code></a></li>
 </ul>
 </li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gallery-examples-using-rflayout">Gallery examples using <code class="docutils literal notranslate"><span class="pre">RfLayout</span></code></a></li>
 </ul>
   </nav></div>
 

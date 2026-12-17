@@ -503,7 +503,13 @@
             </div>
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.SequencePlugin"><code class="docutils literal notranslate"><span class="pre">SequencePlugin</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.SequencePlugin"><code class="docutils literal notranslate"><span class="pre">SequencePlugin</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.SequencePlugin.protocol"><code class="docutils literal notranslate"><span class="pre">SequencePlugin.protocol</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.SequencePlugin.options"><code class="docutils literal notranslate"><span class="pre">SequencePlugin.options</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.SequencePlugin.strict_limits"><code class="docutils literal notranslate"><span class="pre">SequencePlugin.strict_limits</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.SequencePlugin.enable_pmc"><code class="docutils literal notranslate"><span class="pre">SequencePlugin.enable_pmc</span></code></a></li>
+</ul>
+</li>
 </ul>
             </nav>
         </div>
@@ -521,53 +527,85 @@
 <dt class="sig sig-object py" id="pulserver.design.SequencePlugin">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pulserver.design.</span></span><span class="sig-name descname"><span class="pre">SequencePlugin</span></span><a class="reference internal" href="../_modules/pulserver/design/_plugin.html#SequencePlugin"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.design.SequencePlugin" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
-<p>A sequence function bound to the entries of the scanner protocol.</p>
-<p>A subclass states <a class="reference internal" href="pulserver.design.SequencePlugin.protocol.html#pulserver.design.SequencePlugin.protocol" title="pulserver.design.SequencePlugin.protocol"><code class="xref py py-attr docutils literal notranslate"><span class="pre">protocol</span></code></a>, the entries the operator edits, and
-implements <a class="reference internal" href="pulserver.design.SequencePlugin.generate.html#pulserver.design.SequencePlugin.generate" title="pulserver.design.SequencePlugin.generate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">generate()</span></code></a>, which calls the
-sequence function. It may override the hooks
-<a class="reference internal" href="pulserver.design.SequencePlugin.evaluate.html#pulserver.design.SequencePlugin.evaluate" title="pulserver.design.SequencePlugin.evaluate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">evaluate()</span></code></a> and <code class="docutils literal notranslate"><span class="pre">generate</span></code>, and does
+<p>Sequence plugin binding scanner protocol entries to a sequence function.</p>
+<p>A subclass declares the editable entries in <a class="reference internal" href="#pulserver.design.SequencePlugin.protocol" title="pulserver.design.SequencePlugin.protocol"><code class="xref py py-attr docutils literal notranslate"><span class="pre">protocol</span></code></a> and implements
+<a class="reference internal" href="pulserver.design.SequencePlugin.generate.html#pulserver.design.SequencePlugin.generate" title="pulserver.design.SequencePlugin.generate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">generate()</span></code></a> to construct the sequence.
+It may override <a class="reference internal" href="pulserver.design.SequencePlugin.evaluate.html#pulserver.design.SequencePlugin.evaluate" title="pulserver.design.SequencePlugin.evaluate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">evaluate()</span></code></a> but must
 not override <a class="reference internal" href="pulserver.design.SequencePlugin.validate.html#pulserver.design.SequencePlugin.validate" title="pulserver.design.SequencePlugin.validate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">validate()</span></code></a> or
-<a class="reference internal" href="pulserver.design.SequencePlugin.design.html#pulserver.design.SequencePlugin.design" title="pulserver.design.SequencePlugin.design"><code class="xref py py-meth docutils literal notranslate"><span class="pre">design()</span></code></a>. Entries a request omits keep
-their <code class="docutils literal notranslate"><span class="pre">default</span></code>.</p>
+<a class="reference internal" href="pulserver.design.SequencePlugin.design.html#pulserver.design.SequencePlugin.design" title="pulserver.design.SequencePlugin.design"><code class="xref py py-meth docutils literal notranslate"><span class="pre">design()</span></code></a>. Omitted request entries
+retain their default values.</p>
+<p class="rubric">Attributes</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.design.SequencePlugin.protocol">
+<span class="sig-name descname"><span class="pre">protocol</span></span><a class="headerlink" href="#pulserver.design.SequencePlugin.protocol" title="Link to this definition">#</a></dt>
+<dd><p>Editable protocol entries by protocol key, as enumerated by
+<a class="reference internal" href="pulserver.protocol.UIParam.html#pulserver.protocol.UIParam" title="pulserver.protocol.UIParam"><code class="xref py py-class docutils literal notranslate"><span class="pre">UIParam</span></code></a>; empty by default.</p>
 <dl class="field-list simple">
-<dt class="field-odd">Attributes<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>protocol</strong> (<em>mapping</em>) – The entries the operator edits, by key: members of <code class="docutils literal notranslate"><span class="pre">ProtocolKey</span></code>
-that <a class="reference internal" href="pulserver.protocol.UIParam.html#pulserver.protocol.UIParam" title="pulserver.protocol.UIParam"><code class="xref py py-class docutils literal notranslate"><span class="pre">UIParam</span></code></a> collects. Empty by default.</p></li>
-<li><p><strong>options</strong> (<em>dict</em>) – The value of each option the plugin was loaded with, by name.</p></li>
-<li><p><strong>strict_limits</strong> (<em>bool</em>) – Whether a design that exceeds a limit is refused as designed;
-<code class="docutils literal notranslate"><span class="pre">False</span></code> by default.</p></li>
-<li><p><strong>enable_pmc</strong> (<em>bool</em>) – Whether the sequence follows prospective motion correction: on a site
-that follows head poses, it is designed for every rotation.</p></li>
-</ul>
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>mapping</p>
 </dd>
-<dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – When a subclass is defined with a <code class="docutils literal notranslate"><span class="pre">protocol</span></code> key the interpreter does
-    not know, which its parser would drop, with one of the prescription
-    entries, which pulserver applies itself, or with a user entry that is
-    not a <code class="docutils literal notranslate"><span class="pre">Float</span></code> or <code class="docutils literal notranslate"><span class="pre">Int</span></code> with a description, or with an entry that binds
-    an argument and states no <code class="docutils literal notranslate"><span class="pre">default</span></code>.</p>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.design.SequencePlugin.options">
+<span class="sig-name descname"><span class="pre">options</span></span><a class="headerlink" href="#pulserver.design.SequencePlugin.options" title="Link to this definition">#</a></dt>
+<dd><p>Plugin option values used at instantiation, by name.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)">dict</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.design.SequencePlugin.strict_limits">
+<span class="sig-name descname"><span class="pre">strict_limits</span></span><a class="headerlink" href="#pulserver.design.SequencePlugin.strict_limits" title="Link to this definition">#</a></dt>
+<dd><p>Whether to reject a design exceeding a limit without adjustment;
+<code class="docutils literal notranslate"><span class="pre">False</span></code> by default.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)">bool</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.design.SequencePlugin.enable_pmc">
+<span class="sig-name descname"><span class="pre">enable_pmc</span></span><a class="headerlink" href="#pulserver.design.SequencePlugin.enable_pmc" title="Link to this definition">#</a></dt>
+<dd><p>Whether prospective motion correction requires design limits valid
+for arbitrary rotations on a site that follows head poses.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)">bool</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="field-list simple">
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – When a subclass declares an unknown or reserved prescription key,
+    a user entry other than a <code class="docutils literal notranslate"><span class="pre">Float</span></code> or <code class="docutils literal notranslate"><span class="pre">Int</span></code> with a description, or
+    a bound entry without a default.</p>
 </dd>
 </dl>
 <p class="rubric">Notes</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">validate</span></code> evaluates a request with <code class="docutils literal notranslate"><span class="pre">evaluate</span></code>; <code class="docutils literal notranslate"><span class="pre">design</span></code> generates and
-writes it with <code class="docutils literal notranslate"><span class="pre">generate</span></code>.</p></li>
-<li><p>Times travel as integer microseconds and other floats to six significant
-digits, the precision of a float32 parameter, so a reply stored in scanner
-parameters and sent back evaluates to itself.</p></li>
-<li><p>A plain string naming a <code class="docutils literal notranslate"><span class="pre">protocol</span></code> entry is stored as its member. An entry
-that binds an argument states its <code class="docutils literal notranslate"><span class="pre">default</span></code>. A user entry (<code class="docutils literal notranslate"><span class="pre">UserKey</span></code>) is
-a <a class="reference internal" href="pulserver.design.Float.html#pulserver.design.Float" title="pulserver.design.Float"><code class="xref py py-class docutils literal notranslate"><span class="pre">Float</span></code></a> or
-<a class="reference internal" href="pulserver.design.Int.html#pulserver.design.Int" title="pulserver.design.Int"><code class="xref py py-class docutils literal notranslate"><span class="pre">Int</span></code></a> with a <code class="docutils literal notranslate"><span class="pre">description</span></code>, which the
-console shows as its name. A <code class="docutils literal notranslate"><span class="pre">Int</span></code> with <code class="docutils literal notranslate"><span class="pre">reload</span></code> is an option:
-<a class="reference internal" href="pulserver.design.SequencePlugin.protocol_entries.html#pulserver.design.SequencePlugin.protocol_entries" title="pulserver.design.SequencePlugin.protocol_entries"><code class="xref py py-meth docutils literal notranslate"><span class="pre">protocol_entries()</span></code></a> receives its value and returns the entries the
-plugin lists with it.</p></li>
-<li><p>By default the design service lowers the slew rate a design exceeding the
-nerve-stimulation or slew-rate limit is made under and designs it again. A
-strict plugin’s design is never adjusted, and each file it writes sets the
-<code class="docutils literal notranslate"><span class="pre">StrictLimits</span></code> definition; a design whose sequence sets <code class="docutils literal notranslate"><span class="pre">StrictLimits</span></code>
-itself is held strictly too.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">validate</span></code> invokes <code class="docutils literal notranslate"><span class="pre">evaluate</span></code> and <code class="docutils literal notranslate"><span class="pre">design</span></code> invokes <code class="docutils literal notranslate"><span class="pre">generate</span></code>.</p></li>
+<li><p>Time values are exchanged as integer microseconds and other floats to
+six significant digits, so a resolved protocol stored in float32 scanner
+parameters is unchanged when evaluated again.</p></li>
+<li><p>String protocol keys are converted to their enumeration members.
+A bound entry must specify its default. User entries (UserKey) use
+<a class="reference internal" href="pulserver.design.Float.html#pulserver.design.Float" title="pulserver.design.Float"><code class="xref py py-class docutils literal notranslate"><span class="pre">Float</span></code></a> or <a class="reference internal" href="pulserver.design.Int.html#pulserver.design.Int" title="pulserver.design.Int"><code class="xref py py-class docutils literal notranslate"><span class="pre">Int</span></code></a> with
+a console label in <code class="docutils literal notranslate"><span class="pre">description</span></code>. An <code class="docutils literal notranslate"><span class="pre">Int</span></code> with <code class="docutils literal notranslate"><span class="pre">reload=True</span></code>
+defines an option: <a class="reference internal" href="pulserver.design.SequencePlugin.protocol_entries.html#pulserver.design.SequencePlugin.protocol_entries" title="pulserver.design.SequencePlugin.protocol_entries"><code class="xref py py-meth docutils literal notranslate"><span class="pre">protocol_entries()</span></code></a> returns the protocol entries
+for its value.</p></li>
+<li><p>By default, the design service reduces the slew-rate limit and redesigns
+a sequence that exceeds the PNS or slew-rate limit. Strict plugins do
+not permit this adjustment and set the Pulseq <code class="docutils literal notranslate"><span class="pre">StrictLimits</span></code> definition
+in every sequence file. Sequences explicitly setting this definition
+are also subject to strict limits.</p></li>
 </ul>
 <p class="rubric">Examples</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">pypulseqpp</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pp</span>
@@ -596,13 +634,13 @@ itself is held strictly too.</p></li>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.design.SequencePlugin.evaluate.html#pulserver.design.SequencePlugin.evaluate" title="pulserver.design.SequencePlugin.evaluate"><code class="xref py py-obj docutils literal notranslate"><span class="pre">evaluate</span></code></a></p></td>
-<td><p>Evaluate a requested protocol, or refuse it by raising.</p></td>
+<td><p>Evaluate a requested protocol or raise an exception if infeasible.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="pulserver.design.SequencePlugin.generate.html#pulserver.design.SequencePlugin.generate" title="pulserver.design.SequencePlugin.generate"><code class="xref py py-obj docutils literal notranslate"><span class="pre">generate</span></code></a></p></td>
-<td><p>Return what <a class="reference internal" href="pulserver.design.SequencePlugin.design.html#pulserver.design.SequencePlugin.design" title="pulserver.design.SequencePlugin.design"><code class="xref py py-meth docutils literal notranslate"><span class="pre">design()</span></code></a> writes for a protocol.</p></td>
+<td><p>Generate a sequence or sequence chain for a requested protocol.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.design.SequencePlugin.protocol_entries.html#pulserver.design.SequencePlugin.protocol_entries" title="pulserver.design.SequencePlugin.protocol_entries"><code class="xref py py-obj docutils literal notranslate"><span class="pre">protocol_entries</span></code></a></p></td>
-<td><p>Return the entries the plugin lists with the given options.</p></td>
+<td><p>Return the protocol entries for the supplied plugin options.</p></td>
 </tr>
 </tbody>
 </table>
@@ -611,31 +649,22 @@ itself is held strictly too.</p></li>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.design.SequencePlugin.design.html#pulserver.design.SequencePlugin.design" title="pulserver.design.SequencePlugin.design"><code class="xref py py-obj docutils literal notranslate"><span class="pre">design</span></code></a></p></td>
-<td><p>Write the sequence of a request into <code class="docutils literal notranslate"><span class="pre">directory</span></code> as signed binary Pulseq.</p></td>
+<td><p>Generate a requested sequence and write signed binary Pulseq files.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="pulserver.design.SequencePlugin.listing.html#pulserver.design.SequencePlugin.listing" title="pulserver.design.SequencePlugin.listing"><code class="xref py py-obj docutils literal notranslate"><span class="pre">listing</span></code></a></p></td>
-<td><p>Return the protocol with its schema, at the entries' defaults.</p></td>
+<td><p>Return the protocol schema and initial values.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.design.SequencePlugin.validate.html#pulserver.design.SequencePlugin.validate" title="pulserver.design.SequencePlugin.validate"><code class="xref py py-obj docutils literal notranslate"><span class="pre">validate</span></code></a></p></td>
-<td><p>Return the validation of a request, as the wire carries it.</p></td>
+<td><p>Evaluate a requested protocol and return the wire-format result.</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p class="rubric">Attributes</p>
+<p class="rubric">Other attributes</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="pulserver.design.SequencePlugin.enable_pmc.html#pulserver.design.SequencePlugin.enable_pmc" title="pulserver.design.SequencePlugin.enable_pmc"><code class="xref py py-obj docutils literal notranslate"><span class="pre">enable_pmc</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="pulserver.design.SequencePlugin.protocol.html#pulserver.design.SequencePlugin.protocol" title="pulserver.design.SequencePlugin.protocol"><code class="xref py py-obj docutils literal notranslate"><span class="pre">protocol</span></code></a></p></td>
-<td><p></p></td>
-</tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.design.SequencePlugin.reads_exam.html#pulserver.design.SequencePlugin.reads_exam" title="pulserver.design.SequencePlugin.reads_exam"><code class="xref py py-obj docutils literal notranslate"><span class="pre">reads_exam</span></code></a></p></td>
 <td><p>Whether <a class="reference internal" href="pulserver.design.SequencePlugin.evaluate.html#pulserver.design.SequencePlugin.evaluate" title="pulserver.design.SequencePlugin.evaluate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">evaluate()</span></code></a> or <a class="reference internal" href="pulserver.design.SequencePlugin.generate.html#pulserver.design.SequencePlugin.generate" title="pulserver.design.SequencePlugin.generate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">generate()</span></code></a> takes <code class="docutils literal notranslate"><span class="pre">exam</span></code>.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="pulserver.design.SequencePlugin.strict_limits.html#pulserver.design.SequencePlugin.strict_limits" title="pulserver.design.SequencePlugin.strict_limits"><code class="xref py py-obj docutils literal notranslate"><span class="pre">strict_limits</span></code></a></p></td>
-<td><p></p></td>
 </tr>
 </tbody>
 </table>
@@ -689,7 +718,13 @@ itself is held strictly too.</p></li>
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.SequencePlugin"><code class="docutils literal notranslate"><span class="pre">SequencePlugin</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.SequencePlugin"><code class="docutils literal notranslate"><span class="pre">SequencePlugin</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.SequencePlugin.protocol"><code class="docutils literal notranslate"><span class="pre">SequencePlugin.protocol</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.SequencePlugin.options"><code class="docutils literal notranslate"><span class="pre">SequencePlugin.options</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.SequencePlugin.strict_limits"><code class="docutils literal notranslate"><span class="pre">SequencePlugin.strict_limits</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.SequencePlugin.enable_pmc"><code class="docutils literal notranslate"><span class="pre">SequencePlugin.enable_pmc</span></code></a></li>
+</ul>
+</li>
 </ul>
   </nav></div>
 

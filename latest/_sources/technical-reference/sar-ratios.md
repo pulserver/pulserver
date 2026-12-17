@@ -1,16 +1,17 @@
 # SAR ratios against a reference pulse
 
-`sar_ratios` reduces the virtual observation points (VOPs)
-of a transmit coil to two numbers per subsequence, which the IR cache carries
-and the interpreter uses to cost each pulse in the vendor's SAR routine
-({doc}`../explanations/safety-checks`).
+`sar_ratios` computes two relative SAR estimates per subsequence from the
+transmit coil's virtual observation points (VOPs). The IR cache stores both
+values. The interpreter uses them to represent each pulse in the vendor's SAR
+calculation ({doc}`../explanations/safety-checks`).
 
-VOPs are used only for pTx: a multichannel transmit coil is connected, and
-the file contains RF shim events or multichannel RF waveforms. The interpreter
-then sends the coil's VOPs. The vendor's SAR
-routine is calibrated for a pulse played in the coil's default channel weights,
-so pulserver relates every pulse of a subsequence to such a pulse, the
-*reference pulse*: hard, 180° and 1 ms, in the default channel weights.
+The VOP-based calculation applies only to parallel transmission (pTx): a
+multichannel transmit coil is connected and the Pulseq file contains RF shim
+events or multichannel RF waveforms. The interpreter then supplies the coil's
+VOPs. The vendor's SAR routine is calibrated for a pulse with the coil's
+default channel weights. Pulserver therefore expresses the RF exposure of the
+subsequence relative to a *reference pulse*: a 1 ms hard 180° pulse with those
+default channel weights.
 
 The energy a pulse deposits at VOP $v$ is
 $\int \mathbf{b}(t)^H Q_v\, \mathbf{b}(t)\,dt$, with $\mathbf{b}$ the drive of
@@ -33,25 +34,28 @@ scanner's head and local SAR limits, `vop_head_limit` and `vop_local_limit`.
 The blocks before the first repetition and after the last are included, as
 pypulseqpp's SAR check averages over them.
 
-The interpreter gives the reference pulse the shortest time its calibration
-allows, the time at which the reference's head SAR reaches $L_{\mathrm{head}}$.
-This fixes the drive scale without a measurement of transmitted power: at that
-scale, a pulse given $\max(r_{\mathrm{local}}, r_{\mathrm{head}})$ times the
-reference pulse's time deposits at most $L_{\mathrm{local}}$ of peak local SAR
-and $L_{\mathrm{head}}$ of head SAR. Two consequences follow:
+The interpreter uses the shortest interval allowed by the calibration for the
+reference pulse: the interval at which its head SAR reaches $L_{\mathrm{head}}$.
+This determines the drive scale without measuring transmitted power. At that
+scale, assigning a pulse an interval of
+$\max(r_{\mathrm{local}}, r_{\mathrm{head}})$ times the reference interval
+bounds the estimated peak local SAR by $L_{\mathrm{local}}$ and the estimated
+head SAR by $L_{\mathrm{head}}$, subject to the assumptions below. Two
+consequences follow:
 
 - a 1 ms hard pulse of 90° counts a quarter of the reference in both terms,
   and a repetition of reference pulses has a head term of 1;
 - a scale common to every channel's drive and to the matrices cancels in both
   terms, but the relative channel gains do not.
 
-The smallest reference energy over the body models sets the largest drive
-scale, so the local term holds in every model; the head term is taken body
-model by body model, since a subject's head SAR is that of one body. The bound
-rests on the interpreter's head SAR for the reference not falling below the
-true one, and on the VOPs and the safety factor bounding peak local SAR.
+The minimum reference energy across body models determines the largest drive
+scale and therefore bounds the local term across all models. The head term is
+evaluated for each body model independently. The bound assumes that the head
+SAR used by the interpreter for the reference pulse does not underestimate the
+actual value, and that the VOPs and safety factor bound peak local SAR.
 
-The cache carries the two terms of each subsequence in its
-`pulseg_subseq_info`, zero without VOPs or without RF. The interpreter passes
-each pulse of the subsequence to the vendor's SAR routine as a reference pulse
-lasting the reference pulse's time times the larger of the two.
+The IR cache stores both terms for each subsequence in `pulseg_subseq_info`.
+Both terms are zero in the absence of either VOPs or RF. For the vendor's SAR
+routine, the interpreter represents each pulse of the subsequence as a reference
+pulse with an interval equal to the reference interval multiplied by the larger
+of the two ratios.

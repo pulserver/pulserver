@@ -520,11 +520,10 @@
 <dl class="py method">
 <dt class="sig sig-object py" id="pulserver.recon.Corrections.record_step">
 <span class="sig-prename descclassname"><span class="pre">Corrections.</span></span><span class="sig-name descname"><span class="pre">record_step</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/recon/_correct.html#Corrections.record_step"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.recon.Corrections.record_step" title="Link to this definition">#</a></dt>
-<dd><p>Record a step a plugin made to the image itself, such as the EPI susceptibility correction.</p>
-<p><code class="docutils literal notranslate"><span class="pre">tag</span></code> joins the history <a class="reference internal" href="pulserver.recon.Corrections.applied.html#pulserver.recon.Corrections.applied" title="pulserver.recon.Corrections.applied"><code class="xref py py-meth docutils literal notranslate"><span class="pre">applied()</span></code></a> returns, and <code class="docutils literal notranslate"><span class="pre">message</span></code>, a
-logging format with <code class="docutils literal notranslate"><span class="pre">args</span></code>, is logged as each correction’s own line
-is: at <code class="docutils literal notranslate"><span class="pre">INFO</span></code> the first time the tag runs in the stream, at
-<code class="docutils literal notranslate"><span class="pre">DEBUG</span></code> after.</p>
+<dd><p>Record a correction applied by the plugin, such as EPI susceptibility correction.</p>
+<p>Append the tag to the history returned by <a class="reference internal" href="pulserver.recon.Corrections.applied.html#pulserver.recon.Corrections.applied" title="pulserver.recon.Corrections.applied"><code class="xref py py-meth docutils literal notranslate"><span class="pre">applied()</span></code></a>. Log the formatted
+message at <code class="docutils literal notranslate"><span class="pre">INFO</span></code> for the first occurrence of that tag in the stream and at
+<code class="docutils literal notranslate"><span class="pre">DEBUG</span></code> thereafter.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">

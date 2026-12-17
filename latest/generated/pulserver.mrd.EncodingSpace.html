@@ -528,20 +528,20 @@
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>index</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>) – Position in the header’s encoding list; what <code class="docutils literal notranslate"><span class="pre">encoding_space_ref</span></code> names.</p></li>
+<li><p><strong>index</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>) – Index in the header encoding list, referenced by <code class="docutils literal notranslate"><span class="pre">encoding_space_ref</span></code>.</p></li>
 <li><p><strong>coils</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>) – Receive channels.</p></li>
 <li><p><strong>readout</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>) – Samples per readout.</p></li>
 <li><p><strong>phase_encodes</strong> – Extent along <code class="docutils literal notranslate"><span class="pre">kspace_encode_step_1</span></code> and <code class="docutils literal notranslate"><span class="pre">kspace_encode_step_2</span></code>.</p></li>
 <li><p><strong>partitions</strong> – Extent along <code class="docutils literal notranslate"><span class="pre">kspace_encode_step_1</span></code> and <code class="docutils literal notranslate"><span class="pre">kspace_encode_step_2</span></code>.</p></li>
-<li><p><strong>loops</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><em>tuple</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>...</em><em>]</em>) – Counters laid out as axes, outermost first: those of
-<code class="docutils literal notranslate"><span class="pre">LOOP_COUNTERS</span></code>, and <code class="docutils literal notranslate"><span class="pre">segment</span></code> if <a class="reference internal" href="pulserver.mrd.EncodingSpace.from_header.html#pulserver.mrd.EncodingSpace.from_header" title="pulserver.mrd.EncodingSpace.from_header"><code class="xref py py-meth docutils literal notranslate"><span class="pre">from_header()</span></code></a> was asked.</p></li>
+<li><p><strong>loops</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><em>tuple</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>...</em><em>]</em>) – Counter axes, outermost first: <code class="docutils literal notranslate"><span class="pre">LOOP_COUNTERS</span></code>, plus <code class="docutils literal notranslate"><span class="pre">segment</span></code> if requested in
+<a class="reference internal" href="pulserver.mrd.EncodingSpace.from_header.html#pulserver.mrd.EncodingSpace.from_header" title="pulserver.mrd.EncodingSpace.from_header"><code class="xref py py-meth docutils literal notranslate"><span class="pre">from_header()</span></code></a>.</p></li>
 <li><p><strong>loop_sizes</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><em>tuple</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>, </em><em>...</em><em>]</em>) – Extent of each counter in <code class="docutils literal notranslate"><span class="pre">loops</span></code>.</p></li>
 <li><p><strong>recon_matrix</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><em>tuple</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>, </em><em>...</em><em>]</em>) – Image matrix, <code class="docutils literal notranslate"><span class="pre">(n_y,</span> <span class="pre">n_x)</span></code> or <code class="docutils literal notranslate"><span class="pre">(n_z,</span> <span class="pre">n_y,</span> <span class="pre">n_x)</span></code>; independent of
 the buffer axes (a stack of spokes has no partition axis).</p></li>
 <li><p><strong>recon_fov</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><em>tuple</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>...</em><em>] </em><em>| </em><em>None</em>) – Field of view of the image in metres, ordered as <code class="docutils literal notranslate"><span class="pre">recon_matrix</span></code>;
 <code class="docutils literal notranslate"><span class="pre">None</span></code> when the header states none.</p></li>
-<li><p><strong>cartesian</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a>) – Whether the space samples a Cartesian grid: readouts are placed by
-echo and lines by offset from the centre, else as they arrive.</p></li>
+<li><p><strong>cartesian</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a>) – For Cartesian sampling, align readouts and phase encodes to k-space centre;
+otherwise use acquisition order and unshifted counters.</p></li>
 <li><p><strong>phase_center</strong> – Counter of the k-space centre along <code class="docutils literal notranslate"><span class="pre">kspace_encode_step_1</span></code> and
 <code class="docutils literal notranslate"><span class="pre">kspace_encode_step_2</span></code>; <code class="docutils literal notranslate"><span class="pre">None</span></code>: the counter is the grid position.</p></li>
 <li><p><strong>partition_center</strong> – Counter of the k-space centre along <code class="docutils literal notranslate"><span class="pre">kspace_encode_step_1</span></code> and
@@ -576,12 +576,12 @@ echo and lines by offset from the centre, else as they arrive.</p></li>
 <td><p>Read encoding space <code class="docutils literal notranslate"><span class="pre">index</span></code> of a parsed MRD header.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.mrd.EncodingSpace.offset.html#pulserver.mrd.EncodingSpace.offset" title="pulserver.mrd.EncodingSpace.offset"><code class="xref py py-obj docutils literal notranslate"><span class="pre">offset</span></code></a></p></td>
-<td><p>Shift that places a counter of <code class="docutils literal notranslate"><span class="pre">axis</span></code> on this space's grid.</p></td>
+<td><p>Return the counter offset for grid placement along <code class="docutils literal notranslate"><span class="pre">axis</span></code>.</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p class="rubric">Attributes</p>
+<p class="rubric">Other attributes</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.mrd.EncodingSpace.axes.html#pulserver.mrd.EncodingSpace.axes" title="pulserver.mrd.EncodingSpace.axes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">axes</span></code></a></p></td>
@@ -603,7 +603,7 @@ echo and lines by offset from the centre, else as they arrive.</p></li>
 <td><p></p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.mrd.EncodingSpace.shape.html#pulserver.mrd.EncodingSpace.shape" title="pulserver.mrd.EncodingSpace.shape"><code class="xref py py-obj docutils literal notranslate"><span class="pre">shape</span></code></a></p></td>
-<td><p>Shape of a buffer of this space, named by <a class="reference internal" href="pulserver.mrd.EncodingSpace.axes.html#pulserver.mrd.EncodingSpace.axes" title="pulserver.mrd.EncodingSpace.axes"><code class="xref py py-attr docutils literal notranslate"><span class="pre">axes</span></code></a>.</p></td>
+<td><p>Buffer shape for this encoding space, in <a class="reference internal" href="pulserver.mrd.EncodingSpace.axes.html#pulserver.mrd.EncodingSpace.axes" title="pulserver.mrd.EncodingSpace.axes"><code class="xref py py-attr docutils literal notranslate"><span class="pre">axes</span></code></a> order.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="pulserver.mrd.EncodingSpace.index.html#pulserver.mrd.EncodingSpace.index" title="pulserver.mrd.EncodingSpace.index"><code class="xref py py-obj docutils literal notranslate"><span class="pre">index</span></code></a></p></td>
 <td><p></p></td>

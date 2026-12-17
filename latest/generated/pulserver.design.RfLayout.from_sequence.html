@@ -66,7 +66,7 @@
     <link rel="icon" href="../_static/pulserver-mark.svg"/>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="RfLayout.instances" href="pulserver.design.RfLayout.instances.html" />
+    <link rel="next" title="GradLayout" href="pulserver.design.GradLayout.html" />
     <link rel="prev" title="RfLayout" href="pulserver.design.RfLayout.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
@@ -521,29 +521,28 @@
 <dl class="py method">
 <dt class="sig sig-object py" id="pulserver.design.RfLayout.from_sequence">
 <span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">RfLayout.</span></span><span class="sig-name descname"><span class="pre">from_sequence</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/design/_rf.html#RfLayout.from_sequence"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.design.RfLayout.from_sequence" title="Link to this definition">#</a></dt>
-<dd><p>Return the layout of the RF of one TR of <code class="docutils literal notranslate"><span class="pre">sequence</span></code>.</p>
-<p>The TR holds the pulses whose centre lies within one <code class="docutils literal notranslate"><span class="pre">TR</span></code> definition
-of <code class="docutils literal notranslate"><span class="pre">sequence</span></code> from <code class="docutils literal notranslate"><span class="pre">start</span></code>, or every pulse where the sequence
-states no <code class="docutils literal notranslate"><span class="pre">TR</span></code>, played <code class="docutils literal notranslate"><span class="pre">copies</span></code> times over in play order.
-Definitions are numbered by first play in the TR.</p>
+<dd><p>Construct an RF layout from one TR of a sequence.</p>
+<p>Select RF pulses whose centres lie in a window of length <code class="docutils literal notranslate"><span class="pre">TR</span></code> from
+<code class="docutils literal notranslate"><span class="pre">start</span></code>, or all pulses if the sequence lacks a <code class="docutils literal notranslate"><span class="pre">TR</span></code> definition.
+Repeat these pulses <code class="docutils literal notranslate"><span class="pre">copies</span></code> times in acquisition order. Definition
+numbers follow first occurrence in the TR.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>sequence</strong> (<a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.html#pypulseqpp.Sequence" title="(in pypulseqpp latest)"><em>pypulseqpp.Sequence</em></a>) – The designed sequence that holds the TR: one TR, or more.</p></li>
-<li><p><strong>period</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>default=None</em>) – The period in seconds. The <code class="docutils literal notranslate"><span class="pre">TR</span></code> definition where omitted, else
-the duration of <code class="docutils literal notranslate"><span class="pre">sequence</span></code>.</p></li>
-<li><p><strong>start</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>default=0.0</em>) – Where the TR begins in <code class="docutils literal notranslate"><span class="pre">sequence</span></code>, in seconds.</p></li>
-<li><p><strong>copies</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>, </em><em>default=1</em>) – How many times one period plays the TR, such as the slices of a
-packet.</p></li>
-<li><p><strong>banded</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>default=False</em>) – Number saturation-pulse definitions after the others, so placing
-or removing a band keeps the other numbers as listed.</p></li>
+<li><p><strong>sequence</strong> (<a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.html#pypulseqpp.Sequence" title="(in pypulseqpp latest)"><em>pypulseqpp.Sequence</em></a>) – Designed sequence containing at least one TR.</p></li>
+<li><p><strong>period</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>default=None</em>) – Period in seconds; defaults to the <code class="docutils literal notranslate"><span class="pre">TR</span></code> definition or, if absent,
+the duration of the sequence.</p></li>
+<li><p><strong>start</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>default=0.0</em>) – Beginning of the TR in the sequence, in seconds.</p></li>
+<li><p><strong>copies</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>, </em><em>default=1</em>) – TR repetitions per period, e.g. slices in one packet.</p></li>
+<li><p><strong>banded</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>default=False</em>) – Number saturation-pulse definitions last, preserving other numbers
+when saturation bands are added or removed.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>The pulses of one TR, played <code class="docutils literal notranslate"><span class="pre">copies</span></code> times over, and the period.</p>
+<dd class="field-even"><p>RF instances repeated <code class="docutils literal notranslate"><span class="pre">copies</span></code> times, and the period.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference internal" href="pulserver.design.RfLayout.html#pulserver.design.RfLayout" title="pulserver.design.RfLayout">RfLayout</a></p>
+<dd class="field-odd"><p><a class="reference internal" href="pulserver.design.RfLayout.html#pulserver.design.RfLayout" title="pulserver.design.RfLayout">pulserver.design.RfLayout</a></p>
 </dd>
 </dl>
 <p class="rubric">Examples</p>
@@ -568,10 +567,10 @@ or removing a band keeps the other numbers as listed.</p></li>
 <div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The evaluation hook resolves the protocol and estimates scan time whenever the operator edits a parameter. It can reject a request before the full sequence is generated. This lesson builds an efficient evaluation of the 2D gradient-echo sequence, then compares it with the shipped plugin."><img alt="" src="../_images/sphx_glr_03_evaluate_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/03_evaluate.html"><span class="doc">3. Efficient evaluate()</span></a></p>
   <div class="sphx-glr-thumbnail-title">3. Efficient evaluate()</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="In lesson 3 evaluate() designed one TR of a gradient echo and counted the rest. In a 3D fast spin echo with variable refocusing angles, a TR contains an entire echo train. Optimizing the refocusing angles takes too long to repeat for every protocol edit."><img alt="" src="../_images/sphx_glr_05_fse_evaluate_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="Lesson 3 evaluated a gradient-echo protocol from a representative repetition. In 3D fast spin echo with variable refocusing angles, a repetition contains an entire echo train, and optimizing its refocusing angles for every protocol edit is computationally expensive."><img alt="" src="../_images/sphx_glr_05_fse_evaluate_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/05_fse_evaluate.html"><span class="doc">5. 3D FSE with an approximate evaluate()</span></a></p>
   <div class="sphx-glr-thumbnail-title">5. 3D FSE with an approximate evaluate()</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="This tour writes the evaluate() of a 3D gradient echo with pulserver.tools and the layouts of pulserver.design, and checks each value against the whole scan."><img alt="" src="../_images/sphx_glr_01_evaluation_tools_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="This tour implements protocol evaluation for a 3D gradient echo with pulserver.tools and the RF and gradient layouts of pulserver.design. The evaluated quantities are compared with the complete scan."><img alt="" src="../_images/sphx_glr_01_evaluation_tools_thumb.png" />
 <p><a class="reference internal" href="gallery/02-tours/01_evaluation_tools.html"><span class="doc">Evaluation tools on a 3D gradient echo</span></a></p>
   <div class="sphx-glr-thumbnail-title">Evaluation tools on a 3D gradient echo</div>
 </div></div></section>
@@ -598,11 +597,11 @@ or removing a band keeps the other numbers as listed.</p></li>
       </div>
     </a>
     <a class="right-next"
-       href="pulserver.design.RfLayout.instances.html"
+       href="pulserver.design.GradLayout.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">RfLayout.instances</p>
+        <p class="prev-next-title">GradLayout</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>

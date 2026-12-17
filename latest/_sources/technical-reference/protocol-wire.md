@@ -1,118 +1,133 @@
 # Protocol text blocks
 
-The text blocks in which the design calls and the interpreter exchange
-protocols and the RF and gradient descriptions of a protocol
-({doc}`../explanations/protocol`). The
-grammar is implemented by the functions of {doc}`Wire blocks <../api/host>` for the host and in
-`pulseg_protocol.h` for the interpreter.
+The design service and scanner interpreter exchange protocol entries and
+representations of RF and gradient waveforms in text blocks
+({doc}`../explanations/protocol`). The host-side wire format is implemented
+in {doc}`Wire blocks <../api/host>`; the interpreter-side grammar is in
+`pulseg_protocol.h`.
 
 (rf-layout)=
 ## RF layout
 
-The RF a protocol plays depends on the protocol. An evaluation may state it as
-an {class}`~pulserver.design.RfLayout`, from which a scanner estimates the RF of
-a prescription without designing it: the RF definitions of a sequence, the RF
-instances of one TR in play order.
+Since the RF waveforms depend on the prescribed parameters, an evaluation
+may return an {class}`~pulserver.design.RfLayout` to support the scanner's
+RF exposure estimate without generating the complete sequence. The layout
+specifies the RF definitions and the RF instances in one TR, in execution
+order.
 
-A definition is one RF pulse: a complex waveform at unit peak magnitude, its
-timing and its use. Instances of a definition differ in amplitude and in
-frequency and phase offset. In the sequence an evaluation builds, the amplitude
-of an instance is relative to the first instance of its definition with a
-nonzero amplitude, so a refocusing train with a flip angle schedule is one
-definition with one instance per pulse, and RF spoiling, which steps the phase
-offset, adds no definition ({meth}`pypulseqpp.Sequence.rf_instances`).
+An RF definition describes a complex waveform normalized to unit peak
+magnitude, its timing and its use. Instances of the same definition may differ
+in amplitude, frequency offset and phase offset. In the evaluated sequence,
+instance amplitudes are relative to the first nonzero-amplitude instance of
+their definition. A variable-flip-angle refocusing train therefore uses one
+definition with multiple instances. RF spoiling varies the phase offset
+without introducing new definitions
+({meth}`pypulseqpp.Sequence.rf_instances`).
 
-A validation states the amplitude of an instance over the `peak_hz` the listing
-states for its definition, not over the first instance of the definition in the
-evaluation of the validation. A protocol that changes a flip angle changes the
-peak of the definition in its own evaluation, and the amplitude stated includes
-that change, so that the product of the amplitude and the listed `peak_hz` is the
-peak RF amplitude the instance plays.
+In a validation response, the amplitude of an instance is normalized to the
+`peak_hz` of its definition in the protocol listing, rather than to the
+first instance in the evaluation of the current request. For example, a
+change in prescribed flip angle changes the peak amplitude of the definition
+in the evaluated sequence. The reported amplitude accounts for that change:
+multiplying it by the listed `peak_hz` gives the peak RF amplitude of the
+instance.
 
-A layout is one TR: the instances one TR plays, and the TR as its `period`,
-over which a scanner averages their RF. Its size does not depend on the matrix;
-the TR the shipped plugins state is in {doc}`design-calls`. A definition is named by its number in the
-sequence the evaluation builds, in the order of first play. The listing carries
-the definitions of the evaluation at the default protocol, and a layout names
-the pulses of the listing only where the protocol does not change which pulses
-are played first: the length of a train, a flip angle schedule and the matrix do
-not, and a protocol that adds a preparation pulse does. Explicit saturation
-bands and a fat saturation are the exception a console needs, since it places
-them without listing again: the listing's evaluation places every band the
-plugin offers and its fat saturation, and the shipped plugins number the
-saturation pulses after the others, so one placed or removed changes no other
-number. The layout is always one TR of the main sequence, the last of the
-chain, which the console's entries set. A prescan that repeats at its own TR
-is costed over its own repetition when the design is checked; a period of its
-own that the scanner may lengthen is stated in the `[Padding]` block
+The layout contains the instances in one TR and its `period` is the TR
+over which the scanner averages RF exposure. Its size is independent of
+the acquisition matrix. The TR selected by each shipped plugin is described in
+{doc}`design-calls`. Definitions are numbered in the order of their first
+occurrence in the evaluated sequence. The listing contains the definitions
+obtained by evaluating the default protocol. Definition numbers in layouts
+remain consistent with the listing if changing protocol values does not
+change the order of first occurrence: changes in echo train length,
+flip-angle schedule or matrix size preserve that order, but introducing a
+preparation pulse can change it.
+
+Explicit saturation bands and fat saturation are special cases: the
+console may enable them without requesting a new listing. The evaluation
+for the listing includes every available band and the fat saturation pulse,
+and the shipped plugins assign these pulses definition numbers after all
+other pulses. Adding or removing them therefore preserves the other
+definition numbers.
+
+The layout always represents one TR of the main sequence, which is the
+last file of the chain and the sequence whose parameters are prescribed at
+the console. Prescans with independent TRs are assessed over their respective
+repetitions when the scanner checks the generated design. An independently
+adjustable prescan period is reported in the `[Padding]` block
 ({ref}`padding-block`).
 
-The layout is optional; what the scanner checks before the scan is the stored
-design.
+The layout is optional and intended for estimation. Before acquisition, the
+scanner checks the stored design.
 
 (grad-layout)=
 ## Gradient layout
 
-A scanner's gradient-heating model costs the gradients a sequence plays. An
-evaluation may state them as a {class}`~pulserver.design.GradLayout`, from
-which a scanner estimates the heating of a prescription before it is designed:
-per subsequence it costs, a {class}`~pulserver.design.GradRepetition` holding
-the subsequence's repetition of most gradient energy, how many copies of it one
-period plays, in how many alike groups, and the period.
+The scanner's gradient-heating model uses the gradient waveforms of the
+sequence. For an estimate before full sequence generation, the evaluation
+can return a {class}`~pulserver.design.GradLayout`. For each relevant
+subsequence, a {class}`~pulserver.design.GradRepetition` specifies the
+repetition with the largest gradient energy, the number of copies in each
+group, the number of identical groups per period, and the period itself.
 
-The repetition is chosen by the rule the scanner's check of the stored design
-starts its second stretch at ({ref}`heaviest-repetition`):
-`heaviest_repetitions` segments the sequences an
-evaluation designed, writing no cache, and returns the corner points of that
-repetition along the logical axes, each block at its own duration. A period
-plays `groups` alike groups, each `copies` copies of it back to back and then
-no gradient until its share of the period ends: one group for most
-subsequences, the shots of a volume each closed by its own wait for a 3D EPI,
-the cycles of a TR for a multi-shot 2D EPI. A scanner costs one group over
-`period / groups`, as if it played without end, and the period fits where the
-cost does not exceed it: a stream one group long, whatever the volume. The cost is not linear in the dead time, so a scanner
-finds the least period that fits by a search on the cost, not by scaling it.
+The selection is identical to that used to initialize the scanner's second
+stretch for checking the complete design ({ref}`heaviest-repetition`).
+`heaviest_repetitions` segments the evaluated sequences without writing an
+IR cache and returns the gradient corner points for the selected repetition
+in logical coordinates, using the duration of each block.
 
-The name sets what a period follows. The repetition named `main`, the main
-sequence's: the period is the evaluated TR, and the least period that fits is
-a minimum TR the console shows, as the RF layout's is. Any other name: the
-period is the design's own, such as that of an EPI calibration's shots or of
-its field pair, which nothing the console sets lengthens. Where a period does not fit, a scanner in server mode
-can lower the gradient amplitude the plugin is designed under,
-`design_max_grad`, which the next `validate` and `generate` carry
-({ref}`scanner-limits`); every file records the amplitude it was designed
-under as `DesignMaxGrad`. A repetition is stated as the evaluation designs
-it, under the limits of the call, so a layout validated under a lower
-`design_max_grad` states the weaker gradients.
+One period contains `groups` identical groups, each consisting of `copies`
+consecutive repetitions followed by zero gradient until the group ends.
+Most subsequences contain one group; 3D EPI uses a group for each shot of a
+volume, including its closing delay, and multishot 2D EPI uses the cycles of
+one TR. The scanner estimates heating for one group over a group period
+of `period / groups`, as if the group repeated indefinitely. It searches
+for the shortest feasible group period and scales it by `groups`. A
+search is required because the heating estimate is a nonlinear function of
+the dead time.
 
-The layout is optional, as is each subsequence in it. A protocol whose
-evaluation states none is validated as without it, and what it leaves out is
-costed by the scanner's check of the stored design alone, which refuses a scan
-that does not fit; a file imported is costed there in every mode. The block
-size does not depend on the scan's length: one repetition per subsequence,
-repetitions that print alike sent once.
+The repetition name identifies the period that the scanner may adjust.
+For `main`, the period is the evaluated TR and the shortest feasible period
+gives the minimum TR shown on the console, as for RF estimates. For other
+names, the period is independent of the console TR, for example the period
+of EPI calibration shots or a field pair. In server mode, if the period
+is infeasible, the scanner may reduce the gradient amplitude limit
+`design_max_grad` in the subsequent `validate` and `generate` requests
+({ref}`scanner-limits`). The design service records the resulting amplitude
+limit in the Pulseq file as `DesignMaxGrad`. Since each repetition is
+reported using the limits of its evaluation, a layout evaluated at a lower
+`design_max_grad` includes the corresponding lower gradient amplitudes.
+
+Reporting the layout or any of its subsequences is optional. If a valid
+evaluation omits a layout or a subsequence, the scanner estimates gradient
+heating for that part only when checking the stored design. A design
+exceeding the scanner's limits is rejected. Imported files are checked at
+that stage in every mode. The size of the block is independent of scan
+duration: it represents one repetition per subsequence, and repeats of
+identical serialized shapes share a definition.
 
 ## Keys and values
 
-The keys of a protocol are members of the key enums of
-{doc}`pulserver.protocol <../api/protocol>`, of which `ProtocolKey` is
-the union. A key is a `str` that equals and hashes as its wire name, so a plain
-string indexes a mapping of keys, and a scanner sequence stores a plain string
-in `protocol` as the member it names. A {class}`~pulserver.design.Protocol`
-maps each key to its value in the units of the sequence function's argument: seconds for a
-time, the argument's unit for a float, a member of the enum for a
-{class}`~pulserver.design.Choice`. The prescription entries bind no
-argument and keep the units of the wire.
+Protocol keys are members of the enums documented in
+{doc}`pulserver.protocol <../api/protocol>`, whose union is `ProtocolKey`.
+Each key is a `str` and compares and hashes identically to its wire name,
+so a plain string can index a key mapping. A scanner sequence converts
+string keys in `protocol` to the corresponding enum members.
+A {class}`~pulserver.design.Protocol` maps each key to its value in the
+units expected by its sequence-function argument: seconds for a timing
+parameter, the argument's unit for a float, and an enum member for a
+{class}`~pulserver.design.Choice`. Prescription entries are not bound
+to function arguments and retain their wire units.
 
-The wire carries the same protocol as integer microseconds, values in the
-entry's UI unit and, for a choice, the index of the chosen option.
-{meth}`~pulserver.design.Protocol.from_wire` and
-{meth}`~pulserver.design.Protocol.to_wire` are the only conversions between
-the two, and the functions of
-{doc}`Wire blocks <../api/host>` are the only conversions between keys and values and
-the text of a block. A value block that names no option of a choice is refused
-when it is parsed, and a request that names none is invalid when it is given
-to {meth}`~pulserver.design.SequencePlugin.validate` as a mapping.
+The wire format represents timing parameters in integer microseconds,
+numeric entries in their UI units and choices by the index of the selected
+option. {meth}`~pulserver.design.Protocol.from_wire` and
+{meth}`~pulserver.design.Protocol.to_wire` perform these conversions.
+The functions documented in {doc}`Wire blocks <../api/host>` perform
+serialization and parsing of the wire format. A value block containing an
+invalid choice index is rejected during parsing; the same invalid choice
+in a mapping passed to {meth}`~pulserver.design.SequencePlugin.validate`
+produces an invalid response.
 
 ## Listing and value blocks
 
@@ -135,28 +150,30 @@ imaging_mode: stringlist|1|2d|3d
 A value block carries `name: value` lines only, a string list as the index of
 its chosen option.
 
-An option ({ref}`plugin-options`) is a type-in integer user entry, the index of
-its choice, named by its description; an interpreter shows it like any user
-entry:
+An option ({ref}`plugin-options`) is an integer user entry, the index
+of a choice, with a description that the interpreter displays like any
+other user-entry description:
 
 ```text
 user36_value: int|typein|0|0|1|1|
 user36_name: description|Navigator: 0 off, 1 on
 ```
 
-A `list` call reads only the option entries of the value block it is given, and
-lists the plugin at those options; `validate` and `generate` load the plugin at
-the options of their request before reading the rest of it against that
-listing. An interpreter lists the plugin again when an option entry changes.
+`list` reads only the option entries of the supplied value block and
+returns the protocol listing for that selection. `validate` and `generate`
+first load the plugin using the requested options, then parse the remaining
+request entries against the resulting listing. The interpreter requests a new
+listing when the value of an option entry changes.
 
-The RF blocks follow a reply when the call asks for them, and no block follows
-where the evaluation is invalid or states no layout. They are lists of numbers:
-each number is ASCII decimal with nine significant digits, the numbers of a list
-are separated by single spaces, and each list is one line, so that a reader
-takes tokens. `[RfDefinitions]` follows the listing of a `list` call asked with
-`rf_definitions`, which evaluates the plugin at its default protocol, with
-every explicit saturation band it offers placed, under the scanner limits. Each definition is a `definition` line, then the sample times,
-then the real and the imaginary parts of each channel:
+RF blocks are returned when requested and the applicable evaluation is valid
+and supplies the layout. Numeric tokens are ASCII decimals with nine
+significant digits, separated by single spaces, with one list per line.
+`[RfDefinitions]` follows the protocol listing of a `list` call with
+`rf_definitions` enabled. The definitions come from evaluating the
+plugin at its default protocol, with every available explicit saturation band
+included, under the scanner limits. Each definition comprises a
+`definition` line followed by the sample times and the real and imaginary
+waveform components of each channel:
 
 ```text
 [RfDefinitions]
@@ -167,21 +184,23 @@ definition <index> <use> <flip_deg> <peak_hz> <bandwidth_hz> <delay_s> <center_s
 [RfDefinitions End]
 ```
 
-`index` is the number the runs of a layout name the definition by, from 0 in the
-order of first play, and `use` is the RF use of pypulseqpp. `flip_deg` and
-`peak_hz`, in degrees and Hz, are those of the first instance with a nonzero
-amplitude, and `bandwidth_hz` is the bandwidth that
-{func}`pypulseqpp.calc_rf_bandwidth` measures on the sum of the channels, in Hz.
-`delay_s` is the delay of the RF event in its block; `center_s`, `duration_s` and
-the sample times are in seconds from the start of the event, its delay excluded.
-The channels share the sample times. The waveform is scaled to unit peak
-magnitude over all channels and samples, with the RF shim applied; the frequency
-and phase offsets of the event are playout parameters and are not applied.
+`index` identifies the definition referenced by a layout run, starting at
+0 in the order of first execution. `use` is the pypulseqpp RF use value.
+`flip_deg` and `peak_hz` are the flip angle (degrees) and peak RF amplitude
+(Hz) of the first nonzero instance, and `bandwidth_hz` is the bandwidth in Hz
+calculated by {func}`pypulseqpp.calc_rf_bandwidth` from the sum of the
+channel waveforms. `delay_s` is the delay of the event within the block;
+`center_s`, `duration_s` and sample times are expressed in seconds
+relative to the event start, excluding its delay. The channels share the
+same sample times. The waveform includes the RF shim and is normalized to
+unit peak magnitude across all channels and samples. Event-specific
+frequency and phase offsets are execution parameters and are not applied to
+the stored waveform.
 
-`[RfLayout]` follows the value block of a valid `validate` reply asked with
-`rf_layout`. The instances are run-length encoded in play order, one `run`
-line for consecutive instances of one definition and printed
-amplitude, and carry no samples:
+`[RfLayout]` follows the value block of a valid `validate` response
+when `rf_layout` is requested. Instances are run-length encoded in
+execution order. Each `run` line represents consecutive instances
+with the same definition and serialized amplitude, without samples:
 
 ```text
 [RfLayout]
@@ -190,15 +209,16 @@ run <index> <amplitude> <count>
 [RfLayout End]
 ```
 
-`period` is the TR in seconds, over which the instances repeat. The `amplitude`
-of a run is unitless: the peak RF amplitude of its instances over the `peak_hz`
-the listing states for the definition, so that `amplitude × peak_hz × waveform`
-is what an instance plays. The host reads those peaks by evaluating the plugin
-at its default protocol as well. A run whose definition the listing does not
-state, or states with a peak of zero, carries its amplitude relative to the first
-instance of its definition with a nonzero amplitude in the evaluation of the
-request, as does every run where the evaluation at the default protocol is
-invalid. A reader skips the blocks it does not know.
+`period` is the TR in seconds over which the instances repeat.
+`amplitude` is dimensionless: the ratio of the instances' peak RF
+amplitude to the definition's `peak_hz` in the listing. Thus
+`amplitude × peak_hz × waveform` gives the RF waveform of an instance.
+The host also evaluates the default protocol to determine the reference
+peaks. In the absence of a listed definition or if its peak is zero,
+the run amplitude is relative to the first nonzero instance of the same
+definition in the evaluated request. This convention applies to all runs
+if the default protocol evaluation is invalid. The reader skips
+unrecognized blocks.
 
 `[GradLayout]` follows the value block, and the `[RfLayout]` block where both
 are asked, of a valid `validate` reply asked with `grad_layout`, before the
@@ -216,47 +236,54 @@ repetition <name> <period_us> <shape> <amplitude_hz_per_m> <copies> <groups>
 [GradLayout End]
 ```
 
-A `shape` line numbers its shape from 0 in the order of the block, and gives
-the number of its corner points and the repetition's duration in µs. The four
-lines after it each hold `points` numbers: the corner times in µs from the
-repetition's start, increasing from 0, then the gradient along the logical x,
-y and z at each corner over the shape's peak, its largest magnitude on any
-axis, linear between corners and zero after the last up to `duration_us`. A
-shape that plays no gradient is zero. Repetitions whose shapes print alike
-share one, so a copy at another amplitude adds no shape. A `repetition` line
-gives the name, letters, digits and underscores; the period in µs; the
-number of a shape stated before it; the amplitude in Hz/m, which
-`amplitude × shape` plays; the copies of a group and the groups of a period,
-each at least one. Times and amplitudes
-carry nine significant digits and the shapes' values seven, a float32's. A
-reader that allocates from the counts can read the block one token at a time:
-the corner stream it costs for a repetition is the shape's corners repeated
-`copies` times, each copy `duration_us` after the last, then zero until
-`period_us / groups` (`GradLayoutRecord.corner_points`);
-the least TR is `groups` times the least group period that fits.
+A `shape` line specifies the zero-based shape index, the number of
+corner points and the repetition duration in µs. Each of the next four
+lines contains `points` numbers: corner times in µs from the repetition
+start, increasing from zero, followed by normalized gradient amplitudes
+along the logical x, y and z axes. The normalization factor is the
+largest gradient magnitude along any axis; a shape without gradients is
+identically zero. Gradients are linearly interpolated between successive
+corners and are zero after the last corner until `duration_us`.
+Repetitions whose serialized shapes are identical reuse the same shape,
+including repetitions with different amplitude scaling.
 
-The layout is a proxy made at the slew rate of the evaluation, and the
-stored design's check has the final word. It states what the stored design
-plays where `generate` designs at that slew rate: where the evaluation states
-a representative sequence, validation lowers the slew rate for nerve
-stimulation as `generate` does ({ref}`evaluating-a-protocol`); where it
-states none, as `epi3d`, a request is evaluated at the slew rate the last
-`generate` of the plugin lowered it to, and until then at the design limits,
-so a scan whose design `generate` lowers states the shots of a faster design
-until it is validated again. A repetition is stated at its shortest,
-whatever the period designed.
+A `repetition` line specifies a name (letters, digits and underscores),
+the period in µs, a previously defined shape index, the amplitude in
+Hz/m (the scaling factor of the shape), the number of copies per group
+and the number of groups per period (both at least one). Times and
+amplitudes have nine significant digits; normalized shape values have seven,
+corresponding to float32 precision. The counts permit allocation and parsing
+one token at a time. The scanner evaluates the corner stream for a group,
+with the corners of the shape repeated `copies` times and successive copies
+offset by `duration_us`, followed by zero gradient until
+`period_us / groups` (`GradLayoutRecord.corner_points`). The minimum TR
+is `groups` times the minimum feasible group period.
+
+The layout is an estimate based on the slew rate used for evaluation.
+The scanner checks the stored design before acquisition. The layout
+represents the waveforms generated at this slew rate provided `generate`
+uses the same rate. If the evaluation returns a representative sequence,
+validation includes the PNS-based slew-rate reduction in the same way as
+`generate` ({ref}`evaluating-a-protocol`). If no representative
+sequence is available (as for `epi3d`), validation uses the reduced rate
+from the most recent `generate` call for that plugin, or the design limit
+if there is no cached rate. Consequently, if `generate` reduces the rate
+further, the layout from an earlier validation represents a higher slew
+rate until validation is repeated. The repetition itself is reported
+at its minimum feasible duration, regardless of the period prescribed.
 
 (padding-block)=
 ## TR padding
 
-A scanner that meets a limit by lengthening the TR of a protocol under
-*Minimum* TR asks the host for the design at the longer TR. That keeps every
-other timing only where the plugin fills a longer TR into the pure delay that
-closes each repetition: a balanced SSFP that keeps its echo at the middle of
-the TR, or a plugin that lengthens a readout with its TR, moves other timings.
-`[Padding]` follows the value block and the layout blocks of a valid
-`validate` reply asked with `tr_padding`, before the `[Display]` block, and
-says which:
+If the scanner increases the *Minimum* TR to satisfy a limit, it requests a
+new design at the longer TR. Other event timings remain unchanged only if
+the plugin increases the pure delay at the end of each repetition. For
+example, increasing TR in a balanced SSFP sequence that maintains the echo
+at the centre of TR also changes other timings, as does a plugin that
+extends its readout with TR. The `[Padding]` block indicates whether
+padding is supported. It follows the value and layout blocks of a valid
+`validate` response when `tr_padding` is requested, before the
+`[Display]` block:
 
 ```text
 [Padding]
@@ -264,25 +291,29 @@ tr_padding: allowed
 [Padding End]
 ```
 
-`allowed` or `none`. The host finds it once per plugin variant, the plugin
-file and its options, by designing the plugin's default protocol at the TR it
-resolves to and at a slightly longer one: a step of a hundredth of the TR and
-at least 100 µs, on the block raster, widened while the plugin plays the same
-TR at both (`pulserver.host._padding`). The TR is `allowed`
-where both protocols resolve to the same values but the TR and both designs
-time every block alike but the closing delays, the pure delays followed by
-a block that plays RF or ending their sequence, which either may lack; where
-one starts with more blocks, such as dummy repetitions counted in time, those
-read nothing out. Amplitudes, phases and frequencies are not compared. A
-plugin without an editable TR, or whose default protocol is invalid or cannot
-be designed, is `none`. The answer is kept with the loaded plugin, in the
-process and, under a warm server, for every call after the first that asks.
+The reported value is `allowed` or `none`. It is determined once per
+plugin variant (file and option selection). The host generates the default
+protocol at its resolved TR and a slightly longer TR. The increase starts
+at 1 % of TR and at least 100 µs, rounded to the block raster, and increases
+further until the two sequences have different TRs
+(`pulserver.host._padding`).
 
-A design may also state periods a scanner may lengthen without changing the
-TR: the repetition period of a prescan subsequence, such as the spin-echo
-field pair of an EPI chain, whose RF power is costed on its own span and not
-on the scan TR (`DesignPeriod`). Each is one line
-after `tr_padding`:
+The result is `allowed` if the resolved values differ only in TR and
+the two designs have identical block timings except for the closing
+delays. These delays are pure delays that precede an RF block or terminate
+the sequence; they may be absent from either design. Extra initial
+blocks, for example when the number of dummy repetitions depends on
+duration, are permitted provided they contain no readouts. Amplitudes,
+phases and frequencies are not compared. A plugin without an editable TR,
+with an invalid default protocol or whose default sequence cannot be
+generated returns `none`. The result is cached in-process and, in the
+warm server, for subsequent calls.
+
+A design may also specify periods that the scanner can extend independently
+of TR, such as the repetition period of the spin-echo field pair in an
+EPI prescan. The vendor evaluates RF exposure over that period, not the
+main sequence TR (`DesignPeriod`). These periods are represented by one
+line each after `tr_padding`:
 
 ```text
 [Padding]
@@ -291,25 +322,25 @@ period field_pair 1,2 412000
 [Padding End]
 ```
 
-`period <name> <subsequences> <period_us>`: the name, the zero-based indices of
-the files of the `NextSequence` chain that play it, separated by commas, and
-the period in µs as the protocol prescribes it, its shortest where it
-prescribes none, as a Minimum TR is the plugin's own. A scanner that lengthens
-one sends the longer period back as the design limit `design_period_<name>_us`,
-scaling from the stated period; the plugin reads it with
-`design_period`, the design records it as
-`DesignPeriod<Name>` in s, and the evaluation states the same period and TR and
-a longer scan.
+`period <name> <subsequences> <period_us>` specifies a name, the
+comma-separated zero-based indices of the corresponding `NextSequence`
+chain files, and the period in µs. The period is the prescribed value or,
+if unspecified, the minimum defined by the plugin. To increase an
+independent period, the scanner scales the reported value and supplies
+`design_period_<name>_us` in the next request.
+The plugin reads it with `design_period`; the resulting Pulseq design
+records the period as `DesignPeriod<Name>` in seconds. Evaluation reports
+this extended period and the unchanged TR, with an increased scan duration.
 
 (display-block)=
 ## Display figures
 
-An evaluation may state figures of its design that a console shows and the
-operator does not set (`Display`): the echo spacing
-of an EPI or FSE train, the receive bandwidth across one pixel of the readout
-field of view, and the time one frame of a time series or cine takes. A valid
-`validate` reply that states any ends with a `[Display]` block, one line per
-figure stated:
+An evaluation may include numerical values for display at the console
+rather than for user prescription (`Display`): the echo spacing of an
+EPI or FSE echo train, the receive bandwidth per readout pixel, and the
+frame duration of a time series or cine. A valid `validate` response
+reporting any of these values ends with a `[Display]` block, containing
+one line for each available value:
 
 ```text
 [Display]
@@ -319,8 +350,8 @@ FrameTime: <s>
 [Display End]
 ```
 
-A console reading no block, from an older server or for a figure not stated,
-falls back on what it computes itself: the bandwidth over the readout matrix
-for the pixel bandwidth, the scan time for the frame time. The pixel
-bandwidth is stated where the readout is oversampled, where that fallback
-would be too large by the oversampling factor.
+If the block or an individual value is absent, the console uses its
+own calculation: receiver bandwidth divided by the readout matrix for
+pixel bandwidth, or scan time for frame time. Reporting the pixel
+bandwidth is important for oversampled readouts, for which the fallback
+would overestimate the bandwidth by the oversampling factor.

@@ -520,28 +520,28 @@
 <dl class="py method">
 <dt class="sig sig-object py" id="pulserver.host.DesignStore.receive">
 <span class="sig-prename descclassname"><span class="pre">DesignStore.</span></span><span class="sig-name descname"><span class="pre">receive</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/host/_store.html#DesignStore.receive"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.host.DesignStore.receive" title="Link to this definition">#</a></dt>
-<dd><p>Store a bundle <a class="reference internal" href="pulserver.host.DesignStore.pack.html#pulserver.host.DesignStore.pack" title="pulserver.host.DesignStore.pack"><code class="xref py py-meth docutils literal notranslate"><span class="pre">pack()</span></code></a> made, after checking it; return its identifier.</p>
-<p>The bundle’s manifest must name a SHA-256 identity and the identifier
-of that identity, which must be <code class="docutils literal notranslate"><span class="pre">design</span></code> when one is given; every
-file must be one the manifest records, with the SHA-256 it records, and
-a symbolic link must name a file of the bundle. Nothing is written
-before these checks pass. A design already stored is kept.</p>
+<dd><p>Verify and store a design bundle, returning its identifier.</p>
+<p>The manifest must specify a SHA-256 identity and its corresponding
+identifier, matching <code class="docutils literal notranslate"><span class="pre">design</span></code> if supplied. Every regular file must
+be listed with its SHA-256 digest, and symbolic links must each reference
+a file within the bundle. Storage occurs after verification; an existing
+copy of the same design is retained.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>bundle</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><em>bytes</em></a>) – Output of <a class="reference internal" href="pulserver.host.DesignStore.pack.html#pulserver.host.DesignStore.pack" title="pulserver.host.DesignStore.pack"><code class="xref py py-meth docutils literal notranslate"><span class="pre">pack()</span></code></a>.</p></li>
-<li><p><strong>design</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>default=None</em>) – Identifier the bundle must hold.</p></li>
+<li><p><strong>bundle</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><em>bytes</em></a>) – Bundle from <a class="reference internal" href="pulserver.host.DesignStore.pack.html#pulserver.host.DesignStore.pack" title="pulserver.host.DesignStore.pack"><code class="xref py py-meth docutils literal notranslate"><span class="pre">pack()</span></code></a>.</p></li>
+<li><p><strong>design</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>default=None</em>) – Required design identifier, if specified.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>The design identifier.</p>
+<dd class="field-even"><p>Design identifier.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a></p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If the bundle is not a design <a class="reference internal" href="pulserver.host.DesignStore.pack.html#pulserver.host.DesignStore.pack" title="pulserver.host.DesignStore.pack"><code class="xref py py-meth docutils literal notranslate"><span class="pre">pack()</span></code></a> makes, is not
-    <code class="docutils literal notranslate"><span class="pre">design</span></code>, or a file differs from its manifest.</p>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If the bundle is malformed, its identifier does not match the
+    expected design, or a file differs from its manifest.</p>
 </dd>
 </dl>
 <p class="rubric">Examples</p>

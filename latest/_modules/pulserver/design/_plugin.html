@@ -501,22 +501,23 @@
 <div class="viewcode-block" id="design_period">
 <a class="viewcode-back" href="../../../generated/pulserver.design.design_period.html#pulserver.design.design_period">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">design_period</span><span class="p">(</span><span class="n">system</span><span class="p">:</span> <span class="n">pp</span><span class="o">.</span><span class="n">Opts</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Return the period a scanner asked back for the :class:`DesignPeriod` named ``name``.</span>
+<span class="w">    </span><span class="sd">"""Return the scanner-requested duration of a named :class:`DesignPeriod`.</span>
 
-<span class="sd">    The design limits carry it as ``design_period_&lt;name&gt;_us``; a plugin plays</span>
-<span class="sd">    the subsequences of that period at no shorter a period.</span>
+<span class="sd">    The design limits specify the duration as ``design_period_&lt;name&gt;_us``.</span>
+<span class="sd">    The plugin must not generate the associated subsequences with a shorter</span>
+<span class="sd">    period.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    system : pypulseqpp.Opts</span>
-<span class="sd">        The design limits of the call.</span>
+<span class="sd">        Design limits for the call.</span>
 <span class="sd">    name : str</span>
-<span class="sd">        The name of a period the plugin's evaluation states.</span>
+<span class="sd">        Name of a period specified in the plugin evaluation.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
 <span class="sd">    float or None</span>
-<span class="sd">        The period in seconds; ``None`` where the scanner asked none.</span>
+<span class="sd">        Requested period in seconds, or ``None`` if unspecified.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
@@ -533,59 +534,59 @@
 <a class="viewcode-back" href="../../../generated/pulserver.design.Evaluation.html#pulserver.design.Evaluation">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">Evaluation</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""The outcome of :meth:`SequencePlugin.evaluate` for a valid protocol.</span>
+<span class="w">    </span><span class="sd">"""Result of protocol evaluation by :meth:`SequencePlugin.evaluate`.</span>
 
-<span class="sd">    The defaults of ``duration``, ``rf_layout``, ``grad_layout``, ``sequence``,</span>
-<span class="sd">    ``echo_spacing``, ``pixel_bandwidth``, ``frame_time`` and ``periods`` state</span>
-<span class="sd">    no estimate and are not invalid. ``sequence`` holds the repetitions or the</span>
-<span class="sd">    echo train with the largest gradients of the scan, such as the views at the</span>
-<span class="sd">    edges of k-space, so that what is read on it bounds what the scan plays.</span>
+<span class="sd">    The default values of ``duration``, ``rf_layout``, ``grad_layout``,</span>
+<span class="sd">    ``sequence``, ``echo_spacing``, ``pixel_bandwidth``, ``frame_time`` and</span>
+<span class="sd">    ``periods`` indicate unavailable estimates, not an invalid protocol. A</span>
+<span class="sd">    representative sequence contains the repetitions or echo train with the</span>
+<span class="sd">    largest gradients (e.g. at the edges of k-space), so their checks bound</span>
+<span class="sd">    the corresponding quantities for the complete scan.</span>
 
 <span class="sd">    Attributes</span>
 <span class="sd">    ----------</span>
 <span class="sd">    protocol</span>
-<span class="sd">        The protocol the console shows back, holding the values the design</span>
-<span class="sd">        achieves, such as the shortest echo time.</span>
+<span class="sd">        Resolved protocol returned to the console, including achieved design</span>
+<span class="sd">        values such as the shortest echo time.</span>
 <span class="sd">    duration</span>
-<span class="sd">        Scan time in seconds; ``0.0`` reports an unknown scan time.</span>
+<span class="sd">        Estimated scan duration in seconds; ``0.0`` means unknown.</span>
 <span class="sd">    info</span>
-<span class="sd">        A note shown with the valid protocol. Whitespace, newlines included, is</span>
-<span class="sd">        folded to single spaces on the wire.</span>
+<span class="sd">        Status message returned with the protocol; whitespace is collapsed</span>
+<span class="sd">        to single spaces on the wire.</span>
 <span class="sd">    rf_layout</span>
-<span class="sd">        The RF one TR plays, from which a scanner estimates the RF of a</span>
-<span class="sd">        protocol before it is designed. ``()`` or ``[]``: no estimate.</span>
+<span class="sd">        RF definitions and instances of one TR for scanner RF estimates.</span>
+<span class="sd">        ``()`` or ``[]`` indicates no estimate.</span>
 <span class="sd">    grad_layout</span>
-<span class="sd">        Per subsequence, the repetition of most gradient energy and its period,</span>
-<span class="sd">        for the heating estimate. ``()`` or ``[]``: no estimate.</span>
+<span class="sd">        Highest-gradient-energy repetition and period of each subsequence for</span>
+<span class="sd">        heating estimates. ``()`` or ``[]`` indicates no estimate.</span>
 <span class="sd">    sequence</span>
-<span class="sd">        A representative design of the protocol in the logical frame, checked</span>
-<span class="sd">        for nerve stimulation and slew rate. ``None``: none stated.</span>
+<span class="sd">        Representative sequence in the logical frame, checked for PNS and</span>
+<span class="sd">        slew rate. ``None`` indicates no representative sequence.</span>
 <span class="sd">    echo_spacing</span>
-<span class="sd">        Spacing of the echoes of the train, in seconds, as an EPI or FSE train</span>
-<span class="sd">        states it. ``None``: none stated.</span>
+<span class="sd">        Echo spacing in seconds, e.g. for EPI or FSE; ``None`` if unspecified.</span>
 <span class="sd">    pixel_bandwidth</span>
-<span class="sd">        Receive bandwidth across one pixel of the readout field of view, in Hz.</span>
-<span class="sd">        ``None``: the console divides the bandwidth by the readout matrix.</span>
+<span class="sd">        Receiver bandwidth per pixel in the readout direction, in Hz.</span>
+<span class="sd">        With ``None``, the console divides bandwidth by readout matrix size.</span>
 <span class="sd">    frame_time</span>
-<span class="sd">        Time of one frame of a scan of several, in seconds: the volume TR of a</span>
-<span class="sd">        time series, the frame of a cine. ``None``: none stated.</span>
+<span class="sd">        Frame duration in seconds (e.g. volume TR in a time series or cine</span>
+<span class="sd">        frame duration); ``None`` if unspecified.</span>
 <span class="sd">    periods</span>
-<span class="sd">        The periods of the design a scanner may lengthen</span>
-<span class="sd">        (:class:`DesignPeriod`), each at most once by name.</span>
+<span class="sd">        Design periods that the scanner may lengthen (:class:`DesignPeriod`),</span>
+<span class="sd">        with distinct names.</span>
 
 <span class="sd">    Notes</span>
 <span class="sd">    -----</span>
-<span class="sd">    - Every control of ``rf_layout`` must be an entry of</span>
-<span class="sd">      :attr:`SequencePlugin.protocol` whose value in ``protocol`` is positive,</span>
-<span class="sd">      and a ``grad_layout`` period whose control is the TR must be the TR of</span>
-<span class="sd">      ``protocol``, or the protocol is invalid.</span>
-<span class="sd">    - An empty ``grad_layout`` leaves the gradient heating to the check of the</span>
-<span class="sd">      stored design.</span>
-<span class="sd">    - The design service checks nerve stimulation and slew rate on ``sequence``</span>
-<span class="sd">      before the scan is designed and lowers the slew rate the protocol is</span>
-<span class="sd">      designed under where they exceed their limits, so that the console shows</span>
-<span class="sd">      what will play. Without ``sequence``, the slew rate is lowered only when</span>
-<span class="sd">      the generated design fails the check.</span>
+<span class="sd">    - Every RF layout control must correspond to an entry of</span>
+<span class="sd">      :attr:`SequencePlugin.protocol` with a positive resolved value. A</span>
+<span class="sd">      gradient layout period controlled by TR must equal the resolved TR.</span>
+<span class="sd">      Otherwise, the protocol is invalid.</span>
+<span class="sd">    - If the gradient layout is empty, the service estimates gradient heating</span>
+<span class="sd">      from the stored design.</span>
+<span class="sd">    - The design service checks PNS and slew rate on the representative sequence</span>
+<span class="sd">      before scan generation. If a limit is exceeded, it reduces the slew-rate</span>
+<span class="sd">      limit for sequence design, allowing the console to display the resulting</span>
+<span class="sd">      protocol. Without a representative sequence, this adjustment occurs only</span>
+<span class="sd">      if the generated design fails the check.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
@@ -687,58 +688,53 @@
 <div class="viewcode-block" id="SequencePlugin">
 <a class="viewcode-back" href="../../../generated/pulserver.design.SequencePlugin.html#pulserver.design.SequencePlugin">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">SequencePlugin</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""A sequence function bound to the entries of the scanner protocol.</span>
+<span class="w">    </span><span class="sd">"""Sequence plugin binding scanner protocol entries to a sequence function.</span>
 
-<span class="sd">    A subclass states :attr:`protocol`, the entries the operator edits, and</span>
-<span class="sd">    implements :meth:`~pulserver.design.SequencePlugin.generate`, which calls the</span>
-<span class="sd">    sequence function. It may override the hooks</span>
-<span class="sd">    :meth:`~pulserver.design.SequencePlugin.evaluate` and ``generate``, and does</span>
+<span class="sd">    A subclass declares the editable entries in :attr:`protocol` and implements</span>
+<span class="sd">    :meth:`~pulserver.design.SequencePlugin.generate` to construct the sequence.</span>
+<span class="sd">    It may override :meth:`~pulserver.design.SequencePlugin.evaluate` but must</span>
 <span class="sd">    not override :meth:`~pulserver.design.SequencePlugin.validate` or</span>
-<span class="sd">    :meth:`~pulserver.design.SequencePlugin.design`. Entries a request omits keep</span>
-<span class="sd">    their ``default``.</span>
+<span class="sd">    :meth:`~pulserver.design.SequencePlugin.design`. Omitted request entries</span>
+<span class="sd">    retain their default values.</span>
 
 <span class="sd">    Attributes</span>
 <span class="sd">    ----------</span>
 <span class="sd">    protocol : mapping</span>
-<span class="sd">        The entries the operator edits, by key: members of ``ProtocolKey``</span>
-<span class="sd">        that :class:`~pulserver.protocol.UIParam` collects. Empty by default.</span>
+<span class="sd">        Editable protocol entries by protocol key, as enumerated by</span>
+<span class="sd">        :class:`~pulserver.protocol.UIParam`; empty by default.</span>
 <span class="sd">    options : dict</span>
-<span class="sd">        The value of each option the plugin was loaded with, by name.</span>
+<span class="sd">        Plugin option values used at instantiation, by name.</span>
 <span class="sd">    strict_limits : bool</span>
-<span class="sd">        Whether a design that exceeds a limit is refused as designed;</span>
+<span class="sd">        Whether to reject a design exceeding a limit without adjustment;</span>
 <span class="sd">        ``False`` by default.</span>
 <span class="sd">    enable_pmc : bool</span>
-<span class="sd">        Whether the sequence follows prospective motion correction: on a site</span>
-<span class="sd">        that follows head poses, it is designed for every rotation.</span>
+<span class="sd">        Whether prospective motion correction requires design limits valid</span>
+<span class="sd">        for arbitrary rotations on a site that follows head poses.</span>
 
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
 <span class="sd">    ValueError</span>
-<span class="sd">        When a subclass is defined with a ``protocol`` key the interpreter does</span>
-<span class="sd">        not know, which its parser would drop, with one of the prescription</span>
-<span class="sd">        entries, which pulserver applies itself, or with a user entry that is</span>
-<span class="sd">        not a ``Float`` or ``Int`` with a description, or with an entry that binds</span>
-<span class="sd">        an argument and states no ``default``.</span>
+<span class="sd">        When a subclass declares an unknown or reserved prescription key,</span>
+<span class="sd">        a user entry other than a ``Float`` or ``Int`` with a description, or</span>
+<span class="sd">        a bound entry without a default.</span>
 
 <span class="sd">    Notes</span>
 <span class="sd">    -----</span>
-<span class="sd">    - ``validate`` evaluates a request with ``evaluate``; ``design`` generates and</span>
-<span class="sd">      writes it with ``generate``.</span>
-<span class="sd">    - Times travel as integer microseconds and other floats to six significant</span>
-<span class="sd">      digits, the precision of a float32 parameter, so a reply stored in scanner</span>
-<span class="sd">      parameters and sent back evaluates to itself.</span>
-<span class="sd">    - A plain string naming a ``protocol`` entry is stored as its member. An entry</span>
-<span class="sd">      that binds an argument states its ``default``. A user entry (``UserKey``) is</span>
-<span class="sd">      a :class:`~pulserver.design.Float` or</span>
-<span class="sd">      :class:`~pulserver.design.Int` with a ``description``, which the</span>
-<span class="sd">      console shows as its name. A ``Int`` with ``reload`` is an option:</span>
-<span class="sd">      :meth:`protocol_entries` receives its value and returns the entries the</span>
-<span class="sd">      plugin lists with it.</span>
-<span class="sd">    - By default the design service lowers the slew rate a design exceeding the</span>
-<span class="sd">      nerve-stimulation or slew-rate limit is made under and designs it again. A</span>
-<span class="sd">      strict plugin's design is never adjusted, and each file it writes sets the</span>
-<span class="sd">      ``StrictLimits`` definition; a design whose sequence sets ``StrictLimits``</span>
-<span class="sd">      itself is held strictly too.</span>
+<span class="sd">    - ``validate`` invokes ``evaluate`` and ``design`` invokes ``generate``.</span>
+<span class="sd">    - Time values are exchanged as integer microseconds and other floats to</span>
+<span class="sd">      six significant digits, so a resolved protocol stored in float32 scanner</span>
+<span class="sd">      parameters is unchanged when evaluated again.</span>
+<span class="sd">    - String protocol keys are converted to their enumeration members.</span>
+<span class="sd">      A bound entry must specify its default. User entries (UserKey) use</span>
+<span class="sd">      :class:`~pulserver.design.Float` or :class:`~pulserver.design.Int` with</span>
+<span class="sd">      a console label in ``description``. An ``Int`` with ``reload=True``</span>
+<span class="sd">      defines an option: :meth:`protocol_entries` returns the protocol entries</span>
+<span class="sd">      for its value.</span>
+<span class="sd">    - By default, the design service reduces the slew-rate limit and redesigns</span>
+<span class="sd">      a sequence that exceeds the PNS or slew-rate limit. Strict plugins do</span>
+<span class="sd">      not permit this adjustment and set the Pulseq ``StrictLimits`` definition</span>
+<span class="sd">      in every sequence file. Sequences explicitly setting this definition</span>
+<span class="sd">      are also subject to strict limits.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
@@ -811,21 +807,21 @@
 <div class="viewcode-block" id="SequencePlugin.protocol_entries">
 <a class="viewcode-back" href="../../../generated/pulserver.design.SequencePlugin.protocol_entries.html#pulserver.design.SequencePlugin.protocol_entries">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">protocol_entries</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">options</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="n">ProtocolKey</span><span class="p">,</span> <span class="n">Entry</span><span class="p">]:</span>  <span class="c1"># noqa: ARG002 -- the signature of the hook a subclass overrides</span>
-<span class="w">        </span><span class="sd">"""Return the entries the plugin lists with the given options.</span>
+<span class="w">        </span><span class="sd">"""Return the protocol entries for the supplied plugin options.</span>
 
-<span class="sd">        The hook a subclass overrides when an option adds, removes or changes</span>
-<span class="sd">        entries. The default returns :attr:`protocol`. The entries it returns</span>
-<span class="sd">        keep every option of :attr:`protocol`.</span>
+<span class="sd">        A subclass overrides this hook when options add, remove or change</span>
+<span class="sd">        protocol entries. By default it returns :attr:`protocol`. All declared</span>
+<span class="sd">        plugin options must remain in the returned mapping.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
 <span class="sd">        options : dict</span>
-<span class="sd">            The value of each option, by name.</span>
+<span class="sd">            Plugin option values by name.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
 <span class="sd">        dict</span>
-<span class="sd">            Entry by protocol key.</span>
+<span class="sd">            Entry definitions indexed by protocol key.</span>
 
 <span class="sd">        Examples</span>
 <span class="sd">        --------</span>
@@ -856,17 +852,16 @@
 <div class="viewcode-block" id="SequencePlugin.listing">
 <a class="viewcode-back" href="../../../generated/pulserver.design.SequencePlugin.listing.html#pulserver.design.SequencePlugin.listing">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">listing</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="n">ProtocolKey</span><span class="p">,</span> <span class="n">Parameter</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">"""Return the protocol with its schema, at the entries' defaults.</span>
+<span class="w">        </span><span class="sd">"""Return the protocol schema and initial values.</span>
 
-<span class="sd">        The ``PRESCRIPTION`` entries of ``pulserver.protocol``</span>
-<span class="sd">        follow the declared ones, not editable in the UI: the offset at zero</span>
-<span class="sd">        (mm), the rotation at the identity.</span>
+<span class="sd">        The non-editable ``PRESCRIPTION`` entries from ``pulserver.protocol``</span>
+<span class="sd">        follow the declared entries, with zero field-of-view offset (mm)</span>
+<span class="sd">        and the identity rotation matrix.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
 <span class="sd">        dict</span>
-<span class="sd">            ``pulserver.protocol.Parameter`` by key, in the order the</span>
-<span class="sd">            interpreter lists them.</span>
+<span class="sd">            ``pulserver.protocol.Parameter`` by key, in console listing order.</span>
 
 <span class="sd">        Examples</span>
 <span class="sd">        --------</span>
@@ -912,34 +907,33 @@
 <div class="viewcode-block" id="SequencePlugin.evaluate">
 <a class="viewcode-back" href="../../../generated/pulserver.design.SequencePlugin.evaluate.html#pulserver.design.SequencePlugin.evaluate">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">evaluate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">system</span><span class="p">:</span> <span class="n">pp</span><span class="o">.</span><span class="n">Opts</span><span class="p">,</span> <span class="n">protocol</span><span class="p">:</span> <span class="n">Protocol</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Evaluation</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>  <span class="c1"># noqa: ARG002 -- the signature of the hook a subclass overrides</span>
-<span class="w">        </span><span class="sd">"""Evaluate a requested protocol, or refuse it by raising.</span>
+<span class="w">        </span><span class="sd">"""Evaluate a requested protocol or raise an exception if infeasible.</span>
 
-<span class="sd">        The hook a subclass overrides to check a protocol and to state what the</span>
-<span class="sd">        console shows with it. Returning ``None`` is returning</span>
-<span class="sd">        ``Evaluation(protocol)``. An exception makes the protocol invalid, as</span>
-<span class="sd">        :meth:`~pulserver.design.SequencePlugin.validate` describes. The default</span>
-<span class="sd">        accepts the protocol unchanged with no scan time estimate, and does not call</span>
-<span class="sd">        the sequence function.</span>
+<span class="sd">        A subclass overrides this hook to evaluate a requested protocol and</span>
+<span class="sd">        supply the figures displayed at the console. Returning ``None`` is</span>
+<span class="sd">        equivalent to ``Evaluation(protocol)``. Exception handling is defined</span>
+<span class="sd">        by :meth:`~pulserver.design.SequencePlugin.validate`. The default accepts</span>
+<span class="sd">        the protocol unchanged, without estimating scan time or generating a sequence.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
 <span class="sd">        system : pypulseqpp.Opts</span>
-<span class="sd">            The scanner limits the sequence is designed under.</span>
-<span class="sd">        protocol : Protocol</span>
-<span class="sd">            The requested protocol, in the units of the sequence function's arguments.</span>
+<span class="sd">            Scanner limits used for sequence design.</span>
+<span class="sd">        protocol : pulserver.design.Protocol</span>
+<span class="sd">            Requested protocol in sequence-function units.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
-<span class="sd">        Evaluation or None</span>
-<span class="sd">            The protocol to show back, the scan time and a note.</span>
+<span class="sd">        pulserver.design.Evaluation or None</span>
+<span class="sd">            Resolved protocol, scan duration and status message.</span>
 
 <span class="sd">        Notes</span>
 <span class="sd">        -----</span>
-<span class="sd">        - A console waits for each evaluation, so an override is a simplified design:</span>
-<span class="sd">          it states the scan time exactly, an upper bound of the RF and a repetition</span>
-<span class="sd">          whose gradients stand for the scan's, and leaves to</span>
-<span class="sd">          :meth:`~pulserver.design.SequencePlugin.generate` what takes a solve, an</span>
-<span class="sd">          optimization or the whole scan.</span>
+<span class="sd">        - Evaluation is required at each console edit. An override implements a</span>
+<span class="sd">          representative design that provides exact scan duration, an upper bound</span>
+<span class="sd">          on RF load and a representative gradient repetition. Calculations</span>
+<span class="sd">          requiring a solve, optimization or the complete scan belong in</span>
+<span class="sd">          :meth:`~pulserver.design.SequencePlugin.generate`.</span>
 
 <span class="sd">        Examples</span>
 <span class="sd">        --------</span>
@@ -969,23 +963,24 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">generate</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span> <span class="n">system</span><span class="p">:</span> <span class="n">pp</span><span class="o">.</span><span class="n">Opts</span><span class="p">,</span> <span class="n">protocol</span><span class="p">:</span> <span class="n">Protocol</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pp</span><span class="o">.</span><span class="n">Sequence</span> <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="n">pp</span><span class="o">.</span><span class="n">Sequence</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">"""Return what :meth:`~pulserver.design.SequencePlugin.design` writes for a protocol.</span>
+<span class="w">        </span><span class="sd">"""Generate a sequence or sequence chain for a requested protocol.</span>
 
-<span class="sd">        The hook a subclass implements to build the sequence, typically one</span>
-<span class="sd">        call of a sequence function with ``protocol.arguments``.</span>
+<span class="sd">        A subclass implements this hook, typically by invoking its sequence</span>
+<span class="sd">        function with ``protocol.arguments``. The result is written by</span>
+<span class="sd">        :meth:`~pulserver.design.SequencePlugin.design`.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
 <span class="sd">        system : pypulseqpp.Opts</span>
-<span class="sd">            The scanner limits the sequence is designed under.</span>
-<span class="sd">        protocol : Protocol</span>
-<span class="sd">            The requested protocol, in the units of the sequence function's arguments.</span>
+<span class="sd">            Scanner limits used for sequence design.</span>
+<span class="sd">        protocol : pulserver.design.Protocol</span>
+<span class="sd">            Requested protocol in sequence-function units.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
 <span class="sd">        pypulseqpp.Sequence or list of pypulseqpp.Sequence</span>
-<span class="sd">            A sequence, or a chain of them, prescans first and the main</span>
-<span class="sd">            sequence last.</span>
+<span class="sd">            Single sequence or sequence chain, with prescans first and the</span>
+<span class="sd">            main sequence last.</span>
 
 <span class="sd">        Examples</span>
 <span class="sd">        --------</span>
@@ -1018,53 +1013,53 @@
         <span class="n">request</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="n">ProtocolKey</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span>
         <span class="n">exam</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Validation</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return the validation of a request, as the wire carries it.</span>
+<span class="w">        </span><span class="sd">"""Evaluate a requested protocol and return the wire-format result.</span>
 
-<span class="sd">        The request is in wire values, completed with the initial values of the</span>
-<span class="sd">        entries it omits. It is converted to a :class:`Protocol`, its prescription</span>
-<span class="sd">        rotation is checked to be orthonormal, and</span>
-<span class="sd">        :meth:`~pulserver.design.SequencePlugin.evaluate` runs; nothing is generated.</span>
-<span class="sd">        ``exam``, the directory of the current exam's cache, is passed to ``evaluate``</span>
-<span class="sd">        as its ``exam`` argument where it takes one, and read with :func:`load_exam`.</span>
+<span class="sd">        Omitted request entries retain their initial values. The wire values</span>
+<span class="sd">        are converted to a :class:`Protocol`, the prescription rotation is</span>
+<span class="sd">        checked for orthonormality, and</span>
+<span class="sd">        :meth:`~pulserver.design.SequencePlugin.evaluate` is invoked. The complete</span>
+<span class="sd">        sequence is not generated. If the hook accepts ``exam``, the cache</span>
+<span class="sd">        directory is supplied for opening with :func:`load_exam`.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
 <span class="sd">        system : pypulseqpp.Opts</span>
-<span class="sd">            The scanner limits the sequence is designed under.</span>
+<span class="sd">            Scanner limits used for sequence design.</span>
 <span class="sd">        request : Mapping[``ProtocolKey``, Any]</span>
-<span class="sd">            Wire values by key; keys it omits keep their initial values.</span>
+<span class="sd">            Requested wire values by key; omitted keys retain initial values.</span>
 <span class="sd">        exam : Path or str, default=None</span>
-<span class="sd">            Directory of the current exam's cache.</span>
+<span class="sd">            Directory of the current exam cache.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
 <span class="sd">        ``Validation``</span>
-<span class="sd">            The evaluated protocol in wire values, scan time, note and</span>
-<span class="sd">            layouts where valid; the request and the reason where not.</span>
+<span class="sd">            Resolved protocol in wire units, scan time, status and layouts if</span>
+<span class="sd">            valid; the request and diagnostic otherwise.</span>
 
 <span class="sd">        Raises</span>
 <span class="sd">        ------</span>
 <span class="sd">        ValueError</span>
-<span class="sd">            If the declared entries are inconsistent with the sequence function, as</span>
-<span class="sd">            :meth:`listing` reports; this is a defect of the plugin and not of</span>
-<span class="sd">            the request.</span>
+<span class="sd">            If the declared protocol entries are inconsistent with the sequence</span>
+<span class="sd">            function, as reported by :meth:`listing`; this indicates a plugin defect.</span>
 
 <span class="sd">        Notes</span>
 <span class="sd">        -----</span>
-<span class="sd">        - A valid reply carries the evaluated protocol, the duration of the evaluation</span>
-<span class="sd">          times the protocol's averages (``nex``), ``None`` where it is ``0.0``, its</span>
-<span class="sd">          note, its RF layout, ``None`` where it states none or plays no RF, and its</span>
-<span class="sd">          gradient layout, ``None`` where it states none.</span>
-<span class="sd">        - An exception raised by any of these steps makes the reply invalid, carrying</span>
-<span class="sd">          the request, and is logged with its traceback.</span>
-<span class="sd">        - A control of the RF layout that is not an entry of :attr:`protocol`, or whose</span>
-<span class="sd">          value in the evaluated protocol is not positive, is a ``ValueError`` naming</span>
-<span class="sd">          it, and so is a period of the gradient layout that follows a TR</span>
-<span class="sd">          :attr:`protocol` does not declare or is not the evaluated TR.</span>
-<span class="sd">        - ``ValueError`` and ``AssertionError``, which pypulseqpp and PyPulseq raise</span>
-<span class="sd">          for a protocol they cannot realize, are logged at WARNING and the message is</span>
-<span class="sd">          the reply's ``info``. Any other exception is logged at ERROR, and the</span>
-<span class="sd">          ``info`` is ``"&lt;ExceptionType&gt; in &lt;Plugin&gt;.evaluate"``.</span>
+<span class="sd">        - The valid reply includes the evaluated protocol, scan duration multiplied</span>
+<span class="sd">          by the number of averages (``nex``), status message and RF and gradient</span>
+<span class="sd">          layouts. An unknown duration (``0.0``) is represented by ``None``; an</span>
+<span class="sd">          omitted RF or gradient layout is also represented by ``None``, as is the</span>
+<span class="sd">          RF layout when no RF is played.</span>
+<span class="sd">        - Exceptions during protocol evaluation produce an invalid reply with the</span>
+<span class="sd">          requested values and are logged with their traceback.</span>
+<span class="sd">        - An RF layout control must be a declared protocol entry with positive</span>
+<span class="sd">          resolved value. A gradient layout period following TR requires a declared</span>
+<span class="sd">          TR and must equal the evaluated TR. Each violation raises a</span>
+<span class="sd">          ``ValueError`` identifying the offending quantity.</span>
+<span class="sd">        - ``ValueError`` and ``AssertionError``, including infeasibility errors from</span>
+<span class="sd">          pypulseqpp and PyPulseq, are logged at WARNING; the reply's ``info``</span>
+<span class="sd">          contains the exception message. Other exceptions are logged at ERROR</span>
+<span class="sd">          and reported as ``"&lt;ExceptionType&gt; in &lt;Plugin&gt;.evaluate"``.</span>
 
 <span class="sd">        Examples</span>
 <span class="sd">        --------</span>
@@ -1097,49 +1092,49 @@
         <span class="n">directory</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="nb">str</span><span class="p">,</span>
         <span class="n">exam</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Validation</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]]:</span>
-<span class="w">        </span><span class="sd">"""Write the sequence of a request into ``directory`` as signed binary Pulseq.</span>
+<span class="w">        </span><span class="sd">"""Generate a requested sequence and write signed binary Pulseq files.</span>
 
-<span class="sd">        The request is evaluated as in :meth:`~pulserver.design.SequencePlugin.validate`,</span>
-<span class="sd">        :meth:`~pulserver.design.SequencePlugin.generate` builds the sequence of the</span>
-<span class="sd">        requested protocol, and each sequence is written into ``directory``, which</span>
-<span class="sd">        must exist. The request is designed as it stands, so a design that is a</span>
-<span class="sd">        function of the evaluated protocol is made from ``validate(...).values``.</span>
-<span class="sd">        ``exam`` is passed to ``evaluate`` and ``generate`` as ``validate`` passes it.</span>
+<span class="sd">        The request is evaluated as in</span>
+<span class="sd">        :meth:`~pulserver.design.SequencePlugin.validate`, then</span>
+<span class="sd">        :meth:`~pulserver.design.SequencePlugin.generate` constructs the sequence</span>
+<span class="sd">        from the requested protocol. To generate from resolved values, pass</span>
+<span class="sd">        ``validate(...).values`` as the request. The output directory must exist.</span>
+<span class="sd">        The exam cache directory is supplied to hooks that accept ``exam``.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
 <span class="sd">        system : pypulseqpp.Opts</span>
-<span class="sd">            The scanner limits the sequence is designed under.</span>
+<span class="sd">            Scanner limits used for sequence design.</span>
 <span class="sd">        request : Mapping[``ProtocolKey``, Any]</span>
-<span class="sd">            Wire values by key, as :meth:`~pulserver.design.SequencePlugin.validate` takes them.</span>
+<span class="sd">            Wire values by key, as accepted by :meth:`~pulserver.design.SequencePlugin.validate`.</span>
 <span class="sd">        directory : Path or str</span>
-<span class="sd">            Existing directory the files are written into.</span>
+<span class="sd">            Existing output directory.</span>
 <span class="sd">        exam : Path or str, default=None</span>
-<span class="sd">            Directory of the current exam's cache.</span>
+<span class="sd">            Directory of the current exam cache.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
 <span class="sd">        ``Validation``</span>
-<span class="sd">            As :meth:`~pulserver.design.SequencePlugin.validate` returns it.</span>
+<span class="sd">            Protocol evaluation result, as returned by :meth:`~pulserver.design.SequencePlugin.validate`.</span>
 <span class="sd">        list of str</span>
-<span class="sd">            Written paths in play order, prescans first; empty for an invalid</span>
-<span class="sd">            request, for which nothing is written.</span>
+<span class="sd">            Written file paths in acquisition order, prescans first; empty for</span>
+<span class="sd">            an invalid protocol (no files are written).</span>
 
 <span class="sd">        Raises</span>
 <span class="sd">        ------</span>
 <span class="sd">        TypeError</span>
-<span class="sd">            If :meth:`~pulserver.design.SequencePlugin.generate` returns neither a sequence nor a list of them.</span>
+<span class="sd">            If :meth:`~pulserver.design.SequencePlugin.generate` returns neither a sequence nor a list of sequences.</span>
 
 <span class="sd">        Notes</span>
 <span class="sd">        -----</span>
-<span class="sd">        - The main sequence, the last of a chain, is played as many times as the</span>
-<span class="sd">          protocol's averages (``nex``) ask, written into its block table after it is</span>
-<span class="sd">          deduplicated (:meth:`pypulseqpp.Sequence.expand_repeats`), each repetition</span>
-<span class="sd">          past the first numbered by ``AVG``; one average writes it as designed.</span>
-<span class="sd">        - The first file is ``sequence.seq``. Each later file of a chain is</span>
-<span class="sd">          ``sequence_prescan&lt;n&gt;.seq``, ``n`` counting from 2, or ``sequence_main.seq``</span>
-<span class="sd">          for the last, and each file names the next as its ``NextSequence``</span>
-<span class="sd">          definition, so the chain is one scan.</span>
+<span class="sd">        - The main sequence, last in the chain, is repeated according to</span>
+<span class="sd">          ``nex``. :meth:`pypulseqpp.Sequence.expand_repeats` expands the</span>
+<span class="sd">          deduplicated block table and labels each repetition after the first</span>
+<span class="sd">          with ``AVG``. One average requires no expansion.</span>
+<span class="sd">        - The initial sequence file is ``sequence.seq``. Subsequent prescans</span>
+<span class="sd">          are named ``sequence_prescan&lt;n&gt;.seq`` with numbering starting at 2,</span>
+<span class="sd">          and the last file is ``sequence_main.seq``. The ``NextSequence``</span>
+<span class="sd">          definition in each preceding file links the chain into one scan.</span>
 
 <span class="sd">        Examples</span>
 <span class="sd">        --------</span>
@@ -1300,23 +1295,22 @@
 <div class="viewcode-block" id="load_exam">
 <a class="viewcode-back" href="../../../generated/pulserver.design.load_exam.html#pulserver.design.load_exam">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">load_exam</span><span class="p">(</span><span class="n">exam</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">MutableMapping</span><span class="p">[</span><span class="n">Hashable</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""Return the cache of the exam whose directory a design hook was given.</span>
+<span class="w">    </span><span class="sd">"""Open the current exam cache from a design hook.</span>
 
-<span class="sd">    The values the exam's reconstructions stored, such as ``b0_map``,</span>
-<span class="sd">    ``b1_map`` and ``coil_sensitivities``, as a</span>
-<span class="sd">    :class:`~pulserver.recon.ExamCache` over ``exam``. A key no</span>
-<span class="sd">    reconstruction stored raises ``KeyError``. The values are those of the</span>
-<span class="sd">    series that measured them, on their own grid.</span>
+<span class="sd">    The :class:`~pulserver.recon.ExamCache` provides values stored by</span>
+<span class="sd">    reconstruction plugins, such as ``b0_map``, ``b1_map`` and</span>
+<span class="sd">    ``coil_sensitivities``. Retrieved values retain the grid of the series</span>
+<span class="sd">    from which they were measured. A missing key raises ``KeyError``.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    exam : Path or str</span>
-<span class="sd">        Directory of the exam's cache.</span>
+<span class="sd">        Directory of the exam cache.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
 <span class="sd">    MutableMapping</span>
-<span class="sd">        The cache; reads and writes go to ``exam``.</span>
+<span class="sd">        Cache mapping; reads and writes access ``exam``.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
@@ -1465,31 +1459,30 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">load_sequence_plugin</span><span class="p">(</span>
     <span class="n">path</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">options</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">SequencePlugin</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Import a plugin file and instantiate the one SequencePlugin it defines.</span>
+<span class="w">    </span><span class="sd">"""Import a plugin file and instantiate its unique SequencePlugin subclass.</span>
 
 <span class="sd">    The module is registered as ``pulserver_plugin_&lt;file stem&gt;``; loading</span>
-<span class="sd">    another file with the same stem replaces it. The plugin is instantiated at</span>
-<span class="sd">    ``options``, its option values by name (``SequencePlugin.options``),</span>
-<span class="sd">    the defaults of its options for those left out.</span>
+<span class="sd">    another file with the same stem replaces the registered module. The</span>
+<span class="sd">    instance receives the requested option values by name, accessible via</span>
+<span class="sd">    ``SequencePlugin.options``. Unspecified options retain their defaults.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    path : Path</span>
-<span class="sd">        The plugin file.</span>
+<span class="sd">        Plugin file.</span>
 <span class="sd">    options : Mapping[str, int], default=None</span>
-<span class="sd">        Option values by name.</span>
+<span class="sd">        Plugin option values by name.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
-<span class="sd">    SequencePlugin</span>
-<span class="sd">        An instance of the plugin class the file defines.</span>
+<span class="sd">    pulserver.design.SequencePlugin</span>
+<span class="sd">        Instance of the subclass defined in the file.</span>
 
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
 <span class="sd">    ValueError</span>
-<span class="sd">        If the file defines no SequencePlugin subclass, or more than one; or</span>
-<span class="sd">        if ``options`` names an option the plugin does not declare, or gives</span>
-<span class="sd">        one a value it does not take.</span>
+<span class="sd">        If the file defines zero or multiple SequencePlugin subclasses,</span>
+<span class="sd">        or an option name or value is not declared by the plugin.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>

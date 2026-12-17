@@ -521,19 +521,19 @@
 <dl class="py function">
 <dt class="sig sig-object py" id="pulserver.ir.segmentation">
 <span class="sig-prename descclassname"><span class="pre">pulserver.ir.</span></span><span class="sig-name descname"><span class="pre">segmentation</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/ir/_convert.html#segmentation"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.ir.segmentation" title="Link to this definition">#</a></dt>
-<dd><p>Return the segmentation of a sequence: subsequences, segments and readouts.</p>
-<p>A cache is loaded only when the size recorded in it matches the file. The
-fields reported for each subsequence and segment are listed in Notes.</p>
+<dd><p>Return sequence-chain segmentation, including subsequences, segments and readouts.</p>
+<p>A cache is loaded only when its recorded size matches the file size.
+Returned subsequence and segment fields are described in Notes.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>seq_path</strong> (<em>Path</em><em> | </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – Text or binary Pulseq file, the first of its <code class="docutils literal notranslate"><span class="pre">NextSequence</span></code> chain.</p></li>
-<li><p><strong>system</strong> (<a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Opts.html#pypulseqpp.Opts" title="(in pypulseqpp latest)"><em>pypulseqpp.Opts</em></a>) – Limits and rasters the chain is segmented under; unused with
+<li><p><strong>seq_path</strong> (<em>Path</em><em> | </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – Text or binary Pulseq file, first in its <code class="docutils literal notranslate"><span class="pre">NextSequence</span></code> chain.</p></li>
+<li><p><strong>system</strong> (<a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Opts.html#pypulseqpp.Opts" title="(in pypulseqpp latest)"><em>pypulseqpp.Opts</em></a>) – Limits and rasters for segmentation; unused when <code class="docutils literal notranslate"><span class="pre">cache_ext</span></code>
+selects an existing cache.</p></li>
+<li><p><strong>cache_ext</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>default=None</em>) – Adjacent cache extension (including the dot). Loads the cache
+instead of the chain; only vendor-neutral caches are supported.</p></li>
+<li><p><strong>label_column_map</strong> (<em>Sequence</em><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>]</em><em>, </em><em>default=</em><em>(</em><em>0</em><em>, </em><em>1</em><em>, </em><em>2</em><em>)</em>) – Three ADC label-state indices, as in <a class="reference internal" href="pulserver.ir.convert.html#pulserver.ir.convert" title="pulserver.ir.convert"><code class="xref py py-func docutils literal notranslate"><span class="pre">convert()</span></code></a>; unused with
 <code class="docutils literal notranslate"><span class="pre">cache_ext</span></code>.</p></li>
-<li><p><strong>cache_ext</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>default=None</em>) – Extension of the cache beside the file, dot included; that cache is
-loaded instead of reading the chain (vendor-neutral caches only).</p></li>
-<li><p><strong>label_column_map</strong> (<em>Sequence</em><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>]</em><em>, </em><em>default=</em><em>(</em><em>0</em><em>, </em><em>1</em><em>, </em><em>2</em><em>)</em>) – Label state indices of the three readout label columns, as for
-<a class="reference internal" href="pulserver.ir.convert.html#pulserver.ir.convert" title="pulserver.ir.convert"><code class="xref py py-func docutils literal notranslate"><span class="pre">convert()</span></code></a>; unused with <code class="docutils literal notranslate"><span class="pre">cache_ext</span></code>.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -544,35 +544,36 @@ loaded instead of reading the chain (vendor-neutral caches only).</p></li>
 <dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)">dict</a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a>, Any]</p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If the file cannot be read or the cache cannot be loaded.</p>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If the sequence file cannot be read or the cache cannot be loaded.</p>
 </dd>
 </dl>
 <p class="rubric">Notes</p>
 <p>Each subsequence reports:</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">rf</span></code>: its unique RF definitions, each with the flip angle in degrees at
-the largest amplitude it plays (<code class="docutils literal notranslate"><span class="pre">pypulseqpp.Sequence.rf_flip_angles</span></code>);
-the bandwidth at half the spectral peak, the number of bands, each band’s
-offset from the carrier and the widest band’s bandwidth, in Hz
-(<code class="docutils literal notranslate"><span class="pre">pypulseqpp.calc_rf_bandwidth</span></code>); and <code class="docutils literal notranslate"><span class="pre">b1sq_integral_s</span></code>, the
-integral of the squared envelope scaled to unit peak, in s, which is
-<code class="docutils literal notranslate"><span class="pre">pypulseqpp.calc_rf_power</span></code>’s energy over its peak power. Spectra and
-integral are summed over the channels of a dynamic pTx pulse.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rf</span></code>: unique RF definitions, with flip angle in degrees at the
+highest instance amplitude (<code class="docutils literal notranslate"><span class="pre">pypulseqpp.Sequence.rf_flip_angles</span></code>);
+half-peak spectral bandwidth, number of bands, each band’s frequency
+offset from the carrier, and the widest bandwidth in Hz
+(<code class="docutils literal notranslate"><span class="pre">pypulseqpp.calc_rf_bandwidth</span></code>). <code class="docutils literal notranslate"><span class="pre">b1sq_integral_s</span></code> is the integral
+of the squared peak-normalized RF envelope, in s, calculated as the
+pulse energy divided by its peak power (<code class="docutils literal notranslate"><span class="pre">pypulseqpp.calc_rf_power</span></code>).
+Spectra and integrals are summed over transmit channels for dynamic
+pTx pulses.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">vop_sar_ratio</span></code>, <code class="docutils literal notranslate"><span class="pre">vop_global_sar_ratio</span></code>, <code class="docutils literal notranslate"><span class="pre">spl_peak_db</span></code>,
-<code class="docutils literal notranslate"><span class="pre">spl_average_dba</span></code>: the values the cache was written with; 0, 0, -1 and
--1 when the chain is read and segmented again.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">readout_labels</span></code>: per readout in play order, the values of the three
-labels <code class="docutils literal notranslate"><span class="pre">label_column_map</span></code> selects, as in force at that readout.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">waves</span></code>: the subsequence’s waves, indexed as <a class="reference internal" href="pulserver.ir.played_blocks.html#pulserver.ir.played_blocks" title="pulserver.ir.played_blocks"><code class="xref py py-func docutils literal notranslate"><span class="pre">played_blocks()</span></code></a> indexes
-them, each with its point count and its largest magnitude along x, y and z
-over that of the largest gradient event it combines.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">grad_raster_us</span></code>: the system’s gradient raster, which the file’s
-gradient shapes are resampled onto, in µs.</p></li>
+<code class="docutils literal notranslate"><span class="pre">spl_average_dba</span></code>: values recorded in the cache (0, 0, -1 and -1
+when the sequence chain is segmented from input files).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">readout_labels</span></code>: the three label states selected by
+<code class="docutils literal notranslate"><span class="pre">label_column_map</span></code> at each readout, in acquisition order.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">waves</span></code>: waveforms of the subsequence, indexed as in
+<code class="xref py py-func docutils literal notranslate"><span class="pre">played_blocks`()</span></code>, with point count and maximum absolute amplitude
+per axis relative to the largest constituent gradient event.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">grad_raster_us</span></code>: system gradient raster for resampling, in µs.</p></li>
 </ul>
-<p>Each segment reports its duration, blocks and first block, whether it is a
-pure delay or a navigator, and <code class="docutils literal notranslate"><span class="pre">has_trigger</span></code> and <code class="docutils literal notranslate"><span class="pre">trigger_channel</span></code>:
-whether an instance waits for an input trigger, and the Pulseq channel code
-of that input (1 <code class="docutils literal notranslate"><span class="pre">physio1</span></code>, 2 <code class="docutils literal notranslate"><span class="pre">physio2</span></code>), -1 where none does.</p>
+<p>Each segment reports its duration, block count and first block index,
+pure-delay and navigator status, and <code class="docutils literal notranslate"><span class="pre">has_trigger</span></code> and
+<code class="docutils literal notranslate"><span class="pre">trigger_channel</span></code> (whether an instance waits for an input trigger and
+its Pulseq input channel code: 1 for <code class="docutils literal notranslate"><span class="pre">physio1</span></code>, 2 for <code class="docutils literal notranslate"><span class="pre">physio2</span></code>,
+otherwise -1).</p>
 <p class="rubric">Examples</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>

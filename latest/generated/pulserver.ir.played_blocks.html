@@ -521,22 +521,20 @@
 <dl class="py function">
 <dt class="sig sig-object py" id="pulserver.ir.played_blocks">
 <span class="sig-prename descclassname"><span class="pre">pulserver.ir.</span></span><span class="sig-name descname"><span class="pre">played_blocks</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/ir/_convert.html#played_blocks"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.ir.played_blocks" title="Link to this definition">#</a></dt>
-<dd><p>Walk the cache beside a sequence file as the scanner’s playout does.</p>
-<p>The cache is loaded by the C library a scanner links, and its execution
-stream is walked with that library’s cursor: one entry per played block,
-in play order, across the subsequences of the chain. This build loads only
-vendor-neutral caches, and only when the size recorded in the cache
-matches the file.</p>
+<dd><p>Read the blocks of a sequence chain in scanner execution order.</p>
+<p>The C library used by the scanner loads the cache and traverses its execution
+stream with the playout cursor. This build accepts only vendor-neutral caches
+whose recorded sequence file size matches the actual file.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>seq_path</strong> (<em>Path</em><em> | </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – The first file of the chain; the cache is the file beside it.</p></li>
-<li><p><strong>cache_ext</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>default='.pseg'</em>) – Extension of the cache, dot included.</p></li>
-<li><p><strong>waveforms</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>default=False</em>) – Also return the samples and corners each block plays.</p></li>
+<li><p><strong>seq_path</strong> (<em>Path</em><em> | </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – Path to the first sequence file in the chain, alongside its cache.</p></li>
+<li><p><strong>cache_ext</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>default='.pseg'</em>) – Cache file extension, including the leading dot.</p></li>
+<li><p><strong>waveforms</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>default=False</em>) – Include RF and gradient waveform samples or corners, and ADC modulation.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>One array per key of Notes, one entry per played block in play order.</p>
+<dd class="field-even"><p>Arrays indexed by block in execution order, as described in Notes.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)">dict</a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a>, ndarray]</p>
@@ -544,104 +542,92 @@ matches the file.</p>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><ul class="simple">
 <li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If the cache cannot be loaded.</p></li>
-<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#RuntimeError" title="(in Python v3.15)"><strong>RuntimeError</strong></a> – With <code class="docutils literal notranslate"><span class="pre">waveforms</span></code>, if a block’s gradient holds another number of
-    samples than the segment position it plays at is prepared with, or
-    its wave more points than that position reserves.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#RuntimeError" title="(in Python v3.15)"><strong>RuntimeError</strong></a> – With <code class="docutils literal notranslate"><span class="pre">waveforms</span></code>, if event sample counts do not match the prepared
+    segment position or a wave exceeds the number of points reserved for it.</p></li>
 </ul>
 </dd>
 </dl>
 <p class="rubric">Notes</p>
-<p>Keys of the returned dict, one entry per played block unless stated:</p>
+<p>The returned dictionary contains the following arrays, with one entry per
+played block unless otherwise stated:</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">subsequence</span></code>, <code class="docutils literal notranslate"><span class="pre">segment</span></code>: chain file and cache segment indices;</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">duration_us</span></code>: block duration, in µs;</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rf_amp_hz</span></code>, <code class="docutils literal notranslate"><span class="pre">rf_freq_hz</span></code>, <code class="docutils literal notranslate"><span class="pre">rf_phase_rad</span></code>: RF amplitude
-(gamma B1) and frequency and phase offsets, with ppm offsets
-resolved at the field strength the cache was converted under; 0
-without RF;</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rf_use</span></code>: the <code class="docutils literal notranslate"><span class="pre">PULSEG_RF_USE_*</span></code> code of the RF event, 1 for an
-excitation and 2 for a refocusing pulse; a pulse the file leaves
-unlabelled takes the use pypulseqpp detects when the chain is read,
-and an event a cache carries without one is a refocusing pulse at a
-flip angle of 162 to 198 degrees and an excitation otherwise; 0
-without RF;</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rf_delay_us</span></code>: RF delay from the block’s start, in µs;</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rf_channels</span></code>: the transmit channels the RF waveform holds, one
-after another over one time base for a dynamic pTx pulse; 0 without
-RF;</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rf_grad_constant</span></code>, <code class="docutils literal notranslate"><span class="pre">rf_grad_level</span></code>: 1 where every instance of
-the block’s position plays its RF pulse under one gradient,
-steady from the pulse’s first sample to its last as
-<code class="docutils literal notranslate"><span class="pre">pypulseqpp.Sequence.rf_gradients</span></code> finds it, and the block
-carries no rotation, so the scanner may move the excitation by a
-carrier offset; and <code class="docutils literal notranslate"><span class="pre">(blocks,</span> <span class="pre">3)</span></code>, that gradient along x, y and z
-over the amplitude of the event playing it there;</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rf_freq_variable</span></code>, <code class="docutils literal notranslate"><span class="pre">rf_freq_mean_hz</span></code>: 1 where the repetitions
-play the RF pulse at the block’s position within the repetition at
-more than one frequency offset, the slices of a stack, more than
-0.5 Hz apart; and the mean offset over them, in Hz, the
-field-of-view offset included: the centre of the positioned stack,
-at which the receive-gain prescan plays the pulse. 0 without RF;</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">gradient_hz_per_m</span></code>: <code class="docutils literal notranslate"><span class="pre">(blocks,</span> <span class="pre">3)</span></code>, the amplitude along the
-logical x, y and z axes: the factor on the shape of the gradient
-event, or on the wave, the block plays there, each normalised to a
-largest magnitude of one;</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">wave</span></code>: the wave the block plays, as indexed by the
-subsequence’s <code class="docutils literal notranslate"><span class="pre">waves</span></code> in <a class="reference internal" href="pulserver.ir.segmentation.html#pulserver.ir.segmentation" title="pulserver.ir.segmentation"><code class="xref py py-func docutils literal notranslate"><span class="pre">segmentation()</span></code></a>, or -1 for a block that
-plays its gradient events as they are. A block plays one at every
-segment position where an instance carries a rotation other than
-the identity, or plays a gradient definition or shape other than
-the one the position’s events are prepared with: its gradient
-events combined and turned by its rotation, so that the
-prescription’s rotation is the only one the scanner applies;</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">norot</span></code>, <code class="docutils literal notranslate"><span class="pre">nopos</span></code>: the block’s NOROT and NOPOS flags;</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">adc</span></code>, <code class="docutils literal notranslate"><span class="pre">adc_freq_hz</span></code>, <code class="docutils literal notranslate"><span class="pre">adc_phase_rad</span></code>: whether the block
-acquires, and its frequency and phase offsets;</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">adc_delay_us</span></code>, <code class="docutils literal notranslate"><span class="pre">adc_dwell_ns</span></code>, <code class="docutils literal notranslate"><span class="pre">adc_samples</span></code>: the ADC delay
-from the block’s start, dwell time and sample count; 0 without ADC;</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">trid</span></code>: the TRID group in force, 0 when ungrouped;</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">trigger_channel</span></code>, <code class="docutils literal notranslate"><span class="pre">trigger_delay_us</span></code>, <code class="docutils literal notranslate"><span class="pre">trigger_duration_us</span></code>:
-the Pulseq channel code of the output trigger the block fires (1
-<code class="docutils literal notranslate"><span class="pre">osc0</span></code>, 2 <code class="docutils literal notranslate"><span class="pre">osc1</span></code>, 3 <code class="docutils literal notranslate"><span class="pre">ext1</span></code>), its delay from the block’s start
-and its duration, in µs; -1, 0 and 0 where it fires none;</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rf_shim</span></code>, <code class="docutils literal notranslate"><span class="pre">rf_shim_span</span></code>: the complex weight per transmit
-channel of every RF shim played, concatenated in play order, and
-<code class="docutils literal notranslate"><span class="pre">(blocks,</span> <span class="pre">2)</span></code>, the start and stop of each block’s weights in it;
-an empty span for a block without one.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">subsequence</span></code>, <code class="docutils literal notranslate"><span class="pre">segment</span></code>: indices of the sequence file in the chain and
+the segment in its cache.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">duration_us</span></code>: block duration in µs.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rf_amp_hz</span></code>, <code class="docutils literal notranslate"><span class="pre">rf_freq_hz</span></code>, <code class="docutils literal notranslate"><span class="pre">rf_phase_rad</span></code>: RF amplitude (gamma B1),
+frequency offset and phase offset. Offsets in ppm are converted at the
+field strength used to generate the cache. Zero without RF.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rf_use</span></code>: <code class="docutils literal notranslate"><span class="pre">PULSEG_RF_USE_*</span></code> code, including 1 for excitation and 2 for
+refocusing. If the sequence does not specify the use, pypulseqpp detects it
+when reading the chain. For a cached RF event without a use code, flip
+angles from 162 to 198 degrees identify refocusing pulses; other angles
+identify excitation pulses. Zero without RF.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rf_delay_us</span></code>: RF delay from the start of the block, in µs.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rf_channels</span></code>: number of transmit channels. In a dynamic pTx pulse the
+channel waveforms are stored consecutively on a shared time base. Zero
+without RF.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rf_grad_constant</span></code>, <code class="docutils literal notranslate"><span class="pre">rf_grad_level</span></code>: the flag is 1 if every instance of
+this segment position plays RF under a common gradient that remains constant
+from the first to the last RF sample (as determined by
+<code class="docutils literal notranslate"><span class="pre">pypulseqpp.Sequence.rf_gradients</span></code>), and the block carries no rotation.
+The scanner can then shift the excitation by adjusting the RF carrier
+frequency. The level array, of shape <code class="docutils literal notranslate"><span class="pre">(blocks,</span> <span class="pre">3)</span></code>, gives the gradient
+along x, y and z relative to the amplitude of the corresponding event.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rf_freq_variable</span></code>, <code class="docutils literal notranslate"><span class="pre">rf_freq_mean_hz</span></code>: the flag is 1 if the RF frequency
+offsets at the corresponding position across repetitions differ by more
+than 0.5 Hz (e.g. slices in a stack). The mean offset in Hz includes the
+field-of-view offset, corresponding to the stack centre used for the
+receive-gain prescan. Zero without RF.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">gradient_hz_per_m</span></code>: array of shape <code class="docutils literal notranslate"><span class="pre">(blocks,</span> <span class="pre">3)</span></code> giving gradient
+amplitude on the logical x, y and z axes. Each value scales an event shape
+or wave normalised to unit peak magnitude.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">wave</span></code>: index into the subsequence’s <code class="docutils literal notranslate"><span class="pre">waves</span></code> in <a class="reference internal" href="pulserver.ir.segmentation.html#pulserver.ir.segmentation" title="pulserver.ir.segmentation"><code class="xref py py-func docutils literal notranslate"><span class="pre">segmentation()</span></code></a>,
+or -1 if the block uses the original gradient events. A position uses
+waves if any instance has a non-identity rotation or a different gradient
+definition or shape from the prepared events. A wave combines and rotates
+the events in advance, leaving only prescription rotation for the scanner.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">norot</span></code>, <code class="docutils literal notranslate"><span class="pre">nopos</span></code>: NOROT and NOPOS flags of the block.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">adc</span></code>, <code class="docutils literal notranslate"><span class="pre">adc_freq_hz</span></code>, <code class="docutils literal notranslate"><span class="pre">adc_phase_rad</span></code>: whether the block acquires
+data, and the ADC frequency and phase offsets.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">adc_delay_us</span></code>, <code class="docutils literal notranslate"><span class="pre">adc_dwell_ns</span></code>, <code class="docutils literal notranslate"><span class="pre">adc_samples</span></code>: ADC delay from the
+block start, dwell time and sample count. Zero without ADC.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">trid</span></code>: active TRID group, or 0 if ungrouped.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">trigger_channel</span></code>, <code class="docutils literal notranslate"><span class="pre">trigger_delay_us</span></code>, <code class="docutils literal notranslate"><span class="pre">trigger_duration_us</span></code>: Pulseq
+output trigger channel code (1 <code class="docutils literal notranslate"><span class="pre">osc0</span></code>, 2 <code class="docutils literal notranslate"><span class="pre">osc1</span></code>, 3 <code class="docutils literal notranslate"><span class="pre">ext1</span></code>), delay
+from the block start and duration in µs. Respectively -1, 0 and 0 if no
+output trigger is fired.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rf_shim</span></code>, <code class="docutils literal notranslate"><span class="pre">rf_shim_span</span></code>: complex transmit-channel weights for all RF
+shims, concatenated in execution order, and a <code class="docutils literal notranslate"><span class="pre">(blocks,</span> <span class="pre">2)</span></code> array of
+start and stop indices into those weights. Empty span without a shim.</p></li>
 </ul>
-<p>With <code class="docutils literal notranslate"><span class="pre">waveforms</span></code>, also:</p>
+<p>With <code class="docutils literal notranslate"><span class="pre">waveforms=True</span></code>, the dictionary also contains:</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">rf_center_us</span></code>: the time of the RF centre the design records, from
-the block’s start, in µs; NaN without RF;</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rf_time_us</span></code>, <code class="docutils literal notranslate"><span class="pre">rf_waveform_hz</span></code>: the samples of every played RF
-pulse, or the corners of one given at time points, concatenated in
-play order: their times from the block’s start, in µs, and the
-instance’s amplitude times the magnitude shape and <code class="docutils literal notranslate"><span class="pre">exp(i</span> <span class="pre">phase)</span></code>
-of the phase shape its definition carries, complex, in Hz. The
-pulse plays each sample turned by the phase offset and advancing at
-the frequency offset from its start. The channels of a pTx pulse
-follow one another, each over the one time base;</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rf_span</span></code>: <code class="docutils literal notranslate"><span class="pre">(blocks,</span> <span class="pre">2)</span></code>, the start and stop of each block’s
-RF in those arrays; empty without RF;</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">gradient_time_us</span></code>, <code class="docutils literal notranslate"><span class="pre">gradient_waveform_hz_per_m</span></code>: the corners of
-every played gradient, concatenated in play order: their times from
-the block’s start, in µs, and the gradient there, the amplitude
-times the shape or wave the instance plays. A waveform on the
-gradient raster holds its end values over the half raster
-intervals before its first sample and after its last. A rotated
-wave takes the corners of every gradient event it combines, or the
-raster centres across them when one is an arbitrary gradient on
-the raster;</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">gradient_span</span></code>: <code class="docutils literal notranslate"><span class="pre">(blocks,</span> <span class="pre">3,</span> <span class="pre">2)</span></code>, the start and stop of each
-block’s gradient along x, y and z in those arrays; empty without
-one;</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">adc_phase_modulation_rad</span></code>: the phase modulation of every played
-readout, one phase per sample in radians, concatenated in play
-order; the receiver phase of a sample is the ADC phase offset, plus
-its frequency offset times the time since the ADC’s start, plus
-this. Empty for a cache converted here;</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">adc_modulation_span</span></code>: <code class="docutils literal notranslate"><span class="pre">(blocks,</span> <span class="pre">2)</span></code>, the start and stop of each
-block’s modulation in that array; empty without one.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rf_center_us</span></code>: design-specified RF centre time relative to the start of
+each block, in µs. NaN without RF.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rf_time_us</span></code>, <code class="docutils literal notranslate"><span class="pre">rf_waveform_hz</span></code>: RF samples (or corners for pulses
+defined at explicit time points), concatenated in execution order. Times
+are relative to the start of each block, in µs; complex waveform values
+are the instance amplitude times the magnitude shape and <code class="docutils literal notranslate"><span class="pre">exp(i</span> <span class="pre">phase)</span></code>
+of the event’s phase shape, in Hz. During playout, the phase offset rotates
+each sample and the frequency offset advances its phase from the start of
+the pulse. Channels of a pTx pulse are concatenated on a shared time base.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rf_span</span></code>: array of shape <code class="docutils literal notranslate"><span class="pre">(blocks,</span> <span class="pre">2)</span></code> giving start and stop indices
+for the RF waveform of each block. Empty without RF.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">gradient_time_us</span></code>, <code class="docutils literal notranslate"><span class="pre">gradient_waveform_hz_per_m</span></code>: gradient corners,
+concatenated in execution order. Times are relative to the block start,
+in µs; gradient values are instance amplitudes times event shapes or waves.
+Raster-sampled waveforms hold their end values over the half raster
+intervals before the first and after the last sample. A rotated wave
+combines the corners of its source events, or uses raster centres if any
+source is an arbitrary gradient on the raster.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">gradient_span</span></code>: array of shape <code class="docutils literal notranslate"><span class="pre">(blocks,</span> <span class="pre">3,</span> <span class="pre">2)</span></code> giving start and stop
+indices for each block and logical gradient axis. Empty without gradient.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">adc_phase_modulation_rad</span></code>: readout phase modulation in radians,
+concatenated in execution order, one value per ADC sample. The receiver
+phase also includes the ADC phase offset and the phase accumulated at its
+frequency offset since ADC start. Empty for caches converted here.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">adc_modulation_span</span></code>: array of shape <code class="docutils literal notranslate"><span class="pre">(blocks,</span> <span class="pre">2)</span></code> giving start and
+stop indices for each block’s phase modulation. Empty without modulation.</p></li>
 </ul>
 <p class="rubric">Examples</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span>

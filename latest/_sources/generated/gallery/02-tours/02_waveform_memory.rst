@@ -22,19 +22,19 @@
 Fitting a spiral scan into the waveform memory
 ==================================================
 
-A spiral readout is an arbitrary gradient waveform, and a scanner plays it
-from a waveform memory of fixed size on each gradient axis. This tour converts
-a 2D spiral gradient echo for a given memory and sequencer, and plays the
-cache as the scanner's playout would.
+Spiral readouts require arbitrary gradient waveforms stored in the
+scanner's finite waveform memory on each gradient axis. This tour
+converts a 2D spiral gradient echo under specified memory and sequencer
+constraints and inspects the resulting playout.
 
 **Learning objectives**
 
 - Describe a playout's waveform memory with ``WaveBudget``.
-- Read whether the waves are held at once or streamed through slots, with
-  ``plan_waves``.
-- Check that the waves of each segment instance load before it starts.
-- Follow the slots the playout reads, with ``playout``.
-- Check that the sequencer's gaps leave the scan time unchanged, with
+- Determine whether waveforms are stored simultaneously or streamed through
+  slots with ``plan_waves``.
+- Check that the waveforms of each segment instance load before execution.
+- Inspect the slots read during execution using ``playout``.
+- Verify that sequencer gaps do not change scan duration with
   ``SequencerTiming``.
 
 **Prerequisites:** lesson 4 of the :doc:`course </examples/course>`.
@@ -78,18 +78,19 @@ instances.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 52-60
+.. GENERATED FROM PYTHON SOURCE LINES 52-61
 
 Waves held at once
 ------------------
 
-A :class:`~pulserver.ir.WaveBudget` states how many samples each gradient
-axis holds and at which raster. :func:`~pulserver.ir.convert` lays the
-waves out for it, and :func:`~pulserver.ir.plan_waves` reads the layout the
-cache carries. With room for every wave, the layout is *resident*: each
-interleave has its own region, loaded once before the scan.
+A :class:`~pulserver.ir.WaveBudget` specifies the waveform memory capacity
+in samples per gradient axis and the associated raster.
+:func:`~pulserver.ir.convert` lays out the waveforms under these constraints;
+:func:`~pulserver.ir.plan_waves` retrieves that layout from the cache.
+When all waveforms fit, the layout is *resident*: each interleave
+occupies a dedicated memory region that is loaded before the scan.
 
-.. GENERATED FROM PYTHON SOURCE LINES 60-65
+.. GENERATED FROM PYTHON SOURCE LINES 61-66
 
 .. code-block:: Python
 
@@ -111,16 +112,16 @@ interleave has its own region, loaded once before the scan.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 66-72
+.. GENERATED FROM PYTHON SOURCE LINES 67-73
 
 Waves streamed through slots
 ----------------------------
 
-With less memory the interleaves cannot all be held. Each segment position
-that plays waves then holds a ring of ``slots`` regions, and the n-th
-instance of a segment plays slot ``n % slots`` while the next ones load.
+When the memory cannot store all interleaves simultaneously, each segment's
+waveform position is assigned a circular buffer of ``slots`` memory regions.
+The n-th segment instance uses slot ``n % slots`` while subsequent waveforms load.
 
-.. GENERATED FROM PYTHON SOURCE LINES 72-77
+.. GENERATED FROM PYTHON SOURCE LINES 73-78
 
 .. code-block:: Python
 
@@ -142,12 +143,12 @@ instance of a segment plays slot ``n % slots`` while the next ones load.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 78-80
+.. GENERATED FROM PYTHON SOURCE LINES 79-81
 
-A memory that holds neither layout refuses the conversion, and the message
-states what the waves need.
+If neither layout fits the available memory, conversion fails and reports
+the waveform memory requirement.
 
-.. GENERATED FROM PYTHON SOURCE LINES 80-85
+.. GENERATED FROM PYTHON SOURCE LINES 81-86
 
 .. code-block:: Python
 
@@ -169,17 +170,18 @@ states what the waves need.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 86-93
+.. GENERATED FROM PYTHON SOURCE LINES 87-95
 
 Loading in time
 ---------------
 
-Streamed waves must be loaded before their instance starts. With a load
-rate (``load_us_per_sample``) the plan checks it, on the playout's
-timeline scaled by ``headroom``, and reports the least spare time, in µs.
-A load rate the TR cannot absorb refuses the conversion.
+Streamed waveforms must be available before their segment instance starts.
+Given the transfer time per sample (``load_us_per_sample``), the plan checks
+the execution timeline scaled by ``headroom`` and reports the minimum spare
+time in µs. Conversion fails if the specified transfer rate is insufficient
+to load the waveforms within the available time.
 
-.. GENERATED FROM PYTHON SOURCE LINES 93-104
+.. GENERATED FROM PYTHON SOURCE LINES 95-106
 
 .. code-block:: Python
 
@@ -208,16 +210,16 @@ A load rate the TR cannot absorb refuses the conversion.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 105-111
+.. GENERATED FROM PYTHON SOURCE LINES 107-113
 
 Slots the playout reads
 -----------------------
 
-:func:`~pulserver.ir.playout` runs the C library's playout stages over a
-backend that plays nothing and records each block: its segment, the
-instance of that segment, and the slot its wave is read from.
+The :func:`~pulserver.ir.playout` function executes the C library's playout
+stages with a backend that records blocks without hardware execution.
+The records identify the virtual segment, segment instance and waveform slot.
 
-.. GENERATED FROM PYTHON SOURCE LINES 111-131
+.. GENERATED FROM PYTHON SOURCE LINES 113-133
 
 .. code-block:: Python
 
@@ -248,18 +250,18 @@ instance of that segment, and the slot its wave is read from.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 132-140
+.. GENERATED FROM PYTHON SOURCE LINES 134-142
 
 Sequencer gaps
 --------------
 
-A sequencer takes a short gap after every segment instance. A
-:class:`~pulserver.ir.SequencerTiming` states it, and the conversion places
-each gap in the silence an instance ends on or in the delay that follows,
-so the scan keeps the duration its file states; where neither has room,
-the conversion is refused.
+The sequencer introduces a short gap after each segment instance, as specified
+by :class:`~pulserver.ir.SequencerTiming`. Conversion accounts for these
+gaps within the inactive interval at the end of the segment instance or the
+following delay to preserve the specified scan duration. If neither interval
+is sufficient, conversion fails.
 
-.. GENERATED FROM PYTHON SOURCE LINES 140-146
+.. GENERATED FROM PYTHON SOURCE LINES 142-148
 
 .. code-block:: Python
 
@@ -283,22 +285,22 @@ the conversion is refused.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 147-156
+.. GENERATED FROM PYTHON SOURCE LINES 149-158
 
 Take-home
 ---------
 
-- The waveform memory is a property of the scanner, stated by a
-  ``WaveBudget``; the conversion lays the waves out for it.
-- Waves that do not fit at once stream through a ring of slots; their
-  loading is checked against the playout's timeline.
-- Sequencer gaps are absorbed by the silence and the delays of the scan, so
-  the played duration equals the designed one.
+- ``WaveBudget`` describes the scanner's waveform memory; conversion
+  determines the memory layout within this constraint.
+- Waveforms that cannot be stored simultaneously are streamed through a
+  circular buffer of slots, with loading checked against the execution timeline.
+- Sequencer gaps are accounted for within existing inactive intervals and
+  delays to preserve the designed scan duration.
 
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.302 seconds)
+   **Total running time of the script:** (0 minutes 0.393 seconds)
 
 
 .. _sphx_glr_download_generated_gallery_02-tours_02_waveform_memory.py:

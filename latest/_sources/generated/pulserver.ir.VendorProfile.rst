@@ -29,15 +29,3 @@
 
 
 
-.. rubric:: Attributes
-
-.. autosummary::
-   :toctree:
-   :nosignatures:
-
-   ~VendorProfile.grad_sample
-   ~VendorProfile.grad_amplitude
-   ~VendorProfile.rf_sample
-   ~VendorProfile.rf_amplitude
-   ~VendorProfile.rf_phase
-   ~VendorProfile.rf_frequency

@@ -522,14 +522,13 @@
 <dt class="sig sig-object py" id="pulserver.virtual.PhysiologicalField">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pulserver.virtual.</span></span><span class="sig-name descname"><span class="pre">PhysiologicalField</span></span><a class="reference internal" href="../_modules/pulserver/virtual/_physiology.html#PhysiologicalField"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.virtual.PhysiologicalField" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
-<p>A field offset common to the whole object, a sum of sinusoids of time.</p>
-<p>At time <code class="docutils literal notranslate"><span class="pre">t</span></code>, in s from the start of the scan, the field is
-<code class="docutils literal notranslate"><span class="pre">sum_k</span> <span class="pre">a_k</span> <span class="pre">sin(2</span> <span class="pre">pi</span> <span class="pre">t</span> <span class="pre">/</span> <span class="pre">T_k</span> <span class="pre">+</span> <span class="pre">phi_k)</span></code> Hz. Each readout precesses by the
-offset at its excitation from that excitation’s time on, so the image of
-a shot moves along its phase encode as a field moves it; changes during
-an echo train are neglected. The phase is applied to the whole readout,
-so a pathway carried from an earlier excitation takes the latest
-excitation’s phase only, which a spoiled scan barely sees.</p>
+<p>Spatially uniform, time-varying field offset represented by a sum of sinusoids.</p>
+<p>At scan time <code class="docutils literal notranslate"><span class="pre">t</span></code> (s), the frequency offset is <code class="docutils literal notranslate"><span class="pre">sum_k</span> <span class="pre">a_k</span> <span class="pre">sin(2</span> <span class="pre">pi</span> <span class="pre">t</span> <span class="pre">/</span> <span class="pre">T_k</span> <span class="pre">+</span>
+<span class="pre">phi_k)</span></code> Hz. Each readout uses the offset at its excitation and accumulates phase from
+that time, approximating shot-dependent off-resonance shifts along phase encoding.
+Variation within an echo train is neglected. The phase is applied to the entire
+readout: surviving pathways from earlier excitations use only the most recent
+excitation’s phase, an approximation most appropriate for spoiled sequences.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -557,7 +556,7 @@ of the order a 7T brain sees:</p>
 
 <section id="gallery-examples-using-physiologicalfield">
 <h2>Gallery examples using <code class="docutils literal notranslate"><span class="pre">PhysiologicalField</span></code><a class="headerlink" href="#gallery-examples-using-physiologicalfield" title="Link to this heading">#</a></h2>
-<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an ISMRMRD (MRD) stream: a header followed by one acquisition per readout. Pulserver enriches this stream with information from the Pulseq sequence before it reaches your reconstruction plugin. In this lesson, you inspect the stream and learn how to group readouts into reconstruction units. Lesson 7 uses these units to reconstruct images."><img alt="" src="../_images/sphx_glr_06_reconstruction_plugin_thumb.png" />
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an MRD stream consisting of a header and one acquisition per readout. Pulserver enriches this stream using the Pulseq design before the reconstruction plugin receives it. This lesson examines the MRD metadata and the grouping of readouts into reconstruction units. Lesson 7 uses these units to reconstruct images."><img alt="" src="../_images/sphx_glr_06_reconstruction_plugin_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/06_reconstruction_plugin.html"><span class="doc">6. MRD data received by the recon</span></a></p>
   <div class="sphx-glr-thumbnail-title">6. MRD data received by the recon</div>
 </div></div></section>

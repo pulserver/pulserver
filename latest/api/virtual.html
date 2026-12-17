@@ -560,7 +560,7 @@
 <td><p>Elliptical tissue region with uniform MR properties.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.virtual.localizer.html#pulserver.virtual.localizer" title="pulserver.virtual.localizer"><code class="xref py py-obj docutils literal notranslate"><span class="pre">localizer</span></code></a></p></td>
-<td><p>The axial, coronal and sagittal images of a phantom’s proton density through a point, as DICOM, drawn from its ground truth with no sequence played.</p></td>
+<td><p>Generate DICOM axial, coronal and sagittal localizers through a point directly from the phantom’s proton-density ground truth, without sequence simulation.</p></td>
 </tr>
 </tbody>
 </table>
@@ -579,7 +579,7 @@
 <td><p>Transmit and receive coil models or field maps, including the default transmit shim and VOP data where supplied.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.virtual.COILS.html#pulserver.virtual.COILS" title="pulserver.virtual.COILS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">COILS</span></code></a></p></td>
-<td><p>The virtual scanner’s coils by name, <code class="docutils literal notranslate"><span class="pre">transmit/receive</span></code>: the body coil both ways, the body coil with a 48-channel receive head array, and an 8-channel parallel-transmit head coil with a 32-channel receive head array.</p></td>
+<td><p>Available coil models indexed by <code class="docutils literal notranslate"><span class="pre">transmit/receive</span></code>: body transmit/receive coil, body transmit coil with 48-channel receive head array, and 8-channel parallel-transmit head coil with 32-channel receive head array.</p></td>
 </tr>
 </tbody>
 </table>

@@ -522,9 +522,9 @@
 <dt class="sig sig-object py" id="pulserver.recon.ReconPlugin.finish">
 <span class="sig-prename descclassname"><span class="pre">ReconPlugin.</span></span><span class="sig-name descname"><span class="pre">finish</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/recon/plugin.html#ReconPlugin.finish"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.recon.ReconPlugin.finish" title="Link to this definition">#</a></dt>
 <dd><p>Run once, after the last unit has been reconstructed.</p>
-<p>A <a class="reference internal" href="pulserver.recon.ReconResult.html#pulserver.recon.ReconResult" title="pulserver.recon.ReconResult"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReconResult</span></code></a> takes its geometry from an acquisition of its
-unit, and this has none, so it returns <code class="docutils literal notranslate"><span class="pre">ismrmrd</span></code> outputs or <code class="docutils literal notranslate"><span class="pre">None</span></code>.
-The default returns <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p>
+<p>This hook has no reconstruction unit from which a <a class="reference internal" href="pulserver.recon.ReconResult.html#pulserver.recon.ReconResult" title="pulserver.recon.ReconResult"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReconResult</span></code></a> could
+derive geometry; return native <code class="docutils literal notranslate"><span class="pre">ismrmrd</span></code> outputs instead, or <code class="docutils literal notranslate"><span class="pre">None</span></code> (the
+default).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>context</strong> (<a class="reference internal" href="pulserver.recon.ReconContext.html#pulserver.recon.ReconContext" title="pulserver.recon.ReconContext"><em>ReconContext</em></a>) – The scan context given to <a class="reference internal" href="pulserver.recon.ReconPlugin.startup.html#pulserver.recon.ReconPlugin.startup" title="pulserver.recon.ReconPlugin.startup"><code class="xref py py-meth docutils literal notranslate"><span class="pre">startup()</span></code></a>.</p>
@@ -549,7 +549,7 @@ The default returns <code class="docutils literal notranslate"><span class="pre"
 
 <section id="gallery-examples-using-reconplugin-finish">
 <h2>Gallery examples using <code class="docutils literal notranslate"><span class="pre">ReconPlugin.finish</span></code><a class="headerlink" href="#gallery-examples-using-reconplugin-finish" title="Link to this heading">#</a></h2>
-<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an ISMRMRD (MRD) stream: a header followed by one acquisition per readout. Pulserver enriches this stream with information from the Pulseq sequence before it reaches your reconstruction plugin. In this lesson, you inspect the stream and learn how to group readouts into reconstruction units. Lesson 7 uses these units to reconstruct images."><img alt="" src="../_images/sphx_glr_06_reconstruction_plugin_thumb.png" />
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an MRD stream consisting of a header and one acquisition per readout. Pulserver enriches this stream using the Pulseq design before the reconstruction plugin receives it. This lesson examines the MRD metadata and the grouping of readouts into reconstruction units. Lesson 7 uses these units to reconstruct images."><img alt="" src="../_images/sphx_glr_06_reconstruction_plugin_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/06_reconstruction_plugin.html"><span class="doc">6. MRD data received by the recon</span></a></p>
   <div class="sphx-glr-thumbnail-title">6. MRD data received by the recon</div>
 </div></div></section>

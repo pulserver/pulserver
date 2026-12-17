@@ -66,8 +66,8 @@
     <link rel="icon" href="../_static/pulserver-mark.svg"/>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="SequencerTiming.tail_us" href="pulserver.ir.SequencerTiming.tail_us.html" />
-    <link rel="prev" title="SequencerTiming.rf_tail_us" href="pulserver.ir.SequencerTiming.rf_tail_us.html" />
+    <link rel="next" title="WaveBudget" href="pulserver.ir.WaveBudget.html" />
+    <link rel="prev" title="SequencerTiming.quiet_tail_us" href="pulserver.ir.SequencerTiming.quiet_tail_us.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="latest" />
@@ -520,10 +520,10 @@
 <dl class="py property">
 <dt class="sig sig-object py" id="pulserver.ir.SequencerTiming.shortest_wait_segment_us">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">SequencerTiming.</span></span><span class="sig-name descname"><span class="pre">shortest_wait_segment_us</span></span><a class="headerlink" href="#pulserver.ir.SequencerTiming.shortest_wait_segment_us" title="Link to this definition">#</a></dt>
-<dd><p>Shortest pure delay a conversion makes a wait of its own, in µs.</p>
-<p><code class="docutils literal notranslate"><span class="pre">min_wait_us</span></code> plus twice <code class="docutils literal notranslate"><span class="pre">gap_us</span></code> plus <code class="docutils literal notranslate"><span class="pre">tail_us</span></code>: the wait gives
-back its own gap and the gap and tail of an instance before it that
-ends on no silence, and still waits <code class="docutils literal notranslate"><span class="pre">min_wait_us</span></code>.</p>
+<dd><p>Minimum pure-delay duration forming a separate waiting segment, in µs.</p>
+<p>The sum <code class="docutils literal notranslate"><span class="pre">min_wait_us</span> <span class="pre">+</span> <span class="pre">2</span> <span class="pre">*</span> <span class="pre">gap_us</span> <span class="pre">+</span> <span class="pre">tail_us</span></code> accommodates the
+minimum wait, its own gap, and the gap and tail of a preceding instance
+without a quiet tail.</p>
 </dd></dl>
 
 </section>
@@ -540,20 +540,20 @@ ends on no silence, and still waits <code class="docutils literal notranslate"><
                   
 <div class="prev-next-area">
     <a class="left-prev"
-       href="pulserver.ir.SequencerTiming.rf_tail_us.html"
+       href="pulserver.ir.SequencerTiming.quiet_tail_us.html"
        title="previous page">
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">SequencerTiming.rf_tail_us</p>
+        <p class="prev-next-title">SequencerTiming.quiet_tail_us</p>
       </div>
     </a>
     <a class="right-next"
-       href="pulserver.ir.SequencerTiming.tail_us.html"
+       href="pulserver.ir.WaveBudget.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">SequencerTiming.tail_us</p>
+        <p class="prev-next-title">WaveBudget</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>

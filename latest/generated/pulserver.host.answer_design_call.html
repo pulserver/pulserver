@@ -520,20 +520,19 @@
 <dl class="py function">
 <dt class="sig sig-object py" id="pulserver.host.answer_design_call">
 <span class="sig-prename descclassname"><span class="pre">pulserver.host.</span></span><span class="sig-name descname"><span class="pre">answer_design_call</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/host/_service.html#answer_design_call"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.host.answer_design_call" title="Link to this definition">#</a></dt>
-<dd><p>Answer one design call: exit status 0 and its reply, or 1 and an <code class="docutils literal notranslate"><span class="pre">ERROR</span></code> line.</p>
-<p><code class="docutils literal notranslate"><span class="pre">name</span></code> is <code class="docutils literal notranslate"><span class="pre">list</span></code>, <code class="docutils literal notranslate"><span class="pre">validate</span></code>, <code class="docutils literal notranslate"><span class="pre">generate</span></code> or <code class="docutils literal notranslate"><span class="pre">import</span></code>, and
-<code class="docutils literal notranslate"><span class="pre">inputs</span></code> the keyword arguments of <code class="docutils literal notranslate"><span class="pre">list_protocol</span></code>,
-<code class="docutils literal notranslate"><span class="pre">validate</span></code>, <code class="docutils literal notranslate"><span class="pre">generate</span></code> or <code class="docutils literal notranslate"><span class="pre">import_chain</span></code>. An exception a
-plugin raises is an <code class="docutils literal notranslate"><span class="pre">ERROR</span></code> reply like any other.</p>
+<dd><p>Process one design command and return its exit status and reply text.</p>
+<p>The command-specific keyword arguments are passed to <code class="docutils literal notranslate"><span class="pre">list_protocol</span></code>,
+<code class="docutils literal notranslate"><span class="pre">validate</span></code>, <code class="docutils literal notranslate"><span class="pre">generate</span></code> or <code class="docutils literal notranslate"><span class="pre">import_chain</span></code>. Failure, including a
+plugin exception, returns an <code class="docutils literal notranslate"><span class="pre">ERROR</span></code> line.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>name</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – <code class="docutils literal notranslate"><span class="pre">list</span></code>, <code class="docutils literal notranslate"><span class="pre">validate</span></code>, <code class="docutils literal notranslate"><span class="pre">generate</span></code> or <code class="docutils literal notranslate"><span class="pre">import</span></code>.</p></li>
-<li><p><strong>**inputs</strong> – Keyword arguments of the call named.</p></li>
+<li><p><strong>**inputs</strong> – Keyword arguments of the requested command.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>Exit status and the reply text.</p>
+<dd class="field-even"><p>Exit status (0 on success, 1 on error) and reply text.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)">tuple</a> of (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)">int</a>, <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a>)</p>

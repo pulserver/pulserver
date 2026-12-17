@@ -520,7 +520,7 @@
 <dl class="py method">
 <dt class="sig sig-object py" id="pulserver.recon.Prewhiten.startup">
 <span class="sig-prename descclassname"><span class="pre">Prewhiten.</span></span><span class="sig-name descname"><span class="pre">startup</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/recon/gadgets.html#Prewhiten.startup"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.recon.Prewhiten.startup" title="Link to this definition">#</a></dt>
-<dd><p>Begin a stream; take the exam’s stored noise covariance when its coil labels are those of the header.</p>
+<dd><p>Initialize the stream using exam noise covariance if its coil labels match the MRD header.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>context</strong> (<a class="reference internal" href="pulserver.recon.ReconContext.html#pulserver.recon.ReconContext" title="pulserver.recon.ReconContext"><em>ReconContext</em></a>) – The stream’s scan context; <code class="docutils literal notranslate"><span class="pre">context.noise</span></code> is reset.</p>

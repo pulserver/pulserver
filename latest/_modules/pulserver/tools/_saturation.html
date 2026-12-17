@@ -463,24 +463,25 @@
 <div class="viewcode-block" id="saturation_band_entries">
 <a class="viewcode-back" href="../../../generated/pulserver.tools.saturation_band_entries.html#pulserver.tools.saturation_band_entries">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">saturation_band_entries</span><span class="p">(</span><span class="n">count</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="n">ProtocolKey</span><span class="p">,</span> <span class="n">Entry</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""Return the protocol entries of ``count`` explicit saturation bands, none of them on.</span>
+<span class="w">    </span><span class="sd">"""Return protocol entries for explicit saturation bands, initially disabled.</span>
 
-<span class="sd">    ``exsat_mask`` has bit ``n - 1`` set for each band ``n`` the operator</span>
-<span class="sd">    places on the console's graphic Rx. Each band has its normal along the</span>
-<span class="sd">    physical axes, its centre's distance from the isocentre along it and its</span>
-<span class="sd">    thickness, in mm on the console. A band starts outside a head's field of</span>
-<span class="sd">    view, so one the operator has not placed saturates nothing imaged.</span>
-<span class="sd">    :func:`saturation_band_arguments` turns the values into a sequence function's.</span>
+<span class="sd">    In the console's graphical prescription, bit ``n - 1`` of</span>
+<span class="sd">    ``exsat_mask`` enables band ``n``. Each band is defined by a normal</span>
+<span class="sd">    in the physical frame, centre position relative to isocentre along the</span>
+<span class="sd">    normal and thickness (position and thickness in mm at the console). The</span>
+<span class="sd">    default position is outside a typical head FOV.</span>
+<span class="sd">    :func:`saturation_band_arguments` converts these entries to</span>
+<span class="sd">    sequence-function arguments.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    count : int</span>
-<span class="sd">        Bands offered, 1 to 6.</span>
+<span class="sd">        Number of available bands, 1 to 6.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
 <span class="sd">    dict</span>
-<span class="sd">        Entry by protocol key, to be merged into a plugin's ``protocol``.</span>
+<span class="sd">        Entry definitions by protocol key, for inclusion in the plugin protocol.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
@@ -532,37 +533,37 @@
 <div class="viewcode-block" id="saturation_band_arguments">
 <a class="viewcode-back" href="../../../generated/pulserver.tools.saturation_band_arguments.html#pulserver.tools.saturation_band_arguments">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">saturation_band_arguments</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">count</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""Return ``args`` with the console's bands as the ``sat&lt;n&gt;_*`` arguments a sequence function plays.</span>
+<span class="w">    </span><span class="sd">"""Convert console saturation-band arguments to sequence-function arguments.</span>
 
-<span class="sd">    The console's ``exsat_mask`` and ``exsat&lt;n&gt;_normal_&lt;axis&gt;``,</span>
-<span class="sd">    ``exsat&lt;n&gt;_loc`` and ``exsat&lt;n&gt;_thickness`` (:func:`saturation_band_entries`)</span>
-<span class="sd">    are replaced by ``sat&lt;n&gt;_normal_&lt;axis&gt;``, ``sat&lt;n&gt;_position`` and</span>
-<span class="sd">    ``sat&lt;n&gt;_thickness``. A band is in the physical frame, as the console</span>
-<span class="sd">    prescribes it: its normal along the physical axes, its position from the</span>
-<span class="sd">    isocentre and its thickness, in metres. A band the mask leaves off is passed</span>
-<span class="sd">    at zero thickness, which the sequence function leaves out.</span>
+<span class="sd">    Replace the console mask and ``exsat&lt;n&gt;_normal_&lt;axis&gt;``,</span>
+<span class="sd">    ``exsat&lt;n&gt;_loc`` and ``exsat&lt;n&gt;_thickness`` entries (from</span>
+<span class="sd">    :func:`saturation_band_entries``) with ``sat&lt;n&gt;_normal_&lt;axis&gt;``,</span>
+<span class="sd">    ``sat&lt;n&gt;_position`` and ``sat&lt;n&gt;_thickness``. Normals are expressed in</span>
+<span class="sd">    the physical frame; position and thickness are in metres. Disabled</span>
+<span class="sd">    bands receive zero thickness and are omitted by the sequence function.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    args : mapping</span>
-<span class="sd">        The protocol's arguments, holding the entries of ``count`` bands.</span>
+<span class="sd">        Protocol arguments containing the entries for all available bands.</span>
 <span class="sd">    count : int</span>
-<span class="sd">        Bands the plugin offers.</span>
+<span class="sd">        Number of bands provided by the plugin.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
 <span class="sd">    dict</span>
-<span class="sd">        ``args`` with the console's band entries replaced.</span>
+<span class="sd">        Arguments with the saturation-band entries replaced.</span>
 
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
 <span class="sd">    ValueError</span>
-<span class="sd">        If the mask sets a band past ``count``.</span>
+<span class="sd">        If the mask enables a band beyond ``count``.</span>
 
 <span class="sd">    Notes</span>
 <span class="sd">    -----</span>
-<span class="sd">    - The normal is turned to point up its largest component, so the position keeps</span>
-<span class="sd">      its side whichever way the console's normal points.</span>
+<span class="sd">    - The normal is oriented so its component of largest absolute magnitude is</span>
+<span class="sd">      positive; the band's position therefore retains its side of isocentre</span>
+<span class="sd">      regardless of the console's normal orientation.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>

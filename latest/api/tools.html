@@ -530,7 +530,7 @@
 </thead>
 <tbody>
 <tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.tools.dummy_count.html#pulserver.tools.dummy_count" title="pulserver.tools.dummy_count"><code class="xref py py-obj docutils literal notranslate"><span class="pre">dummy_count</span></code></a></p></td>
-<td><p>Return the dummy repetitions the sequence function plays before acquiring.</p></td>
+<td><p>Return the number of dummy repetitions preceding data acquisition.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.tools.pixel_bandwidth.html#pulserver.tools.pixel_bandwidth" title="pulserver.tools.pixel_bandwidth"><code class="xref py py-obj docutils literal notranslate"><span class="pre">pixel_bandwidth</span></code></a></p></td>
 <td><p>Return the nominal pixel bandwidth (Hz) of the first readout of a sequence.</p></td>
@@ -542,13 +542,13 @@
 <td><p>Return the sample count and dwell time of the first imaging ADC event of a sequence, for the noise prescan.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.tools.heaviest_encoding.html#pulserver.tools.heaviest_encoding" title="pulserver.tools.heaviest_encoding"><code class="xref py py-obj docutils literal notranslate"><span class="pre">heaviest_encoding</span></code></a></p></td>
-<td><p>Return a copy of one designed train with its phase encodes rescaled to those of the scan’s heaviest train, for its gradient layout.</p></td>
+<td><p>Return a copy of a designed train with phase-encoding gradient amplitudes rescaled to represent the train with the largest phase-encoding gradient energy, for the gradient layout.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.tools.design_clear_of_forbidden_bands.html#pulserver.tools.design_clear_of_forbidden_bands" title="pulserver.tools.design_clear_of_forbidden_bands"><code class="xref py py-obj docutils literal notranslate"><span class="pre">design_clear_of_forbidden_bands</span></code></a></p></td>
-<td><p>Design at the shortest TR, lengthened until the gradients drive none of the gradient coil’s forbidden bands.</p></td>
+<td><p>Design at the shortest TR and, when needed, increase it in up to three redesign attempts to avoid forbidden-band excitation; leave final verification to the resonance check.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.tools.memoized.html#pulserver.tools.memoized" title="pulserver.tools.memoized"><code class="xref py py-obj docutils literal notranslate"><span class="pre">memoized</span></code></a></p></td>
-<td><p>Return a value worked out once for every call of a warm design server.</p></td>
+<td><p>Return a value cached by entry kind and key for subsequent calls to a warm design server; compute it on each call outside the server.</p></td>
 </tr>
 </tbody>
 </table>
@@ -559,8 +559,8 @@
 </section>
 <section id="saturation-bands">
 <h2>Saturation bands<a class="headerlink" href="#saturation-bands" title="Link to this heading">#</a></h2>
-<p>The explicit saturation bands an operator places on the console’s graphic Rx,
-in the physical frame.</p>
+<p>Explicit saturation bands defined on the console’s graphical prescription
+interface in the physical coordinate frame.</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
 <tr class="row-odd"><th class="head"><p>Object</p></th>
@@ -569,10 +569,10 @@ in the physical frame.</p>
 </thead>
 <tbody>
 <tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.tools.saturation_band_entries.html#pulserver.tools.saturation_band_entries" title="pulserver.tools.saturation_band_entries"><code class="xref py py-obj docutils literal notranslate"><span class="pre">saturation_band_entries</span></code></a></p></td>
-<td><p>Return the protocol entries of the explicit saturation bands, none of them on.</p></td>
+<td><p>Return protocol entries for explicit saturation bands, disabled by default.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.tools.saturation_band_arguments.html#pulserver.tools.saturation_band_arguments" title="pulserver.tools.saturation_band_arguments"><code class="xref py py-obj docutils literal notranslate"><span class="pre">saturation_band_arguments</span></code></a></p></td>
-<td><p>Return the arguments with the console’s bands as the ones a sequence function plays.</p></td>
+<td><p>Return sequence function arguments updated with the explicit saturation bands prescribed at the console.</p></td>
 </tr>
 </tbody>
 </table>

@@ -1,19 +1,20 @@
 # `gre3d`
 
-pypulseqpp's 3D gradient echo bound to the scanner UI, its partitions counted by the number of slices.
+Scanner sequence plugin for 3D gradient echo, implemented in pypulseqpp.
 
-One TR, in play order: the slab-selective excitation; the read prephaser
-with the phase and partition encodes; the readout; the spoiler with both
+The console slice count specifies the number of partitions. One TR comprises
+slab-selective excitation, the readout prephaser with phase and partition
+encoding gradients, the readout, and the spoiler with both encoding
 rewinders.
 
 Sequence function: `pypulseqpp.sequences.sequence.gre3D_sequence.gre3d`.
-Reconstruction a console pairs it with: [`pics_wave`](../recon/pics_wave.md).
+Paired reconstruction plugin: [`pics_wave`](../recon/pics_wave.md).
 
 ## Protocol
 
-The console entries this plugin offers, at the sequence function's
-defaults. *Minimum* on the TE or TR menu asks for the shortest the plugin
-can play.
+Console parameters exposed by this plugin and their default values.
+Selecting *Minimum* for TE or TR requests the shortest duration achievable
+by the sequence design.
 
 | Entry | Argument | Default | Range or choices | Unit |
 | --- | --- | --- | --- | --- |

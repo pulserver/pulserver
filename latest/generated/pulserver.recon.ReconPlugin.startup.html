@@ -66,7 +66,7 @@
     <link rel="icon" href="../_static/pulserver-mark.svg"/>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="ReconPlugin.compact_buffers" href="pulserver.recon.ReconPlugin.compact_buffers.html" />
+    <link rel="next" title="ReconContext" href="pulserver.recon.ReconContext.html" />
     <link rel="prev" title="ReconPlugin.spawn" href="pulserver.recon.ReconPlugin.spawn.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
@@ -521,7 +521,7 @@
 <dl class="py method">
 <dt class="sig sig-object py" id="pulserver.recon.ReconPlugin.startup">
 <span class="sig-prename descclassname"><span class="pre">ReconPlugin.</span></span><span class="sig-name descname"><span class="pre">startup</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/recon/plugin.html#ReconPlugin.startup"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.recon.ReconPlugin.startup" title="Link to this definition">#</a></dt>
-<dd><p>Start every gadget and lay out the units’ encoding spaces from the header.</p>
+<dd><p>Initialize gadgets and unit encoding-space layouts from the MRD header.</p>
 <p>Nothing is allocated until a readout is placed. Overrides call
 <code class="docutils literal notranslate"><span class="pre">super().startup(context)</span></code>.</p>
 <dl class="field-list simple">
@@ -556,7 +556,7 @@
 
 <section id="gallery-examples-using-reconplugin-startup">
 <h2>Gallery examples using <code class="docutils literal notranslate"><span class="pre">ReconPlugin.startup</span></code><a class="headerlink" href="#gallery-examples-using-reconplugin-startup" title="Link to this heading">#</a></h2>
-<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an ISMRMRD (MRD) stream: a header followed by one acquisition per readout. Pulserver enriches this stream with information from the Pulseq sequence before it reaches your reconstruction plugin. In this lesson, you inspect the stream and learn how to group readouts into reconstruction units. Lesson 7 uses these units to reconstruct images."><img alt="" src="../_images/sphx_glr_06_reconstruction_plugin_thumb.png" />
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an MRD stream consisting of a header and one acquisition per readout. Pulserver enriches this stream using the Pulseq design before the reconstruction plugin receives it. This lesson examines the MRD metadata and the grouping of readouts into reconstruction units. Lesson 7 uses these units to reconstruct images."><img alt="" src="../_images/sphx_glr_06_reconstruction_plugin_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/06_reconstruction_plugin.html"><span class="doc">6. MRD data received by the recon</span></a></p>
   <div class="sphx-glr-thumbnail-title">6. MRD data received by the recon</div>
 </div></div></section>
@@ -583,11 +583,11 @@
       </div>
     </a>
     <a class="right-next"
-       href="pulserver.recon.ReconPlugin.compact_buffers.html"
+       href="pulserver.recon.ReconContext.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">ReconPlugin.compact_buffers</p>
+        <p class="prev-next-title">ReconContext</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>

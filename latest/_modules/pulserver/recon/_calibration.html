@@ -491,7 +491,7 @@
 <div class="viewcode-block" id="MissingCalibration">
 <a class="viewcode-back" href="../../../generated/pulserver.recon.MissingCalibration.html#pulserver.recon.MissingCalibration">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">MissingCalibration</span><span class="p">(</span><span class="ne">RuntimeError</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""No source holds a calibration the stream can use.</span>
+<span class="w">    </span><span class="sd">"""No compatible calibration is available for the current stream.</span>
 
 <span class="sd">    The message names each source consulted and why it was rejected.</span>
 
@@ -634,20 +634,18 @@
     <span class="n">estimate</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
     <span class="n">required</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Return the coil sensitivities of a unit from the first source that has them.</span>
+<span class="w">    </span><span class="sd">"""Return coil sensitivities for a reconstruction unit from the first compatible source.</span>
 
-<span class="sd">    The sources, in order: the unit's calibration k-space, ``data.ref``, from which</span>
-<span class="sd">    the maps are estimated and stored in ``context.coil_maps``;</span>
-<span class="sd">    ``context.coil_maps`` for the unit's slice and set, then for its slice; and the</span>
-<span class="sd">    exam's ``COIL_SENSITIVITIES``, as a calibration series stored them.</span>
+<span class="sd">    Search, in order: calibration k-space (``data.ref``, with estimated maps cached in</span>
+<span class="sd">    ``context.coil_maps``), cached maps for the current slice and set or slice alone, and</span>
+<span class="sd">    exam-wide ``COIL_SENSITIVITIES`` provided by a calibration series.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    context : ReconContext</span>
 <span class="sd">        Scan context.</span>
 <span class="sd">    data : ReconData</span>
-<span class="sd">        The unit that needs maps; ``data.counters["slice"]`` is its slice,</span>
-<span class="sd">        0 when the unit has no such counter.</span>
+<span class="sd">        Reconstruction unit; slice location is ``data.counters["slice"]``, or 0 if absent.</span>
 <span class="sd">    estimate : callable</span>
 <span class="sd">        ``estimate(kspace) -&gt; maps``, such as</span>
 <span class="sd">        :func:`bartorch.apps.nlinv_maps`; ``maps`` lie on the grid of ``kspace``.</span>
@@ -671,26 +669,24 @@
 
 <span class="sd">    Notes</span>
 <span class="sd">    -----</span>
-<span class="sd">    - Maps estimated from ``data.ref`` are stored under the unit's slice counter, or</span>
-<span class="sd">      under ``(slice, set)`` where its set counter is not 0, replacing the maps</span>
-<span class="sd">      stored there. They are logged at ``INFO``, with the lines and the time they</span>
-<span class="sd">      took. ``estimate`` receives the unit's calibration k-space on the grid of its</span>
-<span class="sd">      encoding space, a host torch tensor ``(coils, [z,] y, x)`` that is zero</span>
-<span class="sd">      outside the lines it holds.</span>
-<span class="sd">    - A FLEET calibration reads its lines in each phase-encode polarity, set 0</span>
-<span class="sd">      forward and set 1 reversed, as the EPI it calibrates reads its images, so</span>
-<span class="sd">      each polarity is unfolded by maps distorted as it is.</span>
-<span class="sd">    - Maps of the stream serve only where ``CoilSensitivities.incompatibility``</span>
-<span class="sd">      finds nothing. Maps of the exam serve a unit with the same coils,</span>
-<span class="sd">      prewhitening, frame of reference and table position; on another grid,</span>
-<span class="sd">      position or orientation they are resliced onto the unit's grid from the two</span>
-<span class="sd">      geometries, :func:`bartorch.tools.reslice`, and refused where the unit's grid</span>
-<span class="sd">      reaches outside theirs. Maps estimated from uncompressed channels are</span>
-<span class="sd">      projected onto the unit's compression basis, as its k-space was. Maps stored</span>
-<span class="sd">      in the stream or the exam that serve a unit are logged at ``DEBUG``.</span>
-<span class="sd">    - The location is the slice counter, not the encoding space, so maps estimated</span>
-<span class="sd">      from a calibration unit in an encoding space of its own serve the imaging</span>
-<span class="sd">      units of its slice.</span>
+<span class="sd">    - Maps estimated from ``data.ref`` replace the cache entry for the current slice, or</span>
+<span class="sd">      ``(slice, set)`` if the set is nonzero. The calibration lines and estimation time</span>
+<span class="sd">      are logged at ``INFO``. The estimator receives calibration k-space on its encoding</span>
+<span class="sd">      grid as a host Torch tensor ``(coils, [z,] y, x)`` with zero-filled unsampled lines.</span>
+<span class="sd">    - FLEET calibration acquires lines at both phase-encoding polarities (set 0 forward</span>
+<span class="sd">      and set 1 reversed). Reconstruction uses maps distorted in the same way as the</span>
+<span class="sd">      corresponding EPI data.</span>
+<span class="sd">    - Stream-level maps require an empty result from</span>
+<span class="sd">      ``CoilSensitivities.incompatibility``. Exam-wide maps require matching receiver</span>
+<span class="sd">      coils, prewhitening, frame of reference and table position. Different grids,</span>
+<span class="sd">      positions or orientations are handled by geometry-based reslicing</span>
+<span class="sd">      (:func:`bartorch.tools.reslice`), provided the unit's grid remains within the</span>
+<span class="sd">      calibration coverage. Maps for uncompressed channels are projected onto the</span>
+<span class="sd">      compression basis used for the unit's k-space. Cached maps reused by a unit are</span>
+<span class="sd">      logged at ``DEBUG``.</span>
+<span class="sd">    - The cache key identifies the slice rather than the encoding space. Thus maps from a</span>
+<span class="sd">      separate calibration encoding space can be reused by an imaging unit at the same</span>
+<span class="sd">      slice.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
@@ -887,12 +883,11 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">CoilCompression</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Reduce the receive channels of a unit's k-space to virtual channels.</span>
 
-<span class="sd">    Each slice location has a basis of its own, estimated from the first unit</span>
-<span class="sd">    of that location and applied to every later unit of it; with ``by_slice``</span>
-<span class="sd">    false the stream has one basis, that of the first unit. A basis holds the</span>
-<span class="sd">    ``n_virtual`` eigenvectors of largest eigenvalue of the channel covariance</span>
-<span class="sd">    over every placed sample of the calibration k-space, or of the imaging</span>
-<span class="sd">    k-space where there is no calibration data (:func:`bartorch.tools.cc`).</span>
+<span class="sd">    Estimate a compression basis from the first unit at each slice location and reuse it</span>
+<span class="sd">    for subsequent units at that location. With ``by_slice=False``, estimate a single</span>
+<span class="sd">    basis for the stream. The basis comprises the ``n_virtual`` leading eigenvectors of</span>
+<span class="sd">    the channel covariance over acquired samples in calibration k-space (or imaging</span>
+<span class="sd">    k-space if calibration is unavailable; :func:`bartorch.tools.cc`).</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -906,13 +901,13 @@
 <span class="sd">    - The virtual channels are uncorrelated and ordered by decreasing power.</span>
 <span class="sd">      :func:`bartorch.tools.ccapply` projects the k-space of ``data.data`` and</span>
 <span class="sd">      ``data.ref`` onto the basis, on the host.</span>
-<span class="sd">    - The bases are stored in ``context.coil_compressions`` by location (``None``</span>
-<span class="sd">      for the stream's one), and the basis applied last in</span>
-<span class="sd">      ``context.coil_compression``, which :func:`coil_maps` records with the maps</span>
-<span class="sd">      it estimates and which only units compressed by the same basis reuse:</span>
-<span class="sd">      compress a unit before asking for its maps.</span>
-<span class="sd">    - The returned unit holds new buffers with ``n_virtual`` channels, and shares</span>
-<span class="sd">      its ``counters`` and ``acquisitions`` with the unit it was made from.</span>
+<span class="sd">    - Bases are cached in ``context.coil_compressions`` by slice location (``None`` for a</span>
+<span class="sd">      stream-wide basis). The current basis is recorded in ``context.coil_compression``</span>
+<span class="sd">      and stored with the maps estimated by :func:`coil_maps`. Maps are reused only for</span>
+<span class="sd">      units compressed with the same basis, so coil compression must precede map</span>
+<span class="sd">      estimation.</span>
+<span class="sd">    - The returned unit contains new buffers with ``n_virtual`` channels and shares</span>
+<span class="sd">      ``counters`` and ``acquisitions`` with the input unit.</span>
 <span class="sd">    - Corresponds to Gadgetron's ``GenericReconEigenChannelGadget``, its basis</span>
 <span class="sd">      computed per slice.</span>
 

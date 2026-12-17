@@ -521,20 +521,18 @@
 <dl class="py function">
 <dt class="sig sig-object py" id="pulserver.proxy.enrich_acquisition">
 <span class="sig-prename descclassname"><span class="pre">pulserver.proxy.</span></span><span class="sig-name descname"><span class="pre">enrich_acquisition</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/proxy/_enrich.html#enrich_acquisition"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.proxy.enrich_acquisition" title="Link to this definition">#</a></dt>
-<dd><p>Stamp row <code class="docutils literal notranslate"><span class="pre">index</span></code> of the table on one acquisition, in place.</p>
-<p>Sets the encoding counters, flags, <code class="docutils literal notranslate"><span class="pre">sample_time_us</span></code> and
-<code class="docutils literal notranslate"><span class="pre">encoding_space_ref</span></code>, and <code class="docutils literal notranslate"><span class="pre">center_sample</span></code> unless k does not move
-across the readout, in which case the received value stays. A readout
-whose k moves gets it as <code class="docutils literal notranslate"><span class="pre">traj</span></code>, trailing constant axes dropped, unless
-it is a Cartesian readout sampled on its flat top alone. A readout shorter
-than the scanner’s frame, the longest readout of the scan, arrives padded
-to it with its own samples first: it is cut to the row’s count.</p>
+<dd><p>Enrich one acquisition in place using readout metadata at row <code class="docutils literal notranslate"><span class="pre">index</span></code>.</p>
+<p>Update encoding counters, flags, <code class="docutils literal notranslate"><span class="pre">sample_time_us</span></code>, <code class="docutils literal notranslate"><span class="pre">encoding_space_ref</span></code> and, for
+varying k-space, <code class="docutils literal notranslate"><span class="pre">center_sample</span></code>. Store the trajectory in <code class="docutils literal notranslate"><span class="pre">traj</span></code> with trailing
+constant axes removed, except for constant k-space and Cartesian flat-top sampling.
+Trim readouts padded to the scanner frame size (the longest readout) to the sample
+count in the table.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>acquisition</strong> (<em>ismrmrd.Acquisition</em>) – A received readout; modified in place.</p></li>
-<li><p><strong>table</strong> (<a class="reference internal" href="pulserver.proxy.SequenceTable.html#pulserver.proxy.SequenceTable" title="pulserver.proxy.SequenceTable"><em>SequenceTable</em></a>) – Readouts of the chain the series was played from.</p></li>
-<li><p><strong>index</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>) – Row of <code class="docutils literal notranslate"><span class="pre">table</span></code> the acquisition is, in play order.</p></li>
+<li><p><strong>table</strong> (<a class="reference internal" href="pulserver.proxy.SequenceTable.html#pulserver.proxy.SequenceTable" title="pulserver.proxy.SequenceTable"><em>SequenceTable</em></a>) – Readout metadata of the acquired sequence chain.</p></li>
+<li><p><strong>index</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>) – Acquisition index in the sequence chain, in acquisition order.</p></li>
 <li><p><strong>fov_offset_m</strong> (<em>array_like</em><em>, </em><em>default=None</em>) – Position of the object along the logical readout, phase and slice
 axes, in m, as for <a class="reference internal" href="pulserver.proxy.SequenceTable.readout_phase_modulation.html#pulserver.proxy.SequenceTable.readout_phase_modulation" title="pulserver.proxy.SequenceTable.readout_phase_modulation"><code class="xref py py-meth docutils literal notranslate"><span class="pre">SequenceTable.readout_phase_modulation()</span></code></a>.</p></li>
 </ul>
@@ -545,18 +543,16 @@ axes, in m, as for <a class="reference internal" href="pulserver.proxy.SequenceT
 </dl>
 <p class="rubric">Notes</p>
 <ul class="simple">
-<li><p>The received <code class="docutils literal notranslate"><span class="pre">position</span></code>, the field-of-view centre, is moved along
-<code class="docutils literal notranslate"><span class="pre">slice_dir</span></code> to the centre of the readout’s slice
-(<a class="reference internal" href="pulserver.proxy.SequenceTable.slice_offset_m.html#pulserver.proxy.SequenceTable.slice_offset_m" title="pulserver.proxy.SequenceTable.slice_offset_m"><code class="xref py py-attr docutils literal notranslate"><span class="pre">SequenceTable.slice_offset_m</span></code></a>), and along each axis to the centre of
-the voxel an FFT reconstructs there, <a class="reference internal" href="pulserver.proxy.SequenceTable.grid_offset_m.html#pulserver.proxy.SequenceTable.grid_offset_m" title="pulserver.proxy.SequenceTable.grid_offset_m"><code class="xref py py-meth docutils literal notranslate"><span class="pre">SequenceTable.grid_offset_m()</span></code></a>, so
-that the reconstruction grid is centred on the field of view.</p></li>
-<li><p>The samples are left as received, except where
-<a class="reference internal" href="pulserver.proxy.SequenceTable.readout_phase_modulation.html#pulserver.proxy.SequenceTable.readout_phase_modulation" title="pulserver.proxy.SequenceTable.readout_phase_modulation"><code class="xref py py-meth docutils literal notranslate"><span class="pre">SequenceTable.readout_phase_modulation()</span></code></a> gives a phase, with the
-object at <code class="docutils literal notranslate"><span class="pre">fov_offset_m</span></code> when given, moved by the grid offset. That is the
-part of a shifted field of view a receiver cannot apply itself: under a
-gradient that holds one value, a shift is a phase and a frequency offset,
-but under one that does not, the phase curves over the readout and is
-applied here; and the half voxel that centres the grid.</p></li>
+<li><p>The received <code class="docutils literal notranslate"><span class="pre">position</span></code> denotes the field-of-view centre. Shift it along
+<code class="docutils literal notranslate"><span class="pre">slice_dir</span></code> to the slice centre (<a class="reference internal" href="pulserver.proxy.SequenceTable.html#pulserver.proxy.SequenceTable.slice_offset_m" title="pulserver.proxy.SequenceTable.slice_offset_m"><code class="xref py py-attr docutils literal notranslate"><span class="pre">SequenceTable.slice_offset_m</span></code></a>) and along
+each axis by the centre-voxel offset (<a class="reference internal" href="pulserver.proxy.SequenceTable.grid_offset_m.html#pulserver.proxy.SequenceTable.grid_offset_m" title="pulserver.proxy.SequenceTable.grid_offset_m"><code class="xref py py-meth docutils literal notranslate"><span class="pre">SequenceTable.grid_offset_m()</span></code></a>). This
+centres the reconstruction grid on the field of view.</p></li>
+<li><p>Samples are unchanged except for the phase correction computed by
+<a class="reference internal" href="pulserver.proxy.SequenceTable.readout_phase_modulation.html#pulserver.proxy.SequenceTable.readout_phase_modulation" title="pulserver.proxy.SequenceTable.readout_phase_modulation"><code class="xref py py-meth docutils literal notranslate"><span class="pre">SequenceTable.readout_phase_modulation()</span></code></a>, with the object at <code class="docutils literal notranslate"><span class="pre">fov_offset_m</span></code>
+(if specified) plus the grid offset. With a constant readout gradient, a
+field-of-view shift produces linear phase, representable by receiver phase and
+frequency offsets. With a varying gradient, it also produces nonlinear phase,
+corrected here, together with the phase due to the half-voxel grid offset.</p></li>
 </ul>
 <p class="rubric">Examples</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span>
@@ -585,7 +581,7 @@ applied here; and the half voxel that centres the grid.</p></li>
 
 <section id="gallery-examples-using-enrich-acquisition">
 <h2>Gallery examples using <code class="docutils literal notranslate"><span class="pre">enrich_acquisition</span></code><a class="headerlink" href="#gallery-examples-using-enrich-acquisition" title="Link to this heading">#</a></h2>
-<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an ISMRMRD (MRD) stream: a header followed by one acquisition per readout. Pulserver enriches this stream with information from the Pulseq sequence before it reaches your reconstruction plugin. In this lesson, you inspect the stream and learn how to group readouts into reconstruction units. Lesson 7 uses these units to reconstruct images."><img alt="" src="../_images/sphx_glr_06_reconstruction_plugin_thumb.png" />
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an MRD stream consisting of a header and one acquisition per readout. Pulserver enriches this stream using the Pulseq design before the reconstruction plugin receives it. This lesson examines the MRD metadata and the grouping of readouts into reconstruction units. Lesson 7 uses these units to reconstruct images."><img alt="" src="../_images/sphx_glr_06_reconstruction_plugin_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/06_reconstruction_plugin.html"><span class="doc">6. MRD data received by the recon</span></a></p>
   <div class="sphx-glr-thumbnail-title">6. MRD data received by the recon</div>
 </div></div></section>

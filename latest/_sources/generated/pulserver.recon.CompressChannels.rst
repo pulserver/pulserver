@@ -30,11 +30,3 @@
 
 
 
-.. rubric:: Attributes
-
-.. autosummary::
-   :toctree:
-   :nosignatures:
-
-   ~CompressChannels.geometry
-   ~CompressChannels.grid

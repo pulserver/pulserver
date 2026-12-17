@@ -562,9 +562,9 @@ plugin, and time it.</p></li>
 <p>Previous: <a class="reference internal" href="02_three_hooks.html"><span class="doc">2. Sequence plugin hooks</span></a>. Next: <a class="reference internal" href="04_scanner_representation.html"><span class="doc">4. Safety checks and PulSeg representation</span></a>.</p>
 <section id="the-shipped-sequence-and-protocol">
 <h2>The shipped sequence and protocol<a class="headerlink" href="#the-shipped-sequence-and-protocol" title="Link to this heading">#</a></h2>
-<p>Lesson 2 showed that its function writes the same file as pypulseqpp’s
-<code class="docutils literal notranslate"><span class="pre">gre2d</span></code> at one slice. From here the plugin calls the shipped function,
-which adds slices, saturation bands, undersampling and partial Fourier.</p>
+<p>Lesson 2 compared its single-slice sequence with the shipped pypulseqpp
+<code class="docutils literal notranslate"><span class="pre">gre2d</span></code> function. The following plugin uses the shipped function to
+support multiple slices, saturation bands, undersampling and partial Fourier.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span><span class="w">
 </span><span class="kn">import</span><span class="w"> </span><span class="nn">pypulseqpp</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pp</span><span class="w">
 </span><span class="kn">from</span><span class="w"> </span><span class="nn">pypulseqpp</span><span class="w"> </span><span class="kn">import</span> <span class="n">sequences</span><span class="w">
@@ -581,12 +581,12 @@ which adds slices, saturation bands, undersampling and partial Fourier.</p>
 </span>    <span class="n">block_duration_raster</span><span class="o">=</span><span class="mf">4e-6</span><span class="p">,</span><span class="w">
 </span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<p>The protocol is lesson 2’s, plus the slice count and spacing, the
-undersampling factor <code class="docutils literal notranslate"><span class="pre">ry</span></code> with its calibration lines, partial Fourier
-along both axes, and up to six saturation bands the console places.
-<a class="reference internal" href="../../pulserver.tools.saturation_band_entries.html#pulserver.tools.saturation_band_entries" title="pulserver.tools.saturation_band_entries"><code class="xref py py-func docutils literal notranslate"><span class="pre">saturation_band_entries()</span></code></a> states the bands’ entries
-and <a class="reference internal" href="../../pulserver.tools.saturation_band_arguments.html#pulserver.tools.saturation_band_arguments" title="pulserver.tools.saturation_band_arguments"><code class="xref py py-func docutils literal notranslate"><span class="pre">saturation_band_arguments()</span></code></a> turns them into the
-<code class="docutils literal notranslate"><span class="pre">sat1_*</span></code> to <code class="docutils literal notranslate"><span class="pre">sat6_*</span></code> arguments of <code class="docutils literal notranslate"><span class="pre">gre2d</span></code>.</p>
+<p>In addition to the protocol entries from lesson 2, the plugin exposes
+slice count and spacing, the undersampling factor <code class="docutils literal notranslate"><span class="pre">ry</span></code> and calibration
+lines, partial Fourier along both axes, and up to six saturation bands.
+<a class="reference internal" href="../../pulserver.tools.saturation_band_entries.html#pulserver.tools.saturation_band_entries" title="pulserver.tools.saturation_band_entries"><code class="xref py py-func docutils literal notranslate"><span class="pre">saturation_band_entries()</span></code></a> defines the console
+entries for these bands, and <a class="reference internal" href="../../pulserver.tools.saturation_band_arguments.html#pulserver.tools.saturation_band_arguments" title="pulserver.tools.saturation_band_arguments"><code class="xref py py-func docutils literal notranslate"><span class="pre">saturation_band_arguments()</span></code></a>
+converts them to the <code class="docutils literal notranslate"><span class="pre">sat1_*</span></code> through <code class="docutils literal notranslate"><span class="pre">sat6_*</span></code> arguments of <code class="docutils literal notranslate"><span class="pre">gre2d</span></code>.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="kn">from</span><span class="w"> </span><span class="nn">pulserver</span><span class="nn">.</span><span class="nn">design</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="w">
 </span>    <a class="sphx-glr-backref-module-pulserver-design sphx-glr-backref-type-py-class reference internal" href="../../pulserver.design.Evaluation.html#pulserver.design.Evaluation" title="pulserver.design.Evaluation"><span class="n">Evaluation</span></a><span class="p">,</span><span class="w">
 </span>    <a class="sphx-glr-backref-module-pulserver-design sphx-glr-backref-type-py-class reference internal" href="../../pulserver.design.Float.html#pulserver.design.Float" title="pulserver.design.Float"><span class="n">Float</span></a><span class="p">,</span><span class="w">
@@ -612,41 +612,49 @@ and <a class="reference internal" href="../../pulserver.tools.saturation_band_ar
 </section>
 <section id="evaluate-in-five-steps">
 <h2><code class="docutils literal notranslate"><span class="pre">evaluate()</span></code> in five steps<a class="headerlink" href="#evaluate-in-five-steps" title="Link to this heading">#</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">evaluate()</span></code> runs on every edit and must answer in a few tens of
-milliseconds, whatever the protocol. It designs one slice and counts the
-rest, in five steps.</p>
+<p><code class="docutils literal notranslate"><span class="pre">evaluate()</span></code> is called for each console edit. Its target latency is a
+few tens of milliseconds, independent of the prescribed number of lines
+and slices. The following implementation designs one representative slice
+and derives the other quantities from it.</p>
 <ol class="arabic simple">
-<li><p><strong>The worst case.</strong> Every TR plays the same RF; the gradients differ only
-in the phase encode, largest at the edge of k-space. One slice designed
-at its shortest TR, without dummies, calibration lines or partial
-Fourier, and undersampled by <code class="docutils literal notranslate"><span class="pre">ry</span> <span class="pre">=</span> <span class="pre">n_y</span> <span class="pre">//</span> <span class="pre">2</span></code>, plays two lines: the
-centre line and the edge line. This design, <code class="docutils literal notranslate"><span class="pre">shot</span></code>, holds the largest
-gradients and the echo, and states the time one slice takes. <code class="docutils literal notranslate"><span class="pre">gre2d</span></code>
-itself designs it, so the preview and the scan cannot drift apart.</p></li>
-<li><p><strong>Slice packets.</strong> The slices one TR cannot hold are dealt round-robin
-into packets (<a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.make_slice_packets.html#pypulseqpp.make_slice_packets" title="(in pypulseqpp latest)"><code class="xref py py-func docutils literal notranslate"><span class="pre">make_slice_packets()</span></code></a>), played one after
-another, as <code class="docutils literal notranslate"><span class="pre">gre2d</span></code> deals them. A typed TR shorter than one slice is
-refused with a message the operator reads. <em>Minimum</em> puts every slice in
-one packet.</p></li>
-<li><p><strong>Scan time.</strong> Each packet plays its dummies and all its lines, one TR
-each. <a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.make_cartesian_axis_sampling.html#pypulseqpp.make_cartesian_axis_sampling" title="(in pypulseqpp latest)"><code class="xref py py-func docutils literal notranslate"><span class="pre">make_cartesian_axis_sampling()</span></code></a> gives the lines,
-<a class="reference internal" href="../../pulserver.tools.dummy_count.html#pulserver.tools.dummy_count" title="pulserver.tools.dummy_count"><code class="xref py py-func docutils literal notranslate"><span class="pre">dummy_count()</span></code></a> the dummies the protocol asks for,
-and the noise prescan, designed at the readout of <code class="docutils literal notranslate"><span class="pre">shot</span></code>
-(<a class="reference internal" href="../../pulserver.tools.imaging_readout.html#pulserver.tools.imaging_readout" title="pulserver.tools.imaging_readout"><code class="xref py py-func docutils literal notranslate"><span class="pre">imaging_readout()</span></code></a>), adds its own duration.</p></li>
-<li><p><strong>Reported values.</strong> TE and slice thickness from the definitions of
-<code class="docutils literal notranslate"><span class="pre">shot</span></code>, the TR counted in step 2, and the achieved receive bandwidth
+<li><p><strong>Representative design.</strong> In this sequence, the RF pulses are identical
+in every TR, and the maximum phase-encoding gradient amplitude occurs at
+the edge of k-space. Design one slice at the shortest TR, omitting dummy
+repetitions, calibration lines and partial Fourier. An undersampling
+factor of <code class="docutils literal notranslate"><span class="pre">ry</span> <span class="pre">=</span> <span class="pre">n_y</span> <span class="pre">//</span> <span class="pre">2</span></code> samples the central and outermost phase-encoding
+lines. The resulting <code class="docutils literal notranslate"><span class="pre">shot</span></code> contains the maximum gradient amplitudes
+and determines the echo time and single-slice acquisition duration.
+Using the same <code class="docutils literal notranslate"><span class="pre">gre2d</span></code> function for evaluation and generation avoids
+duplicating the timing calculations.</p></li>
+<li><p><strong>Slice packets.</strong> Distribute slices that cannot fit within a single TR
+into sequentially acquired packets in round-robin order
+(<a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.make_slice_packets.html#pypulseqpp.make_slice_packets" title="(in pypulseqpp latest)"><code class="xref py py-func docutils literal notranslate"><span class="pre">make_slice_packets()</span></code></a>), as in <code class="docutils literal notranslate"><span class="pre">gre2d</span></code>. A numeric
+TR shorter than the duration of one slice acquisition is rejected,
+with a diagnostic for the operator. The <em>Minimum</em> preset places all
+slices in one packet.</p></li>
+<li><p><strong>Scan time.</strong> Each packet includes its dummy repetitions and all
+acquired lines, each taking one TR.
+<a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.make_cartesian_axis_sampling.html#pypulseqpp.make_cartesian_axis_sampling" title="(in pypulseqpp latest)"><code class="xref py py-func docutils literal notranslate"><span class="pre">make_cartesian_axis_sampling()</span></code></a> determines the
+line count, and <a class="reference internal" href="../../pulserver.tools.dummy_count.html#pulserver.tools.dummy_count" title="pulserver.tools.dummy_count"><code class="xref py py-func docutils literal notranslate"><span class="pre">dummy_count()</span></code></a> the dummy count.
+Add the noise prescan duration calculated from the imaging readout
+characteristics of <code class="docutils literal notranslate"><span class="pre">shot</span></code> (<a class="reference internal" href="../../pulserver.tools.imaging_readout.html#pulserver.tools.imaging_readout" title="pulserver.tools.imaging_readout"><code class="xref py py-func docutils literal notranslate"><span class="pre">imaging_readout()</span></code></a>).</p></li>
+<li><p><strong>Resolved values.</strong> Use TE and slice thickness from the definitions of
+<code class="docutils literal notranslate"><span class="pre">shot</span></code>, TR from step 2, and the achieved receiver bandwidth
 (<a class="reference internal" href="../../pulserver.tools.readout_bandwidth.html#pulserver.tools.readout_bandwidth" title="pulserver.tools.readout_bandwidth"><code class="xref py py-func docutils literal notranslate"><span class="pre">readout_bandwidth()</span></code></a>).</p></li>
-<li><p><strong>Layouts.</strong> The scanner costs SAR, peak B1 and gradient heating from the
-RF and gradient layouts before the scan exists
+<li><p><strong>Layouts.</strong> The scanner uses RF and gradient layouts to estimate SAR,
+peak B1 and gradient heating before generation of the complete sequence
 (<a class="reference internal" href="../../pulserver.design.RfLayout.from_sequence.html#pulserver.design.RfLayout.from_sequence" title="pulserver.design.RfLayout.from_sequence"><code class="xref py py-meth docutils literal notranslate"><span class="pre">RfLayout.from_sequence</span></code></a>,
-<a class="reference internal" href="../../pulserver.design.GradLayout.from_sequence.html#pulserver.design.GradLayout.from_sequence" title="pulserver.design.GradLayout.from_sequence"><code class="xref py py-meth docutils literal notranslate"><span class="pre">GradLayout.from_sequence</span></code></a>):
-the pulses and gradients of <code class="docutils literal notranslate"><span class="pre">shot</span></code>, <code class="docutils literal notranslate"><span class="pre">copies</span></code> slices per TR. The
-bands’ pulses count only while placed (<code class="docutils literal notranslate"><span class="pre">banded</span></code>). <code class="docutils literal notranslate"><span class="pre">sequence=shot</span></code> is
-the repetition pulserver checks nerve stimulation and slew rate on.</p></li>
+<a class="reference internal" href="../../pulserver.design.GradLayout.from_sequence.html#pulserver.design.GradLayout.from_sequence" title="pulserver.design.GradLayout.from_sequence"><code class="xref py py-meth docutils literal notranslate"><span class="pre">GradLayout.from_sequence</span></code></a>).
+Specify the pulses and gradients of <code class="docutils literal notranslate"><span class="pre">shot</span></code> and the number of slices
+per TR (<code class="docutils literal notranslate"><span class="pre">copies</span></code>). With <code class="docutils literal notranslate"><span class="pre">banded=True</span></code>, saturation-pulse definitions
+are numbered after the other RF definitions, preserving their numbering
+when bands are added or removed. Set <code class="docutils literal notranslate"><span class="pre">sequence=shot</span></code> for
+pulserver’s preliminary checks of nerve stimulation and slew rate.</p></li>
 </ol>
-<p><code class="docutils literal notranslate"><span class="pre">evaluate()</span></code> returns an <a class="reference internal" href="../../pulserver.design.Evaluation.html#pulserver.design.Evaluation" title="pulserver.design.Evaluation"><code class="xref py py-class docutils literal notranslate"><span class="pre">Evaluation</span></code></a>: the
-achieved protocol (<em>Minimum</em> comes back as a number), the scan time in
-seconds, and the layouts. This is the shipped plugin:</p>
+<p><code class="docutils literal notranslate"><span class="pre">evaluate()</span></code> returns an <a class="reference internal" href="../../pulserver.design.Evaluation.html#pulserver.design.Evaluation" title="pulserver.design.Evaluation"><code class="xref py py-class docutils literal notranslate"><span class="pre">Evaluation</span></code></a> containing
+the resolved protocol (with timing presets replaced by numeric values),
+scan time in seconds and the layouts. The implementation follows the
+shipped plugin:</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="k">class</span><span class="w"> </span><a class="sphx-glr-backref-module-pulserver-design sphx-glr-backref-type-py-class reference internal" href="../../pulserver.design.SequencePlugin.html#pulserver.design.SequencePlugin" title="pulserver.design.SequencePlugin"><span class="nc">Gre2D</span></a><span class="p">(</span><a class="sphx-glr-backref-module-pulserver-design sphx-glr-backref-type-py-class reference internal" href="../../pulserver.design.SequencePlugin.html#pulserver.design.SequencePlugin" title="pulserver.design.SequencePlugin"><span class="n">SequencePlugin</span></a><span class="p">)</span><span class="p">:</span><span class="w">
 </span>    <span class="n">protocol</span> <span class="o">=</span> <span class="p">{</span><span class="w">
 </span>        <a class="sphx-glr-backref-module-pulserver-protocol-UIParam sphx-glr-backref-type-py-attribute reference internal" href="../../pulserver.protocol.UIParam.IMAGING_MODE.html#pulserver.protocol.UIParam.IMAGING_MODE" title="pulserver.protocol.UIParam.IMAGING_MODE"><span class="n">UIParam</span><span class="o">.</span><span class="n">IMAGING_MODE</span></a><span class="p">:</span> <a class="sphx-glr-backref-module-pulserver-protocol sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../pulserver.protocol.ImagingMode.html#pulserver.protocol.ImagingMode" title="pulserver.protocol.ImagingMode"><span class="n">ImagingMode</span><span class="o">.</span><span class="n">TWO_D</span></a><span class="p">,</span><span class="w">
@@ -842,10 +850,11 @@ seconds, and the layouts. This is the shipped plugin:</p>
 </section>
 <section id="same-answers-as-the-shipped-plugin">
 <h2>Same answers as the shipped plugin<a class="headerlink" href="#same-answers-as-the-shipped-plugin" title="Link to this heading">#</a></h2>
-<p>The virtual console of lesson 1 serves the shipped <code class="docutils literal notranslate"><span class="pre">gre2d</span></code>. Its replies
-to a few edits with typed TE and TR match this plugin’s. (The console designs
-within the limits it derives for the prescription, so a <em>Minimum</em> it
-resolves can differ from one designed at the full limits of <code class="docutils literal notranslate"><span class="pre">system</span></code>.)</p>
+<p>The virtual console from lesson 1 uses the shipped <code class="docutils literal notranslate"><span class="pre">gre2d</span></code> plugin.
+For the following edits with numeric TE and TR, its replies agree with
+those of this plugin. The console derives design limits for the prescribed
+geometry, so a resolved minimum timing may differ from one calculated
+using the full limits of <code class="docutils literal notranslate"><span class="pre">system</span></code>.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="kn">from</span><span class="w"> </span><span class="nn">pulserver</span><span class="w"> </span><span class="kn">import</span> <span class="n">virtual</span><span class="w">
 </span><span class="kn">from</span><span class="w"> </span><span class="nn">pulserver</span><span class="nn">.</span><span class="nn">protocol</span><span class="w"> </span><span class="kn">import</span> <a class="sphx-glr-backref-module-pulserver-protocol sphx-glr-backref-type-py-function reference internal" href="../../pulserver.protocol.format_values.html#pulserver.protocol.format_values" title="pulserver.protocol.format_values"><span class="n">format_values</span></a><span class="p">,</span> <a class="sphx-glr-backref-module-pulserver-protocol sphx-glr-backref-type-py-function reference internal" href="../../pulserver.protocol.parse_listing.html#pulserver.protocol.parse_listing" title="pulserver.protocol.parse_listing"><span class="n">parse_listing</span></a><span class="p">,</span> <a class="sphx-glr-backref-module-pulserver-protocol sphx-glr-backref-type-py-function reference internal" href="../../pulserver.protocol.parse_validation.html#pulserver.protocol.parse_validation" title="pulserver.protocol.parse_validation"><span class="n">parse_validation</span></a><span class="w">
 </span><span class="w">
@@ -893,8 +902,9 @@ nslices 20, TR 50000, Ry 2: scan time 76.53 s, same as shipped: True
 </section>
 <section id="console-values">
 <h2>Console values<a class="headerlink" href="#console-values" title="Link to this heading">#</a></h2>
-<p>The edits of lesson 2, now answered. A preset travels as a negative code
-(<code class="docutils literal notranslate"><span class="pre">TEPreset.MINIMUM.value</span></code>).</p>
+<p>The following requests repeat the edits from lesson 2 with the new
+evaluation hook. A timing preset is represented by a negative code on
+the wire (<code class="docutils literal notranslate"><span class="pre">TEPreset.MINIMUM.value</span></code>).</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="k">for</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="str"><span class="n">typed</span></a><span class="p">,</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="int"><span class="n">value</span></a> <span class="ow">in</span> <span class="p">(</span><span class="w">
 </span>    <span class="p">(</span><span class="s2">&quot;</span><span class="s2">8 ms</span><span class="s2">&quot;</span><span class="p">,</span> <span class="mi">8000</span><span class="p">)</span><span class="p">,</span><span class="w">
 </span>    <span class="p">(</span><span class="s2">&quot;</span><span class="s2">2 ms</span><span class="s2">&quot;</span><span class="p">,</span> <span class="mi">2000</span><span class="p">)</span><span class="p">,</span><span class="w">
@@ -916,14 +926,15 @@ TE 2 ms: refused, the requested TE of 2.000 ms is shorter than the 2.544 ms this
 TE Minimum: valid, TE 2.54 ms, TR 250.00 ms, scan time 41.0 s
 </pre></div>
 </div>
-<p>2 ms is refused as it is typed, with the message of <code class="docutils literal notranslate"><span class="pre">gre2d</span></code>. <em>Minimum</em>
-returns the shortest TE; the TR stays the typed 250 ms.</p>
+<p>The requested TE of 2 ms is rejected during protocol evaluation, with the
+diagnostic from <code class="docutils literal notranslate"><span class="pre">gre2d</span></code>. The <em>Minimum</em> preset resolves to the shortest
+achievable echo time; TR remains 250 ms.</p>
 </section>
 <section id="rf-and-gradient-layouts">
 <h2>RF and gradient layouts<a class="headerlink" href="#rf-and-gradient-layouts" title="Link to this heading">#</a></h2>
-<p>From the layouts the scanner computes SAR, peak B1 and gradient heating, as
-a product sequence’s timing calculation does, and refuses the protocol or
-stretches its TR before <em>Scan</em>.</p>
+<p>The scanner uses these layouts to estimate SAR, peak B1 and gradient heating,
+as in the timing calculations of a product sequence. It can reject the
+protocol or increase its TR before scan initiation.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">validation</span> <span class="o">=</span> <a class="sphx-glr-backref-module-pulserver-design sphx-glr-backref-type-py-method reference internal" href="../../pulserver.design.SequencePlugin.validate.html#pulserver.design.SequencePlugin.validate" title="pulserver.design.SequencePlugin.validate"><span class="n">plugin</span><span class="o">.</span><span class="n">validate</span></a><span class="p">(</span><a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Opts.html#pypulseqpp.Opts" title="pypulseqpp.Opts"><span class="n">system</span></a><span class="p">,</span> <span class="p">{</span><a class="sphx-glr-backref-module-pulserver-protocol-UIParam sphx-glr-backref-type-py-attribute reference internal" href="../../pulserver.protocol.UIParam.FLIP.html#pulserver.protocol.UIParam.FLIP" title="pulserver.protocol.UIParam.FLIP"><span class="n">UIParam</span><span class="o">.</span><span class="n">FLIP</span></a><span class="p">:</span> <span class="mi">30</span><span class="p">}</span><span class="p">)</span><span class="w">
 </span><a class="sphx-glr-backref-module-pulserver-design sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../pulserver.design.RfLayout.html#pulserver.design.RfLayout" title="pulserver.design.RfLayout"><span class="n">rf</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-pulserver-design sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../pulserver.design.RfLayout.html#pulserver.design.RfLayout" title="pulserver.design.RfLayout"><span class="n">validation</span><span class="o">.</span><span class="n">rf_layout</span></a><span class="w">
 </span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="int"><span class="n">n_pulses</span></a> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="numpy.ndarray"><span class="n">rf</span><span class="o">.</span><span class="n">instances</span><span class="o">.</span><span class="n">definition</span></a><span class="p">)</span><span class="w">
@@ -938,20 +949,22 @@ stretches its TR before <em>Scan</em>.</p>
 gradient layout: 'main', one TR every 250.00 ms
 </pre></div>
 </div>
-<p>One pulse per TR and one gradient repetition at the TR: all the scanner
-needs to cost the protocol.</p>
-<p>A repetition’s name says what to lengthen when heating does not fit:</p>
+<p>In this one-slice example, the layout describes one RF pulse per TR and
+one gradient repetition with period TR.</p>
+<p>The name of a gradient repetition identifies the period to increase
+when the estimated heating exceeds the limit:</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">&quot;main&quot;</span></code>: the operator’s TR. On <em>Minimum</em> the scanner validates again at
-the longer TR, and the console shows it.</p></li>
-<li><p>any other name: a subsequence’s own period, such as a prescan’s. The
-scanner lengthens that period or lowers the gradients at download.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;main&quot;</span></code>: the prescribed TR. With the <em>Minimum</em> preset, the scanner
+repeats validation at the increased TR and updates the console.</p></li>
+<li><p>Any other name: a subsequence’s own period, such as a prescan period.
+The scanner increases that period or reduces the gradients at download.</p></li>
 </ul>
 </section>
 <section id="system-limits">
 <h2>System limits<a class="headerlink" href="#system-limits" title="Link to this heading">#</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">evaluate()</span></code> computes no SAR, heating or nerve response. It chooses what
-pulserver and the scanner compute them on, and designs within <code class="docutils literal notranslate"><span class="pre">system</span></code>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">evaluate()</span></code> does not calculate SAR, heating or nerve stimulation itself.
+It supplies representative waveforms and timing parameters for the estimates
+computed by pulserver and the scanner, using the specified system limits.</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <colgroup>
 <col style="width: 18.0%" />
@@ -969,52 +982,53 @@ pulserver and the scanner compute them on, and designs within <code class="docut
 <tbody>
 <tr class="row-even"><td><p>Gradient amplitude, slew rate, peak B1</p></td>
 <td><p>designs within <code class="docutils literal notranslate"><span class="pre">system</span></code></p></td>
-<td><p>lowers the slew rate when the nerve check fails</p></td>
+<td><p>reduces design slew rate when the nerve stimulation check fails</p></td>
 <td><p>derates gradient amplitude and peak B1</p></td>
 </tr>
 <tr class="row-odd"><td><p>Nerve stimulation</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">sequence</span></code>: the repetition with the largest gradients</p></td>
-<td><p>checks it, evaluates again at a lower slew rate until it passes;
-checks the whole scan at predownload</p></td>
-<td><p>sends its nerve model</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">sequence</span></code>: representative repetition with the maximum gradient amplitudes</p></td>
+<td><p>checks the representative design and reevaluates at a lower slew rate
+as required; checks the full scan before download</p></td>
+<td><p>provides the nerve stimulation model</p></td>
 </tr>
 <tr class="row-even"><td><p>Mechanical resonance</p></td>
-<td><p>designs within <code class="docutils literal notranslate"><span class="pre">system</span></code>, which carries the forbidden bands; EPI,
-spectral-spatial and arbitrary-gradient modules avoid them;
-<code class="docutils literal notranslate"><span class="pre">design_clear_of_forbidden_bands</span></code> steps a <em>Minimum</em> TR past a band</p></td>
-<td><p>refuses <code class="docutils literal notranslate"><span class="pre">sequence</span></code> if it drives a band; checks the whole scan at
-predownload</p></td>
-<td><p>sends its forbidden bands</p></td>
+<td><p>uses the forbidden bands in <code class="docutils literal notranslate"><span class="pre">system</span></code>; EPI, spectral-spatial and
+arbitrary-gradient modules avoid these bands;
+<code class="docutils literal notranslate"><span class="pre">design_clear_of_forbidden_bands</span></code> increases minimum TR beyond a band</p></td>
+<td><p>rejects <code class="docutils literal notranslate"><span class="pre">sequence</span></code> if a forbidden-band limit is exceeded;
+checks the full scan before download</p></td>
+<td><p>provides forbidden bands</p></td>
 </tr>
 <tr class="row-odd"><td><p>Gradient heating</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">grad_layout</span></code>: the heaviest repetition per subsequence</p></td>
-<td><p>checks that the <code class="docutils literal notranslate"><span class="pre">&quot;main&quot;</span></code> period is the TR</p></td>
-<td><p>lengthens a <em>Minimum</em> TR or refuses; lengthens a subsequence’s
-period or lowers its gradients</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">grad_layout</span></code>: highest-gradient-energy repetition per subsequence</p></td>
+<td><p>checks that the <code class="docutils literal notranslate"><span class="pre">&quot;main&quot;</span></code> period equals TR</p></td>
+<td><p>increases minimum TR or rejects the protocol; increases a subsequence’s
+period or reduces its gradient amplitudes</p></td>
 </tr>
 <tr class="row-even"><td><p>SAR, RF amplifier</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">rf_layout</span></code>: the RF of one TR</p></td>
-<td><p>passes it on</p></td>
-<td><p>as for heating</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">rf_layout</span></code>: RF pulses of one TR</p></td>
+<td><p>transmits layout to scanner</p></td>
+<td><p>uses corresponding limits to increase timing or reject the protocol</p></td>
 </tr>
 <tr class="row-odd"><td><p>TE, TR, scan time</p></td>
-<td><p>the achieved values; raises where it cannot</p></td>
-<td><p>passes them on</p></td>
-<td><p>shows them</p></td>
+<td><p>returns achieved values or raises an exception if the design is infeasible</p></td>
+<td><p>transmits values to scanner</p></td>
+<td><p>displays values</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p>The TR shown can therefore be longer than the one designed first. A typed
-TR in a resonance band is refused, not lengthened. <code class="docutils literal notranslate"><span class="pre">evaluate()</span></code> must pick
-the heaviest repetition: a lighter one lets the preview pass a protocol the
-final checks refuse. Lesson 5 builds the heaviest echo train.</p>
+<p>Consequently, the displayed TR can exceed the initially designed TR.
+A numeric TR within a forbidden resonance band is rejected rather than
+increased. The representative design for preliminary checks must account
+for the most demanding repetition: otherwise the complete design may fail
+a check despite an accepted protocol. Lesson 5 addresses this for an echo train.</p>
 </section>
 <section id="evaluate-against-generate">
 <h2><code class="docutils literal notranslate"><span class="pre">evaluate()</span></code> against <code class="docutils literal notranslate"><span class="pre">generate()</span></code><a class="headerlink" href="#evaluate-against-generate" title="Link to this heading">#</a></h2>
-<p>pulserver passes on what <code class="docutils literal notranslate"><span class="pre">evaluate()</span></code> reports. A wrong preview is worse
-than none. For a few protocols, compare the evaluated TR and scan time with
-what <code class="docutils literal notranslate"><span class="pre">generate()</span></code> wrote.</p>
+<p>Pulserver returns the results of <code class="docutils literal notranslate"><span class="pre">evaluate()</span></code> to the console. To test
+their accuracy, compare the evaluated TR and scan time with the values
+recorded in the generated sequences for several protocols.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span><span class="w">
 </span><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <a class="sphx-glr-backref-module-pathlib sphx-glr-backref-type-py-class reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="pathlib.Path"><span class="n">Path</span></a><span class="w">
 </span><span class="w">
@@ -1048,12 +1062,12 @@ what <code class="docutils literal notranslate"><span class="pre">generate()</sp
 ny 128, TR 50000, flip 30  TR 50.00 ms, 12.633 s  TR 50.00 ms, 12.633 s
 </pre></div>
 </div>
-<p>Identical. Put this check in your plugin’s tests.</p>
+<p>The evaluated and generated timing values agree. Include this comparison in your plugin tests.</p>
 </section>
 <section id="latency">
 <h2>Latency<a class="headerlink" href="#latency" title="Link to this heading">#</a></h2>
-<p>Time an edit (<code class="docutils literal notranslate"><span class="pre">plugin.validate</span></code>) and <em>Scan</em> (<code class="docutils literal notranslate"><span class="pre">plugin.design</span></code>) as lines
-are added.</p>
+<p>Compare the latency of protocol evaluation (<code class="docutils literal notranslate"><span class="pre">plugin.validate</span></code>) and
+full scan generation (<code class="docutils literal notranslate"><span class="pre">plugin.design</span></code>) as the number of acquired lines increases.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="kn">import</span><span class="w"> </span><span class="nn">time</span><span class="w">
 </span><span class="w">
 </span><span class="w">
@@ -1078,24 +1092,27 @@ are added.</p>
 </span>    <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="tuple"><span class="n">lines</span></a><span class="w">
 </span><span class="p">]</span><span class="w">
 </span></pre></div></div>
-<img src="../../../_images/sphx_glr_03_evaluate_001.png" srcset="../../../_images/sphx_glr_03_evaluate_001.png" alt="03 evaluate" class = "sphx-glr-single-img"/><p>An edit costs the same at any number of lines; <em>Scan</em> grows with the scan.
-The shapes carry over to 3D; the numbers depend on the machine. When even
-one TR is too slow to design, <code class="docutils literal notranslate"><span class="pre">evaluate()</span></code> approximates, as the 3D fast
-spin echo of lesson 5 does.</p>
+<img src="../../../_images/sphx_glr_03_evaluate_001.png" srcset="../../../_images/sphx_glr_03_evaluate_001.png" alt="03 evaluate" class = "sphx-glr-single-img"/><p>In this experiment, evaluation latency remains nearly independent of
+the number of lines, whereas sequence generation latency increases with
+scan size. The same strategy applies to 3D encoding, but the measured
+latencies depend on the hardware. When designing one TR is itself too
+expensive, an evaluation can use appropriate approximations, as in lesson 5.</p>
 </section>
 <section id="exercise">
 <h2>Exercise<a class="headerlink" href="#exercise" title="Link to this heading">#</a></h2>
-<p>Prescribe 12 slices at <em>Minimum</em> TR, then at a typed TR of 100 ms. How
-many slices does each TR hold, how many packets play, and why does the scan
-time change by the ratio it does?</p>
+<p>Prescribe 12 slices at <em>Minimum</em> TR, then at a numeric TR of 100 ms.
+Determine the number of slices per TR and the number of slice packets in
+each case, and relate the packet counts to the respective scan times.</p>
 <details><summary>Solution</summary><div class="highlight-python notranslate"><div class="highlight"><pre><span class="k">for</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="float"><span class="n">tr</span></a> <span class="ow">in</span> <span class="p">(</span><a class="sphx-glr-backref-module-pulserver-protocol sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../pulserver.protocol.TRPreset.html#pulserver.protocol.TRPreset" title="pulserver.protocol.TRPreset"><span class="n">TRPreset</span><span class="o">.</span><span class="n">MINIMUM</span></a><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="mi">100_000</span><span class="p">)</span><span class="p">:</span><span class="w">
 </span>    <span class="n">validation</span> <span class="o">=</span> <a class="sphx-glr-backref-module-pulserver-design sphx-glr-backref-type-py-method reference internal" href="../../pulserver.design.SequencePlugin.validate.html#pulserver.design.SequencePlugin.validate" title="pulserver.design.SequencePlugin.validate"><span class="n">plugin</span><span class="o">.</span><span class="n">validate</span></a><span class="p">(</span><a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Opts.html#pypulseqpp.Opts" title="pypulseqpp.Opts"><span class="n">system</span></a><span class="p">,</span> <span class="p">{</span><a class="sphx-glr-backref-module-pulserver-protocol-UIParam sphx-glr-backref-type-py-attribute reference internal" href="../../pulserver.protocol.UIParam.NSLICES.html#pulserver.protocol.UIParam.NSLICES" title="pulserver.protocol.UIParam.NSLICES"><span class="n">UIParam</span><span class="o">.</span><span class="n">NSLICES</span></a><span class="p">:</span> <span class="mi">12</span><span class="p">,</span> <a class="sphx-glr-backref-module-pulserver-protocol-UIParam sphx-glr-backref-type-py-attribute reference internal" href="../../pulserver.protocol.UIParam.TR.html#pulserver.protocol.UIParam.TR" title="pulserver.protocol.UIParam.TR"><span class="n">UIParam</span><span class="o">.</span><span class="n">TR</span></a><span class="p">:</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="float"><span class="n">tr</span></a><span class="p">}</span><span class="p">)</span><span class="w">
 </span>    <span class="nb">print</span><span class="p">(</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">validation</span><span class="o">.</span><span class="n">values</span></a><span class="p">[</span><a class="sphx-glr-backref-module-pulserver-protocol-UIParam sphx-glr-backref-type-py-attribute reference internal" href="../../pulserver.protocol.UIParam.TR.html#pulserver.protocol.UIParam.TR" title="pulserver.protocol.UIParam.TR"><span class="n">UIParam</span><span class="o">.</span><span class="n">TR</span></a><span class="p">]</span> <span class="o">/</span> <span class="mf">1e3</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">ms</span><span class="s2">&quot;</span><span class="p">,</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="float"><span class="n">validation</span><span class="o">.</span><span class="n">duration</span></a><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">s</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<p><em>Minimum</em> puts the 12 slices in one packet, and the TR is 12 slice times.
-At 100 ms a TR holds as many slices as fit, <code class="docutils literal notranslate"><span class="pre">int(tr</span> <span class="pre">/</span> <span class="pre">slice_time)</span></code>; the
-slices are dealt into <code class="docutils literal notranslate"><span class="pre">ceil(12</span> <span class="pre">/</span> <span class="pre">per_packet)</span></code> packets, each playing its
-dummies and every line, so the scan time grows with the packet count.</p>
+<p>The <em>Minimum</em> preset places all 12 slices in one packet, with TR equal
+to 12 times the single-slice duration. At 100 ms, the number of slices per
+TR is <code class="docutils literal notranslate"><span class="pre">int(tr</span> <span class="pre">/</span> <span class="pre">slice_time)</span></code>. The resulting
+<code class="docutils literal notranslate"><span class="pre">ceil(12</span> <span class="pre">/</span> <span class="pre">per_packet)</span></code> packets each require all dummy repetitions and
+phase-encoding lines; the scan time depends on this packet count and TR (plus
+the noise prescan duration).</p>
 </details></section>
 <section id="listing-and-validating-a-protocol">
 <h2>Listing and validating a protocol<a class="headerlink" href="#listing-and-validating-a-protocol" title="Link to this heading">#</a></h2>
@@ -1127,20 +1144,24 @@ The formatted listing below shows the wire representation:</p>
 </span><span class="go">fov_rotation_33: float|off|1.0|-1.0|1.0|1e-06|
 </span><span class="go">[Protocol End]
 </span></pre></div></div>
-<p>The last twelve entries are the prescription, filled by the interpreter: the
-field-of-view offset in mm and the logical-to-physical rotation
-(<a class="reference internal" href="../../../explanations/protocol.html"><span class="doc">Protocol resolution</span></a>). A plugin cannot bind them.</p>
+<p>The last twelve entries encode the spatial prescription provided by the
+interpreter: the field-of-view offset in mm and the logical-to-physical
+rotation (<a class="reference internal" href="../../../explanations/protocol.html"><span class="doc">Protocol resolution</span></a>). The plugin cannot bind these
+parameters.</p>
 <p><code class="docutils literal notranslate"><span class="pre">nex</span></code> is the number of averages. With <code class="docutils literal notranslate"><span class="pre">UIParam.NEX:</span> <span class="pre">Int(range_min=1,</span>
-<span class="pre">range_max=16)</span></code>, an entry that binds no argument, the main sequence plays that many
-times, numbered by <code class="docutils literal notranslate"><span class="pre">AVG</span></code>, and the scan time counts each. A plugin that binds
-<code class="docutils literal notranslate"><span class="pre">nex</span></code> to an argument, as <code class="docutils literal notranslate"><span class="pre">PulseAcquire</span></code> does, plays its averages itself.</p>
-<p><code class="docutils literal notranslate"><span class="pre">swap_phase_freq</span></code> is the console’s phase/frequency swap, listed by every
-plugin. It enters the prescription rotation; the design stays in its logical
-frame. A plugin binds no argument to it.</p>
-<p><a class="reference internal" href="../../pulserver.design.SequencePlugin.validate.html#pulserver.design.SequencePlugin.validate" title="pulserver.design.SequencePlugin.validate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">validate()</span></code></a> evaluates a request and
-returns the protocol the design plays; omitted entries keep their initial
-values. The default evaluation accepts the request unchanged, preset included,
-with no scan time:</p>
+<span class="pre">range_max=16)</span></code>, the number of averages is not bound to a sequence function
+argument. Pulserver repeats the main sequence that number of times, labels
+each average with <code class="docutils literal notranslate"><span class="pre">AVG</span></code> and includes its duration in the scan time.
+When <code class="docutils literal notranslate"><span class="pre">nex</span></code> is bound to an argument, as in <code class="docutils literal notranslate"><span class="pre">PulseAcquire</span></code>, the
+sequence function generates its own averages.</p>
+<p><code class="docutils literal notranslate"><span class="pre">swap_phase_freq</span></code> is included in every plugin’s listing and specifies
+whether the phase- and frequency-encoding directions are interchanged.
+It contributes to the prescription rotation, while the sequence design
+remains in its logical frame. The plugin cannot bind this parameter.</p>
+<p><a class="reference internal" href="../../pulserver.design.SequencePlugin.validate.html#pulserver.design.SequencePlugin.validate" title="pulserver.design.SequencePlugin.validate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">validate()</span></code></a> evaluates the requested
+protocol and returns the resolved values. Omitted entries retain their
+defaults. The default evaluation accepts the request unchanged, including
+any presets, without a scan-time estimate:</p>
 <div class="highlight-pycon notranslate"><div class="highlight"><pre><span class="gp">&gt;&gt;&gt; </span><a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Opts.html#pypulseqpp.Opts" title="pypulseqpp.Opts"><span class="n">system</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Opts.html#pypulseqpp.Opts" title="pypulseqpp.Opts"><span class="n">pp</span><span class="o">.</span><span class="n">Opts</span></a><span class="p">(</span><span class="n">max_grad</span><span class="o">=</span><span class="mi">40</span><span class="p">,</span> <span class="n">grad_unit</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">mT/m</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">max_slew</span><span class="o">=</span><span class="mi">150</span><span class="p">,</span> <span class="n">slew_unit</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">T/m/s</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span><span class="gp">&gt;&gt;&gt; </span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">reply</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-pulserver-design sphx-glr-backref-type-py-class reference internal" href="../../pulserver.design.SequencePlugin.html#pulserver.design.SequencePlugin" title="pulserver.design.SequencePlugin"><span class="n">Gre2D</span></a><span class="p">(</span><span class="p">)</span><span class="o">.</span><span class="n">validate</span><span class="p">(</span><a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Opts.html#pypulseqpp.Opts" title="pypulseqpp.Opts"><span class="n">system</span></a><span class="p">,</span> <span class="p">{</span><span class="s2">&quot;</span><span class="s2">TE</span><span class="s2">&quot;</span><span class="p">:</span> <a class="sphx-glr-backref-module-pulserver-protocol sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../pulserver.protocol.TEPreset.html#pulserver.protocol.TEPreset" title="pulserver.protocol.TEPreset"><span class="n">TEPreset</span><span class="o">.</span><span class="n">MINIMUM</span></a><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">nx</span><span class="s2">&quot;</span><span class="p">:</span> <span class="mi">96</span><span class="p">}</span><span class="p">)</span><span class="w">
 </span><span class="gp">&gt;&gt;&gt; </span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">reply</span></a><span class="o">.</span><span class="n">valid</span><span class="p">,</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">reply</span></a><span class="o">.</span><span class="n">duration</span><span class="p">,</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">reply</span></a><span class="o">.</span><span class="n">info</span><span class="w">
@@ -1148,9 +1169,9 @@ with no scan time:</p>
 </span><span class="gp">&gt;&gt;&gt; </span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">reply</span></a><span class="o">.</span><span class="n">values</span><span class="p">[</span><span class="s2">&quot;</span><span class="s2">TE</span><span class="s2">&quot;</span><span class="p">]</span> <span class="ow">is</span> <a class="sphx-glr-backref-module-pulserver-protocol sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../pulserver.protocol.TEPreset.html#pulserver.protocol.TEPreset" title="pulserver.protocol.TEPreset"><span class="n">TEPreset</span><span class="o">.</span><span class="n">MINIMUM</span></a><span class="p">,</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">reply</span></a><span class="o">.</span><span class="n">values</span><span class="p">[</span><span class="s2">&quot;</span><span class="s2">nx</span><span class="s2">&quot;</span><span class="p">]</span><span class="w">
 </span><span class="go">(True, 96)
 </span></pre></div></div>
-<p>An evaluation that designs the sequence states the achieved values. The <code class="docutils literal notranslate"><span class="pre">TE</span></code>
-and <code class="docutils literal notranslate"><span class="pre">TR</span></code> definitions record them; <code class="docutils literal notranslate"><span class="pre">pypulseqpp.sequences.chain_duration</span></code> sums a
-chain’s durations:</p>
+<p>An evaluation that generates a sequence can return the achieved values.
+The <code class="docutils literal notranslate"><span class="pre">TE</span></code> and <code class="docutils literal notranslate"><span class="pre">TR</span></code> definitions record the achieved timing;
+<code class="docutils literal notranslate"><span class="pre">pypulseqpp.sequences.chain_duration</span></code> sums the subsequence durations:</p>
 <div class="highlight-pycon notranslate"><div class="highlight"><pre><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">pypulseqpp</span><span class="w"> </span><span class="kn">import</span> <span class="n">sequences</span><span class="w">
 </span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">pulserver</span><span class="nn">.</span><span class="nn">design</span><span class="w"> </span><span class="kn">import</span> <a class="sphx-glr-backref-module-pulserver-design sphx-glr-backref-type-py-class reference internal" href="../../pulserver.design.Evaluation.html#pulserver.design.Evaluation" title="pulserver.design.Evaluation"><span class="n">Evaluation</span></a><span class="w">
 </span><span class="gp">&gt;&gt;&gt; </span><span class="k">class</span><span class="w"> </span><span class="nc">Resolved</span><span class="p">(</span><a class="sphx-glr-backref-module-pulserver-design sphx-glr-backref-type-py-class reference internal" href="../../pulserver.design.SequencePlugin.html#pulserver.design.SequencePlugin" title="pulserver.design.SequencePlugin"><span class="n">Gre2D</span></a><span class="p">)</span><span class="p">:</span><span class="w">
@@ -1165,9 +1186,9 @@ chain’s durations:</p>
 </span><span class="gp">&gt;&gt;&gt; </span><span class="p">{</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="str"><span class="n">name</span></a><span class="p">:</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">reply</span></a><span class="o">.</span><span class="n">values</span><span class="p">[</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="str"><span class="n">name</span></a><span class="p">]</span> <span class="k">for</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="str"><span class="n">name</span></a> <span class="ow">in</span> <span class="p">(</span><span class="s2">&quot;</span><span class="s2">TE</span><span class="s2">&quot;</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">TR</span><span class="s2">&quot;</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">fov</span><span class="s2">&quot;</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">nx</span><span class="s2">&quot;</span><span class="p">)</span><span class="p">}</span><span class="w">
 </span><span class="go">{'TE': 3080, 'TR': 250000, 'fov': 220.0, 'nx': 96}
 </span></pre></div></div>
-<p>The preset resolves to the shortest echo time. Values are rounded to the
-scanner’s precision, so a resolved protocol resolves to itself. A rejected
-protocol is invalid, with the error message as <code class="docutils literal notranslate"><span class="pre">info</span></code>:</p>
+<p>The preset resolves to the minimum achievable echo time. Resolved values
+are rounded to console precision so that reevaluating them yields the same
+values. A rejected request returns an invalid protocol and an <code class="docutils literal notranslate"><span class="pre">info</span></code> diagnostic:</p>
 <div class="highlight-pycon notranslate"><div class="highlight"><pre><span class="gp">&gt;&gt;&gt; </span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">reply</span></a> <span class="o">=</span> <span class="n">Resolved</span><span class="p">(</span><span class="p">)</span><span class="o">.</span><span class="n">validate</span><span class="p">(</span><a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Opts.html#pypulseqpp.Opts" title="pypulseqpp.Opts"><span class="n">system</span></a><span class="p">,</span> <span class="p">{</span><span class="s2">&quot;</span><span class="s2">TE</span><span class="s2">&quot;</span><span class="p">:</span> <span class="mi">1000</span><span class="p">}</span><span class="p">)</span><span class="w">
 </span><span class="gp">&gt;&gt;&gt; </span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">reply</span></a><span class="o">.</span><span class="n">valid</span><span class="p">,</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">reply</span></a><span class="o">.</span><span class="n">info</span><span class="w">
 </span><span class="go">(False, 'the requested TE of 1.000 ms is shorter than the 3.400 ms this readout can achieve')
@@ -1179,13 +1200,13 @@ See <a class="reference internal" href="../../../explanations/architecture.html"
 </section>
 <section id="protocol-evaluation">
 <span id="evaluating-a-protocol"></span><h2>Protocol evaluation<a class="headerlink" href="#protocol-evaluation" title="Link to this heading">#</a></h2>
-<p><a class="reference internal" href="../../pulserver.design.SequencePlugin.evaluate.html#pulserver.design.SequencePlugin.evaluate" title="pulserver.design.SequencePlugin.evaluate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">evaluate()</span></code></a> takes the scanner limits
-and the requested <a class="reference internal" href="../../pulserver.design.Protocol.html#pulserver.design.Protocol" title="pulserver.design.Protocol"><code class="xref py py-class docutils literal notranslate"><span class="pre">Protocol</span></code></a>, in SI arguments, and
-returns an <a class="reference internal" href="../../pulserver.design.Evaluation.html#pulserver.design.Evaluation" title="pulserver.design.Evaluation"><code class="xref py py-class docutils literal notranslate"><span class="pre">Evaluation</span></code></a>: the achieved protocol, the
-scan time in seconds, a note, and optionally the RF layout
-(<a class="reference internal" href="#stating-the-rf-layout"><span class="std std-ref">RF layout</span></a>) and display figures such as echo spacing, pixel
-bandwidth and frame time (<a class="reference internal" href="../../../technical-reference/protocol-wire.html#display-block"><span class="std std-ref">Display figures</span></a>). <code class="docutils literal notranslate"><span class="pre">None</span></code> accepts the protocol;
-an exception rejects it:</p>
+<p><a class="reference internal" href="../../pulserver.design.SequencePlugin.evaluate.html#pulserver.design.SequencePlugin.evaluate" title="pulserver.design.SequencePlugin.evaluate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">evaluate()</span></code></a> receives the scanner limits
+and requested <a class="reference internal" href="../../pulserver.design.Protocol.html#pulserver.design.Protocol" title="pulserver.design.Protocol"><code class="xref py py-class docutils literal notranslate"><span class="pre">Protocol</span></code></a>, whose arguments are in SI
+units. The returned <a class="reference internal" href="../../pulserver.design.Evaluation.html#pulserver.design.Evaluation" title="pulserver.design.Evaluation"><code class="xref py py-class docutils literal notranslate"><span class="pre">Evaluation</span></code></a> contains the
+resolved protocol, scan-time estimate in seconds, a diagnostic note and,
+optionally, the RF layout (<a class="reference internal" href="#stating-the-rf-layout"><span class="std std-ref">RF layout</span></a>) and display figures
+such as echo spacing, pixel bandwidth and frame time (<a class="reference internal" href="../../../technical-reference/protocol-wire.html#display-block"><span class="std std-ref">Display figures</span></a>).
+Returning <code class="docutils literal notranslate"><span class="pre">None</span></code> accepts the protocol; raising an exception rejects it:</p>
 <div class="highlight-pycon notranslate"><div class="highlight"><pre><span class="gp">&gt;&gt;&gt; </span><span class="k">class</span><span class="w"> </span><span class="nc">Timed</span><span class="p">(</span><span class="n">PulseAcquire</span><span class="p">)</span><span class="p">:</span><span class="w">
 </span><span class="gp">... </span>    <span class="k">def</span><span class="w"> </span><span class="nf">evaluate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Opts.html#pypulseqpp.Opts" title="pypulseqpp.Opts"><span class="n">system</span></a><span class="p">,</span> <span class="n">protocol</span><span class="p">)</span><span class="p">:</span><span class="w">
 </span><span class="gp">... </span>        <span class="k">if</span> <span class="n">protocol</span><span class="p">[</span><a class="sphx-glr-backref-module-pulserver-protocol-UIParam sphx-glr-backref-type-py-attribute reference internal" href="../../pulserver.protocol.UIParam.TR.html#pulserver.protocol.UIParam.TR" title="pulserver.protocol.UIParam.TR"><span class="n">UIParam</span><span class="o">.</span><span class="n">TR</span></a><span class="p">]</span> <span class="o">&lt;</span> <span class="mf">12e-3</span><span class="p">:</span><span class="w">
@@ -1199,33 +1220,38 @@ an exception rejects it:</p>
 </span><span class="gp">&gt;&gt;&gt; </span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">reply</span></a><span class="o">.</span><span class="n">valid</span><span class="p">,</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">reply</span></a><span class="o">.</span><span class="n">info</span><span class="w">
 </span><span class="go">(False, 'the TR is shorter than the pulse and the readout')
 </span></pre></div></div>
-<p>The default evaluation does not call the sequence function, so an
-unrealizable protocol fails only at <code class="docutils literal notranslate"><span class="pre">generate</span></code>. An <code class="docutils literal notranslate"><span class="pre">evaluate</span></code> that builds the
-design rejects it while the operator edits.</p>
-<p>The console waits for every evaluation. <code class="docutils literal notranslate"><span class="pre">evaluate</span></code> therefore designs one
-repetition, states the scan time and an RF upper bound, and leaves fits,
-optimizations and the whole scan to <code class="docutils literal notranslate"><span class="pre">generate</span></code>.</p>
+<p>The default evaluation does not call the sequence function. As a result,
+an infeasible request may remain undetected until <code class="docutils literal notranslate"><span class="pre">generate</span></code>. An
+evaluation that generates a representative design can detect infeasible
+timing during interactive editing.</p>
+<p>To reduce latency, design one representative repetition, calculate the
+scan time and specify a conservative RF estimate. Perform expensive fits,
+optimizations and full-sequence generation in <code class="docutils literal notranslate"><span class="pre">generate</span></code>.</p>
 <p><code class="docutils literal notranslate"><span class="pre">ValueError</span></code> and <code class="docutils literal notranslate"><span class="pre">AssertionError</span></code> (raised by pypulseqpp and PyPulseq for
-unrealizable events or timing) reject the protocol with their message as
-<code class="docutils literal notranslate"><span class="pre">info</span></code>. Any other exception rejects it naming only its type, such as
-<code class="docutils literal notranslate"><span class="pre">TypeError</span> <span class="pre">in</span> <span class="pre">Timed.evaluate</span></code>, and is logged with its traceback. An undeclared
-entry or an option a choice does not offer is rejected too.</p>
-<p>An evaluation may return a representative <code class="docutils literal notranslate"><span class="pre">sequence</span></code>: the repetitions with the
-largest gradients, such as the k-space edges. Nerve stimulation and slew rate
-are checked on it, and the slew rate lowered as <code class="docutils literal notranslate"><span class="pre">generate</span></code> does
-(<a class="reference internal" href="../../../technical-reference/design-calls.html#slew-rate-search"><span class="std std-ref">Slew-rate search</span></a>). With
-<a class="reference internal" href="../../pulserver.design.SequencePlugin.strict_limits.html#pulserver.design.SequencePlugin.strict_limits" title="pulserver.design.SequencePlugin.strict_limits"><code class="xref py py-attr docutils literal notranslate"><span class="pre">strict_limits</span></code></a> set, a design past a
-limit is refused instead.</p>
+infeasible events or timing) reject the protocol and return the exception
+message in <code class="docutils literal notranslate"><span class="pre">info</span></code>. Other exceptions also reject the protocol, but the
+reply identifies only the exception type and hook (for example
+<code class="docutils literal notranslate"><span class="pre">TypeError</span> <span class="pre">in</span> <span class="pre">Timed.evaluate</span></code>); the traceback is logged. Requests for
+undeclared entries or unavailable choice values are also rejected.</p>
+<p>An evaluation can return a representative <code class="docutils literal notranslate"><span class="pre">sequence</span></code>, such as the
+repetitions with maximum phase-encoding gradient amplitudes at the edges
+of k-space. Pulserver checks its estimated nerve stimulation and slew rate
+and, if needed, reduces the design slew rate as in generation
+(<a class="reference internal" href="../../../technical-reference/design-calls.html#slew-rate-search"><span class="std std-ref">Slew-rate search</span></a>). When
+<a class="reference internal" href="../../pulserver.design.SequencePlugin.html#pulserver.design.SequencePlugin.strict_limits" title="pulserver.design.SequencePlugin.strict_limits"><code class="xref py py-attr docutils literal notranslate"><span class="pre">strict_limits</span></code></a> is set, a design
+that exceeds a limit is rejected instead.</p>
 <p><a class="reference internal" href="../../pulserver.design.SequencePlugin.generate.html#pulserver.design.SequencePlugin.generate" title="pulserver.design.SequencePlugin.generate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">generate()</span></code></a> calls the sequence function
 by default; override it to build the sequence another way. Do not override
 <code class="docutils literal notranslate"><span class="pre">validate</span></code> or <code class="docutils literal notranslate"><span class="pre">design</span></code>.</p>
 </section>
 <section id="rf-layout">
 <span id="stating-the-rf-layout"></span><h2>RF layout<a class="headerlink" href="#rf-layout" title="Link to this heading">#</a></h2>
-<p>An evaluation may state the RF instances of one TR, from which the scanner
-costs the RF before the design. <a class="reference internal" href="../../pulserver.design.RfLayout.from_sequence.html#pulserver.design.RfLayout.from_sequence" title="pulserver.design.RfLayout.from_sequence"><code class="xref py py-meth docutils literal notranslate"><span class="pre">RfLayout.from_sequence</span></code></a>
-takes them from a one-TR sequence (<a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.rf_instances.html#pypulseqpp.Sequence.rf_instances" title="(in pypulseqpp latest)"><code class="xref py py-meth docutils literal notranslate"><span class="pre">pypulseqpp.Sequence.rf_instances()</span></code></a>).
-<code class="docutils literal notranslate"><span class="pre">period</span></code> is the TR in seconds, the sequence duration by default:</p>
+<p>An evaluation can supply the RF instances of a TR for the scanner’s
+preliminary RF estimates. The method
+<a class="reference internal" href="../../pulserver.design.RfLayout.from_sequence.html#pulserver.design.RfLayout.from_sequence" title="pulserver.design.RfLayout.from_sequence"><code class="xref py py-meth docutils literal notranslate"><span class="pre">RfLayout.from_sequence</span></code></a>
+extracts them from a representative one-TR sequence
+(<a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.rf_instances.html#pypulseqpp.Sequence.rf_instances" title="(in pypulseqpp latest)"><code class="xref py py-meth docutils literal notranslate"><span class="pre">pypulseqpp.Sequence.rf_instances()</span></code></a>). <code class="docutils literal notranslate"><span class="pre">period</span></code> specifies TR in
+seconds and defaults to the sequence duration:</p>
 <div class="highlight-pycon notranslate"><div class="highlight"><pre><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">pulserver</span><span class="nn">.</span><span class="nn">design</span><span class="w"> </span><span class="kn">import</span> <span class="n">RfLayout</span><span class="w">
 </span><span class="gp">&gt;&gt;&gt; </span><span class="k">class</span><span class="w"> </span><span class="nc">Costed</span><span class="p">(</span><span class="n">PulseAcquire</span><span class="p">)</span><span class="p">:</span><span class="w">
 </span><span class="gp">... </span>    <span class="k">def</span><span class="w"> </span><span class="nf">evaluate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Opts.html#pypulseqpp.Opts" title="pypulseqpp.Opts"><span class="n">system</span></a><span class="p">,</span> <span class="n">protocol</span><span class="p">)</span><span class="p">:</span><span class="w">
@@ -1239,20 +1265,23 @@ takes them from a one-TR sequence (<a class="reference external" href="https://p
 </span><span class="gp">&gt;&gt;&gt; </span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">reply</span></a><span class="o">.</span><span class="n">rf_layout</span><span class="o">.</span><span class="n">instances</span><span class="o">.</span><span class="n">definition</span><span class="o">.</span><span class="n">tolist</span><span class="p">(</span><span class="p">)</span><span class="w">
 </span><span class="go">[0]
 </span></pre></div></div>
-<p>For a sequence shorter than the TR, pass it: <code class="docutils literal notranslate"><span class="pre">RfLayout.from_sequence(seq,</span> <span class="pre">period=tr)</span></code>.
-The layout is optional; the scanner checks the stored design in any case.</p>
+<p>For a representative sequence shorter than the TR, specify the period:
+<code class="docutils literal notranslate"><span class="pre">RfLayout.from_sequence(seq,</span> <span class="pre">period=tr)</span></code>.
+The layout is optional; the scanner performs its checks on the complete design
+regardless of whether the preliminary layout is supplied.</p>
 </section>
 <section id="gradient-layout">
 <span id="stating-the-gradient-layout"></span><h2>Gradient layout<a class="headerlink" href="#gradient-layout" title="Link to this heading">#</a></h2>
-<p>An evaluation may state its gradients, from which the scanner costs heating
-before the design. A <a class="reference internal" href="../../pulserver.design.GradLayout.html#pulserver.design.GradLayout" title="pulserver.design.GradLayout"><code class="xref py py-class docutils literal notranslate"><span class="pre">GradLayout</span></code></a> holds one
-<a class="reference internal" href="../../pulserver.design.GradRepetition.html#pulserver.design.GradRepetition" title="pulserver.design.GradRepetition"><code class="xref py py-class docutils literal notranslate"><span class="pre">GradRepetition</span></code></a> per subsequence: the repetition of
-most gradient energy, how often a period plays it, and the period. A period of
-<code class="docutils literal notranslate"><span class="pre">groups</span></code> groups of <code class="docutils literal notranslate"><span class="pre">copies</span></code> repetitions closed by a wait, such as 3D EPI
-shots, is costed per group.
-<a class="reference internal" href="../../pulserver.design.GradRepetition.from_sequence.html#pulserver.design.GradRepetition.from_sequence" title="pulserver.design.GradRepetition.from_sequence"><code class="xref py py-meth docutils literal notranslate"><span class="pre">GradRepetition.from_sequence</span></code></a> finds the
-repetition in a designed sequence. The <code class="docutils literal notranslate"><span class="pre">main</span></code> repetition’s period is the
-evaluated TR; others use the design’s own period:</p>
+<p>The gradient layout supports preliminary estimation of gradient heating.
+A <a class="reference internal" href="../../pulserver.design.GradLayout.html#pulserver.design.GradLayout" title="pulserver.design.GradLayout"><code class="xref py py-class docutils literal notranslate"><span class="pre">GradLayout</span></code></a> contains one
+<a class="reference internal" href="../../pulserver.design.GradRepetition.html#pulserver.design.GradRepetition" title="pulserver.design.GradRepetition"><code class="xref py py-class docutils literal notranslate"><span class="pre">GradRepetition</span></code></a> per subsequence, describing the
+repetition of highest gradient energy, the number of occurrences within a
+period and the period itself. For a period organized into <code class="docutils literal notranslate"><span class="pre">groups</span></code> groups
+of <code class="docutils literal notranslate"><span class="pre">copies</span></code> repetitions followed by a delay, such as 3D EPI shots, heating
+is estimated per group.
+<a class="reference internal" href="../../pulserver.design.GradRepetition.from_sequence.html#pulserver.design.GradRepetition.from_sequence" title="pulserver.design.GradRepetition.from_sequence"><code class="xref py py-meth docutils literal notranslate"><span class="pre">GradRepetition.from_sequence</span></code></a>
+identifies the repetition in a designed sequence. The period of the <code class="docutils literal notranslate"><span class="pre">main</span></code>
+repetition is the evaluated TR; other repetitions retain their own periods:</p>
 <div class="highlight-pycon notranslate"><div class="highlight"><pre><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">pulserver</span><span class="nn">.</span><span class="nn">design</span><span class="w"> </span><span class="kn">import</span> <span class="n">GradLayout</span><span class="p">,</span> <span class="n">GradRepetition</span><span class="w">
 </span><span class="gp">&gt;&gt;&gt; </span><span class="k">class</span><span class="w"> </span><span class="nc">Heated</span><span class="p">(</span><a class="sphx-glr-backref-module-pulserver-design sphx-glr-backref-type-py-class reference internal" href="../../pulserver.design.SequencePlugin.html#pulserver.design.SequencePlugin" title="pulserver.design.SequencePlugin"><span class="n">Gre2D</span></a><span class="p">)</span><span class="p">:</span><span class="w">
 </span><span class="gp">... </span>    <span class="k">def</span><span class="w"> </span><span class="nf">evaluate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Opts.html#pypulseqpp.Opts" title="pypulseqpp.Opts"><span class="n">system</span></a><span class="p">,</span> <span class="n">protocol</span><span class="p">)</span><span class="p">:</span><span class="w">
@@ -1266,18 +1295,20 @@ evaluated TR; others use the design’s own period:</p>
 </span><span class="gp">&gt;&gt;&gt; </span><a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.html#pypulseqpp.Sequence" title="pypulseqpp.Sequence"><span class="n">main</span></a><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.html#pypulseqpp.Sequence" title="pypulseqpp.Sequence"><span class="n">main</span></a><span class="o">.</span><span class="n">period</span><span class="p">,</span> <span class="mi">6</span><span class="p">)</span><span class="p">,</span> <a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.html#pypulseqpp.Sequence" title="pypulseqpp.Sequence"><span class="n">main</span></a><span class="o">.</span><span class="n">copies</span><span class="p">,</span> <a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.html#pypulseqpp.Sequence" title="pypulseqpp.Sequence"><span class="n">main</span></a><span class="o">.</span><span class="n">groups</span><span class="w">
 </span><span class="go">('main', 0.25, 1, 1)
 </span></pre></div></div>
-<p>Over the heating limit, the scanner raises the minimum TR for <code class="docutils literal notranslate"><span class="pre">main</span></code>, or
-lowers <code class="docutils literal notranslate"><span class="pre">design_max_grad</span></code> for another repetition; the plugin needs no code for
-it (<a class="reference internal" href="../../../user-guide/scanner-limits.html#scanner-limits"><span class="std std-ref">Scanner limits</span></a>). The layout is optional; the scanner checks the
-stored design in any case.</p>
+<p>When estimated heating exceeds the limit, the scanner may increase the
+minimum TR for <code class="docutils literal notranslate"><span class="pre">main</span></code> or reduce <code class="docutils literal notranslate"><span class="pre">design_max_grad</span></code> for another
+repetition. The plugin needs no additional code for this operation
+(<a class="reference internal" href="../../../user-guide/scanner-limits.html#scanner-limits"><span class="std std-ref">Scanner limits</span></a>). The layout is optional; the scanner checks the
+complete design regardless.</p>
 </section>
 <section id="exam-cache">
 <span id="id1"></span><h2>Exam cache<a class="headerlink" href="#exam-cache" title="Link to this heading">#</a></h2>
-<p>An <code class="docutils literal notranslate"><span class="pre">evaluate</span></code> or <code class="docutils literal notranslate"><span class="pre">generate</span></code> with an <code class="docutils literal notranslate"><span class="pre">exam</span></code> argument receives the exam cache
-directory (<code class="docutils literal notranslate"><span class="pre">--exam</span></code>) and reads what the exam’s reconstructions stored, such as
-<code class="docutils literal notranslate"><span class="pre">b0_map</span></code>, <code class="docutils literal notranslate"><span class="pre">b1_map</span></code> or <code class="docutils literal notranslate"><span class="pre">coil_sensitivities</span></code>, with
-<a class="reference internal" href="../../pulserver.design.load_exam.html#pulserver.design.load_exam" title="pulserver.design.load_exam"><code class="xref py py-func docutils literal notranslate"><span class="pre">load_exam()</span></code></a>. Without an exam the argument is not
-passed:</p>
+<p>An <code class="docutils literal notranslate"><span class="pre">evaluate</span></code> or <code class="docutils literal notranslate"><span class="pre">generate</span></code> hook that declares an <code class="docutils literal notranslate"><span class="pre">exam</span></code> argument
+receives the exam cache directory (<code class="docutils literal notranslate"><span class="pre">--exam</span></code>). It can access calibration
+results stored by the exam’s reconstruction plugins, such as <code class="docutils literal notranslate"><span class="pre">b0_map</span></code>,
+<code class="docutils literal notranslate"><span class="pre">b1_map</span></code> or <code class="docutils literal notranslate"><span class="pre">coil_sensitivities</span></code>, using
+<a class="reference internal" href="../../pulserver.design.load_exam.html#pulserver.design.load_exam" title="pulserver.design.load_exam"><code class="xref py py-func docutils literal notranslate"><span class="pre">load_exam()</span></code></a>. If no exam cache is available, the
+argument is omitted:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span class="kn">from</span><span class="w"> </span><span class="nn">pulserver</span><span class="nn">.</span><span class="nn">design</span><span class="w"> </span><span class="kn">import</span> <a class="sphx-glr-backref-module-pulserver-design sphx-glr-backref-type-py-class reference internal" href="../../pulserver.design.Evaluation.html#pulserver.design.Evaluation" title="pulserver.design.Evaluation"><span class="n">Evaluation</span></a><span class="p">,</span> <a class="sphx-glr-backref-module-pulserver-design sphx-glr-backref-type-py-class reference internal" href="../../pulserver.design.SequencePlugin.html#pulserver.design.SequencePlugin" title="pulserver.design.SequencePlugin"><span class="n">SequencePlugin</span></a><span class="p">,</span> <span class="n">load_exam</span><span class="w">
 </span><span class="w">
 </span><span class="w">
@@ -1290,19 +1321,20 @@ passed:</p>
 </span>            <span class="k">return</span> <a class="sphx-glr-backref-module-pulserver-design sphx-glr-backref-type-py-class reference internal" href="../../pulserver.design.Evaluation.html#pulserver.design.Evaluation" title="pulserver.design.Evaluation"><span class="n">Evaluation</span></a><span class="p">(</span><span class="n">protocol</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">no B0 map</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span>        <span class="k">return</span> <a class="sphx-glr-backref-module-pulserver-design sphx-glr-backref-type-py-class reference internal" href="../../pulserver.design.Evaluation.html#pulserver.design.Evaluation" title="pulserver.design.Evaluation"><span class="n">Evaluation</span></a><span class="p">(</span><span class="n">protocol</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="s2">B0 map </span><span class="si">{</span><span class="nb">tuple</span><span class="p">(</span><span class="n">b0_map</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<p>Exam images use the grid of the series that measured them. Use
-<a class="reference internal" href="../../pulserver.recon.ExamImage.resample.html#pulserver.recon.ExamImage.resample" title="pulserver.recon.ExamImage.resample"><code class="xref py py-meth docutils literal notranslate"><span class="pre">resample()</span></code></a> when the required grid differs.
-Lesson <a class="reference internal" href="08_receive.html"><span class="doc">8. Per-readout processing with gadgets</span></a> covers the reconstruction side of this interface.</p>
+<p>Exam images are defined on the grid of the series in which they were
+measured. Use <a class="reference internal" href="../../pulserver.recon.ExamImage.resample.html#pulserver.recon.ExamImage.resample" title="pulserver.recon.ExamImage.resample"><code class="xref py py-meth docutils literal notranslate"><span class="pre">resample()</span></code></a> when a different
+grid is required. Lesson <a class="reference internal" href="08_receive.html"><span class="doc">8. Per-readout processing with gadgets</span></a> covers the reconstruction side
+of this interface.</p>
 </section>
 <section id="reported-values-and-dummy-repetitions">
 <h2>Reported values and dummy repetitions<a class="headerlink" href="#reported-values-and-dummy-repetitions" title="Link to this heading">#</a></h2>
-<p>Most evaluations report the same four values of the repetition they design,
-read from the designed main sequence: TE and TR from its <code class="docutils literal notranslate"><span class="pre">TE</span></code> and <code class="docutils literal notranslate"><span class="pre">TR</span></code>
-definitions, the receiver bandwidth from the dwell time of its first readout
-(<a class="reference internal" href="../../pulserver.tools.readout_bandwidth.html#pulserver.tools.readout_bandwidth" title="pulserver.tools.readout_bandwidth"><code class="xref py py-func docutils literal notranslate"><span class="pre">readout_bandwidth()</span></code></a>), and the slice thickness. A 2D
-sequence records the slice thickness as its <code class="docutils literal notranslate"><span class="pre">SliceThickness</span></code> definition; the
-thickness of a 3D sequence is the <code class="docutils literal notranslate"><span class="pre">z</span></code> of its <code class="docutils literal notranslate"><span class="pre">FOV</span></code> definition over the <code class="docutils literal notranslate"><span class="pre">z</span></code>
-of its <code class="docutils literal notranslate"><span class="pre">Matrix</span></code>. The values go straight into <code class="docutils literal notranslate"><span class="pre">protocol.replace</span></code>:</p>
+<p>Typical evaluations obtain four resolved values from the representative
+main sequence: TE and TR from the corresponding definitions, receiver
+bandwidth from the dwell time of the first imaging readout
+(<a class="reference internal" href="../../pulserver.tools.readout_bandwidth.html#pulserver.tools.readout_bandwidth" title="pulserver.tools.readout_bandwidth"><code class="xref py py-func docutils literal notranslate"><span class="pre">readout_bandwidth()</span></code></a>), and slice thickness. For 2D
+encoding, use the <code class="docutils literal notranslate"><span class="pre">SliceThickness</span></code> definition. For 3D encoding, divide
+the z component of <code class="docutils literal notranslate"><span class="pre">FOV</span></code> by the z component of <code class="docutils literal notranslate"><span class="pre">Matrix</span></code>. Supply these
+values to <code class="docutils literal notranslate"><span class="pre">protocol.replace</span></code>:</p>
 <div class="highlight-pycon notranslate"><div class="highlight"><pre><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">pulserver</span><span class="nn">.</span><span class="nn">tools</span><span class="w"> </span><span class="kn">import</span> <a class="sphx-glr-backref-module-pulserver-tools sphx-glr-backref-type-py-function reference internal" href="../../pulserver.tools.readout_bandwidth.html#pulserver.tools.readout_bandwidth" title="pulserver.tools.readout_bandwidth"><span class="n">readout_bandwidth</span></a><span class="w">
 </span><span class="gp">&gt;&gt;&gt; </span><a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Opts.html#pypulseqpp.Opts" title="pypulseqpp.Opts"><span class="n">system</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Opts.html#pypulseqpp.Opts" title="pypulseqpp.Opts"><span class="n">pp</span><span class="o">.</span><span class="n">Opts</span></a><span class="p">(</span><span class="p">)</span><span class="w">
 </span><span class="gp">&gt;&gt;&gt; </span><a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.html#pypulseqpp.Sequence" title="pypulseqpp.Sequence"><span class="n">main</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.html#pypulseqpp.Sequence" title="pypulseqpp.Sequence"><span class="n">pp</span><span class="o">.</span><span class="n">Sequence</span></a><span class="p">(</span><a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Opts.html#pypulseqpp.Opts" title="pypulseqpp.Opts"><span class="n">system</span></a><span class="p">)</span><span class="w">
@@ -1317,10 +1349,11 @@ of its <code class="docutils literal notranslate"><span class="pre">Matrix</span
 </span><span class="gp">&gt;&gt;&gt; </span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">values</span></a><span class="p">[</span><a class="sphx-glr-backref-module-pulserver-protocol-UIParam sphx-glr-backref-type-py-attribute reference internal" href="../../pulserver.protocol.UIParam.TE.html#pulserver.protocol.UIParam.TE" title="pulserver.protocol.UIParam.TE"><span class="n">UIParam</span><span class="o">.</span><span class="n">TE</span></a><span class="p">]</span><span class="p">,</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">values</span></a><span class="p">[</span><a class="sphx-glr-backref-module-pulserver-protocol-UIParam sphx-glr-backref-type-py-attribute reference internal" href="../../pulserver.protocol.UIParam.TR.html#pulserver.protocol.UIParam.TR" title="pulserver.protocol.UIParam.TR"><span class="n">UIParam</span><span class="o">.</span><span class="n">TR</span></a><span class="p">]</span><span class="p">,</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">values</span></a><span class="p">[</span><a class="sphx-glr-backref-module-pulserver-protocol-UIParam sphx-glr-backref-type-py-attribute reference internal" href="../../pulserver.protocol.UIParam.BANDWIDTH.html#pulserver.protocol.UIParam.BANDWIDTH" title="pulserver.protocol.UIParam.BANDWIDTH"><span class="n">UIParam</span><span class="o">.</span><span class="n">BANDWIDTH</span></a><span class="p">]</span><span class="w">
 </span><span class="go">(0.005, 0.02, 250000.0)
 </span></pre></div></div>
-<p>The scan time counts the dummy repetitions played before acquisition.
+<p>The scan time includes the dummy repetitions preceding data acquisition.
 <a class="reference internal" href="../../pulserver.tools.dummy_count.html#pulserver.tools.dummy_count" title="pulserver.tools.dummy_count"><code class="xref py py-func docutils literal notranslate"><span class="pre">dummy_count()</span></code></a> returns the sequence function’s
-<code class="docutils literal notranslate"><span class="pre">n_dummy</span></code> or, where that is <code class="docutils literal notranslate"><span class="pre">None</span></code>, as many as bring the steady state
-within 1 % at the flip angle and TR:</p>
+<code class="docutils literal notranslate"><span class="pre">n_dummy</span></code> value, or, if that value is <code class="docutils literal notranslate"><span class="pre">None</span></code>, the number of dummy
+repetitions required for the signal to approach steady state within 1 %
+at the prescribed flip angle and TR:</p>
 <div class="highlight-pycon notranslate"><div class="highlight"><pre><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">pulserver</span><span class="nn">.</span><span class="nn">tools</span><span class="w"> </span><span class="kn">import</span> <a class="sphx-glr-backref-module-pulserver-tools sphx-glr-backref-type-py-function reference internal" href="../../pulserver.tools.dummy_count.html#pulserver.tools.dummy_count" title="pulserver.tools.dummy_count"><span class="n">dummy_count</span></a><span class="w">
 </span><span class="gp">&gt;&gt;&gt; </span><a class="sphx-glr-backref-module-pulserver-tools sphx-glr-backref-type-py-function reference internal" href="../../pulserver.tools.dummy_count.html#pulserver.tools.dummy_count" title="pulserver.tools.dummy_count"><span class="n">dummy_count</span></a><span class="p">(</span><span class="p">{</span><span class="s2">&quot;</span><span class="s2">n_dummy</span><span class="s2">&quot;</span><span class="p">:</span> <span class="mi">4</span><span class="p">}</span><span class="p">,</span> <span class="mf">10e-3</span><span class="p">)</span><span class="w">
 </span><span class="go">4
@@ -1330,11 +1363,12 @@ within 1 % at the flip angle and TR:</p>
 </section>
 <section id="prescan-periods-saturation-bands-and-slice-packets">
 <h2>Prescan periods, saturation bands and slice packets<a class="headerlink" href="#prescan-periods-saturation-bands-and-slice-packets" title="Link to this heading">#</a></h2>
-<p>A prescan the console does not set, such as a field-map pair, repeats at a
-period of its own. A plugin states it in its evaluation as a
-<a class="reference internal" href="../../pulserver.design.DesignPeriod.html#pulserver.design.DesignPeriod" title="pulserver.design.DesignPeriod"><code class="xref py py-class docutils literal notranslate"><span class="pre">DesignPeriod</span></code></a>. A scanner whose safety models find the
-prescan over a limit asks a longer period back, which
-<a class="reference internal" href="../../pulserver.design.design_period.html#pulserver.design.design_period" title="pulserver.design.design_period"><code class="xref py py-func docutils literal notranslate"><span class="pre">design_period()</span></code></a> reads from the limits:</p>
+<p>A prescan without an editable console period, such as a field-map pair,
+can repeat with a separate period. The plugin reports this period in a
+<a class="reference internal" href="../../pulserver.design.DesignPeriod.html#pulserver.design.DesignPeriod" title="pulserver.design.DesignPeriod"><code class="xref py py-class docutils literal notranslate"><span class="pre">DesignPeriod</span></code></a> during evaluation. If a scanner’s
+estimates for the prescan exceed a limit, it can request an increased
+period, obtained from the supplied limits using
+<a class="reference internal" href="../../pulserver.design.design_period.html#pulserver.design.design_period" title="pulserver.design.design_period"><code class="xref py py-func docutils literal notranslate"><span class="pre">design_period()</span></code></a>:</p>
 <div class="highlight-pycon notranslate"><div class="highlight"><pre><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">pypulseqpp</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pp</span><span class="w">
 </span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">pulserver</span><span class="nn">.</span><span class="nn">design</span><span class="w"> </span><span class="kn">import</span> <span class="n">DesignPeriod</span><span class="p">,</span> <span class="n">design_period</span><span class="w">
 </span><span class="gp">&gt;&gt;&gt; </span><span class="n">DesignPeriod</span><span class="p">(</span><span class="s2">&quot;</span><span class="s2">field_pair</span><span class="s2">&quot;</span><span class="p">,</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span><span class="p">,</span> <span class="mf">1.5</span><span class="p">)</span><span class="w">
@@ -1342,10 +1376,10 @@ prescan over a limit asks a longer period back, which
 </span><span class="gp">&gt;&gt;&gt; </span><span class="n">design_period</span><span class="p">(</span><a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Opts.html#pypulseqpp.Opts" title="pypulseqpp.Opts"><span class="n">pp</span><span class="o">.</span><span class="n">Opts</span></a><span class="p">(</span><span class="p">)</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">field_pair</span><span class="s2">&quot;</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="w">
 </span><span class="go">True
 </span></pre></div></div>
-<p>The console’s saturation bands are protocol entries any sequence may offer.
-<a class="reference internal" href="../../pulserver.tools.saturation_band_entries.html#pulserver.tools.saturation_band_entries" title="pulserver.tools.saturation_band_entries"><code class="xref py py-func docutils literal notranslate"><span class="pre">saturation_band_entries()</span></code></a> returns them for a plugin’s
-<code class="docutils literal notranslate"><span class="pre">protocol</span></code>, and <a class="reference internal" href="../../pulserver.tools.saturation_band_arguments.html#pulserver.tools.saturation_band_arguments" title="pulserver.tools.saturation_band_arguments"><code class="xref py py-func docutils literal notranslate"><span class="pre">saturation_band_arguments()</span></code></a> turns the
-values into the <code class="docutils literal notranslate"><span class="pre">sat&lt;n&gt;_*</span></code> arguments of the sequence function:</p>
+<p>Any sequence plugin can expose saturation-band controls on the console.
+<a class="reference internal" href="../../pulserver.tools.saturation_band_entries.html#pulserver.tools.saturation_band_entries" title="pulserver.tools.saturation_band_entries"><code class="xref py py-func docutils literal notranslate"><span class="pre">saturation_band_entries()</span></code></a> supplies the band’s
+protocol entries, and <a class="reference internal" href="../../pulserver.tools.saturation_band_arguments.html#pulserver.tools.saturation_band_arguments" title="pulserver.tools.saturation_band_arguments"><code class="xref py py-func docutils literal notranslate"><span class="pre">saturation_band_arguments()</span></code></a>
+converts their values to the sequence function’s <code class="docutils literal notranslate"><span class="pre">sat&lt;n&gt;_*</span></code> arguments:</p>
 <div class="highlight-pycon notranslate"><div class="highlight"><pre><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">pulserver</span><span class="nn">.</span><span class="nn">tools</span><span class="w"> </span><span class="kn">import</span> <a class="sphx-glr-backref-module-pulserver-tools sphx-glr-backref-type-py-function reference internal" href="../../pulserver.tools.saturation_band_arguments.html#pulserver.tools.saturation_band_arguments" title="pulserver.tools.saturation_band_arguments"><span class="n">saturation_band_arguments</span></a><span class="p">,</span> <a class="sphx-glr-backref-module-pulserver-tools sphx-glr-backref-type-py-function reference internal" href="../../pulserver.tools.saturation_band_entries.html#pulserver.tools.saturation_band_entries" title="pulserver.tools.saturation_band_entries"><span class="n">saturation_band_entries</span></a><span class="w">
 </span><span class="gp">&gt;&gt;&gt; </span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">entries</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-pulserver-tools sphx-glr-backref-type-py-function reference internal" href="../../pulserver.tools.saturation_band_entries.html#pulserver.tools.saturation_band_entries" title="pulserver.tools.saturation_band_entries"><span class="n">saturation_band_entries</span></a><span class="p">(</span><span class="mi">2</span><span class="p">)</span><span class="w">
 </span><span class="gp">&gt;&gt;&gt; </span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">entries</span></a><span class="p">[</span><span class="n">UIParam</span><span class="o">.</span><span class="n">EXSAT_MASK</span><span class="p">]</span><span class="o">.</span><span class="n">range_max</span><span class="w">
@@ -1356,9 +1390,10 @@ values into the <code class="docutils literal notranslate"><span class="pre">sat
 </span><span class="gp">&gt;&gt;&gt; </span><span class="n">band</span><span class="p">[</span><span class="s2">&quot;</span><span class="s2">sat1_normal_z</span><span class="s2">&quot;</span><span class="p">]</span><span class="p">,</span> <span class="n">band</span><span class="p">[</span><span class="s2">&quot;</span><span class="s2">sat1_position</span><span class="s2">&quot;</span><span class="p">]</span><span class="p">,</span> <span class="n">band</span><span class="p">[</span><span class="s2">&quot;</span><span class="s2">sat1_thickness</span><span class="s2">&quot;</span><span class="p">]</span><span class="w">
 </span><span class="go">(1.0, 0.06, 0.03)
 </span></pre></div></div>
-<p>A 2D scan plays its slices in packets. <code class="docutils literal notranslate"><span class="pre">pp.make_slice_packets(n_slices,</span>
-<span class="pre">per_packet)</span></code> deals the slices round-robin into packets of at most
-<code class="docutils literal notranslate"><span class="pre">per_packet</span></code> slices, the number of slice shots one TR holds:</p>
+<p>A multislice 2D sequence acquires slices in packets.
+<code class="docutils literal notranslate"><span class="pre">pp.make_slice_packets(n_slices,</span> <span class="pre">per_packet)</span></code> assigns slices in
+round-robin order to packets containing at most <code class="docutils literal notranslate"><span class="pre">per_packet</span></code> slices,
+the number of single-slice acquisitions that fit within one TR:</p>
 <div class="highlight-pycon notranslate"><div class="highlight"><pre><span class="gp">&gt;&gt;&gt; </span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="n">packet</span><span class="p">)</span> <span class="k">for</span> <span class="n">packet</span> <span class="ow">in</span> <a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-function reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.make_slice_packets.html#pypulseqpp.make_slice_packets" title="pypulseqpp.make_slice_packets"><span class="n">pp</span><span class="o">.</span><span class="n">make_slice_packets</span></a><span class="p">(</span><span class="mi">7</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span><span class="p">]</span><span class="w">
 </span><span class="go">[4, 3]
 </span></pre></div></div>
@@ -1366,14 +1401,16 @@ values into the <code class="docutils literal notranslate"><span class="pre">sat
 <section id="take-home">
 <h2>Take-home<a class="headerlink" href="#take-home" title="Link to this heading">#</a></h2>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">evaluate()</span></code> designs one worst-case slice and counts the rest.</p></li>
-<li><p>The worst case plays the same RF and the largest gradients: the centre
-and edge lines, at the shortest TR.</p></li>
-<li><p>Slice packets, lines, dummies and the noise prescan give the scan time.</p></li>
-<li><p>Return the achieved values, scan time and layouts; the scanner previews
-SAR, peak B1, heating and nerve stimulation from them.</p></li>
-<li><p>Design the worst case with the scan’s own function, and test that
-<code class="docutils literal notranslate"><span class="pre">evaluate()</span></code> and <code class="docutils literal notranslate"><span class="pre">generate()</span></code> agree.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">evaluate()</span></code> designs a representative slice and derives the full
+scan duration analytically.</p></li>
+<li><p>The representative design samples central and edge lines at the minimum
+TR to account for the RF pulses and maximum phase-encoding amplitudes.</p></li>
+<li><p>Calculate scan time from the slice packets, acquired lines, dummy
+repetitions and noise prescan.</p></li>
+<li><p>Return the resolved values, scan time and RF and gradient layouts for
+preliminary hardware estimates and checks.</p></li>
+<li><p>Use the same sequence function for both hooks and test agreement between
+evaluated and generated values.</p></li>
 </ul>
 </section>
 <section id="task-statement">
@@ -1399,7 +1436,7 @@ from 32 to 512 lines.
 <li><p><a class="reference internal" href="../../pulserver.design.load_exam.html#pulserver.design.load_exam" title="pulserver.design.load_exam"><code class="xref py py-func docutils literal notranslate"><span class="pre">load_exam()</span></code></a> and <a class="reference internal" href="../../../api/design.html"><span class="doc">Sequence plugins</span></a> for the remaining evaluation interfaces.</p></li>
 <li><p><a class="reference internal" href="../../../explanations/protocol.html"><span class="doc">Protocol resolution</span></a> for the protocol resolution model.</p></li>
 </ul>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.308 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.407 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-generated-gallery-01-course-03-evaluate-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../../_downloads/e5853ea157667a910d96bb47b2b0770f/03_evaluate.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">03_evaluate.ipynb</span></code></a></p>

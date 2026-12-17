@@ -522,20 +522,20 @@
 <dt class="sig sig-object py" id="pulserver.virtual.Phantom.tissue">
 <span class="sig-prename descclassname"><span class="pre">Phantom.</span></span><span class="sig-name descname"><span class="pre">tissue</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/virtual/_phantom.html#Phantom.tissue"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.virtual.Phantom.tissue" title="Link to this definition">#</a></dt>
 <dd><p>Return the phantom sampled for the Fourier engine.</p>
-<p>Each point spans a square <code class="docutils literal notranslate"><span class="pre">spacing</span></code> wide in the ellipse’s plane.
-<code class="docutils literal notranslate"><span class="pre">region</span></code> keeps the points it answers True for, from their <code class="docutils literal notranslate"><span class="pre">(n,</span> <span class="pre">3)</span></code>
-physical positions, in m, and their frequencies, in Hz.</p>
+<p>Each point represents a square of side <code class="docutils literal notranslate"><span class="pre">spacing</span></code> in the
+ellipse’s plane. An optional region mask selects points using
+their <code class="docutils literal notranslate"><span class="pre">(n,</span> <span class="pre">3)</span></code> physical positions (m) and frequencies (Hz).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>spacing</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>) – Grid spacing, in m.</p></li>
-<li><p><strong>field_t</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>default=None</em>) – Field, in T, that converts chemical shifts to Hz; required where
-an ellipse has one.</p></li>
+<li><p><strong>field_t</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>default=None</em>) – Field strength (T) for conversion of chemical shifts to Hz;
+required for nonzero chemical shifts.</p></li>
 <li><p><strong>off_resonance_hz</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>default=0.0</em>) – Frequency offset added to every point, in Hz.</p></li>
 <li><p><strong>region</strong> (<em>Callable</em><em>[</em><em>[</em><em>np.ndarray</em><em>, </em><em>np.ndarray</em><em>]</em><em>, </em><em>np.ndarray</em><em>]</em><em>, </em><em>default=None</em>) – <code class="docutils literal notranslate"><span class="pre">region(positions,</span> <span class="pre">frequency_hz)</span></code> returning an <code class="docutils literal notranslate"><span class="pre">(n,)</span></code> boolean
 mask of the points to keep.</p></li>
-<li><p><strong>coil</strong> (<a class="reference internal" href="pulserver.virtual.Coil.html#pulserver.virtual.Coil" title="pulserver.virtual.Coil"><em>Coil</em></a><em>, </em><em>default=None</em>) – RF coil the tissue is transmitted and received by, in place of
-the phantom’s own sensitivities.</p></li>
+<li><p><strong>coil</strong> (<a class="reference internal" href="pulserver.virtual.Coil.html#pulserver.virtual.Coil" title="pulserver.virtual.Coil"><em>Coil</em></a><em>, </em><em>default=None</em>) – RF transmit/receive coil model overriding the phantom’s own
+sensitivities.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -545,9 +545,9 @@ the phantom’s own sensitivities.</p></li>
 <dd class="field-odd"><p><code class="docutils literal notranslate"><span class="pre">Tissue</span></code></p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If an ellipse has a complex intensity, the phantom has a chemical
-    shift and <code class="docutils literal notranslate"><span class="pre">field_t</span></code> is not given, or it has coils of its own and
-    <code class="docutils literal notranslate"><span class="pre">coil</span></code> is given.</p>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If an ellipse has non-real intensity, a nonzero chemical shift
+    is specified without <code class="docutils literal notranslate"><span class="pre">field_t</span></code>, or a separate <code class="docutils literal notranslate"><span class="pre">coil</span></code> is given
+    for a phantom with multiple receive channels.</p>
 </dd>
 </dl>
 <p class="rubric">Examples</p>
@@ -562,7 +562,7 @@ the phantom’s own sensitivities.</p></li>
 
 <section id="gallery-examples-using-phantom-tissue">
 <h2>Gallery examples using <code class="docutils literal notranslate"><span class="pre">Phantom.tissue</span></code><a class="headerlink" href="#gallery-examples-using-phantom-tissue" title="Link to this heading">#</a></h2>
-<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an ISMRMRD (MRD) stream: a header followed by one acquisition per readout. Pulserver enriches this stream with information from the Pulseq sequence before it reaches your reconstruction plugin. In this lesson, you inspect the stream and learn how to group readouts into reconstruction units. Lesson 7 uses these units to reconstruct images."><img alt="" src="../_images/sphx_glr_06_reconstruction_plugin_thumb.png" />
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an MRD stream consisting of a header and one acquisition per readout. Pulserver enriches this stream using the Pulseq design before the reconstruction plugin receives it. This lesson examines the MRD metadata and the grouping of readouts into reconstruction units. Lesson 7 uses these units to reconstruct images."><img alt="" src="../_images/sphx_glr_06_reconstruction_plugin_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/06_reconstruction_plugin.html"><span class="doc">6. MRD data received by the recon</span></a></p>
   <div class="sphx-glr-thumbnail-title">6. MRD data received by the recon</div>
 </div><div class="sphx-glr-thumbcontainer" tooltip="In this lesson, you write a reconstruction plugin that returns an image. You start with the inverse FFT and then replace the reconstruction hook with a regularized reconstruction from undersampled k-space, using bartorch. The same plugin interface can be used for non-Cartesian data."><img alt="" src="../_images/sphx_glr_07_recon_plugin_thumb.png" />

@@ -467,24 +467,23 @@
 <a class="viewcode-back" href="../../../generated/pulserver.proxy.DicomReceiver.html#pulserver.proxy.DicomReceiver">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">DicomReceiver</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""A DICOM storage service: where images go by C-STORE.</span>
+<span class="w">    </span><span class="sd">"""DICOM storage destination (C-STORE service).</span>
 
-<span class="sd">    A viewer at ``viewer_port`` is sent each stored image as an ``AVR1``</span>
-<span class="sd">    message: the four bytes ``AVR1``, then -1 three times and the file's length</span>
-<span class="sd">    as big-endian 32-bit integers, then the image as a DICOM file. It answers a</span>
-<span class="sd">    big-endian 32-bit status, 0 when shown, and a line.</span>
+<span class="sd">    An optional viewer at ``viewer_port`` receives each stored image as an ``AVR1``</span>
+<span class="sd">    message: four bytes ``AVR1``, three -1 values and the file length encoded as</span>
+<span class="sd">    big-endian 32-bit integers, followed by the DICOM file. The response is a big-endian</span>
+<span class="sd">    32-bit status (0 on success) and a text line.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    host, port</span>
 <span class="sd">        Address of the receiver.</span>
 <span class="sd">    title</span>
-<span class="sd">        Application entity title the receiver answers to.</span>
+<span class="sd">        Called application entity title.</span>
 <span class="sd">    calling</span>
-<span class="sd">        Application entity title the proxy calls as; the receiver may have to</span>
-<span class="sd">        be told to accept it.</span>
+<span class="sd">        Calling application entity title; must be accepted by the receiver.</span>
 <span class="sd">    timeout</span>
-<span class="sd">        Seconds the association, and each store, may take.</span>
+<span class="sd">        Association and per-image storage timeout, in seconds.</span>
 <span class="sd">    viewer_port</span>
 <span class="sd">        Port on the receiver's host of a viewer shown each stored image as an</span>
 <span class="sd">        ``AVR1`` message (see above). ``None`` sends nothing.</span>
@@ -512,11 +511,10 @@
 <div class="viewcode-block" id="DicomReceiver.store">
 <a class="viewcode-back" href="../../../generated/pulserver.proxy.DicomReceiver.store.html#pulserver.proxy.DicomReceiver.store">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">store</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">images</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">DicomWithName</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Store ``images`` over one association; return how many the receiver kept.</span>
+<span class="w">        </span><span class="sd">"""Store ``images`` over one association and return the number accepted.</span>
 
-<span class="sd">        An image the receiver kept already is sent again: a receiver keeps one</span>
-<span class="sd">        instance per ``SOPInstanceUID``. Nothing raises: a receiver that cannot</span>
-<span class="sd">        be reached, or refuses, is logged and has stored none.</span>
+<span class="sd">        Previously stored images are resent; a receiver stores one instance per</span>
+<span class="sd">        ``SOPInstanceUID``. Connection and storage failures are logged rather than raised.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -586,7 +584,7 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">show</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">dataset</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Send ``dataset`` to the viewer at ``viewer_port``; return whether it was shown.</span>
 
-<span class="sd">        Nothing raises: a viewer that cannot be reached, or refuses, is logged.</span>
+<span class="sd">        Connection failures and refusals are logged rather than raised.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>

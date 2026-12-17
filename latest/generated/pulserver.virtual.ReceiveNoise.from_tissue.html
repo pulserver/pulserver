@@ -521,13 +521,12 @@
 <dl class="py method">
 <dt class="sig sig-object py" id="pulserver.virtual.ReceiveNoise.from_tissue">
 <span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">ReceiveNoise.</span></span><span class="sig-name descname"><span class="pre">from_tissue</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/virtual/_noise.html#ReceiveNoise.from_tissue"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.virtual.ReceiveNoise.from_tissue" title="Link to this definition">#</a></dt>
-<dd><p>Return the noise of the tissue’s receive array loaded by the tissue.</p>
-<p>The sample term of channels <code class="docutils literal notranslate"><span class="pre">i</span></code> and <code class="docutils literal notranslate"><span class="pre">j</span></code> is the overlap of their
-sensitivities over the entries holding protons, <code class="docutils literal notranslate"><span class="pre">sum</span> <span class="pre">conj(S_i)</span> <span class="pre">S_j</span></code>,
-each entry taken as conducting alike. Each channel adds its own coil
-noise, <code class="docutils literal notranslate"><span class="pre">coil_noise</span></code> times the mean sample variance, and is scaled by
-its preamplifier gain. The covariance is scaled to a mean diagonal of
-one.</p>
+<dd><p>Construct a receiver noise model with sample-induced channel covariance.</p>
+<p>Compute covariance between channels <code class="docutils literal notranslate"><span class="pre">i</span></code> and <code class="docutils literal notranslate"><span class="pre">j</span></code> from sensitivity overlap <code class="docutils literal notranslate"><span class="pre">sum</span>
+<span class="pre">conj(S_i)</span> <span class="pre">S_j</span></code> over proton-containing tissue entries, assuming uniform
+conductivity across entries. Add independent coil noise with variance
+<code class="docutils literal notranslate"><span class="pre">coil_noise</span></code> times the mean sample variance, apply per-channel preamplifier
+gains, then normalize the covariance to unit mean diagonal.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">

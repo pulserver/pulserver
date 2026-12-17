@@ -520,40 +520,38 @@
 <dl class="py function">
 <dt class="sig sig-object py" id="pulserver.protocol.format_validation">
 <span class="sig-prename descclassname"><span class="pre">pulserver.protocol.</span></span><span class="sig-name descname"><span class="pre">format_validation</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/protocol/_wire.html#format_validation"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.protocol.format_validation" title="Link to this definition">#</a></dt>
-<dd><p>Format a <code class="docutils literal notranslate"><span class="pre">validate</span></code> reply: status line, info line, value block.</p>
-<p>Whitespace in the info text, newlines included, is folded to single spaces.
-A valid reply whose evaluation states a figure for display ends with a
-<code class="docutils literal notranslate"><span class="pre">[Display]</span></code> block of <code class="docutils literal notranslate"><span class="pre">Name:</span> <span class="pre">value</span></code> lines, one per figure stated:
-<code class="docutils literal notranslate"><span class="pre">EchoSpacing</span></code> and <code class="docutils literal notranslate"><span class="pre">FrameTime</span></code> in seconds, <code class="docutils literal notranslate"><span class="pre">PixelBandwidth</span></code> in Hz.</p>
+<dd><p>Serialize a protocol evaluation reply.</p>
+<p>Whitespace in the status message is collapsed to single spaces. A valid
+reply with display figures includes a trailing <code class="docutils literal notranslate"><span class="pre">[Display]</span></code> block, one
+<code class="docutils literal notranslate"><span class="pre">Name:</span> <span class="pre">value</span></code> line per figure: <code class="docutils literal notranslate"><span class="pre">EchoSpacing</span></code> and <code class="docutils literal notranslate"><span class="pre">FrameTime</span></code>
+in seconds, <code class="docutils literal notranslate"><span class="pre">PixelBandwidth</span></code> in Hz.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>validation</strong> (<code class="docutils literal notranslate"><span class="pre">Validation</span></code>) – The reply to format.</p></li>
-<li><p><strong>listing</strong> (dict[str, <code class="docutils literal notranslate"><span class="pre">Parameter</span></code>]) – The schema of <code class="docutils literal notranslate"><span class="pre">validation.values</span></code>.</p></li>
-<li><p><strong>rf_layout</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>default=False</em>) – Append the <code class="docutils literal notranslate"><span class="pre">[RfLayout]</span></code> block.</p></li>
-<li><p><strong>listed_peak_hz</strong> (<a class="reference internal" href="pulserver.design.Evaluation.sequence.html#pulserver.design.Evaluation.sequence" title="pulserver.design.Evaluation.sequence"><em>sequence</em></a><em> of </em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>default=</em><em>(</em><em>)</em>) – Peak RF amplitude in Hz the listing states per RF definition.</p></li>
-<li><p><strong>grad_layout</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>default=False</em>) – Append the <code class="docutils literal notranslate"><span class="pre">[GradLayout]</span></code> block.</p></li>
-<li><p><strong>tr_padding</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em> or </em><em>None</em><em>, </em><em>default=None</em>) – Whether the <code class="docutils literal notranslate"><span class="pre">[Padding]</span></code> block states TR padding; <code class="docutils literal notranslate"><span class="pre">None</span></code> omits the
-block.</p></li>
+<li><p><strong>validation</strong> (<code class="docutils literal notranslate"><span class="pre">Validation</span></code>) – Protocol evaluation result.</p></li>
+<li><p><strong>listing</strong> (dict[str, <code class="docutils literal notranslate"><span class="pre">Parameter</span></code>]) – Protocol schema for <code class="docutils literal notranslate"><span class="pre">validation.values</span></code>.</p></li>
+<li><p><strong>rf_layout</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>default=False</em>) – Append the <code class="docutils literal notranslate"><span class="pre">[RfLayout]</span></code> block if available.</p></li>
+<li><p><strong>listed_peak_hz</strong> (<a class="reference internal" href="pulserver.design.Evaluation.html#pulserver.design.Evaluation.sequence" title="pulserver.design.Evaluation.sequence"><em>sequence</em></a><em> of </em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>default=</em><em>(</em><em>)</em>) – Peak RF amplitude in Hz per RF definition in the listing.</p></li>
+<li><p><strong>grad_layout</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>default=False</em>) – Append the <code class="docutils literal notranslate"><span class="pre">[GradLayout]</span></code> block if available.</p></li>
+<li><p><strong>tr_padding</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em> or </em><em>None</em><em>, </em><em>default=None</em>) – Whether <code class="docutils literal notranslate"><span class="pre">[Padding]</span></code> permits TR padding. <code class="docutils literal notranslate"><span class="pre">None</span></code> omits this block.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p><code class="docutils literal notranslate"><span class="pre">VALID</span> <span class="pre">&lt;duration</span> <span class="pre">in</span> <span class="pre">s&gt;</span></code> or <code class="docutils literal notranslate"><span class="pre">INVALID</span></code>, an <code class="docutils literal notranslate"><span class="pre">INFO</span></code> line and the
-value block, then any optional blocks.</p>
+<dd class="field-even"><p>Status line (<code class="docutils literal notranslate"><span class="pre">VALID</span> <span class="pre">&lt;duration</span> <span class="pre">in</span> <span class="pre">s&gt;</span></code> or <code class="docutils literal notranslate"><span class="pre">INVALID</span></code>), <code class="docutils literal notranslate"><span class="pre">INFO</span></code>
+line, value block and optional blocks.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a></p>
 </dd>
 </dl>
 <p class="rubric">Notes</p>
-<p>Blocks a valid reply continues with, before <code class="docutils literal notranslate"><span class="pre">[Display]</span></code>:</p>
+<p>Before <code class="docutils literal notranslate"><span class="pre">[Display]</span></code>, a valid reply includes:</p>
 <ul class="simple">
-<li><p>With <code class="docutils literal notranslate"><span class="pre">rf_layout</span></code>, the <code class="docutils literal notranslate"><span class="pre">[RfLayout]</span></code> block of a reply that holds an RF
-layout, as <code class="docutils literal notranslate"><span class="pre">format_rf_layout</span></code> formats it over <code class="docutils literal notranslate"><span class="pre">listed_peak_hz</span></code>.</p></li>
-<li><p>With <code class="docutils literal notranslate"><span class="pre">grad_layout</span></code>, the <code class="docutils literal notranslate"><span class="pre">[GradLayout]</span></code> block of a reply that holds a
-gradient layout, as <code class="docutils literal notranslate"><span class="pre">format_grad_layout</span></code> formats it.</p></li>
-<li><p>With <code class="docutils literal notranslate"><span class="pre">tr_padding</span></code> not <code class="docutils literal notranslate"><span class="pre">None</span></code>, the <code class="docutils literal notranslate"><span class="pre">[Padding]</span></code> block
-(<code class="docutils literal notranslate"><span class="pre">format_tr_padding</span></code>), with the evaluation’s periods.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">[RfLayout]</span></code> when requested and available; RF amplitudes reference
+<code class="docutils literal notranslate"><span class="pre">listed_peak_hz</span></code>, as in <code class="docutils literal notranslate"><span class="pre">format_rf_layout</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">[GradLayout]</span></code> when requested and available.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">[Padding]</span></code> when <code class="docutils literal notranslate"><span class="pre">tr_padding</span></code> is not <code class="docutils literal notranslate"><span class="pre">None</span></code>, including the
+periods specified in the evaluation.</p></li>
 </ul>
 <p class="rubric">Examples</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">pulserver.protocol</span><span class="w"> </span><span class="kn">import</span> <span class="n">UIParam</span><span class="p">,</span> <span class="n">SequenceType</span><span class="p">,</span> <span class="n">format_validation</span>

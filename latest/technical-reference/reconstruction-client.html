@@ -524,13 +524,15 @@
                   
   <section class="tex2jax_ignore mathjax_ignore" id="reconstruction-client-messages">
 <h1>Reconstruction client messages<a class="headerlink" href="#reconstruction-client-messages" title="Link to this heading">#</a></h1>
-<p>The reconstruction client is the scanner-side program that streams each
-series to the proxy’s TCP port (<a class="reference internal" href="../user-guide/running.html"><span class="doc">Command-line services</span></a>), one series
-per connection, as Gadgetron MRD streaming messages, and returns the images to
-the console.</p>
-<p>The proxy replaces counters, flags, encoding spaces and trajectory from the
-design (<a class="reference internal" href="../explanations/raw-data.html"><span class="doc">MRD enrichment</span></a>). A client sends what the scanner
-measured, the design identifier and the recon plugin’s name.</p>
+<p>The scanner-side reconstruction client streams one series per TCP
+connection to the reconstruction proxy
+(<a class="reference internal" href="../user-guide/running.html"><span class="doc">Command-line services</span></a>) using Gadgetron MRD streaming messages.
+The client receives reconstructed images from the proxy and returns them
+to the scanner console.</p>
+<p>The proxy derives the encoding counters, flags, encoding spaces and
+trajectory from the associated design during MRD enrichment
+(<a class="reference internal" href="../explanations/raw-data.html"><span class="doc">MRD enrichment</span></a>). The client transmits the measured data,
+design identifier and reconstruction plugin name.</p>
 <section id="messages">
 <h2>Messages<a class="headerlink" href="#messages" title="Link to this heading">#</a></h2>
 <p>A series is sent in this order:</p>
@@ -565,23 +567,26 @@ measured, the design identifier and the recon plugin’s name.</p>
 </tbody>
 </table>
 </div>
-<p>The design names no reconstruction, so the proxy refuses a series whose config
-names none, or that sends no config, unless it forwards with a
-<code class="docutils literal notranslate"><span class="pre">--forward-config</span></code>. A path ending in <code class="docutils literal notranslate"><span class="pre">.py</span></code> names the plugin by the file’s stem;
-the proxy searches its own <code class="docutils literal notranslate"><span class="pre">--plugins</span></code> directories for that name, whatever the
-path’s directory.</p>
-<p>The client then reads until the proxy’s <code class="docutils literal notranslate"><span class="pre">CLOSE</span></code>: images (<code class="docutils literal notranslate"><span class="pre">IMAGE</span></code>, 1022), DICOM
-datasets (<code class="docutils literal notranslate"><span class="pre">DICOM_WITHNAME</span></code>, 1018) and texts (<code class="docutils literal notranslate"><span class="pre">TEXT</span></code>, 5), in the order the
-reconstruction produces them. Nothing is returned before the series has ended
-whole, with the client’s <code class="docutils literal notranslate"><span class="pre">CLOSE</span></code> or a last acquisition flagged
-<code class="docutils literal notranslate"><span class="pre">LAST_IN_MEASUREMENT</span></code>: a reconstruction may finish on the last readout, and
-what it produces then is held until that end. A text beginning <code class="docutils literal notranslate"><span class="pre">pulserver:</span></code>
-reports a series that failed. A refused series receives that text and a <code class="docutils literal notranslate"><span class="pre">CLOSE</span></code>
-at once; the proxy then discards what the client still sends until it closes
-the connection, so the client can finish sending and read the reason.</p>
-<p>A client ends a scan the scanner stopped by shutting its side of the connection
-for writing without a <code class="docutils literal notranslate"><span class="pre">CLOSE</span></code>, then reading the reply as usual. The series is
-refused and nothing it produced is returned, even when every readout arrived.</p>
+<p>A stored design does not specify a reconstruction plugin. A series without a
+plugin name in its configuration, or without a configuration message, is
+rejected unless the proxy forwards it with <code class="docutils literal notranslate"><span class="pre">--forward-config</span></code>. For a path
+ending in <code class="docutils literal notranslate"><span class="pre">.py</span></code>, the proxy extracts the plugin name from the file stem and
+searches its own <code class="docutils literal notranslate"><span class="pre">--plugins</span></code> directories; the path’s directory is ignored.</p>
+<p>After sending the series, the client reads messages until the proxy’s
+<code class="docutils literal notranslate"><span class="pre">CLOSE</span></code>: images (<code class="docutils literal notranslate"><span class="pre">IMAGE</span></code>, 1022), DICOM datasets (<code class="docutils literal notranslate"><span class="pre">DICOM_WITHNAME</span></code>, 1018)
+and text messages (<code class="docutils literal notranslate"><span class="pre">TEXT</span></code>, 5), in reconstruction output order. Results
+are withheld until the series has ended successfully, either with the
+client’s <code class="docutils literal notranslate"><span class="pre">CLOSE</span></code> or the final acquisition flagged
+<code class="docutils literal notranslate"><span class="pre">LAST_IN_MEASUREMENT</span></code>, even if the reconstruction finishes on receipt of
+the last readout. A text message beginning <code class="docutils literal notranslate"><span class="pre">pulserver:</span></code> reports a series
+failure. The proxy responds immediately to a rejected series with this
+message and a <code class="docutils literal notranslate"><span class="pre">CLOSE</span></code>; it then discards incoming messages until the client
+closes the connection. This allows the client to complete transmission
+and receive the diagnostic.</p>
+<p>For an acquisition stopped by the scanner, the client closes the write
+side of the TCP connection without sending a <code class="docutils literal notranslate"><span class="pre">CLOSE</span></code> and reads the
+response. The series is rejected and all reconstruction outputs withheld,
+even if the full expected number of readouts was transmitted.</p>
 </section>
 <section id="header">
 <h2>Header<a class="headerlink" href="#header" title="Link to this heading">#</a></h2>
@@ -615,7 +620,7 @@ refused and nothing it produced is returned, even when every readout arrived.</p
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">fov_offset_mm</span></code>, a <code class="docutils literal notranslate"><span class="pre">userParameterString</span></code></p></td>
 <td><p>Optional</p></td>
-<td><p>The position of the field-of-view centre, three millimetres along the logical readout, phase and slice axes separated by spaces; a difference from the offset the design was converted at is applied to the samples as a receive phase. Without it, the converted offset</p></td>
+<td><p>Field-of-view centre position, specified by three space-separated coordinates in mm along the logical readout, phase and slice axes. The proxy applies a receive-phase correction for the difference between this offset and the offset used in IR conversion. Default: the converted offset</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">subjectInformation</span></code>, <code class="docutils literal notranslate"><span class="pre">studyInformation</span></code>, <code class="docutils literal notranslate"><span class="pre">measurementInformation</span></code>, <code class="docutils literal notranslate"><span class="pre">acquisitionSystemInformation</span></code></p></td>
 <td><p>Optional</p></td>
@@ -631,17 +636,18 @@ refused and nothing it produced is returned, even when every readout arrived.</p
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">encoding</span></code></p></td>
 <td><p>Optional</p></td>
-<td><p>Replaced by one encoding space per subsequence, and one more for the navigator readouts of a subsequence that has them. The reconstruction space is the sequence’s matrix size and field of view, one slice deep for a stack of 2D slices; the encoded space of a Cartesian space has the readout widened to the full echo, oversampling included, and its field of view in proportion. The encoding limits are the extremes of the counters the readouts reach, centred on the k-space centre line and partition the sequence defines. A matrix size or field of view the sequence does not define is kept from the client’s encoding at the same index</p></td>
+<td><p>Replaced with one encoding space per subsequence plus a separate encoding space for navigator readouts when present. The reconstruction space uses the sequence-defined matrix size and field of view, with a slice dimension of one for 2D stacks. For Cartesian data, the encoded readout dimension and field of view include the full echo and oversampling. The encoding limits are the minimum and maximum counters reached, using the sequence-defined k-space centre line and partition as the centre. Matrix size and FOV values not specified by the sequence are retained from the client’s encoding space at the same index</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">sequenceParameters</span></code></p></td>
 <td><p>Optional</p></td>
-<td><p>TR, TE, TI and flip angles replaced by those the main sequence, the last of the chain, defines, a parameter it does not state taken over the whole chain; TR and TE it does not define are measured by pypulseqpp’s <code class="docutils literal notranslate"><span class="pre">test_report_dict</span></code>, flip angles it does not define are the distinct values of <code class="docutils literal notranslate"><span class="pre">rf_flip_angles</span></code></p></td>
+<td><p>Replaced with TR, TE, TI and flip angles defined by the main sequence (the last file of the chain). For parameters absent from that sequence, the proxy considers the whole chain, using pypulseqpp’s <code class="docutils literal notranslate"><span class="pre">test_report_dict</span></code> for otherwise unspecified TR and TE and the distinct values from <code class="docutils literal notranslate"><span class="pre">rf_flip_angles</span></code> for otherwise unspecified flip angles</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p>A header that the ISMRMRD schema does not accept, or that names no design the
-store holds for its scan, is refused before any acquisition is read.</p>
+<p>The proxy rejects a header before reading acquisitions if it does not
+conform to the ISMRMRD schema or if the design identifier does not resolve
+to a stored design for the scan.</p>
 <section id="viewer-message">
 <span id="id1"></span><h3>Viewer message<a class="headerlink" href="#viewer-message" title="Link to this heading">#</a></h3>
 <p>With <code class="docutils literal notranslate"><span class="pre">--viewer-port</span></code>, the proxy sends each image stored at <code class="docutils literal notranslate"><span class="pre">--dicom-receiver</span></code>
@@ -650,12 +656,13 @@ to the viewer on the receiver’s host as an <code class="docutils literal notra
 </section>
 <section id="dicom-attributes">
 <span id="id2"></span><h3>DICOM attributes<a class="headerlink" href="#dicom-attributes" title="Link to this heading">#</a></h3>
-<p>A client states the DICOM attributes the MRD header has no element for as
-<code class="docutils literal notranslate"><span class="pre">userParameterString</span></code> entries named <code class="docutils literal notranslate"><span class="pre">dicom:&lt;attribute&gt;</span></code>. The DICOM builder
-reads them once, with the rest of the header, into the attributes every image
-of the series starts from; an entry whose value names a quantity of the image
-is filled in for each image instead. An image’s own meta attributes take
-precedence over both. <code class="docutils literal notranslate"><span class="pre">&lt;attribute&gt;</span></code> is one of:</p>
+<p>The client can supply DICOM attributes without a dedicated MRD header
+element through <code class="docutils literal notranslate"><span class="pre">userParameterString</span></code> entries named <code class="docutils literal notranslate"><span class="pre">dicom:&lt;attribute&gt;</span></code>.
+The DICOM builder reads them with the rest of the header and uses them as
+defaults for every image of the series. Entries whose values refer to
+image-specific quantities are resolved separately for each image. Image
+meta attributes take precedence over both mechanisms. Supported attribute
+names are:</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
 <tr class="row-odd"><th class="head"><p>Form</p></th>
@@ -706,16 +713,16 @@ of the image it is written into; <code class="docutils literal notranslate"><spa
 </tbody>
 </table>
 </div>
-<p>An attribute that resolves to no tag, for want of the dictionary, is logged and
-left out. <code class="docutils literal notranslate"><span class="pre">pulserver</span> <span class="pre">replay</span> <span class="pre">--dicom-dictionary</span></code> names another dictionary for a
-series replayed where the header’s is not.</p>
+<p>An attribute that cannot be resolved to a DICOM tag because the dictionary
+is unavailable is logged and omitted. <code class="docutils literal notranslate"><span class="pre">pulserver</span> <span class="pre">replay</span> <span class="pre">--dicom-dictionary</span></code>
+can specify a replacement dictionary when replaying a series.</p>
 </section>
 </section>
 <section id="acquisitions">
 <h2>Acquisitions<a class="headerlink" href="#acquisitions" title="Link to this heading">#</a></h2>
-<p>The proxy matches acquisitions to readouts by their position in the stream, so
-a client sends every readout the sequence chain plays, those of dummy scans,
-noise scans and navigators included, and no other.</p>
+<p>The proxy matches acquisition messages to readouts in execution order.
+The client must send precisely the readouts of the sequence chain,
+including dummy-scan, noise-scan and navigator readouts.</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
 <tr class="row-odd"><th class="head"><p>Field</p></th>
@@ -729,8 +736,8 @@ noise scans and navigators included, and no other.</p>
 <td><p>Checked</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">active_channels</span></code>, data</p></td>
-<td><p>The samples, demodulated by each ADC’s frequency and phase offsets</p></td>
-<td><p>Multiplied by the phase a field-of-view offset adds to a readout under a moving gradient and by the phase that centres the reconstruction grid (below); an ADC phase modulation the sequence file stores is not applied</p></td>
+<td><p>Samples demodulated using each ADC event’s frequency and phase offsets</p></td>
+<td><p>Applies the phase corresponding to the field-of-view displacement along the gradient trajectory and the phase for reconstruction-grid centring (below). ADC phase modulation stored in the Pulseq file is not applied</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">scan_counter</span></code></p></td>
 <td><p>0 on every acquisition, or increasing by one from any start</p></td>
@@ -763,21 +770,23 @@ noise scans and navigators included, and no other.</p>
 </tbody>
 </table>
 </div>
-<p>The reconstruction grid is centred on the field of view: the voxel centres of
-an axis of <code class="docutils literal notranslate"><span class="pre">n</span></code> voxels lie symmetrically about the prescribed centre, at
-<code class="docutils literal notranslate"><span class="pre">(i</span> <span class="pre">-</span> <span class="pre">(n</span> <span class="pre">-</span> <span class="pre">1)</span> <span class="pre">/</span> <span class="pre">2)</span></code> voxels from it. An FFT puts the centre on voxel <code class="docutils literal notranslate"><span class="pre">n</span> <span class="pre">//</span> <span class="pre">2</span></code>
-instead, half a voxel off along an axis of even <code class="docutils literal notranslate"><span class="pre">n</span></code>, so each acquisition’s
-<code class="docutils literal notranslate"><span class="pre">position</span></code> is moved by <code class="docutils literal notranslate"><span class="pre">FOV</span> <span class="pre">/</span> <span class="pre">(2</span> <span class="pre">n)</span></code> along each such axis of its encoding
-space’s matrix, and its samples are given the phase of the same shift of the
-field of view. Voxel <code class="docutils literal notranslate"><span class="pre">n</span> <span class="pre">//</span> <span class="pre">2</span></code> of the reconstruction, which MRD’s <code class="docutils literal notranslate"><span class="pre">position</span></code>
-locates, then lies half a voxel past the prescribed centre, and the content
-moves with it.</p>
-<p>A series is refused, and its reconstruction stopped, when an acquisition has a
-sample count other than its readout’s, when the scan counters skip or repeat
-one, when an acquisition before the last is flagged <code class="docutils literal notranslate"><span class="pre">LAST_IN_MEASUREMENT</span></code>,
-when the stream carries more or fewer acquisitions than the chain plays, or
-when it ends without a <code class="docutils literal notranslate"><span class="pre">CLOSE</span></code> or a last acquisition flagged
-<code class="docutils literal notranslate"><span class="pre">LAST_IN_MEASUREMENT</span></code>.</p>
+<p>The target reconstruction grid is centred on the prescribed field of view.
+The voxel centres on an axis of <code class="docutils literal notranslate"><span class="pre">n</span></code> voxels lie at
+<code class="docutils literal notranslate"><span class="pre">(i</span> <span class="pre">-</span> <span class="pre">(n</span> <span class="pre">-</span> <span class="pre">1)</span> <span class="pre">/</span> <span class="pre">2)</span></code> voxel widths relative to the prescribed centre.
+An FFT places the centre at index <code class="docutils literal notranslate"><span class="pre">n</span> <span class="pre">//</span> <span class="pre">2</span></code>, which is half a voxel beyond
+the prescribed centre for an even matrix size. To account for this, the
+proxy translates each acquisition’s <code class="docutils literal notranslate"><span class="pre">position</span></code> by <code class="docutils literal notranslate"><span class="pre">FOV</span> <span class="pre">/</span> <span class="pre">(2</span> <span class="pre">n)</span></code> along
+each even-sized axis of its encoding space’s matrix and applies the
+corresponding field-of-view shift as a phase modulation of the acquired
+samples. In MRD, <code class="docutils literal notranslate"><span class="pre">position</span></code> locates voxel <code class="docutils literal notranslate"><span class="pre">n</span> <span class="pre">//</span> <span class="pre">2</span></code>, which then lies
+half a voxel beyond the prescribed centre. The image content is shifted
+consistently with this geometry.</p>
+<p>The proxy rejects a series and stops reconstruction if any of the following
+conditions holds: an acquisition has an incorrect sample count; scan
+counters skip or repeat a value; an acquisition other than the last is
+flagged <code class="docutils literal notranslate"><span class="pre">LAST_IN_MEASUREMENT</span></code>; the number of acquisitions differs from
+the number of executed readouts; or the stream ends without a <code class="docutils literal notranslate"><span class="pre">CLOSE</span></code>
+or a final acquisition flagged <code class="docutils literal notranslate"><span class="pre">LAST_IN_MEASUREMENT</span></code>.</p>
 </section>
 <section id="see-also">
 <h2>See also<a class="headerlink" href="#see-also" title="Link to this heading">#</a></h2>

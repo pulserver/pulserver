@@ -513,15 +513,14 @@
 <a class="viewcode-back" href="../../../generated/pulserver.virtual.Coil.html#pulserver.virtual.Coil">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">Coil</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""The transmit and receive RF coils of an exam, fixed in the physical frame.</span>
+<span class="w">    </span><span class="sd">"""Transmit and receive RF coil models fixed in the physical frame.</span>
 
-<span class="sd">    ``name`` is ``transmit/receive``, or one coil's name where it does both. Each</span>
-<span class="sd">    side is a coil model and the number of its channels the coil takes, or the</span>
-<span class="sd">    file of the coil's field maps ``coils`` reads; a side without either is one</span>
-<span class="sd">    channel of unit sensitivity everywhere, as a body coil is taken to be. Receive</span>
-<span class="sd">    sensitivities are scaled to a root sum of squares of 1 at the isocentre, and</span>
-<span class="sd">    transmit sensitivities so that the :attr:`default_shim` plays a pulse at its</span>
-<span class="sd">    nominal amplitude at the isocentre.</span>
+<span class="sd">    The name is ``transmit/receive`` or a single name for a transceiver coil. Each model</span>
+<span class="sd">    specifies a coil type and channel count or a field-map file. An unspecified model</span>
+<span class="sd">    represents one spatially uniform channel of unit sensitivity (body coil). Receive</span>
+<span class="sd">    sensitivities are normalized to unit root-sum-of-squares at isocentre; transmit</span>
+<span class="sd">    sensitivities are normalized so that :attr:`default_shim` produces the nominal RF</span>
+<span class="sd">    amplitude at isocentre.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -540,9 +539,8 @@
 <span class="sd">      array of that many loops close about the head. A model is sampled on first</span>
 <span class="sd">      use over ``MODEL_FOV`` along the physical axes and interpolated linearly;</span>
 <span class="sd">      ``HEAD_2D_8CH`` is constant along z.</span>
-<span class="sd">    - The weights of ``default_shim`` have a root sum of squares of 1, so the</span>
-<span class="sd">      channels driven by it carry together the power of one channel at that</span>
-<span class="sd">      amplitude, as an RF shim of the same normalisation does.</span>
+<span class="sd">    - The default shim channel weights have unit root-sum-of-squares norm; the total power</span>
+<span class="sd">      equals the power of one channel driven at the nominal amplitude.</span>
 <span class="sd">    - A model's transmit sensitivities are the complex conjugates of its receive</span>
 <span class="sd">      sensitivities, the quasi-static limit of reciprocity.</span>
 
@@ -564,21 +562,21 @@
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">transmit_channels</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Channels a pulse is played on."""</span>
+<span class="w">        </span><span class="sd">"""Number of transmit channels."""</span>
         <span class="k">return</span> <span class="n">_channels</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">transmit_model</span><span class="p">)</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">receive_channels</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Coils a readout is received by."""</span>
+<span class="w">        </span><span class="sd">"""Number of receive channels."""</span>
         <span class="k">return</span> <span class="n">_channels</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">receive_model</span><span class="p">)</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">default_shim</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Channel weights of magnitude 1/sqrt(channels) that bring every transmit channel into phase at the isocentre; None for one channel.</span>
+<span class="w">        </span><span class="sd">"""Unit-norm RF shim with channel magnitudes ``1/sqrt(channels)`` and in-phase fields at isocentre; None for a single channel.</span>
 
-<span class="sd">        A single-channel pulse played without an RF shim is played on every</span>
-<span class="sd">        channel with these weights. They are an RF shim's weights, which scale</span>
-<span class="sd">        the waveform in Pulseq's convention, the conjugate of the field.</span>
+<span class="sd">        A single-channel pulse without an explicit RF shim is transmitted on every channel</span>
+<span class="sd">        using these weights. In Pulseq convention the waveform weights are conjugate to</span>
+<span class="sd">        the field phases.</span>
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">transmit_model</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">return</span> <span class="kc">None</span>
@@ -651,7 +649,7 @@
 <div class="viewcode-block" id="Coil.limits">
 <a class="viewcode-back" href="../../../generated/pulserver.virtual.Coil.limits.html#pulserver.virtual.Coil.limits">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">limits</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">"""Return the VOP entries of the check limits a design is made under in this coil.</span>
+<span class="w">        </span><span class="sd">"""Return the coil-specific VOP parameters for the design checks.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
@@ -664,10 +662,9 @@
 <span class="sd">        ``vop_file``</span>
 <span class="sd">            The VOP file.</span>
 <span class="sd">        ``vop_drive_per_hz``</span>
-<span class="sd">            Drive of every channel, in the unit of the maps and the VOPs, per</span>
-<span class="sd">            Hz of a pulse's amplitude, with which the channels' rotating</span>
-<span class="sd">            fields, half their ``minus``, add up to the pulse's nominal</span>
-<span class="sd">            amplitude at the isocentre through the :attr:`default_shim`.</span>
+<span class="sd">            Channel drive per Hz of nominal RF amplitude, in the units of the maps and</span>
+<span class="sd">            VOPs. With :attr:`default_shim`, the rotating fields (half their ``minus``</span>
+<span class="sd">            component) sum to the nominal amplitude at isocentre.</span>
 <span class="sd">        ``vop_default_shim``</span>
 <span class="sd">            That shim, a magnitude and a phase per channel.</span>
 <span class="sd">        ``vop_head_limit``, ``vop_local_limit``</span>

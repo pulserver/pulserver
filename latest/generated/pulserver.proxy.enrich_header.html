@@ -67,7 +67,7 @@
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="enrich_acquisition" href="pulserver.proxy.enrich_acquisition.html" />
-    <link rel="prev" title="SequenceTable.recon_parameters" href="pulserver.proxy.SequenceTable.recon_parameters.html" />
+    <link rel="prev" title="SequenceTable.readout_phase_modulation" href="pulserver.proxy.SequenceTable.readout_phase_modulation.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="latest" />
@@ -522,30 +522,29 @@
 <dt class="sig sig-object py" id="pulserver.proxy.enrich_header">
 <span class="sig-prename descclassname"><span class="pre">pulserver.proxy.</span></span><span class="sig-name descname"><span class="pre">enrich_header</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/proxy/_enrich.html#enrich_header"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.proxy.enrich_header" title="Link to this definition">#</a></dt>
 <dd><p>Write the table’s encoding spaces and sequence parameters into an MRD header, in place.</p>
-<p>For every space, sets <code class="docutils literal notranslate"><span class="pre">reconSpace</span></code> from the sequence’s matrix and field
-of view when defined, and <code class="docutils literal notranslate"><span class="pre">encodedSpace</span></code>, <code class="docutils literal notranslate"><span class="pre">encodingLimits</span></code> and
-<code class="docutils literal notranslate"><span class="pre">trajectory</span></code> (<code class="docutils literal notranslate"><span class="pre">OTHER</span></code> or <code class="docutils literal notranslate"><span class="pre">CARTESIAN</span></code>). Other fields of an existing
-encoding are kept; missing encodings are appended. Sequence parameters the
-table holds replace the header’s.</p>
+<p>For each encoding space, set <code class="docutils literal notranslate"><span class="pre">reconSpace</span></code> from the sequence matrix and field of view
+when available, and set <code class="docutils literal notranslate"><span class="pre">encodedSpace</span></code>, <code class="docutils literal notranslate"><span class="pre">encodingLimits</span></code> and <code class="docutils literal notranslate"><span class="pre">trajectory</span></code>
+(<code class="docutils literal notranslate"><span class="pre">OTHER</span></code> or <code class="docutils literal notranslate"><span class="pre">CARTESIAN</span></code>). Preserve other fields of existing encodings and append
+missing encodings. Replace header sequence parameters with the values from the table.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>header</strong> (<em>ismrmrd.xsd.ismrmrdHeader</em>) – Parsed MRD header; modified in place.</p></li>
-<li><p><strong>table</strong> (<a class="reference internal" href="pulserver.proxy.SequenceTable.html#pulserver.proxy.SequenceTable" title="pulserver.proxy.SequenceTable"><em>SequenceTable</em></a>) – Readouts of the chain the series was played from.</p></li>
+<li><p><strong>table</strong> (<a class="reference internal" href="pulserver.proxy.SequenceTable.html#pulserver.proxy.SequenceTable" title="pulserver.proxy.SequenceTable"><em>SequenceTable</em></a>) – Readout metadata of the acquired sequence chain.</p></li>
 </ul>
 </dd>
 </dl>
 <p class="rubric">Notes</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">encodedSpace</span></code> is set from the matrix and field of view with the readout
-of a Cartesian space widened to the samples of its full echo
-(<code class="docutils literal notranslate"><span class="pre">TableSpace.readout_samples</span></code>) and its partitions to those its readouts
-encode where they exceed the matrix (<code class="docutils literal notranslate"><span class="pre">TableSpace.partitions</span></code>), the field
-of view along each growing in proportion, so that the ratio of the encoded
-to the reconstructed field of view is the oversampling.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">encodingLimits</span></code> are the extremes of the counters of its readouts, with
-the centre the sequence defines for <code class="docutils literal notranslate"><span class="pre">kspace_encoding_step_1</span></code> and
-<code class="docutils literal notranslate"><span class="pre">kspace_encoding_step_2</span></code> and the middle of the range for the others.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">encodedSpace</span></code> derives from the sequence matrix and field of view. For Cartesian
+data, the encoded readout extent includes the full echo
+(<code class="docutils literal notranslate"><span class="pre">TableSpace.readout_samples</span></code>), and the encoded partition extent is increased when
+more partitions are acquired than reconstructed (<code class="docutils literal notranslate"><span class="pre">TableSpace.partitions</span></code>). Each
+encoded field of view is scaled in proportion to the corresponding matrix size; the
+encoded-to-reconstructed field-of-view ratio is the oversampling factor.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">encodingLimits</span></code> contains the minimum and maximum observed readout counters. The
+centre is sequence-defined for <code class="docutils literal notranslate"><span class="pre">kspace_encoding_step_1</span></code> and
+<code class="docutils literal notranslate"><span class="pre">kspace_encoding_step_2</span></code>, and the midpoint of the range for other counters.</p></li>
 <li><p>The diffusion table becomes the <code class="docutils literal notranslate"><span class="pre">diffusion_table</span></code> user parameter string,
 one <code class="docutils literal notranslate"><span class="pre">x</span> <span class="pre">y</span> <span class="pre">z</span> <span class="pre">b</span></code> row per volume (<a class="reference internal" href="pulserver.mrd.diffusion_table.html#pulserver.mrd.diffusion_table" title="pulserver.mrd.diffusion_table"><code class="xref py py-func docutils literal notranslate"><span class="pre">pulserver.mrd.diffusion_table()</span></code></a>). Each
 recon parameter of the table becomes a user parameter string of its name,
@@ -587,7 +586,7 @@ and <code class="docutils literal notranslate"><span class="pre">acceleration_pe
 
 <section id="gallery-examples-using-enrich-header">
 <h2>Gallery examples using <code class="docutils literal notranslate"><span class="pre">enrich_header</span></code><a class="headerlink" href="#gallery-examples-using-enrich-header" title="Link to this heading">#</a></h2>
-<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an ISMRMRD (MRD) stream: a header followed by one acquisition per readout. Pulserver enriches this stream with information from the Pulseq sequence before it reaches your reconstruction plugin. In this lesson, you inspect the stream and learn how to group readouts into reconstruction units. Lesson 7 uses these units to reconstruct images."><img alt="" src="../_images/sphx_glr_06_reconstruction_plugin_thumb.png" />
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an MRD stream consisting of a header and one acquisition per readout. Pulserver enriches this stream using the Pulseq design before the reconstruction plugin receives it. This lesson examines the MRD metadata and the grouping of readouts into reconstruction units. Lesson 7 uses these units to reconstruct images."><img alt="" src="../_images/sphx_glr_06_reconstruction_plugin_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/06_reconstruction_plugin.html"><span class="doc">6. MRD data received by the recon</span></a></p>
   <div class="sphx-glr-thumbnail-title">6. MRD data received by the recon</div>
 </div></div></section>
@@ -605,12 +604,12 @@ and <code class="docutils literal notranslate"><span class="pre">acceleration_pe
                   
 <div class="prev-next-area">
     <a class="left-prev"
-       href="pulserver.proxy.SequenceTable.recon_parameters.html"
+       href="pulserver.proxy.SequenceTable.readout_phase_modulation.html"
        title="previous page">
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">SequenceTable.recon_parameters</p>
+        <p class="prev-next-title">SequenceTable.readout_phase_modulation</p>
       </div>
     </a>
     <a class="right-next"

@@ -17,7 +17,7 @@ The Course lessons {doc}`MRD data received by the recon </generated/gallery/01-c
 | {obj}`~pulserver.recon.ReconPlugin` | Base class for reconstruction plugins. |
 | {obj}`~pulserver.recon.ReconContext` | Header, exam cache and configuration passed to every hook. |
 | {obj}`~pulserver.recon.ReconData` | Imaging and calibration data, encoding counters and waveforms of a reconstruction unit. |
-| {obj}`~pulserver.recon.ReconResult` | Image array the runtime packages as an MRD image or DICOM dataset, with the acquisition its geometry is taken from and the rescale of its DICOM pixels. |
+| {obj}`~pulserver.recon.ReconResult` | Reconstructed image array packaged by the runtime as MRD or DICOM, with acquisition-derived geometry and DICOM pixel rescaling information. |
 
 ## K-space buffering
 
@@ -34,16 +34,16 @@ The corresponding acquisition flags, encoding counters and encoding spaces are l
 | {obj}`~pulserver.recon.Gadget` | Base class for per-acquisition processing before k-space buffering. |
 | {obj}`~pulserver.recon.Prewhiten` | Prewhiten receiver channels using noise calibration. |
 | {obj}`~pulserver.recon.CompressChannels` | Compress receiver channels as readouts arrive, using a basis estimated from calibration or leading imaging readouts. |
-| {obj}`~pulserver.recon.ZeroFillAsymmetricEcho` | Zero-fill a partial echo to the full echo that is symmetric about its `center_sample`. |
+| {obj}`~pulserver.recon.ZeroFillAsymmetricEcho` | Zero-fill a partial echo to obtain a full echo symmetric about `center_sample`. |
 | {obj}`~pulserver.recon.RemoveReadoutOversampling` | Crop a full echo to the readout field of view of the reconstruction. |
 
 ## Calibration
 
 | Object | Description |
 | --- | --- |
-| {obj}`~pulserver.recon.coil_maps` | Return the coil sensitivities of a unit from its calibration k-space, the stream or the exam. |
-| {obj}`~pulserver.recon.CoilCompression` | Reduce the receive channels of a unit's k-space to virtual channels. |
-| {obj}`~pulserver.recon.MissingCalibration` | No source holds coil sensitivities the unit can use. |
+| {obj}`~pulserver.recon.coil_maps` | Return coil sensitivities for a reconstruction unit from its calibration k-space, the series or the exam. |
+| {obj}`~pulserver.recon.CoilCompression` | Compress a reconstruction unit's receiver-channel k-space into virtual channels. |
+| {obj}`~pulserver.recon.MissingCalibration` | Exception indicating that no source provides compatible coil sensitivities for the reconstruction unit. |
 
 For the calibration model, see {doc}`../explanations/calibration-context` and {doc}`../technical-reference/calibration`.
 

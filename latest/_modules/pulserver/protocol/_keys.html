@@ -596,11 +596,10 @@
 <div class="viewcode-block" id="ConfigKey">
 <a class="viewcode-back" href="../../../generated/pulserver.protocol.ConfigKey.html#pulserver.protocol.ConfigKey">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">ConfigKey</span><span class="p">(</span><span class="n">StrEnum</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Keys the sequence declares to the interpreter rather than shows.</span>
+<span class="w">    </span><span class="sd">"""Interpreter configuration keys declared by a sequence plugin.</span>
 
-<span class="sd">    The interpreter reads a configuration key once while setting the scan up;</span>
-<span class="sd">    it has no widget and is never sent back. Its entry is the value itself,</span>
-<span class="sd">    an ``int``.</span>
+<span class="sd">    The interpreter reads these integer values once at scan setup. They</span>
+<span class="sd">    have no console widgets and are not returned in protocol requests.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
@@ -616,11 +615,11 @@
 <div class="viewcode-block" id="UserKey">
 <a class="viewcode-back" href="../../../generated/pulserver.protocol.UserKey.html#pulserver.protocol.UserKey">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">UserKey</span><span class="p">(</span><span class="n">StrEnum</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Keys of the user entries, ``user0_value`` to ``user45_value``.</span>
+<span class="w">    </span><span class="sd">"""Keys for user-defined protocol entries, ``user0_value`` to ``user45_value``.</span>
 
-<span class="sd">    The entry is a :class:`~pulserver.design.Float` or</span>
-<span class="sd">    :class:`~pulserver.design.Int`, whose ``description`` the listing</span>
-<span class="sd">    sends as ``user&lt;n&gt;_name``.</span>
+<span class="sd">    Entries use :class:`~pulserver.design.Float` or</span>
+<span class="sd">    :class:`~pulserver.design.Int`. The protocol listing includes the entry's</span>
+<span class="sd">    ``description`` under ``user&lt;n&gt;_name``.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
@@ -760,10 +759,10 @@
 <div class="viewcode-block" id="UIParam">
 <a class="viewcode-back" href="../../../generated/pulserver.protocol.UIParam.html#pulserver.protocol.UIParam">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">UIParam</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""The keys of the scanner UI's controls, from every typed group.</span>
+<span class="w">    </span><span class="sd">"""Scanner console parameter keys, collected from the typed enumerations.</span>
 
-<span class="sd">    ``UIParam.TE`` is ``FloatKey.TE``; configuration keys are reached through</span>
-<span class="sd">    :class:`ConfigKey`.</span>
+<span class="sd">    For example, ``UIParam.TE`` is ``FloatKey.TE``. Interpreter configuration</span>
+<span class="sd">    keys are members of :class:`ConfigKey`.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
@@ -993,8 +992,8 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">TriggerType</span><span class="p">(</span><span class="n">StrEnum</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Options of ``trigger_type``.</span>
 
-<span class="sd">    The values are the Pulseq trigger channel names, which</span>
-<span class="sd">    ``pypulseqpp.make_trigger`` takes.</span>
+<span class="sd">    Values are the Pulseq trigger channel names accepted by</span>
+<span class="sd">    ``pypulseqpp.make_trigger``.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>

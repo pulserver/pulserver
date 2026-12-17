@@ -1259,11 +1259,10 @@
     <span class="n">noise</span><span class="p">:</span> <span class="n">ReceiveNoise</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">physiology</span><span class="p">:</span> <span class="n">PhysiologicalField</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
-<span class="w">    </span><span class="sa">r</span><span class="sd">"""Return every readout the cache beside a sequence file acquires of a phantom's tissue.</span>
+<span class="w">    </span><span class="sa">r</span><span class="sd">"""Simulate all readouts of a stored IR cache on the specified phantom tissue.</span>
 
-<span class="sd">    One ``(coils, samples)`` complex64 array per readout, in play order,</span>
-<span class="sd">    demodulated, as ``FourierPlayer`` acquires them with the same</span>
-<span class="sd">    arguments.</span>
+<span class="sd">    Return demodulated ``complex64`` arrays of shape ``(coils, samples)`` in acquisition</span>
+<span class="sd">    order, as computed by ``FourierPlayer``.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>

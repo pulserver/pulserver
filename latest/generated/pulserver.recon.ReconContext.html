@@ -67,7 +67,7 @@
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="ReconContext.memoized" href="pulserver.recon.ReconContext.memoized.html" />
-    <link rel="prev" title="ReconPlugin.recon_in_worker" href="pulserver.recon.ReconPlugin.recon_in_worker.html" />
+    <link rel="prev" title="ReconPlugin.startup" href="pulserver.recon.ReconPlugin.startup.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="latest" />
@@ -525,36 +525,30 @@
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pulserver.recon.</span></span><span class="sig-name descname"><span class="pre">ReconContext</span></span><a class="reference internal" href="../_modules/pulserver/recon/plugin.html#ReconContext"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.recon.ReconContext" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
 <p>Scan context passed to every hook of a plugin.</p>
-<p>The maps the series of an exam share are attributes of the context: a hook
-reads <code class="docutils literal notranslate"><span class="pre">b0_map</span></code>, <code class="docutils literal notranslate"><span class="pre">b1_map</span></code> and <code class="docutils literal notranslate"><span class="pre">coil_sensitivities</span></code> from it and assigns to
-them what it measures, and a later series of the exam reads what was assigned,
-whichever proxy reconstructs it. Each is <code class="docutils literal notranslate"><span class="pre">None</span></code> until some series of the
-exam has measured it. Those three names are the whole vocabulary, so a
-misspelt one raises. A plugin carrying an artifact of its own puts it in
-<a class="reference internal" href="pulserver.recon.ReconContext.exam.html#pulserver.recon.ReconContext.exam" title="pulserver.recon.ReconContext.exam"><code class="xref py py-attr docutils literal notranslate"><span class="pre">exam</span></code></a> under a key it chooses.</p>
+<p>The context exposes exam-wide calibration as <code class="docutils literal notranslate"><span class="pre">b0_map</span></code>, <code class="docutils literal notranslate"><span class="pre">b1_map</span></code> and
+<code class="docutils literal notranslate"><span class="pre">coil_sensitivities</span></code>. Assigning a map makes it available to subsequent series of the
+exam, even on another proxy. Each is initially <code class="docutils literal notranslate"><span class="pre">None</span></code>. These are the only supported
+calibration attribute names; other artifacts can be stored under custom keys in
+<a class="reference internal" href="pulserver.recon.ReconContext.exam.html#pulserver.recon.ReconContext.exam" title="pulserver.recon.ReconContext.exam"><code class="xref py py-attr docutils literal notranslate"><span class="pre">exam</span></code></a>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>header</strong> (<em>Any</em>) – Parsed MRD XML header; offline, <code class="docutils literal notranslate"><span class="pre">None</span></code> or any header-like object.</p></li>
-<li><p><strong>exam</strong> (<a class="reference internal" href="pulserver.recon.ExamCache.html#pulserver.recon.ExamCache" title="pulserver.recon.plugin.ExamCache"><em>pulserver.recon.plugin.ExamCache</em></a>) – Artifact cache shared by the series of the exam, for artifacts the
-three names do not cover.</p></li>
+<li><p><strong>exam</strong> (<a class="reference internal" href="pulserver.recon.ExamCache.html#pulserver.recon.ExamCache" title="pulserver.recon.plugin.ExamCache"><em>pulserver.recon.plugin.ExamCache</em></a>) – Cache shared by series of the same exam, including custom artifacts.</p></li>
 <li><p><strong>config</strong> (<em>Any</em>) – Configuration payload the client sent with the stream.</p></li>
-<li><p><strong>device</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> | </em><em>None</em>) – The GPU the proxy gave this series, as a torch device such as
-<code class="docutils literal notranslate"><span class="pre">&quot;cuda:0&quot;</span></code>; <code class="docutils literal notranslate"><span class="pre">None</span></code> on the host, and offline.</p></li>
+<li><p><strong>device</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> | </em><em>None</em>) – GPU assigned to the series (e.g. <code class="docutils literal notranslate"><span class="pre">&quot;cuda:0&quot;</span></code>); <code class="docutils literal notranslate"><span class="pre">None</span></code> for CPU or offline use.</p></li>
 </ul>
 </dd>
 </dl>
 <p class="rubric">Notes</p>
 <ul class="simple">
-<li><p>The calibration helpers keep the state of one stream on the context, empty
-when the stream starts and not shared with other series. <a class="reference internal" href="pulserver.recon.coil_maps.html#pulserver.recon.coil_maps" title="pulserver.recon.coil_maps"><code class="xref py py-attr docutils literal notranslate"><span class="pre">coil_maps</span></code></a>
-maps a slice counter to the <code class="docutils literal notranslate"><span class="pre">CoilSensitivities</span></code> the stream holds for it,
-and <code class="docutils literal notranslate"><span class="pre">(slice,</span> <span class="pre">set)</span></code> to those estimated from calibration readouts of a later
-set, such as a FLEET calibration’s reversed phase encode; <a class="reference internal" href="pulserver.recon.ReconContext.noise.html#pulserver.recon.ReconContext.noise" title="pulserver.recon.ReconContext.noise"><code class="xref py py-attr docutils literal notranslate"><span class="pre">noise</span></code></a> is
-the prewhitening a <a class="reference internal" href="pulserver.recon.Prewhiten.html#pulserver.recon.Prewhiten" title="pulserver.recon.Prewhiten"><code class="xref py py-class docutils literal notranslate"><span class="pre">Prewhiten</span></code></a> applies, <a class="reference internal" href="pulserver.recon.ReconContext.coil_compressions.html#pulserver.recon.ReconContext.coil_compressions" title="pulserver.recon.ReconContext.coil_compressions"><code class="xref py py-attr docutils literal notranslate"><span class="pre">coil_compressions</span></code></a> the
-bases a <a class="reference internal" href="pulserver.recon.CoilCompression.html#pulserver.recon.CoilCompression" title="pulserver.recon.CoilCompression"><code class="xref py py-class docutils literal notranslate"><span class="pre">CoilCompression</span></code></a> holds by slice location and
-<a class="reference internal" href="pulserver.recon.ReconContext.coil_compression.html#pulserver.recon.ReconContext.coil_compression" title="pulserver.recon.ReconContext.coil_compression"><code class="xref py py-attr docutils literal notranslate"><span class="pre">coil_compression</span></code></a> the one it applied last; the noise and the applied
-basis are <code class="docutils literal notranslate"><span class="pre">None</span></code> until the stream has them. A hook may assign them.</p></li>
+<li><p>Series-local calibration state is initialized for each stream and is not shared
+across series. <a class="reference internal" href="pulserver.recon.coil_maps.html#pulserver.recon.coil_maps" title="pulserver.recon.coil_maps"><code class="xref py py-attr docutils literal notranslate"><span class="pre">coil_maps</span></code></a> maps a slice counter (or <code class="docutils literal notranslate"><span class="pre">(slice,</span> <span class="pre">set)</span></code> for a
+later set, e.g. reversed phase encoding in FLEET calibration) to
+<code class="docutils literal notranslate"><span class="pre">CoilSensitivities</span></code>. <a class="reference internal" href="pulserver.recon.ReconContext.noise.html#pulserver.recon.ReconContext.noise" title="pulserver.recon.ReconContext.noise"><code class="xref py py-attr docutils literal notranslate"><span class="pre">noise</span></code></a> stores the prewhitening calibration from
+<a class="reference internal" href="pulserver.recon.Prewhiten.html#pulserver.recon.Prewhiten" title="pulserver.recon.Prewhiten"><code class="xref py py-class docutils literal notranslate"><span class="pre">Prewhiten</span></code></a>. <a class="reference internal" href="pulserver.recon.ReconContext.coil_compressions.html#pulserver.recon.ReconContext.coil_compressions" title="pulserver.recon.ReconContext.coil_compressions"><code class="xref py py-attr docutils literal notranslate"><span class="pre">coil_compressions</span></code></a> stores compression bases by slice
+location; <a class="reference internal" href="pulserver.recon.ReconContext.coil_compression.html#pulserver.recon.ReconContext.coil_compression" title="pulserver.recon.ReconContext.coil_compression"><code class="xref py py-attr docutils literal notranslate"><span class="pre">coil_compression</span></code></a> stores the most recently applied basis. Noise and
+the applied basis are initially <code class="docutils literal notranslate"><span class="pre">None</span></code>. Hooks may assign these calibration fields.</p></li>
 <li><p>The scan context itself does not change once built: assigning to
 <a class="reference internal" href="pulserver.recon.ReconContext.header.html#pulserver.recon.ReconContext.header" title="pulserver.recon.ReconContext.header"><code class="xref py py-attr docutils literal notranslate"><span class="pre">header</span></code></a>, <a class="reference internal" href="pulserver.recon.ReconContext.exam.html#pulserver.recon.ReconContext.exam" title="pulserver.recon.ReconContext.exam"><code class="xref py py-attr docutils literal notranslate"><span class="pre">exam</span></code></a>, <a class="reference internal" href="pulserver.recon.ReconContext.config.html#pulserver.recon.ReconContext.config" title="pulserver.recon.ReconContext.config"><code class="xref py py-attr docutils literal notranslate"><span class="pre">config</span></code></a>
 or <a class="reference internal" href="pulserver.recon.ReconContext.device.html#pulserver.recon.ReconContext.device" title="pulserver.recon.ReconContext.device"><code class="xref py py-attr docutils literal notranslate"><span class="pre">device</span></code></a> raises.</p></li>
@@ -583,7 +577,7 @@ or <a class="reference internal" href="pulserver.recon.ReconContext.device.html#
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.recon.ReconContext.memoized.html#pulserver.recon.ReconContext.memoized" title="pulserver.recon.ReconContext.memoized"><code class="xref py py-obj docutils literal notranslate"><span class="pre">memoized</span></code></a></p></td>
-<td><p>Return what this stream computed for <code class="docutils literal notranslate"><span class="pre">key</span></code>, calling <code class="docutils literal notranslate"><span class="pre">compute</span></code> the first time.</p></td>
+<td><p>Return the cached value for <code class="docutils literal notranslate"><span class="pre">key</span></code>, evaluating <code class="docutils literal notranslate"><span class="pre">compute</span></code> on the first request.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="pulserver.recon.ReconContext.offline.html#pulserver.recon.ReconContext.offline" title="pulserver.recon.ReconContext.offline"><code class="xref py py-obj docutils literal notranslate"><span class="pre">offline</span></code></a></p></td>
 <td><p>Create a context with a new <a class="reference internal" href="pulserver.recon.ExamCache.html#pulserver.recon.ExamCache" title="pulserver.recon.ExamCache"><code class="xref py py-class docutils literal notranslate"><span class="pre">ExamCache</span></code></a>, for running a plugin outside a stream.</p></td>
@@ -591,7 +585,7 @@ or <a class="reference internal" href="pulserver.recon.ReconContext.device.html#
 </tbody>
 </table>
 </div>
-<p class="rubric">Attributes</p>
+<p class="rubric">Other attributes</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.recon.ReconContext.coil_compression.html#pulserver.recon.ReconContext.coil_compression" title="pulserver.recon.ReconContext.coil_compression"><code class="xref py py-obj docutils literal notranslate"><span class="pre">coil_compression</span></code></a></p></td>
@@ -642,12 +636,12 @@ or <a class="reference internal" href="pulserver.recon.ReconContext.device.html#
                   
 <div class="prev-next-area">
     <a class="left-prev"
-       href="pulserver.recon.ReconPlugin.recon_in_worker.html"
+       href="pulserver.recon.ReconPlugin.startup.html"
        title="previous page">
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">ReconPlugin.recon_in_worker</p>
+        <p class="prev-next-title">ReconPlugin.startup</p>
       </div>
     </a>
     <a class="right-next"

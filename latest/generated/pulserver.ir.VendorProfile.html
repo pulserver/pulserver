@@ -67,7 +67,7 @@
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="VendorProfile.as_pairs" href="pulserver.ir.VendorProfile.as_pairs.html" />
-    <link rel="prev" title="Grouping.split_navigators" href="pulserver.ir.Grouping.split_navigators.html" />
+    <link rel="prev" title="Grouping.as_values" href="pulserver.ir.Grouping.as_values.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="latest" />
@@ -503,7 +503,15 @@
             </div>
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.ir.VendorProfile"><code class="docutils literal notranslate"><span class="pre">VendorProfile</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.ir.VendorProfile"><code class="docutils literal notranslate"><span class="pre">VendorProfile</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.ir.VendorProfile.grad_sample"><code class="docutils literal notranslate"><span class="pre">VendorProfile.grad_sample</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.ir.VendorProfile.grad_amplitude"><code class="docutils literal notranslate"><span class="pre">VendorProfile.grad_amplitude</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.ir.VendorProfile.rf_sample"><code class="docutils literal notranslate"><span class="pre">VendorProfile.rf_sample</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.ir.VendorProfile.rf_amplitude"><code class="docutils literal notranslate"><span class="pre">VendorProfile.rf_amplitude</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.ir.VendorProfile.rf_phase"><code class="docutils literal notranslate"><span class="pre">VendorProfile.rf_phase</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.ir.VendorProfile.rf_frequency"><code class="docutils literal notranslate"><span class="pre">VendorProfile.rf_frequency</span></code></a></li>
+</ul>
+</li>
 </ul>
             </nav>
         </div>
@@ -521,18 +529,29 @@
 <dt class="sig sig-object py" id="pulserver.ir.VendorProfile">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pulserver.ir.</span></span><span class="sig-name descname"><span class="pre">VendorProfile</span></span><a class="reference internal" href="../_modules/pulserver/ir/_convert.html#VendorProfile"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.ir.VendorProfile" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
-<p>What a cache holds its numbers as, for the machine that reads it.</p>
-<p>A sequencer that plays integers is given integers, already scaled, so it
-converts nothing while it plays; a reader that works in SI is given floats.
-Every quantity defaults to a float in its SI unit.</p>
-<p>The steps belong to the machine and arrive with its other limits. Nothing
-here supplies one.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Attributes<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>grad_sample, grad_amplitude, rf_sample, rf_amplitude, rf_phase, rf_frequency</strong> – Format and integer step of each quantity: gradient samples and
-amplitude, RF samples and amplitude, RF phase and RF frequency offset.</p>
-</dd>
-</dl>
+<p>Numerical formats and scaling factors for a scanner-specific IR cache.</p>
+<p>For an integer-based sequencer, IR conversion stores pre-scaled integers
+so the interpreter need not convert them at execution. Each quantity
+defaults to a floating-point value in SI units. Integer steps are
+machine-specific and supplied with the scanner limits.</p>
+<p class="rubric">Attributes</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.ir.VendorProfile.grad_sample">
+<span class="sig-name descname"><span class="pre">grad_sample</span></span><a class="headerlink" href="#pulserver.ir.VendorProfile.grad_sample" title="Link to this definition">#</a></dt>
+<dt class="sig sig-object py" id="pulserver.ir.VendorProfile.grad_amplitude">
+<span class="sig-name descname"><span class="pre">grad_amplitude</span></span><a class="headerlink" href="#pulserver.ir.VendorProfile.grad_amplitude" title="Link to this definition">#</a></dt>
+<dt class="sig sig-object py" id="pulserver.ir.VendorProfile.rf_sample">
+<span class="sig-name descname"><span class="pre">rf_sample</span></span><a class="headerlink" href="#pulserver.ir.VendorProfile.rf_sample" title="Link to this definition">#</a></dt>
+<dt class="sig sig-object py" id="pulserver.ir.VendorProfile.rf_amplitude">
+<span class="sig-name descname"><span class="pre">rf_amplitude</span></span><a class="headerlink" href="#pulserver.ir.VendorProfile.rf_amplitude" title="Link to this definition">#</a></dt>
+<dt class="sig sig-object py" id="pulserver.ir.VendorProfile.rf_phase">
+<span class="sig-name descname"><span class="pre">rf_phase</span></span><a class="headerlink" href="#pulserver.ir.VendorProfile.rf_phase" title="Link to this definition">#</a></dt>
+<dt class="sig sig-object py" id="pulserver.ir.VendorProfile.rf_frequency">
+<span class="sig-name descname"><span class="pre">rf_frequency</span></span><a class="headerlink" href="#pulserver.ir.VendorProfile.rf_frequency" title="Link to this definition">#</a></dt>
+<dd><p>Storage format and integer step of gradient samples and amplitudes,
+RF samples and amplitudes, RF phase and RF frequency offset.</p>
+</dd></dl>
+
 <p class="rubric">Examples</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">pulserver</span><span class="w"> </span><span class="kn">import</span> <span class="n">ir</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">profile</span> <span class="o">=</span> <span class="n">ir</span><span class="o">.</span><span class="n">VendorProfile</span><span class="p">()</span>
@@ -551,30 +570,6 @@ amplitude, RF samples and amplitude, RF phase and RF frequency offset.</p>
 </tbody>
 </table>
 </div>
-<p class="rubric">Attributes</p>
-<div class="pst-scrollable-table-container"><table class="autosummary longtable table">
-<tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="pulserver.ir.VendorProfile.grad_sample.html#pulserver.ir.VendorProfile.grad_sample" title="pulserver.ir.VendorProfile.grad_sample"><code class="xref py py-obj docutils literal notranslate"><span class="pre">grad_sample</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="pulserver.ir.VendorProfile.grad_amplitude.html#pulserver.ir.VendorProfile.grad_amplitude" title="pulserver.ir.VendorProfile.grad_amplitude"><code class="xref py py-obj docutils literal notranslate"><span class="pre">grad_amplitude</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="pulserver.ir.VendorProfile.rf_sample.html#pulserver.ir.VendorProfile.rf_sample" title="pulserver.ir.VendorProfile.rf_sample"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rf_sample</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="pulserver.ir.VendorProfile.rf_amplitude.html#pulserver.ir.VendorProfile.rf_amplitude" title="pulserver.ir.VendorProfile.rf_amplitude"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rf_amplitude</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="pulserver.ir.VendorProfile.rf_phase.html#pulserver.ir.VendorProfile.rf_phase" title="pulserver.ir.VendorProfile.rf_phase"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rf_phase</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="pulserver.ir.VendorProfile.rf_frequency.html#pulserver.ir.VendorProfile.rf_frequency" title="pulserver.ir.VendorProfile.rf_frequency"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rf_frequency</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-</tbody>
-</table>
-</div>
 </section>
 
 
@@ -589,12 +584,12 @@ amplitude, RF samples and amplitude, RF phase and RF frequency offset.</p>
                   
 <div class="prev-next-area">
     <a class="left-prev"
-       href="pulserver.ir.Grouping.split_navigators.html"
+       href="pulserver.ir.Grouping.as_values.html"
        title="previous page">
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">Grouping.split_navigators</p>
+        <p class="prev-next-title">Grouping.as_values</p>
       </div>
     </a>
     <a class="right-next"
@@ -624,7 +619,15 @@ amplitude, RF samples and amplitude, RF phase and RF frequency offset.</p>
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.ir.VendorProfile"><code class="docutils literal notranslate"><span class="pre">VendorProfile</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.ir.VendorProfile"><code class="docutils literal notranslate"><span class="pre">VendorProfile</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.ir.VendorProfile.grad_sample"><code class="docutils literal notranslate"><span class="pre">VendorProfile.grad_sample</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.ir.VendorProfile.grad_amplitude"><code class="docutils literal notranslate"><span class="pre">VendorProfile.grad_amplitude</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.ir.VendorProfile.rf_sample"><code class="docutils literal notranslate"><span class="pre">VendorProfile.rf_sample</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.ir.VendorProfile.rf_amplitude"><code class="docutils literal notranslate"><span class="pre">VendorProfile.rf_amplitude</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.ir.VendorProfile.rf_phase"><code class="docutils literal notranslate"><span class="pre">VendorProfile.rf_phase</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.ir.VendorProfile.rf_frequency"><code class="docutils literal notranslate"><span class="pre">VendorProfile.rf_frequency</span></code></a></li>
+</ul>
+</li>
 </ul>
   </nav></div>
 

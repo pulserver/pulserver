@@ -571,10 +571,10 @@
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pulserver.mrd.</span></span><span class="sig-name descname"><span class="pre">AcquisitionFlag</span></span><a class="reference internal" href="../_modules/pulserver/mrd/_acquisitions.html#AcquisitionFlag"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.mrd.AcquisitionFlag" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/library/enum.html#enum.Flag" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Flag</span></code></a></p>
 <p>ISMRMRD acquisition flags as bit masks, combinable with <code class="docutils literal notranslate"><span class="pre">|</span></code>.</p>
-<p>Members are named as the <code class="docutils literal notranslate"><span class="pre">ismrmrd.ACQ_*</span></code> constants without the prefix.
-Values are masks, whereas the <code class="docutils literal notranslate"><span class="pre">ismrmrd</span></code> constants are 1-based bit
-positions; <a class="reference internal" href="#pulserver.mrd.AcquisitionFlag.position" title="pulserver.mrd.AcquisitionFlag.position"><code class="xref py py-attr docutils literal notranslate"><span class="pre">position</span></code></a> and <a class="reference internal" href="#pulserver.mrd.AcquisitionFlag.ismrmrd_name" title="pulserver.mrd.AcquisitionFlag.ismrmrd_name"><code class="xref py py-attr docutils literal notranslate"><span class="pre">ismrmrd_name</span></code></a> give those back. The class does
-not import <code class="docutils literal notranslate"><span class="pre">ismrmrd</span></code>.</p>
+<p>Member names correspond to the <code class="docutils literal notranslate"><span class="pre">ismrmrd.ACQ_*</span></code> constants without the prefix. Values
+are bit masks rather than 1-based bit positions; <a class="reference internal" href="#pulserver.mrd.AcquisitionFlag.position" title="pulserver.mrd.AcquisitionFlag.position"><code class="xref py py-attr docutils literal notranslate"><span class="pre">position</span></code></a> and
+<a class="reference internal" href="#pulserver.mrd.AcquisitionFlag.ismrmrd_name" title="pulserver.mrd.AcquisitionFlag.ismrmrd_name"><code class="xref py py-attr docutils literal notranslate"><span class="pre">ismrmrd_name</span></code></a> provide the corresponding position and constant name. The class
+does not import <code class="docutils literal notranslate"><span class="pre">ismrmrd</span></code>.</p>
 <p class="rubric">Examples</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">pulserver.mrd</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">mrd</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">mrd</span><span class="o">.</span><span class="n">AcquisitionFlag</span><span class="o">.</span><span class="n">LAST_IN_SLICE</span><span class="o">.</span><span class="n">position</span>
@@ -816,14 +816,14 @@ not import <code class="docutils literal notranslate"><span class="pre">ismrmrd<
 <dl class="py method">
 <dt class="sig sig-object py" id="pulserver.mrd.AcquisitionFlag.from_acquisition">
 <span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">from_acquisition</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/mrd/_acquisitions.html#AcquisitionFlag.from_acquisition"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.mrd.AcquisitionFlag.from_acquisition" title="Link to this definition">#</a></dt>
-<dd><p>Return every flag the acquisition carries.</p>
+<dd><p>Return all flags set on the acquisition.</p>
 </dd></dl>
 
 </dd></dl>
 
 <section id="gallery-examples-using-acquisitionflag">
 <h2>Gallery examples using <code class="docutils literal notranslate"><span class="pre">AcquisitionFlag</span></code><a class="headerlink" href="#gallery-examples-using-acquisitionflag" title="Link to this heading">#</a></h2>
-<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an ISMRMRD (MRD) stream: a header followed by one acquisition per readout. Pulserver enriches this stream with information from the Pulseq sequence before it reaches your reconstruction plugin. In this lesson, you inspect the stream and learn how to group readouts into reconstruction units. Lesson 7 uses these units to reconstruct images."><img alt="" src="../_images/sphx_glr_06_reconstruction_plugin_thumb.png" />
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an MRD stream consisting of a header and one acquisition per readout. Pulserver enriches this stream using the Pulseq design before the reconstruction plugin receives it. This lesson examines the MRD metadata and the grouping of readouts into reconstruction units. Lesson 7 uses these units to reconstruct images."><img alt="" src="../_images/sphx_glr_06_reconstruction_plugin_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/06_reconstruction_plugin.html"><span class="doc">6. MRD data received by the recon</span></a></p>
   <div class="sphx-glr-thumbnail-title">6. MRD data received by the recon</div>
 </div><div class="sphx-glr-thumbcontainer" tooltip="In this lesson, you write a reconstruction plugin that returns an image. You start with the inverse FFT and then replace the reconstruction hook with a regularized reconstruction from undersampled k-space, using bartorch. The same plugin interface can be used for non-Cartesian data."><img alt="" src="../_images/sphx_glr_07_recon_plugin_thumb.png" />

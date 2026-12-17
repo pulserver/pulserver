@@ -77,9 +77,9 @@ virtual.write_series(series, scan, design, readouts)
 # Simulated series
 # ----------------
 #
-# We use the ``gre2d`` sequence from lesson 3 with 64
-# phase-encoding lines and simulate a 32-channel head array with correlated
-# noise. The noise prescan precedes the imaging readouts.
+# Simulate the ``gre2d`` sequence from lesson 3 with 64 phase-encoding
+# lines, using a 32-channel head array and correlated receiver noise.
+# The noise prescan precedes the imaging readouts.
 import ismrmrd
 
 dataset = ismrmrd.Dataset(str(series), "dataset", create_if_needed=False)
@@ -92,19 +92,22 @@ dataset.close()
 # Gadget chain
 # ------------
 #
-# The gadgets of the shipped ``pics`` reconstruction, in order:
+# The plugin uses the following gadgets from the shipped ``pics``
+# reconstruction, in the indicated order:
 #
 # 1. :class:`~pulserver.recon.Prewhiten` consumes the noise readouts and
-#    computes :math:`W` with :math:`W \Psi W^H = I` for the noise
-#    covariance :math:`\Psi` (``bartorch.tools.whiten``), then applies it
-#    to every readout.
-# 2. :class:`~pulserver.recon.CompressChannels` projects onto 6 virtual
-#    channels (``bartorch.tools.cc``), with a basis from the readouts up
-#    to the k-space centre.
-# 3. :class:`~pulserver.recon.ZeroFillAsymmetricEcho` completes a partial
-#    echo to a full one; this scan reads full echoes, so it hands them on.
-# 4. :class:`~pulserver.recon.RemoveReadoutOversampling` crops to 128
-#    samples.
+#    estimates the whitening matrix :math:`W` from the noise covariance
+#    :math:`\Psi`, so that :math:`W \Psi W^H = I`
+#    (``bartorch.tools.whiten``). It applies the matrix to subsequent
+#    non-noise readouts.
+# 2. :class:`~pulserver.recon.CompressChannels` projects data onto 6 virtual
+#    channels (``bartorch.tools.cc`), using a basis estimated from the
+#    readouts through the centre of k-space.
+# 3. :class:`~pulserver.recon.ZeroFillAsymmetricEcho` extends a partial
+#    echo to a symmetric echo by zero-filling. Readouts in this sequence
+#    already contain the complete echo.
+# 4. :class:`~pulserver.recon.RemoveReadoutOversampling` removes
+#    oversampling and reduces each readout to 128 samples.
 #
 # Whitening precedes compression so the compression basis is estimated in the
 # prewhitened channel space.
@@ -184,8 +187,9 @@ for stage, shapes in seen.items():
     print(f"{stage:>10}: {len(shapes):3d} readouts, {channels} x {samples}")
 
 # %%
-# 96 readouts arrive with 32 channels. Prewhitening consumes the 32 noise
-# readouts. The 64 lines leave with 6 channels and 128 samples.
+# The 96 input acquisitions contain 32 receiver channels each. The 32 noise
+# acquisitions are consumed by the prewhitening gadget. After the complete gadget
+# chain, the 64 imaging readouts contain 6 virtual channels and 128 samples each.
 shape, size = timing["buffer"]
 print(f"buffer recon receives: {shape}, {size / 1e6:.2f} MB")
 print(f"recon after the last line: {timing['recon']:.2f} s")
@@ -258,8 +262,9 @@ plt.show()
 # Exercise
 # --------
 #
-# Move ``RemoveReadoutOversampling`` to the front. What changes, and why
-# keep it last?
+# Move ``RemoveReadoutOversampling`` to the front of the chain. Compare
+# the intermediate readout shapes with those of the original chain. Explain
+# why readout-oversampling removal normally follows the other gadgets.
 #
 
 # %%
@@ -267,12 +272,14 @@ plt.show()
 # ---------------
 #
 #
-# Two gadgets bring readouts to the reconstruction matrix, in this order.
-# :class:`~pulserver.recon.ZeroFillAsymmetricEcho` zero-fills a partial echo to be
-# symmetric about ``center_sample`` and marks the zeros discarded.
-# :class:`~pulserver.recon.RemoveReadoutOversampling` crops to the readout field
-# of view. A gadget states the echo it returns through ``center_sample``,
-# ``discard_pre`` and ``discard_post`` of its (copied) acquisition:
+# The echo-conditioning gadgets prepare readouts for the reconstruction matrix.
+# :class:`~pulserver.recon.ZeroFillAsymmetricEcho` zero-fills an asymmetric
+# echo to produce a symmetric readout about ``center_sample`` and records
+# which samples were padded in the discard fields.
+# :class:`~pulserver.recon.RemoveReadoutOversampling` then crops the image
+# along the readout direction to the prescribed field of view. A gadget
+# updates ``center_sample``, ``discard_pre`` and ``discard_post`` in
+# its copy of the acquisition:
 #
 # .. code-block:: pycon
 #
@@ -390,10 +397,10 @@ class ReuseMaps(recon.ReconPlugin):
 
 
 # %%
-# The scanner runtime supplies the appropriate context to each plugin hook.
-# We can reproduce the exchange offline by creating separate contexts with
-# the same exam cache. Notice that the second series requests the maps
-# without providing an estimator.
+# The reconstruction runtime supplies each hook with its series context.
+# Offline, separate contexts can reference the same exam cache to reproduce
+# this exchange. The second series requests the cached sensitivity maps
+# without supplying a map estimator.
 exam = recon.ExamCache("calibration-demo", work / "exam-cache")
 first_context = recon.ReconContext(header=header, exam=exam)
 Calibrate().recon(first_context, "imaging", calibration_unit)
@@ -431,10 +438,10 @@ exam.close()
 # Encoding spaces and labels
 # --------------------------
 #
-# :class:`~pulserver.mrd.EncodingSpace` describes the buffer layout of one
-# encoding space of the MRD header, and
-# :func:`~pulserver.mrd.acquisition_label` reads one label of an acquisition by
-# its MRD field name, the way a gadget does:
+# The :class:`~pulserver.mrd.EncodingSpace` class describes the buffer layout
+# of one encoding space in the MRD header.
+# :func:`~pulserver.mrd.acquisition_label` retrieves an acquisition's
+# encoding counter by its MRD field name, as a gadget can do:
 #
 # .. code-block:: pycon
 #
@@ -452,7 +459,7 @@ exam.close()
 #
 # - Gadgets operate before buffering, reducing the data that the reconstruction
 #   hook must handle.
-# - Prewhitening requires a noise measurement from the series or the exam.
+# - Use noise measurements from the series or exam for prewhitening.
 # - Compress before estimating coil sensitivity maps, so the maps and data
 #   occupy the same channel space.
 # - Keep per-series computations on the context; share calibration between

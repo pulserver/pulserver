@@ -570,9 +570,9 @@ signatures.</p>
 <p>The Docs workflow publishes the documentation to the <code class="docutils literal notranslate"><span class="pre">gh-pages</span></code> branch, one
 directory per version: <code class="docutils literal notranslate"><span class="pre">latest</span></code> from <code class="docutils literal notranslate"><span class="pre">main</span></code>, <code class="docutils literal notranslate"><span class="pre">vX.Y.Z</span></code> for each release tag, and
 <code class="docutils literal notranslate"><span class="pre">stable</span></code>, a copy of the newest release. <code class="docutils literal notranslate"><span class="pre">scripts/publish_docs.py</span></code> places a
-built site into that tree, keeps the <code class="docutils literal notranslate"><span class="pre">--keep</span></code> newest releases beside <code class="docutils literal notranslate"><span class="pre">latest</span></code>
-and <code class="docutils literal notranslate"><span class="pre">stable</span></code>, and rewrites the root redirect and the <code class="docutils literal notranslate"><span class="pre">versions.json</span></code> the
-version switcher reads.</p>
+built site into that tree, retains the number of newest releases specified by <code class="docutils literal notranslate"><span class="pre">--keep</span></code>, in addition
+to <code class="docutils literal notranslate"><span class="pre">latest</span></code> and <code class="docutils literal notranslate"><span class="pre">stable</span></code>, and updates the root redirect and the
+<code class="docutils literal notranslate"><span class="pre">versions.json</span></code> file used by the version switcher.</p>
 </section>
 </section>
 

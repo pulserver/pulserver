@@ -518,25 +518,25 @@
 <td><p>Sequence design engine and Pulseq reader and writer.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference external" href="https://github.com/mcencini/bartorch">bartorch</a></p></td>
-<td><p>Reconstruction engine; also the virtual scanner’s NUFFT.</p></td>
+<td><p>Numerical reconstruction engine and NUFFT implementation for the virtual scanner.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference external" href="https://github.com/pulserver/blochsim">blochsim</a></p></td>
-<td><p>Differentiable MR signal simulation; the virtual scanner’s extended phase graphs.</p></td>
+<td><p>Differentiable MR signal simulation, including extended phase graphs for the virtual scanner.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference external" href="https://pulseq.github.io/">Pulseq</a></p></td>
-<td><p>Open sequence-file format of every stored design.</p></td>
+<td><p>Open file format used for the Pulseq sequence representation of stored designs.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference external" href="https://ismrmrd.readthedocs.io/">ISMRMRD</a></p></td>
-<td><p>Raw-data format and library of the reconstruction side.</p></td>
+<td><p>Library and format for MRD data exchange and reconstruction.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference external" href="https://github.com/kspaceKelvin/python-ismrmrd-server">python-ismrmrd-server</a></p></td>
-<td><p>Reference MRD streaming server; the proxy speaks its protocol, and parts of <code class="docutils literal notranslate"><span class="pre">pulserver.recon</span></code> adapt it.</p></td>
+<td><p>Reference MRD streaming server; Pulserver’s proxy implements its protocol and parts of <code class="docutils literal notranslate"><span class="pre">pulserver.recon</span></code> are adapted from it.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference external" href="https://github.com/gadgetron/gadgetron-python">gadgetron-python</a></p></td>
-<td><p>Python interface to Gadgetron; <code class="docutils literal notranslate"><span class="pre">pulserver.recon</span></code> adapts its stream connection.</p></td>
+<td><p>Python interface to Gadgetron; the stream connection in <code class="docutils literal notranslate"><span class="pre">pulserver.recon</span></code> is adapted from it.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference external" href="https://gadgetron.github.io/">Gadgetron</a></p></td>
-<td><p>Reconstruction framework whose acquisition-bucket layout <code class="docutils literal notranslate"><span class="pre">pulserver.mrd</span></code> follows.</p></td>
+<td><p>Reconstruction framework; the acquisition-bucket layout in <code class="docutils literal notranslate"><span class="pre">pulserver.mrd</span></code> follows its conventions.</p></td>
 </tr>
 </tbody>
 </table>

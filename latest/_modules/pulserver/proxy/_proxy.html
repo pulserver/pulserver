@@ -673,13 +673,12 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">ReconProxy</span><span class="p">(</span><span class="n">_Listener</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Routes each series of an MRD stream to a reconstruction.</span>
 
-<span class="sd">    A client connection carries one series and is served by a thread of its</span>
-<span class="sd">    own: an optional config text, the header, one acquisition per readout of</span>
-<span class="sd">    the chain and a ``CLOSE``. The header's ``pulserver_design`` user parameter</span>
-<span class="sd">    names the design of the store the series was played from, whose readout</span>
-<span class="sd">    table enriches the header and every acquisition. The series is reconstructed</span>
-<span class="sd">    by a local worker or, with ``forward``, by the MRD server at that address.</span>
-<span class="sd">    Images, DICOM and text go back to the client as they arrive.</span>
+<span class="sd">    Each client connection has a dedicated thread and transfers one series: optional</span>
+<span class="sd">    configuration text, the MRD header, one acquisition per sequence-chain readout, and</span>
+<span class="sd">    ``CLOSE``. The header user parameter ``pulserver_design`` identifies the stored</span>
+<span class="sd">    design; its readout table supplies MRD enrichment. Reconstruction runs in a local</span>
+<span class="sd">    worker or on the MRD server specified by ``forward``. Images, DICOM and text are</span>
+<span class="sd">    returned to the client.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -696,11 +695,11 @@
 <span class="sd">    spares : int, default=1</span>
 <span class="sd">        Warm worker processes waiting for a series.</span>
 <span class="sd">    recon_timeout : float, default=None</span>
-<span class="sd">        Seconds a reconstruction may take after the stream ends before it is</span>
-<span class="sd">        stopped and the client told so; ``None`` waits for its close.</span>
+<span class="sd">        Reconstruction timeout in seconds after the stream ends; ``None`` waits</span>
+<span class="sd">        indefinitely for closure.</span>
 <span class="sd">    queue : Path | str, default=None</span>
-<span class="sd">        Directory the queued series are written to; a temporary directory,</span>
-<span class="sd">        removed on :meth:`~pulserver.proxy.ReconServer.close`, when ``None``.</span>
+<span class="sd">        Queue directory; ``None`` creates a temporary directory removed on</span>
+<span class="sd">        :meth:`~pulserver.proxy.ReconServer.close`.</span>
 <span class="sd">    slot_directory : Path | str, default=None</span>
 <span class="sd">        Directory the slots are held in; ``DEFAULT_SLOT_DIRECTORY`` when</span>
 <span class="sd">        ``None``.</span>
@@ -719,16 +718,16 @@
 <span class="sd">        Directory each series is kept in, as the scanner sent it, for offline</span>
 <span class="sd">        reconstruction; not kept when ``None``.</span>
 <span class="sd">    idle_timeout : float, default=None</span>
-<span class="sd">        Seconds without a client after which :meth:`~pulserver.proxy.ReconServer.serve` returns, counted</span>
-<span class="sd">        from the last client to leave; never when ``None``.</span>
+<span class="sd">        Idle timeout in seconds after the last client disconnects for</span>
+<span class="sd">        :meth:`~pulserver.proxy.ReconServer.serve`; ``None`` disables it.</span>
 <span class="sd">    dicom_receiver : DicomReceiver, default=None</span>
-<span class="sd">        Where the DICOM images of a series whose client has gone are stored;</span>
-<span class="sd">        they are held for the client's return when ``None``.</span>
+<span class="sd">        Destination for DICOM images after client disconnection; ``None`` retains them</span>
+<span class="sd">        until reconnection.</span>
 
 <span class="sd">    Attributes</span>
 <span class="sd">    ----------</span>
 <span class="sd">    workers : WorkerPool | None</span>
-<span class="sd">        The spares assignments are taken from; ``None`` when forwarding.</span>
+<span class="sd">        Pool of warm local workers; ``None`` when forwarding.</span>
 <span class="sd">    exams : ExamCacheManager | None</span>
 <span class="sd">        The current exam and its directory; ``None`` when forwarding.</span>
 <span class="sd">    queue : Path | None</span>
@@ -743,57 +742,47 @@
 <span class="sd">    -----</span>
 <span class="sd">    - The samples are passed on as received, demodulated to the prescribed</span>
 <span class="sd">      field-of-view centre by the playout (``prescribe``).</span>
-<span class="sd">    - The reconstruction receives the chain's sequence description as ISMRMRD</span>
-<span class="sd">      waveforms, after the header and before the first acquisition</span>
-<span class="sd">      (``waveforms``); they are not sent back to the client. The reconstruction</span>
-<span class="sd">      plugin is the one the client's config text names.</span>
-<span class="sd">    - A series that breaks these rules, or whose stream ends without its</span>
-<span class="sd">      ``CLOSE`` or an acquisition flagged ``LAST_IN_MEASUREMENT``, is refused with</span>
-<span class="sd">      a text naming the reason and a ``CLOSE``, and what the client still sends is</span>
-<span class="sd">      discarded until it closes the connection.</span>
-<span class="sd">    - With ``forward``, the server is sent a config file message naming</span>
-<span class="sd">      ``forward_config`` or else the series' plugin (the client's config text is</span>
-<span class="sd">      not forwarded) and decides by its own slots and queue when the series runs.</span>
-<span class="sd">    - What goes back to the client is held until the client's stream has ended</span>
-<span class="sd">      whole, and dropped with a series that is refused. The client's close closes</span>
-<span class="sd">      the reconstruction's stream, and the reconstruction's close closes the</span>
-<span class="sd">      client. A message the proxy has no reader for ends what goes back, with a</span>
-<span class="sd">      text naming its type. Once the client's stream ends, the proxy waits for the</span>
-<span class="sd">      reconstruction to close unless ``recon_timeout`` caps it; a local worker over</span>
-<span class="sd">      ``recon_timeout`` is terminated, a forwarded series' connection is closed.</span>
-<span class="sd">    - A local series holds a slot while it runs. On a host with GPUs, found</span>
-<span class="sd">      through ``CUDA_VISIBLE_DEVICES`` or ``nvidia-smi``, each slot holds one GPU,</span>
-<span class="sd">      ``gpu_slots`` slots per GPU, and the reconstruction reads it as</span>
-<span class="sd">      ``context.device``. A series that finds every slot busy, or the host's</span>
-<span class="sd">      available memory short of one reconstruction's budget while another series</span>
-<span class="sd">      of this proxy runs, is queued: its enriched stream is written to a file of</span>
-<span class="sd">      ``queue`` while it arrives, its client stays connected, and the file is</span>
-<span class="sd">      replayed to a worker and deleted once a slot and the memory are free.</span>
-<span class="sd">    - The series of one exam share a directory under the system's temporary</span>
-<span class="sd">      directory, through which a reconstruction reads what an earlier series of</span>
-<span class="sd">      the exam stored in its :class:`~pulserver.recon.ExamCache`. The directory is</span>
-<span class="sd">      deleted once a header names another exam, or nothing has leased it for</span>
-<span class="sd">      ``EXAM_IDLE`` seconds, and no series of the exam still runs on any proxy.</span>
-<span class="sd">      ``exam_directory`` and ``slot_directory`` are shared with every other proxy</span>
-<span class="sd">      on this host, so a map one series measures reaches a series on another and</span>
-<span class="sd">      the slots count against one set. A directory the proxy creates for an exam</span>
-<span class="sd">      is readable by its owner alone; one that exists is used with the</span>
-<span class="sd">      permissions it has.</span>
-<span class="sd">    - A series kept by ``save_to`` is written to ``mrd_&lt;time&gt;.h5.part`` and</span>
-<span class="sd">      renamed ``mrd_&lt;time&gt;.h5`` once its stream has ended.</span>
-<span class="sd">    - A series whose sequence sets ``EnablePmc`` is corrected for motion while it</span>
-<span class="sd">      plays: the poses its reconstruction states are published into the pose file</span>
-<span class="sd">      the scan reads, ``motion.buf`` in the scan's directory of the store, rather</span>
-<span class="sd">      than sent to the client. A forwarded series publishes the poses the server</span>
-<span class="sd">      passes back.</span>
-<span class="sd">    - What goes back to a client is also written to a directory under the system's</span>
-<span class="sd">      temporary directory, shared with every other proxy on this host, and removed</span>
-<span class="sd">      once the client has had all of it. When the client has gone, it is kept: a</span>
-<span class="sd">      client opening a series with the same ``measurementID`` is sent it, once</span>
-<span class="sd">      complete, in place of a new reconstruction. Kept output nobody takes up is</span>
-<span class="sd">      removed after a day. With ``dicom_receiver``, the DICOM images of a series</span>
-<span class="sd">      whose client has gone are stored to that receiver once the reconstruction</span>
-<span class="sd">      ends, and the output is kept only if it did not store them all.</span>
+<span class="sd">    - The chain's sequence description is transmitted to the reconstruction plugin as</span>
+<span class="sd">      ISMRMRD waveforms, between the header and first acquisition (``waveforms``). These</span>
+<span class="sd">      waveforms are not returned to the client. The client selects the plugin in its</span>
+<span class="sd">      configuration text.</span>
+<span class="sd">    - A malformed series, or a stream ending without ``CLOSE`` or an acquisition flagged</span>
+<span class="sd">      ``LAST_IN_MEASUREMENT``, is rejected with a diagnostic and ``CLOSE``. Subsequent</span>
+<span class="sd">      messages are discarded until the client disconnects.</span>
+<span class="sd">    - When forwarding, send a config-file message naming ``forward_config`` or the series</span>
+<span class="sd">      plugin rather than the client configuration text. Reconstruction scheduling is</span>
+<span class="sd">      controlled by the destination server's slots and queue.</span>
+<span class="sd">    - Buffer reconstruction output until the client stream ends successfully; discard</span>
+<span class="sd">      output on rejection. A client close message closes the reconstruction stream and a</span>
+<span class="sd">      reconstruction close message closes the client stream. An unsupported output message</span>
+<span class="sd">      terminates output with a diagnostic naming its type. After the input stream ends,</span>
+<span class="sd">      wait for reconstruction closure subject to ``recon_timeout``; on timeout terminate</span>
+<span class="sd">      the local worker or close the forwarded connection.</span>
+<span class="sd">    - Each local reconstruction occupies a slot. GPUs are discovered via</span>
+<span class="sd">      ``CUDA_VISIBLE_DEVICES`` or ``nvidia-smi``; each GPU has ``gpu_slots`` slots, and</span>
+<span class="sd">      the assigned device is available as ``context.device``. If all slots are occupied,</span>
+<span class="sd">      or available host memory falls below one reconstruction budget while another series</span>
+<span class="sd">      is running on this proxy, the series is queued. Its enriched stream is written to a</span>
+<span class="sd">      file in ``queue`` while the client remains connected. When a slot and memory become</span>
+<span class="sd">      available, replay the file to a worker and delete it.</span>
+<span class="sd">    - The series of an exam share a directory for :class:`~pulserver.recon.ExamCache`</span>
+<span class="sd">      artifacts. When an exam changes or its directory has no lease for ``EXAM_IDLE``</span>
+<span class="sd">      seconds, remove the directory once no proxy is reconstructing a series of that exam.</span>
+<span class="sd">      Proxies on the host share ``exam_directory`` and ``slot_directory``, enabling</span>
+<span class="sd">      artifact reuse and global slot accounting. Newly created exam directories are</span>
+<span class="sd">      owner-readable only; existing permissions are retained.</span>
+<span class="sd">    - A series saved with ``save_to`` is written to ``mrd_&lt;time&gt;.h5.part`` and renamed to</span>
+<span class="sd">      ``mrd_&lt;time&gt;.h5`` at stream completion.</span>
+<span class="sd">    - If the sequence sets ``EnablePmc``, prospective motion correction uses poses</span>
+<span class="sd">      estimated during reconstruction. Publish them to the interpreter through</span>
+<span class="sd">      ``motion.buf`` in the stored scan directory rather than the client connection,</span>
+<span class="sd">      including poses received from a forwarded server.</span>
+<span class="sd">    - Client output is also stored in a temporary directory shared across proxies and</span>
+<span class="sd">      removed after successful delivery. If the client disconnects, a subsequent</span>
+<span class="sd">      connection with the same ``measurementID`` retrieves the completed output instead of</span>
+<span class="sd">      starting another reconstruction. Unclaimed output is removed after one day. With</span>
+<span class="sd">      ``dicom_receiver``, send DICOM images there after reconstruction if the client</span>
+<span class="sd">      disconnected; retain the output only if delivery to that receiver is incomplete.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
@@ -911,13 +900,12 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">ReconServer</span><span class="p">(</span><span class="n">_Listener</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Reconstructs each series of an MRD stream as it is received.</span>
 
-<span class="sd">    The server a :class:`ReconProxy` forwards to: one thread per client</span>
-<span class="sd">    connection, which carries one series, a config naming its reconstruction</span>
-<span class="sd">    plugin, the header, the acquisitions and a ``CLOSE``. The config is a</span>
-<span class="sd">    config file message, whose name is the plugin, or a config text naming it</span>
-<span class="sd">    as a bare name or under ``parameters.config``. Nothing is enriched. Workers,</span>
-<span class="sd">    slots, the queue, the exam directories and the refusal of a stream that</span>
-<span class="sd">    ends without its ``CLOSE`` are those of :class:`ReconProxy`.</span>
+<span class="sd">    A reconstruction server accepts streams forwarded by :class:`ReconProxy`. Each</span>
+<span class="sd">    connection transfers one series on a dedicated thread: configuration, header,</span>
+<span class="sd">    acquisitions and ``CLOSE``. Select the plugin by config-file message name or</span>
+<span class="sd">    configuration text (bare name or ``parameters.config``). No MRD enrichment is</span>
+<span class="sd">    performed. Workers, slots, queue, exam directories and rejection of incomplete streams</span>
+<span class="sd">    follow :class:`ReconProxy`.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -932,8 +920,8 @@
 <span class="sd">    spares : int, default=1</span>
 <span class="sd">        Warm worker processes waiting for a series.</span>
 <span class="sd">    recon_timeout : float, default=None</span>
-<span class="sd">        Seconds a worker may take after the stream ends before it is</span>
-<span class="sd">        terminated and the client told so; ``None`` waits for its close.</span>
+<span class="sd">        Worker timeout in seconds after stream completion; ``None`` waits indefinitely for</span>
+<span class="sd">        closure.</span>
 <span class="sd">    queue : Path | str, default=None</span>
 <span class="sd">        Directory the queued series are written to; a temporary directory,</span>
 <span class="sd">        removed on :meth:`~pulserver.proxy.ReconServer.close`, when ``None``.</span>
@@ -952,7 +940,7 @@
 <span class="sd">    Attributes</span>
 <span class="sd">    ----------</span>
 <span class="sd">    workers : WorkerPool</span>
-<span class="sd">        The spares assignments are taken from.</span>
+<span class="sd">        Pool of warm reconstruction workers.</span>
 <span class="sd">    exams : ExamCacheManager</span>
 <span class="sd">        The current exam and its directory.</span>
 <span class="sd">    queue : Path</span>

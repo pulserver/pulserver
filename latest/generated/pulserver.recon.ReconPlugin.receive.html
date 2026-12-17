@@ -521,10 +521,10 @@
 <dl class="py method">
 <dt class="sig sig-object py" id="pulserver.recon.ReconPlugin.receive">
 <span class="property"><span class="k"><span class="pre">final</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">ReconPlugin.</span></span><span class="sig-name descname"><span class="pre">receive</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/recon/plugin.html#ReconPlugin.receive"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.recon.ReconPlugin.receive" title="Link to this definition">#</a></dt>
-<dd><p>Take in one acquisition and reconstruct the units it completes.</p>
-<p>An acquisition carrying <code class="docutils literal notranslate"><span class="pre">LAST_IN_MEASUREMENT</span></code> closes every open unit, as
-<a class="reference internal" href="pulserver.recon.ReconPlugin.flush.html#pulserver.recon.ReconPlugin.flush" title="pulserver.recon.ReconPlugin.flush"><code class="xref py py-meth docutils literal notranslate"><span class="pre">flush()</span></code></a> does, whether or not it has samples: the stream’s end marker has
-none. Readouts a gadget still holds are placed by <a class="reference internal" href="pulserver.recon.ReconPlugin.flush.html#pulserver.recon.ReconPlugin.flush" title="pulserver.recon.ReconPlugin.flush"><code class="xref py py-meth docutils literal notranslate"><span class="pre">flush()</span></code></a>.</p>
+<dd><p>Process one acquisition and reconstruct any units it completes.</p>
+<p>An acquisition flagged <code class="docutils literal notranslate"><span class="pre">LAST_IN_MEASUREMENT</span></code> closes all open units via
+<a class="reference internal" href="pulserver.recon.ReconPlugin.flush.html#pulserver.recon.ReconPlugin.flush" title="pulserver.recon.ReconPlugin.flush"><code class="xref py py-meth docutils literal notranslate"><span class="pre">flush()</span></code></a>, including a sample-free end marker. Flushing also places any
+readouts still buffered by gadgets.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -533,8 +533,8 @@ none. Readouts a gadget still holds are placed by <a class="reference internal" 
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p><code class="docutils literal notranslate"><span class="pre">(data,</span> <span class="pre">output)</span></code> for each unit <a class="reference internal" href="pulserver.recon.ReconPlugin.recon.html#pulserver.recon.ReconPlugin.recon" title="pulserver.recon.ReconPlugin.recon"><code class="xref py py-meth docutils literal notranslate"><span class="pre">recon()</span></code></a> returned something
-for, <code class="docutils literal notranslate"><span class="pre">data</span></code> being what it was given.</p>
+<dd class="field-even"><p>One <code class="docutils literal notranslate"><span class="pre">(data,</span> <span class="pre">output)</span></code> pair per unit with non-None reconstruction output;
+<code class="docutils literal notranslate"><span class="pre">data</span></code> is its input unit.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)">list</a></p>
@@ -544,10 +544,10 @@ for, <code class="docutils literal notranslate"><span class="pre">data</span></c
 <p>Steps, in order:</p>
 <ul class="simple">
 <li><p>The acquisition must pass <code class="docutils literal notranslate"><span class="pre">require_flags</span></code> and <code class="docutils literal notranslate"><span class="pre">reject_flags</span></code>.</p></li>
-<li><p>The <code class="docutils literal notranslate"><span class="pre">gadgets</span></code> run over a copy of it, any of which may consume it, hold it,
-or give on readouts it held before it.</p></li>
-<li><p><a class="reference internal" href="pulserver.recon.ReconPlugin.branch_for.html#pulserver.recon.ReconPlugin.branch_for" title="pulserver.recon.ReconPlugin.branch_for"><code class="xref py py-meth docutils literal notranslate"><span class="pre">branch_for()</span></code></a> names the branch of each readout given on, and each is
-added to its unit, which places it.</p></li>
+<li><p>Process a copy through the gadgets, which may consume or buffer it, or release
+earlier readouts.</p></li>
+<li><p>Route the resulting readouts using <a class="reference internal" href="pulserver.recon.ReconPlugin.branch_for.html#pulserver.recon.ReconPlugin.branch_for" title="pulserver.recon.ReconPlugin.branch_for"><code class="xref py py-meth docutils literal notranslate"><span class="pre">branch_for()</span></code></a> and place them in the
+appropriate reconstruction units.</p></li>
 <li><p>The units that close are removed from the plugin and reconstructed by
 <a class="reference internal" href="pulserver.recon.ReconPlugin.recon.html#pulserver.recon.ReconPlugin.recon" title="pulserver.recon.ReconPlugin.recon"><code class="xref py py-meth docutils literal notranslate"><span class="pre">recon()</span></code></a>, in the order they opened.</p></li>
 </ul>
@@ -580,7 +580,7 @@ added to its unit, which places it.</p></li>
 
 <section id="gallery-examples-using-reconplugin-receive">
 <h2>Gallery examples using <code class="docutils literal notranslate"><span class="pre">ReconPlugin.receive</span></code><a class="headerlink" href="#gallery-examples-using-reconplugin-receive" title="Link to this heading">#</a></h2>
-<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an ISMRMRD (MRD) stream: a header followed by one acquisition per readout. Pulserver enriches this stream with information from the Pulseq sequence before it reaches your reconstruction plugin. In this lesson, you inspect the stream and learn how to group readouts into reconstruction units. Lesson 7 uses these units to reconstruct images."><img alt="" src="../_images/sphx_glr_06_reconstruction_plugin_thumb.png" />
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an MRD stream consisting of a header and one acquisition per readout. Pulserver enriches this stream using the Pulseq design before the reconstruction plugin receives it. This lesson examines the MRD metadata and the grouping of readouts into reconstruction units. Lesson 7 uses these units to reconstruct images."><img alt="" src="../_images/sphx_glr_06_reconstruction_plugin_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/06_reconstruction_plugin.html"><span class="doc">6. MRD data received by the recon</span></a></p>
   <div class="sphx-glr-thumbnail-title">6. MRD data received by the recon</div>
 </div></div></section>

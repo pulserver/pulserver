@@ -67,7 +67,7 @@
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="chain_files" href="pulserver.ir.chain_files.html" />
-    <link rel="prev" title="CheckLimits.wave_memory" href="pulserver.ir.CheckLimits.wave_memory.html" />
+    <link rel="prev" title="CheckLimits.acoustic_response" href="pulserver.ir.CheckLimits.acoustic_response.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="latest" />
@@ -521,93 +521,89 @@
 <dl class="py function">
 <dt class="sig sig-object py" id="pulserver.ir.convert">
 <span class="sig-prename descclassname"><span class="pre">pulserver.ir.</span></span><span class="sig-name descname"><span class="pre">convert</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/ir/_convert.html#convert"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.ir.convert" title="Link to this definition">#</a></dt>
-<dd><p>Segment a sequence file and write its IR cache beside it.</p>
-<p>The <code class="docutils literal notranslate"><span class="pre">NextSequence</span></code> chain starting at the file is read as the subsequences
-of one scan, segmented under <code class="docutils literal notranslate"><span class="pre">grouping</span></code> (<code class="docutils literal notranslate"><span class="pre">Grouping()</span></code> when left out) and
-written as the cache, replacing any at the destination. The files are
-expected in the logical frame, and each is moved to <code class="docutils literal notranslate"><span class="pre">fov_offset</span></code> with
-<code class="docutils literal notranslate"><span class="pre">prescribe</span></code> before it is segmented. The prescription’s rotation is not
-applied: the scanner plays the cache through its rotation matrix, composed
-after each block’s own rotation.</p>
+<dd><p>Convert a Pulseq sequence chain into a segmented IR cache.</p>
+<p>Read the <code class="docutils literal notranslate"><span class="pre">NextSequence</span></code> chain as the subsequences of one scan, apply
+the requested field-of-view translation using <code class="docutils literal notranslate"><span class="pre">prescribe</span></code>, segment
+the sequences according to <code class="docutils literal notranslate"><span class="pre">grouping</span></code>, and write the adjacent
+IR cache, replacing an existing cache. The input files are in the
+logical frame. The interpreter, not conversion, applies the prescription
+rotation after each block’s rotation.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>seq_path</strong> (<em>Path</em><em> | </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – Text or binary Pulseq file.</p></li>
-<li><p><strong>system</strong> (<a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Opts.html#pypulseqpp.Opts" title="(in pypulseqpp latest)"><em>pypulseqpp.Opts</em></a>) – Limits and rasters the scan is segmented under.</p></li>
-<li><p><strong>fov_offset</strong> (<em>Sequence</em><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>]</em><em>, </em><em>default=None</em>) – Translation of the field-of-view centre along the logical readout,
-phase and slice axes, in metres; None leaves the files as designed.</p></li>
+<li><p><strong>system</strong> (<a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Opts.html#pypulseqpp.Opts" title="(in pypulseqpp latest)"><em>pypulseqpp.Opts</em></a>) – Limits and rasters for sequence segmentation and conversion.</p></li>
+<li><p><strong>fov_offset</strong> (<em>Sequence</em><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>]</em><em>, </em><em>default=None</em>) – Field-of-view centre translation along logical readout, phase and slice
+axes, in metres; <code class="docutils literal notranslate"><span class="pre">None</span></code> preserves the designed position.</p></li>
 <li><p><strong>vendor</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>, </em><em>default=0</em>) – <code class="docutils literal notranslate"><span class="pre">PULSEG_VENDOR_*</span></code> code; 0 is vendor-neutral.</p></li>
-<li><p><strong>label_column_map</strong> (<em>Sequence</em><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>]</em><em>, </em><em>default=</em><em>(</em><em>0</em><em>, </em><em>1</em><em>, </em><em>2</em><em>)</em>) – Pulseq label state indices filling the three ADC label columns:
-0 SLC, 1 PHS, 2 REP, 3 AVG, 4 SEG, 5 SET, 6 ECO, 7 PAR, 8 LIN, 9 ACQ.</p></li>
-<li><p><strong>cache_ext</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>default='.pseg'</em>) – Extension of the cache file, dot included.</p></li>
-<li><p><strong>verify_signature</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>default=True</em>) – Refuse a file whose contents do not match the signature it carries. A
-file carrying none is read either way.</p></li>
-<li><p><strong>sar_ratios</strong> (Sequence[<code class="docutils literal notranslate"><span class="pre">SarRatio</span></code>], default=None) – One per file of the chain, as <code class="docutils literal notranslate"><span class="pre">sar_ratios</span></code> returns them, written
-into each subsequence of the cache; zero when None.</p></li>
-<li><p><strong>spl_levels</strong> (Sequence[<code class="docutils literal notranslate"><span class="pre">SplLevels</span></code>], default=None) – One per file of the chain, as <code class="docutils literal notranslate"><span class="pre">spl_levels</span></code> returns them, written
-into each subsequence (0 dB without gradients); -1 when None.</p></li>
-<li><p><strong>profile</strong> (<a class="reference internal" href="pulserver.ir.VendorProfile.html#pulserver.ir.VendorProfile" title="pulserver.ir.VendorProfile"><em>VendorProfile</em></a><em>, </em><em>default=None</em>) – What the cache holds its numbers as; every quantity a float in its SI
-unit when left out.</p></li>
-<li><p><strong>grouping</strong> (<a class="reference internal" href="pulserver.ir.Grouping.html#pulserver.ir.Grouping" title="pulserver.ir.Grouping"><em>Grouping</em></a><em>, </em><em>default=None</em>) – How the blocks of a repetition are grouped into virtual segments;
-<code class="docutils literal notranslate"><span class="pre">Grouping()</span></code> when None.</p></li>
-<li><p><strong>timing</strong> (<a class="reference internal" href="pulserver.ir.SequencerTiming.html#pulserver.ir.SequencerTiming" title="pulserver.ir.SequencerTiming"><em>SequencerTiming</em></a><em>, </em><em>default=None</em>) – The playout’s sequencer; a chain where a segment instance cannot keep
-its time is refused. Nothing is refused when None.</p></li>
-<li><p><strong>wave_budget</strong> (<a class="reference internal" href="pulserver.ir.WaveBudget.html#pulserver.ir.WaveBudget" title="pulserver.ir.WaveBudget"><em>WaveBudget</em></a><em>, </em><em>default=None</em>) – Waveform memory the waves are laid out in (<a class="reference internal" href="pulserver.ir.plan_waves.html#pulserver.ir.plan_waves" title="pulserver.ir.plan_waves"><code class="xref py py-func docutils literal notranslate"><span class="pre">plan_waves()</span></code></a>); None
-holds every wave at once.</p></li>
-<li><p><strong>designed</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><em>tuple</em></a><em>[</em><em>Path</em><em>, </em><a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.html#pypulseqpp.Sequence" title="(in pypulseqpp latest)"><em>pypulseqpp.Sequence</em></a><em>]</em><em>]</em><em>, </em><em>default=None</em>) – <code class="docutils literal notranslate"><span class="pre">(path,</span> <span class="pre">sequence)</span></code> pairs as <code class="docutils literal notranslate"><span class="pre">mrd._sequence.designed_chain</span></code>
-returns them, segmented instead of the files read.</p></li>
+<li><p><strong>label_column_map</strong> (<em>Sequence</em><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>]</em><em>, </em><em>default=</em><em>(</em><em>0</em><em>, </em><em>1</em><em>, </em><em>2</em><em>)</em>) – Pulseq label indices for the three ADC label columns: 0 SLC, 1 PHS,
+2 REP, 3 AVG, 4 SEG, 5 SET, 6 ECO, 7 PAR, 8 LIN, 9 ACQ.</p></li>
+<li><p><strong>cache_ext</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>default='.pseg'</em>) – Extension of the IR cache file, including the dot.</p></li>
+<li><p><strong>verify_signature</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>default=True</em>) – Reject a file with a signature mismatch. Files without a signature
+are accepted in either case.</p></li>
+<li><p><strong>sar_ratios</strong> (Sequence[<code class="docutils literal notranslate"><span class="pre">SarRatio</span></code>], default=None) – SAR ratios per file, stored by subsequence; zero if omitted.</p></li>
+<li><p><strong>spl_levels</strong> (Sequence[<code class="docutils literal notranslate"><span class="pre">SplLevels</span></code>], default=None) – Sound pressure levels per file, stored by subsequence (0 dB without
+gradients); -1 if omitted.</p></li>
+<li><p><strong>profile</strong> (<a class="reference internal" href="pulserver.ir.VendorProfile.html#pulserver.ir.VendorProfile" title="pulserver.ir.VendorProfile"><em>pulserver.ir.VendorProfile</em></a><em>, </em><em>default=None</em>) – Numerical representation of cached quantities; SI floating-point
+values if omitted.</p></li>
+<li><p><strong>grouping</strong> (<a class="reference internal" href="pulserver.ir.Grouping.html#pulserver.ir.Grouping" title="pulserver.ir.Grouping"><em>pulserver.ir.Grouping</em></a><em>, </em><em>default=None</em>) – Rules for grouping a repetition into virtual segments; defaults to
+<code class="docutils literal notranslate"><span class="pre">Grouping()</span></code>.</p></li>
+<li><p><strong>timing</strong> (<a class="reference internal" href="pulserver.ir.SequencerTiming.html#pulserver.ir.SequencerTiming" title="pulserver.ir.SequencerTiming"><em>pulserver.ir.SequencerTiming</em></a><em>, </em><em>default=None</em>) – Scanner sequencer timing; conversion fails if segment timing cannot
+be preserved. No such check when omitted.</p></li>
+<li><p><strong>wave_budget</strong> (<a class="reference internal" href="pulserver.ir.WaveBudget.html#pulserver.ir.WaveBudget" title="pulserver.ir.WaveBudget"><em>pulserver.ir.WaveBudget</em></a><em>, </em><em>default=None</em>) – Waveform-memory constraints for <a class="reference internal" href="pulserver.ir.plan_waves.html#pulserver.ir.plan_waves" title="pulserver.ir.plan_waves"><code class="xref py py-func docutils literal notranslate"><span class="pre">plan_waves()</span></code></a>; <code class="docutils literal notranslate"><span class="pre">None</span></code>
+uses a resident layout.</p></li>
+<li><p><strong>designed</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><em>list</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><em>tuple</em></a><em>[</em><em>Path</em><em>, </em><a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.html#pypulseqpp.Sequence" title="(in pypulseqpp latest)"><em>pypulseqpp.Sequence</em></a><em>]</em><em>]</em><em>, </em><em>default=None</em>) – In-memory <code class="docutils literal notranslate"><span class="pre">(path,</span> <span class="pre">sequence)</span></code> pairs for segmentation in place of
+file input.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>The cache file.</p>
+<dd class="field-even"><p>IR cache file.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p>Path</p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><ul class="simple">
-<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If a file of the chain cannot be read, verified or segmented, a raster
-    or a time of it does not fit the rasters of <code class="docutils literal notranslate"><span class="pre">system</span></code> (the message
-    names the block), <code class="docutils literal notranslate"><span class="pre">sar_ratios</span></code> or <code class="docutils literal notranslate"><span class="pre">spl_levels</span></code> does not give one
-    per file, the
-    waves fit neither layout of <code class="docutils literal notranslate"><span class="pre">wave_budget</span></code> or cannot be loaded in
-    time, or a segment instance cannot keep its time under <code class="docutils literal notranslate"><span class="pre">timing</span></code>: the
-    message names the segment, the file block it ends on, what its silence
-    counts from and how much is missing; or a digital output keeps the
-    playout busy past the end of its instance: the message names the
-    output’s file block and the segment.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If a file cannot be read, verified or segmented; file rasters or
+    timings do not match system rasters; the length of the SAR or SPL
+    results differs from the chain length; neither waveform-memory
+    layout fits or can be loaded in time; or sequencer timing cannot
+    be preserved. Raster diagnostics name the block; sequencer timing
+    diagnostics identify the segment, its final block, the end of its
+    last event and the missing quiet time. A digital output extending
+    beyond its segment identifies its block and segment.</p></li>
 <li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#OSError" title="(in Python v3.15)"><strong>OSError</strong></a> – If no cache was written.</p></li>
 </ul>
 </dd>
 </dl>
 <p class="rubric">Notes</p>
 <ul class="simple">
-<li><p>RF vendor statistics are left at zero: <code class="docutils literal notranslate"><span class="pre">vendor</span></code> only tags the cache for
-the reader that loads it, which must be built for that vendor.</p></li>
-<li><p>Each file’s sampled RF pulses and arbitrary gradients are resampled onto the
-rasters of <code class="docutils literal notranslate"><span class="pre">system</span></code>, evaluated on the line their design plays at the
-centres of its raster intervals, and the cache holds those rasters. An RF
-pulse given at time points and an extended trapezoid keep their corners,
-counted in the system’s rasters. A file raster must be a whole multiple or a
-whole fraction of the system’s, and every time that places an event or ends
-a block, every corner among them, on the system’s raster.</p></li>
-<li><p>ADC phase modulation is not stored in the cache. The phase the offset adds
-to a readout beyond its frequency and phase offsets is applied to the
-received samples by the reconstruction proxy, which computes it from the
-sequence and the offset (<a class="reference internal" href="pulserver.proxy.SequenceTable.html#pulserver.proxy.SequenceTable" title="pulserver.proxy.SequenceTable"><code class="xref py py-class docutils literal notranslate"><span class="pre">SequenceTable</span></code></a>).</p></li>
-<li><p>A <code class="docutils literal notranslate"><span class="pre">timing</span></code> makes a pure delay a wait of its own where it is at least
-<a class="reference internal" href="pulserver.ir.SequencerTiming.shortest_wait_segment_us.html#pulserver.ir.SequencerTiming.shortest_wait_segment_us" title="pulserver.ir.SequencerTiming.shortest_wait_segment_us"><code class="xref py py-attr docutils literal notranslate"><span class="pre">SequencerTiming.shortest_wait_segment_us</span></code></a> long, and the chain is
-refused unless every segment instance keeps its time: the gap after an
-instance that is not a pure delay falls in the silence it ends on, at least
-<code class="docutils literal notranslate"><span class="pre">gap_us</span></code> plus <code class="docutils literal notranslate"><span class="pre">tail_us</span></code> plus <code class="docutils literal notranslate"><span class="pre">quiet_margin_us</span></code> after its last
-gradient, RF pulse, readout and digital output and the time the playout
-keeps busy after those, or the pure delay after it gives the rest back and
-still waits <code class="docutils literal notranslate"><span class="pre">min_wait_us</span></code>. It is refused too where a digital output keeps
-the playout busy past the end of its instance’s blocks.</p></li>
-<li><p>A <code class="docutils literal notranslate"><span class="pre">wave_budget</span></code> left out holds every wave at once on the gradient raster of
-<code class="docutils literal notranslate"><span class="pre">system</span></code>.</p></li>
-<li><p>With <code class="docutils literal notranslate"><span class="pre">designed</span></code>, the sequences are segmented in place of reading and
-verifying the files and moved to <code class="docutils literal notranslate"><span class="pre">fov_offset</span></code> in place.</p></li>
+<li><p>RF vendor statistics are initialized to zero. The vendor tag identifies
+the compatible reader build.</p></li>
+<li><p>Sampled RF pulses and arbitrary gradients are resampled onto the
+scanner rasters, using the design’s interpolation at raster-interval
+centres. RF pulses specified by time points and extended trapezoids
+retain their corner times, expressed in scanner raster units.
+Each file raster must be an integer multiple or fraction of its
+system raster; event locations, block ends and corner times must
+be representable on the corresponding system raster.</p></li>
+<li><p>ADC phase modulation is not stored in the IR cache. The reconstruction
+proxy calculates additional readout phase modulation due to the
+prescription offset, beyond frequency and phase offsets, from the
+sequence and offset and applies it to the acquired samples
+(<a class="reference internal" href="pulserver.proxy.SequenceTable.html#pulserver.proxy.SequenceTable" title="pulserver.proxy.SequenceTable"><code class="xref py py-class docutils literal notranslate"><span class="pre">SequenceTable</span></code></a>).</p></li>
+<li><p>Given sequencer timing, a pure delay of at least
+<a class="reference internal" href="pulserver.ir.SequencerTiming.shortest_wait_segment_us.html#pulserver.ir.SequencerTiming.shortest_wait_segment_us" title="pulserver.ir.SequencerTiming.shortest_wait_segment_us"><code class="xref py py-attr docutils literal notranslate"><span class="pre">SequencerTiming.shortest_wait_segment_us</span></code></a> forms a waiting segment.
+Each non-delay instance must accommodate the gap in its quiet tail
+(at least <code class="docutils literal notranslate"><span class="pre">gap_us</span> <span class="pre">+</span> <span class="pre">tail_us</span> <span class="pre">+</span> <span class="pre">quiet_margin_us</span></code> after the last event
+including the relevant busy time), or the following pure delay must
+compensate for the remaining gap while preserving <code class="docutils literal notranslate"><span class="pre">min_wait_us</span></code>.
+A digital output extending its busy time beyond the instance causes
+conversion to fail.</p></li>
+<li><p>Without a waveform budget, all waveforms are stored concurrently at
+the gradient raster of <code class="docutils literal notranslate"><span class="pre">system</span></code>.</p></li>
+<li><p>With <code class="docutils literal notranslate"><span class="pre">designed</span></code>, supplied sequences are segmented without reading or
+verifying their files, and are translated in place to <code class="docutils literal notranslate"><span class="pre">fov_offset</span></code>.</p></li>
 </ul>
 <p class="rubric">Examples</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span>
@@ -631,7 +627,7 @@ verifying the files and moved to <code class="docutils literal notranslate"><spa
 <div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="Pulserver checks and converts the complete sequence chain before a scan. Although this happens automatically on the scanner, the checks are useful when developing a sequence offline. This lesson shows how to verify the design and inspect its PulSeg representation."><img alt="" src="../_images/sphx_glr_04_scanner_representation_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/04_scanner_representation.html"><span class="doc">4. Safety checks and PulSeg representation</span></a></p>
   <div class="sphx-glr-thumbnail-title">4. Safety checks and PulSeg representation</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="A spiral readout is an arbitrary gradient waveform, and a scanner plays it from a waveform memory of fixed size on each gradient axis. This tour converts a 2D spiral gradient echo for a given memory and sequencer, and plays the cache as the scanner&#x27;s playout would."><img alt="" src="../_images/sphx_glr_02_waveform_memory_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="Spiral readouts require arbitrary gradient waveforms stored in the scanner&#x27;s finite waveform memory on each gradient axis. This tour converts a 2D spiral gradient echo under specified memory and sequencer constraints and inspects the resulting playout."><img alt="" src="../_images/sphx_glr_02_waveform_memory_thumb.png" />
 <p><a class="reference internal" href="gallery/02-tours/02_waveform_memory.html"><span class="doc">Fitting a spiral scan into the waveform memory</span></a></p>
   <div class="sphx-glr-thumbnail-title">Fitting a spiral scan into the waveform memory</div>
 </div></div></section>
@@ -649,12 +645,12 @@ verifying the files and moved to <code class="docutils literal notranslate"><spa
                   
 <div class="prev-next-area">
     <a class="left-prev"
-       href="pulserver.ir.CheckLimits.wave_memory.html"
+       href="pulserver.ir.CheckLimits.acoustic_response.html"
        title="previous page">
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">CheckLimits.wave_memory</p>
+        <p class="prev-next-title">CheckLimits.acoustic_response</p>
       </div>
     </a>
     <a class="right-next"

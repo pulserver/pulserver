@@ -454,24 +454,24 @@
 <div class="viewcode-block" id="set_recon_parameters">
 <a class="viewcode-back" href="../../../generated/pulserver.design.set_recon_parameters.html#pulserver.design.set_recon_parameters">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">set_recon_parameters</span><span class="p">(</span><span class="n">sequence</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="o">**</span><span class="n">values</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">float</span> <span class="o">|</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""State values for the reconstruction as definitions of ``sequence``.</span>
+<span class="w">    </span><span class="sd">"""Set reconstruction parameters in Pulseq sequence definitions.</span>
 
-<span class="sd">    Each value becomes the definition of its name, and the name is added to the</span>
-<span class="sd">    ``ReconParameters`` definition. The proxy writes each listed definition</span>
-<span class="sd">    into the MRD header as a ``userParameterString`` of the same name, which</span>
-<span class="sd">    a reconstruction reads with :func:`pulserver.mrd.user_parameter`.</span>
+<span class="sd">    Each name and value becomes a Pulseq definition, and the name is added</span>
+<span class="sd">    to the ``ReconParameters`` definition. The proxy propagates each listed</span>
+<span class="sd">    definition into the MRD header as a ``userParameterString``, accessible</span>
+<span class="sd">    to reconstruction plugins via :func:`pulserver.mrd.user_parameter`.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    sequence : pypulseqpp.Sequence</span>
-<span class="sd">        The sequence the scan plays.</span>
+<span class="sd">        Sequence used for acquisition.</span>
 <span class="sd">    **values : int, float or str</span>
-<span class="sd">        The values, by name; a name is a Pulseq definition key, with no spaces.</span>
+<span class="sd">        Values by Pulseq definition key; names cannot contain spaces.</span>
 
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
 <span class="sd">    ValueError</span>
-<span class="sd">        If a name contains white space.</span>
+<span class="sd">        If a name contains whitespace.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>

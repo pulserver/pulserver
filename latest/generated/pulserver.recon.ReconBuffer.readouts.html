@@ -520,15 +520,15 @@
 <dl class="py method">
 <dt class="sig sig-object py" id="pulserver.recon.ReconBuffer.readouts">
 <span class="sig-prename descclassname"><span class="pre">ReconBuffer.</span></span><span class="sig-name descname"><span class="pre">readouts</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/recon/_buffers.html#ReconBuffer.readouts"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.recon.ReconBuffer.readouts" title="Link to this definition">#</a></dt>
-<dd><p>Return the placed readouts without laying them out on the grid.</p>
+<dd><p>Return the placed readouts without allocating the full grid.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p><ul class="simple">
 <li><p><strong>lines</strong> (<em>ndarray</em>) – <code class="docutils literal notranslate"><span class="pre">(lines,</span> <span class="pre">placement</span> <span class="pre">axes)</span></code> int64 index of each placed readout along
-the placement axes of <a class="reference internal" href="pulserver.recon.ReconBuffer.kspace.html#pulserver.recon.ReconBuffer.kspace" title="pulserver.recon.ReconBuffer.kspace"><code class="xref py py-attr docutils literal notranslate"><span class="pre">kspace</span></code></a>, in C order of the grid.</p></li>
+the placement axes of <a class="reference internal" href="pulserver.recon.ReconBuffer.html#pulserver.recon.ReconBuffer.kspace" title="pulserver.recon.ReconBuffer.kspace"><code class="xref py py-attr docutils literal notranslate"><span class="pre">kspace</span></code></a>, in C order of the grid.</p></li>
 <li><p><strong>mask</strong> (<em>ndarray</em>) – <code class="docutils literal notranslate"><span class="pre">(lines,</span> <span class="pre">readout)</span></code>, the samples of each line that were placed.</p></li>
-<li><p><strong>kspace</strong> (<em>ndarray</em>) – <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">lines,</span> <span class="pre">readout)</span></code>, zero where <code class="docutils literal notranslate"><span class="pre">mask</span></code> is false. A line
-placed more than once holds its last placement.</p></li>
+<li><p><strong>kspace</strong> (<em>ndarray</em>) – <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">lines,</span> <span class="pre">readout)</span></code>, zero at unsampled positions. Repeated placements
+retain the last readout.</p></li>
 </ul>
 </p>
 </dd>

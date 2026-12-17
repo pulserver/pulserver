@@ -66,8 +66,8 @@
     <link rel="icon" href="../_static/pulserver-mark.svg"/>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="SequencerTiming.raster_us" href="pulserver.ir.SequencerTiming.raster_us.html" />
-    <link rel="prev" title="SequencerTiming.quiet_margin_us" href="pulserver.ir.SequencerTiming.quiet_margin_us.html" />
+    <link rel="next" title="SequencerTiming.shortest_wait_segment_us" href="pulserver.ir.SequencerTiming.shortest_wait_segment_us.html" />
+    <link rel="prev" title="SequencerTiming.ends_early" href="pulserver.ir.SequencerTiming.ends_early.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="latest" />
@@ -520,12 +520,11 @@
 <dl class="py property">
 <dt class="sig sig-object py" id="pulserver.ir.SequencerTiming.quiet_tail_us">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">SequencerTiming.</span></span><span class="sig-name descname"><span class="pre">quiet_tail_us</span></span><a class="headerlink" href="#pulserver.ir.SequencerTiming.quiet_tail_us" title="Link to this definition">#</a></dt>
-<dd><p>Silence an instance that another follows at once must end on, in µs.</p>
-<p><code class="docutils literal notranslate"><span class="pre">gap_us</span></code> plus <code class="docutils literal notranslate"><span class="pre">tail_us</span></code> plus <code class="docutils literal notranslate"><span class="pre">quiet_margin_us</span></code>, counted as the
-quiet tail is: from its last gradient, and from its last RF pulse,
-readout and digital output plus <code class="docutils literal notranslate"><span class="pre">rf_tail_us</span></code>, <code class="docutils literal notranslate"><span class="pre">adc_tail_us</span></code> and
-<code class="docutils literal notranslate"><span class="pre">trigger_tail_us</span></code>. Only a sequencer that ends instances early gives
-the gap back from it.</p>
+<dd><p>Minimum quiet tail before an immediately following segment, in µs.</p>
+<p>The duration is <code class="docutils literal notranslate"><span class="pre">gap_us</span> <span class="pre">+</span> <span class="pre">tail_us</span> <span class="pre">+</span> <span class="pre">quiet_margin_us</span></code>, measured from
+the latest gradient end, RF end plus RF busy time, readout end plus ADC
+busy time and digital output end plus trigger busy time. Only sequencers
+with early termination can compensate for the gap within this tail.</p>
 </dd></dl>
 
 </section>
@@ -542,20 +541,20 @@ the gap back from it.</p>
                   
 <div class="prev-next-area">
     <a class="left-prev"
-       href="pulserver.ir.SequencerTiming.quiet_margin_us.html"
+       href="pulserver.ir.SequencerTiming.ends_early.html"
        title="previous page">
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">SequencerTiming.quiet_margin_us</p>
+        <p class="prev-next-title">SequencerTiming.ends_early</p>
       </div>
     </a>
     <a class="right-next"
-       href="pulserver.ir.SequencerTiming.raster_us.html"
+       href="pulserver.ir.SequencerTiming.shortest_wait_segment_us.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">SequencerTiming.raster_us</p>
+        <p class="prev-next-title">SequencerTiming.shortest_wait_segment_us</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>

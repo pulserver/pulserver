@@ -457,7 +457,7 @@
 <div class="viewcode-block" id="load_recon_plugin">
 <a class="viewcode-back" href="../../../generated/pulserver.recon.load_recon_plugin.html#pulserver.recon.load_recon_plugin">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">load_recon_plugin</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ReconPlugin</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Import a plugin file and return the ``PLUGIN`` instance it defines.</span>
+<span class="w">    </span><span class="sd">"""Import a reconstruction plugin file and return its module-level ``PLUGIN`` instance.</span>
 
 <span class="sd">    The module is registered as ``pulserver_recon_&lt;file stem&gt;``; loading another</span>
 <span class="sd">    file with the same stem replaces it.</span>

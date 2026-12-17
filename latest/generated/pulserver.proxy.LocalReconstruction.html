@@ -521,12 +521,11 @@
 <dt class="sig sig-object py" id="pulserver.proxy.LocalReconstruction">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pulserver.proxy.</span></span><span class="sig-name descname"><span class="pre">LocalReconstruction</span></span><a class="reference internal" href="../_modules/pulserver/proxy/_local.html#LocalReconstruction"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.proxy.LocalReconstruction" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
-<p>Reconstructs series in this process, one at a time, as <a class="reference internal" href="pulserver.proxy.ReconProxy.html#pulserver.proxy.ReconProxy" title="pulserver.proxy.ReconProxy"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReconProxy</span></code></a>’s workers do.</p>
-<p>For a host that starts no processes, such as a browser tab. A series is
-checked and enriched as the proxy checks and enriches a stream, and
-reconstructed on the host by the reconstruction plugin its config names.
-The series of one exam share an <a class="reference internal" href="pulserver.recon.ExamCache.html#pulserver.recon.ExamCache" title="pulserver.recon.ExamCache"><code class="xref py py-class docutils literal notranslate"><span class="pre">ExamCache</span></code></a> held
-in memory.</p>
+<p>Sequential in-process reconstruction with the same enrichment as <a class="reference internal" href="pulserver.proxy.ReconProxy.html#pulserver.proxy.ReconProxy" title="pulserver.proxy.ReconProxy"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReconProxy</span></code></a>.</p>
+<p>Intended for hosts without worker processes, such as a browser tab. Each series is
+checked and enriched using the proxy’s rules and reconstructed by the plugin specified
+in its configuration. Series of the same exam share an in-memory
+<a class="reference internal" href="pulserver.recon.ExamCache.html#pulserver.recon.ExamCache" title="pulserver.recon.ExamCache"><code class="xref py py-class docutils literal notranslate"><span class="pre">ExamCache</span></code></a>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -551,7 +550,7 @@ order.</p></li>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.proxy.LocalReconstruction.reconstruct_series.html#pulserver.proxy.LocalReconstruction.reconstruct_series" title="pulserver.proxy.LocalReconstruction.reconstruct_series"><code class="xref py py-obj docutils literal notranslate"><span class="pre">reconstruct_series</span></code></a></p></td>
-<td><p>Reconstruct one series, handing <code class="docutils literal notranslate"><span class="pre">send</span></code> what it emits; return whether it was reconstructed.</p></td>
+<td><p>Reconstruct one series, pass each output to <code class="docutils literal notranslate"><span class="pre">send</span></code>, and return success status.</p></td>
 </tr>
 </tbody>
 </table>

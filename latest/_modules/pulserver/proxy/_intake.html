@@ -466,15 +466,14 @@
 <div class="viewcode-block" id="DesignIntake">
 <a class="viewcode-back" href="../../../generated/pulserver.proxy.DesignIntake.html#pulserver.proxy.DesignIntake">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">DesignIntake</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Receives stored designs over HTTP into the design store the proxy reads.</span>
+<span class="w">    </span><span class="sd">"""HTTP endpoint receiving bundles of stored designs into the reconstruction design store.</span>
 
-<span class="sd">    ``HEAD /designs/&lt;scan&gt;/&lt;id&gt;`` answers 200 when the scan holds the design,</span>
-<span class="sd">    which marks the scan as used for :func:`~pulserver.host.prune`, and 404</span>
-<span class="sd">    otherwise; ``PUT /designs/&lt;scan&gt;/&lt;id&gt;`` stores a bundle of</span>
-<span class="sd">    :meth:`~pulserver.host.DesignStore.pack` after checking every file against</span>
-<span class="sd">    its manifest, and answers 201, or 200 for a design already stored. A bundle</span>
-<span class="sd">    that is not the design its path names is refused with 400 and the reason. The</span>
-<span class="sd">    endpoint is neither authenticated nor encrypted.</span>
+<span class="sd">    ``HEAD /designs/&lt;scan&gt;/&lt;id&gt;`` returns 200 if the design exists and marks the scan as</span>
+<span class="sd">    accessed for :func:`~pulserver.host.prune`; otherwise it returns 404. ``PUT</span>
+<span class="sd">    /designs/&lt;scan&gt;/&lt;id&gt;`` verifies a bundle from :meth:`~pulserver.host.DesignStore.pack`</span>
+<span class="sd">    against its manifest and stores it (201, or 200 if already present). An invalid bundle</span>
+<span class="sd">    returns 400 with a diagnostic. The endpoint provides neither authentication nor</span>
+<span class="sd">    encryption.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -485,13 +484,13 @@
 <span class="sd">    port : int, default=0</span>
 <span class="sd">        TCP port; 0 takes a free one.</span>
 <span class="sd">    received : Callable[[Path], object], default=None</span>
-<span class="sd">        Called with the directory of each design stored or found stored, in a</span>
-<span class="sd">        thread of its own once the request is answered.</span>
+<span class="sd">        Callback receiving the directory of a new or existing design in a separate thread</span>
+<span class="sd">        after the response.</span>
 
 <span class="sd">    Notes</span>
 <span class="sd">    -----</span>
-<span class="sd">    - A proxy tabulates the design in ``received``, ahead of the scan that plays</span>
-<span class="sd">      it.</span>
+<span class="sd">    - The reconstruction proxy uses ``received`` to build the sequence table before</span>
+<span class="sd">      acquisition.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
@@ -596,13 +595,13 @@
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">port</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Port the intake listens on."""</span>
+<span class="w">        </span><span class="sd">"""Listening TCP port."""</span>
         <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_server</span><span class="o">.</span><span class="n">server_address</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
 
 <div class="viewcode-block" id="DesignIntake.start">
 <a class="viewcode-back" href="../../../generated/pulserver.proxy.DesignIntake.start.html#pulserver.proxy.DesignIntake.start">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">start</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Serve requests in a thread of its own until :meth:`~pulserver.proxy.DesignIntake.close`.</span>
+<span class="w">        </span><span class="sd">"""Serve requests in a dedicated thread until :meth:`~pulserver.proxy.DesignIntake.close` is called.</span>
 
 <span class="sd">        Examples</span>
 <span class="sd">        --------</span>

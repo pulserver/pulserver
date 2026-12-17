@@ -522,7 +522,7 @@
 <dt class="sig sig-object py" id="pulserver.mrd.AcquisitionBucket.from_arrays">
 <span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">AcquisitionBucket.</span></span><span class="sig-name descname"><span class="pre">from_arrays</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/mrd/_acquisitions.html#AcquisitionBucket.from_arrays"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.mrd.AcquisitionBucket.from_arrays" title="Link to this definition">#</a></dt>
 <dd><p>Build a bucket from arrays, without MRD objects.</p>
-<p>The acquisitions carry no flags and act as their own headers.</p>
+<p>The synthetic acquisitions have no flags and provide their own header fields.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -540,8 +540,8 @@ are 0.</p></li>
     number of acquisitions.</p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
-<dd class="field-odd"><p><code class="docutils literal notranslate"><span class="pre">data</span></code> holds one acquisition per leading index of <code class="docutils literal notranslate"><span class="pre">data</span></code>;
-<code class="docutils literal notranslate"><span class="pre">ref</span></code> holds those of <code class="docutils literal notranslate"><span class="pre">reference</span></code>.</p>
+<dd class="field-odd"><p>One imaging acquisition per row of <code class="docutils literal notranslate"><span class="pre">data</span></code>, and one calibration acquisition
+per row of <code class="docutils literal notranslate"><span class="pre">reference</span></code>.</p>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
 <dd class="field-even"><p><a class="reference internal" href="pulserver.mrd.AcquisitionBucket.html#pulserver.mrd.AcquisitionBucket" title="pulserver.mrd.AcquisitionBucket">AcquisitionBucket</a></p>
@@ -562,7 +562,7 @@ are 0.</p></li>
 
 <section id="gallery-examples-using-acquisitionbucket-from-arrays">
 <h2>Gallery examples using <code class="docutils literal notranslate"><span class="pre">AcquisitionBucket.from_arrays</span></code><a class="headerlink" href="#gallery-examples-using-acquisitionbucket-from-arrays" title="Link to this heading">#</a></h2>
-<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an ISMRMRD (MRD) stream: a header followed by one acquisition per readout. Pulserver enriches this stream with information from the Pulseq sequence before it reaches your reconstruction plugin. In this lesson, you inspect the stream and learn how to group readouts into reconstruction units. Lesson 7 uses these units to reconstruct images."><img alt="" src="../_images/sphx_glr_06_reconstruction_plugin_thumb.png" />
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an MRD stream consisting of a header and one acquisition per readout. Pulserver enriches this stream using the Pulseq design before the reconstruction plugin receives it. This lesson examines the MRD metadata and the grouping of readouts into reconstruction units. Lesson 7 uses these units to reconstruct images."><img alt="" src="../_images/sphx_glr_06_reconstruction_plugin_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/06_reconstruction_plugin.html"><span class="doc">6. MRD data received by the recon</span></a></p>
   <div class="sphx-glr-thumbnail-title">6. MRD data received by the recon</div>
 </div><div class="sphx-glr-thumbcontainer" tooltip="In this lesson, you write a reconstruction plugin that returns an image. You start with the inverse FFT and then replace the reconstruction hook with a regularized reconstruction from undersampled k-space, using bartorch. The same plugin interface can be used for non-Cartesian data."><img alt="" src="../_images/sphx_glr_07_recon_plugin_thumb.png" />

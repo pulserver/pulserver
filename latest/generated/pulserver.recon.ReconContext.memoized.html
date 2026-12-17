@@ -521,20 +521,19 @@
 <dl class="py method">
 <dt class="sig sig-object py" id="pulserver.recon.ReconContext.memoized">
 <span class="sig-prename descclassname"><span class="pre">ReconContext.</span></span><span class="sig-name descname"><span class="pre">memoized</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/recon/plugin.html#ReconContext.memoized"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.recon.ReconContext.memoized" title="Link to this definition">#</a></dt>
-<dd><p>Return what this stream computed for <code class="docutils literal notranslate"><span class="pre">key</span></code>, calling <code class="docutils literal notranslate"><span class="pre">compute</span></code> the first time.</p>
-<p>The calibration of a series – coil maps, a density compensation, the
-largest eigenvalue of an encoding – is the same for every unit that
-shares what it was computed from, so it is computed for the first such
-unit and reused for the rest of the stream. <code class="docutils literal notranslate"><span class="pre">key</span></code> names everything the value depends on; an array
-enters it as a digest of its bytes. The values live in
-<a class="reference internal" href="pulserver.recon.ReconContext.memos.html#pulserver.recon.ReconContext.memos" title="pulserver.recon.ReconContext.memos"><code class="xref py py-attr docutils literal notranslate"><span class="pre">memos</span></code></a>, on the host, for the stream alone.</p>
+<dd><p>Return the cached value for <code class="docutils literal notranslate"><span class="pre">key</span></code>, evaluating <code class="docutils literal notranslate"><span class="pre">compute</span></code> on the first request.</p>
+<p>Quantities such as coil sensitivities, density compensation weights and the
+largest encoding-operator eigenvalue can be reused by units with the same
+dependencies. Encode all dependencies in <code class="docutils literal notranslate"><span class="pre">key</span></code>; arrays are represented by a
+digest of their bytes. Values are retained on the host in <a class="reference internal" href="pulserver.recon.ReconContext.memos.html#pulserver.recon.ReconContext.memos" title="pulserver.recon.ReconContext.memos"><code class="xref py py-attr docutils literal notranslate"><span class="pre">memos</span></code></a> for the
+duration of this stream.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>key</strong> (<em>Hashable</em>) – What the value depends on.</p></li>
+<li><p><strong>key</strong> (<em>Hashable</em>) – Identifier containing all computational dependencies.</p></li>
 <li><p><strong>compute</strong> (<em>Callable</em><em>[</em><em>[</em><em>]</em><em>, </em><em>Any</em><em>]</em>) – Computes the value.</p></li>
-<li><p><strong>what</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>default=None</em>) – Names the value in the <code class="docutils literal notranslate"><span class="pre">INFO</span></code> record logged, with the time it
-took, when it is computed; <code class="docutils literal notranslate"><span class="pre">None</span></code> logs nothing.</p></li>
+<li><p><strong>what</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>default=None</em>) – Name in the <code class="docutils literal notranslate"><span class="pre">INFO</span></code> timing log for the computation; <code class="docutils literal notranslate"><span class="pre">None</span></code> disables
+logging.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>

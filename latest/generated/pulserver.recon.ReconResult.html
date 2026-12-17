@@ -67,7 +67,7 @@
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="ReconResult.dicom" href="pulserver.recon.ReconResult.dicom.html" />
-    <link rel="prev" title="ReconData.acquisitions" href="pulserver.recon.ReconData.acquisitions.html" />
+    <link rel="prev" title="ReconData" href="pulserver.recon.ReconData.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="latest" />
@@ -523,17 +523,17 @@
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pulserver.recon.</span></span><span class="sig-name descname"><span class="pre">ReconResult</span></span><a class="reference internal" href="../_modules/pulserver/recon/plugin.html#ReconResult"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.recon.ReconResult" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
 <p>A reconstructed image array, packaged by the runtime as an MRD image or DICOM.</p>
-<p>The runtime builds the image header, so a plugin builds none; plugins may
-return <code class="docutils literal notranslate"><span class="pre">ismrmrd.Image</span></code> objects instead. The field of view and matrix are
-those of the unit’s own encoding space; position, orientation, table position
-and physiology time stamps are those of <code class="docutils literal notranslate"><span class="pre">reference</span></code>; the acquisition time
-stamp is the earliest of the unit’s imaging acquisitions.</p>
+<p>The runtime constructs the image header; plugins may also return <code class="docutils literal notranslate"><span class="pre">ismrmrd.Image</span></code>
+directly. Field of view and matrix dimensions derive from the unit’s encoding space.
+Position, orientation, table position and physiological timestamps derive from
+<code class="docutils literal notranslate"><span class="pre">reference</span></code>, and the earliest imaging acquisition supplies the acquisition
+timestamp.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>data</strong> (<em>Any</em>) – NumPy array or Torch tensor, on any device.</p></li>
-<li><p><strong>reference</strong> (<em>Any</em>) – Acquisition the geometry is taken from, such as an element of
-<code class="docutils literal notranslate"><span class="pre">headers</span></code>; <code class="docutils literal notranslate"><span class="pre">None</span></code>: <a class="reference internal" href="pulserver.recon.ReconBuffer.reference.html#pulserver.recon.ReconBuffer.reference" title="pulserver.recon.ReconBuffer.reference"><code class="xref py py-attr docutils literal notranslate"><span class="pre">reference</span></code></a>.</p></li>
+<li><p><strong>reference</strong> (<em>Any</em>) – Reference acquisition for image geometry, e.g. an element of <code class="docutils literal notranslate"><span class="pre">headers</span></code>; <code class="docutils literal notranslate"><span class="pre">None</span></code>
+uses <a class="reference internal" href="pulserver.recon.ReconBuffer.reference.html#pulserver.recon.ReconBuffer.reference" title="pulserver.recon.ReconBuffer.reference"><code class="xref py py-attr docutils literal notranslate"><span class="pre">reference</span></code></a>.</p></li>
 <li><p><strong>series_index</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>) – MRD <code class="docutils literal notranslate"><span class="pre">image_series_index</span></code>, which also selects the DICOM series.</p></li>
 <li><p><strong>image_index</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em> | </em><em>None</em>) – MRD <code class="docutils literal notranslate"><span class="pre">image_index</span></code>; <code class="docutils literal notranslate"><span class="pre">None</span></code> numbers images consecutively.</p></li>
 <li><p><strong>image_type</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – <code class="docutils literal notranslate"><span class="pre">&quot;magnitude&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;phase&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;real&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;imaginary&quot;</span></code>,
@@ -545,17 +545,17 @@ stamp is the earliest of the unit’s imaging acquisitions.</p>
 </dl>
 <p class="rubric">Notes</p>
 <ul class="simple">
-<li><p>A <code class="docutils literal notranslate"><span class="pre">(z,</span> <span class="pre">y,</span> <span class="pre">x)</span></code> <code class="docutils literal notranslate"><span class="pre">data</span></code> array becomes one image per partition, each stating
-the smallest and largest value of the array, of its magnitude when complex,
-in its meta attributes <code class="docutils literal notranslate"><span class="pre">ArrayMinimum</span></code> and <code class="docutils literal notranslate"><span class="pre">ArrayMaximum</span></code>.</p></li>
-<li><p>An RGB result is a <code class="docutils literal notranslate"><span class="pre">(y,</span> <span class="pre">x,</span> <span class="pre">3)</span></code> array of values from 0 to 255 and becomes a DICOM secondary capture. In a DICOM image
-<code class="docutils literal notranslate"><span class="pre">RescaleSlope</span></code> and <code class="docutils literal notranslate"><span class="pre">RescaleIntercept</span></code> state the mapping
-<code class="docutils literal notranslate"><span class="pre">value</span> <span class="pre">=</span> <span class="pre">stored</span> <span class="pre">*</span> <span class="pre">slope</span> <span class="pre">+</span> <span class="pre">intercept</span></code> of its stored integers.</p></li>
-<li><p>The MRD image holds the values of <code class="docutils literal notranslate"><span class="pre">data</span></code> unchanged, in <code class="docutils literal notranslate"><span class="pre">float32</span></code> for real
-floating-point data and <code class="docutils literal notranslate"><span class="pre">complex64</span></code> for complex data; wider types are
-downcast and integer types are kept. Integers are made only where DICOM is
-written, from the floating-point values, by one rescale mapping per
-<code class="docutils literal notranslate"><span class="pre">series_index</span></code>.</p></li>
+<li><p>A <code class="docutils literal notranslate"><span class="pre">(z,</span> <span class="pre">y,</span> <span class="pre">x)</span></code> array produces one image per partition. The MRD meta attributes
+<code class="docutils literal notranslate"><span class="pre">ArrayMinimum</span></code> and <code class="docutils literal notranslate"><span class="pre">ArrayMaximum</span></code> contain the array extrema (magnitude for
+complex data).</p></li>
+<li><p>An RGB result is a <code class="docutils literal notranslate"><span class="pre">(y,</span> <span class="pre">x,</span> <span class="pre">3)</span></code> array with values in [0, 255] encoded as a DICOM
+secondary capture. In DICOM images, <code class="docutils literal notranslate"><span class="pre">RescaleSlope</span></code> and <code class="docutils literal notranslate"><span class="pre">RescaleIntercept</span></code> define
+the mapping from stored integers to image values: <code class="docutils literal notranslate"><span class="pre">value</span> <span class="pre">=</span> <span class="pre">stored</span> <span class="pre">*</span> <span class="pre">slope</span> <span class="pre">+</span>
+<span class="pre">intercept</span></code>.</p></li>
+<li><p>MRD images preserve integer data types; real floating-point and complex arrays are
+represented as <code class="docutils literal notranslate"><span class="pre">float32</span></code> and <code class="docutils literal notranslate"><span class="pre">complex64</span></code>, respectively. Wider types are
+downcast. Conversion to integer pixels is performed for DICOM only, with one rescale
+mapping per <code class="docutils literal notranslate"><span class="pre">series_index</span></code>.</p></li>
 </ul>
 <p class="rubric">Examples</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
@@ -569,7 +569,7 @@ written, from the floating-point values, by one rescale mapping per
 
 <section id="gallery-examples-using-reconresult">
 <h2>Gallery examples using <code class="docutils literal notranslate"><span class="pre">ReconResult</span></code><a class="headerlink" href="#gallery-examples-using-reconresult" title="Link to this heading">#</a></h2>
-<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an ISMRMRD (MRD) stream: a header followed by one acquisition per readout. Pulserver enriches this stream with information from the Pulseq sequence before it reaches your reconstruction plugin. In this lesson, you inspect the stream and learn how to group readouts into reconstruction units. Lesson 7 uses these units to reconstruct images."><img alt="" src="../_images/sphx_glr_06_reconstruction_plugin_thumb.png" />
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an MRD stream consisting of a header and one acquisition per readout. Pulserver enriches this stream using the Pulseq design before the reconstruction plugin receives it. This lesson examines the MRD metadata and the grouping of readouts into reconstruction units. Lesson 7 uses these units to reconstruct images."><img alt="" src="../_images/sphx_glr_06_reconstruction_plugin_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/06_reconstruction_plugin.html"><span class="doc">6. MRD data received by the recon</span></a></p>
   <div class="sphx-glr-thumbnail-title">6. MRD data received by the recon</div>
 </div><div class="sphx-glr-thumbcontainer" tooltip="In this lesson, you write a reconstruction plugin that returns an image. You start with the inverse FFT and then replace the reconstruction hook with a regularized reconstruction from undersampled k-space, using bartorch. The same plugin interface can be used for non-Cartesian data."><img alt="" src="../_images/sphx_glr_07_recon_plugin_thumb.png" />
@@ -578,7 +578,7 @@ written, from the floating-point values, by one rescale mapping per
 </div><div class="sphx-glr-thumbcontainer" tooltip="Noise prewhitening, coil compression and readout conditioning can operate on each acquisition before it enters the reconstruction buffer. A Pulserver reconstruction plugin specifies these operations as a chain of gadgets. This lesson reconstructs a simulated acquisition with a 32-channel head coil, then demonstrates how plugins share calibration between series of an exam."><img alt="" src="../_images/sphx_glr_08_receive_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/08_receive.html"><span class="doc">8. Per-readout processing with gadgets</span></a></p>
   <div class="sphx-glr-thumbnail-title">8. Per-readout processing with gadgets</div>
-</div></div><p class="rubric">Attributes</p>
+</div></div><p class="rubric">Other attributes</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.recon.ReconResult.dicom.html#pulserver.recon.ReconResult.dicom" title="pulserver.recon.ReconResult.dicom"><code class="xref py py-obj docutils literal notranslate"><span class="pre">dicom</span></code></a></p></td>
@@ -620,12 +620,12 @@ written, from the floating-point values, by one rescale mapping per
                   
 <div class="prev-next-area">
     <a class="left-prev"
-       href="pulserver.recon.ReconData.acquisitions.html"
+       href="pulserver.recon.ReconData.html"
        title="previous page">
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">ReconData.acquisitions</p>
+        <p class="prev-next-title">ReconData</p>
       </div>
     </a>
     <a class="right-next"

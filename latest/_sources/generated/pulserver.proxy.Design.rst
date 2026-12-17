@@ -21,13 +21,11 @@
 
 
 
-.. rubric:: Attributes
+
+.. rubric:: Other attributes
 
 .. autosummary::
    :toctree:
    :nosignatures:
 
-   ~Design.prospective_motion
    ~Design.sequence_waveforms
-   ~Design.directory
-   ~Design.table

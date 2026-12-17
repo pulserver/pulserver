@@ -522,17 +522,17 @@
 <dt class="sig sig-object py" id="pulserver.design.Choice">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pulserver.design.</span></span><span class="sig-name descname"><span class="pre">Choice</span></span><a class="reference internal" href="../_modules/pulserver/design/_entries.html#Choice"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.design.Choice" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
-<p>A setting the console makes from a <code class="docutils literal notranslate"><span class="pre">StrEnum</span></code>, bound to an argument of the sequence function.</p>
-<p>The argument receives the chosen member, a <code class="docutils literal notranslate"><span class="pre">str</span></code> equal to its value; the
-wire carries its index in definition order. A key such as
-<code class="docutils literal notranslate"><span class="pre">UIParam.EXCITATION</span></code> is a console setting rather than a field: the
-interpreter maps it to the scanner’s own controls.</p>
+<p>Enumeration-based protocol entry bound to a sequence-function argument.</p>
+<p>The sequence function receives the selected <code class="docutils literal notranslate"><span class="pre">StrEnum</span></code> member, whose
+string value equals the option name. The wire representation uses the
+index in definition order. For keys such as <code class="docutils literal notranslate"><span class="pre">UIParam.EXCITATION</span></code>, the
+interpreter maps the console setting to the native scanner controls.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>argument</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – Name of the sequence function argument it binds.</p></li>
-<li><p><strong>choices</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#type" title="(in Python v3.15)"><em>type</em></a><em> of </em><em>StrEnum</em>) – The enum whose members are the settings.</p></li>
-<li><p><strong>default</strong> (<em>StrEnum</em><em>, </em><em>optional</em>) – Member the protocol starts at, or its value; required.</p></li>
+<li><p><strong>argument</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – Name of the sequence-function argument.</p></li>
+<li><p><strong>choices</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#type" title="(in Python v3.15)"><em>type</em></a><em> of </em><em>StrEnum</em>) – Enumeration of available settings.</p></li>
+<li><p><strong>default</strong> (<em>StrEnum</em><em>, </em><em>optional</em>) – Initial member or its value; required.</p></li>
 </ul>
 </dd>
 </dl>
@@ -552,7 +552,7 @@ interpreter maps it to the scanner’s own controls.</p>
 <div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="A sequence plugin exposes a Pulseq sequence function to the scanner through a protocol and two hooks:"><img alt="" src="../_images/sphx_glr_02_three_hooks_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/02_three_hooks.html"><span class="doc">2. Sequence plugin hooks</span></a></p>
   <div class="sphx-glr-thumbnail-title">2. Sequence plugin hooks</div>
-</div></div><p class="rubric">Attributes</p>
+</div></div><p class="rubric">Other attributes</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.design.Choice.default.html#pulserver.design.Choice.default" title="pulserver.design.Choice.default"><code class="xref py py-obj docutils literal notranslate"><span class="pre">default</span></code></a></p></td>

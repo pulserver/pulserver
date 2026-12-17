@@ -545,14 +545,15 @@ subsequent lessons, you will implement the plugins that supply these steps.</p>
 <section id="the-virtual-scanner">
 <h2>The virtual scanner<a class="headerlink" href="#the-virtual-scanner" title="Link to this heading">#</a></h2>
 <p>The <a class="reference internal" href="../../pulserver.virtual.Console.html#pulserver.virtual.Console" title="pulserver.virtual.Console"><code class="xref py py-class docutils literal notranslate"><span class="pre">Console</span></code></a> exposes the scanner workflow in
-Python. Here we call the individual operations explicitly to learn their
-roles. On a physical scanner these interactions are automatic; a sequence
-or reconstruction plugin need not orchestrate them.</p>
-<p>The <strong>system</strong> is the hardware: field, gradient amplitude and slew rate, and
-the RF, gradient, ADC and block rasters (2, 4, 2 and 4 µs on a GE scanner), the
-arguments of <a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Opts.html#pypulseqpp.Opts" title="(in pypulseqpp latest)"><code class="xref py py-class docutils literal notranslate"><span class="pre">pypulseqpp.Opts</span></code></a> as the scanner sends them
-(<a class="reference internal" href="../../../user-guide/scanner-limits.html"><span class="doc">Scanner limits</span></a>). The <strong>store</strong> is the folder for finished
-designs.</p>
+Python. Calling each operation explicitly clarifies the role of the
+sequence and reconstruction plugins. On a physical scanner, the interpreter
+coordinates these operations automatically.</p>
+<p>The scanner limits specify the magnetic field strength, gradient amplitude
+and slew rate, and the RF, gradient, ADC and block rasters (respectively
+2, 4, 2 and 4 µs for this GE scanner). These are the parameters of
+<a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Opts.html#pypulseqpp.Opts" title="(in pypulseqpp latest)"><code class="xref py py-class docutils literal notranslate"><span class="pre">pypulseqpp.Opts</span></code></a> provided by the interpreter
+(<a class="reference internal" href="../../../user-guide/scanner-limits.html"><span class="doc">Scanner limits</span></a>). The design store contains the
+generated sequence designs.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span><span class="w">
 </span><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <a class="sphx-glr-backref-module-pathlib sphx-glr-backref-type-py-class reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="pathlib.Path"><span class="n">Path</span></a><span class="w">
 </span><span class="w">
@@ -578,8 +579,8 @@ designs.</p>
 </section>
 <section id="protocol">
 <h2>1. Protocol<a class="headerlink" href="#protocol" title="Link to this heading">#</a></h2>
-<p>Opening a sequence, the scanner asks which parameters to show. The reply
-has one line per parameter: type, value, range and unit.</p>
+<p>When a sequence is selected, the console obtains its protocol listing:
+one line per parameter, with the type, value, range and unit.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="kn">from</span><span class="w"> </span><span class="nn">pulserver</span><span class="nn">.</span><span class="nn">protocol</span><span class="w"> </span><span class="kn">import</span> <span class="n">UIParam</span><span class="p">,</span> <a class="sphx-glr-backref-module-pulserver-protocol sphx-glr-backref-type-py-function reference internal" href="../../pulserver.protocol.format_values.html#pulserver.protocol.format_values" title="pulserver.protocol.format_values"><span class="n">format_values</span></a><span class="p">,</span> <a class="sphx-glr-backref-module-pulserver-protocol sphx-glr-backref-type-py-function reference internal" href="../../pulserver.protocol.parse_listing.html#pulserver.protocol.parse_listing" title="pulserver.protocol.parse_listing"><span class="n">parse_listing</span></a><span class="p">,</span> <a class="sphx-glr-backref-module-pulserver-protocol sphx-glr-backref-type-py-function reference internal" href="../../pulserver.protocol.parse_validation.html#pulserver.protocol.parse_validation" title="pulserver.protocol.parse_validation"><span class="n">parse_validation</span></a><span class="w">
 </span><span class="w">
 </span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="str"><span class="n">listing</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-pulserver-virtual sphx-glr-backref-type-py-method reference internal" href="../../pulserver.virtual.Console.design.html#pulserver.virtual.Console.design" title="pulserver.virtual.Console.design"><span class="n">console</span><span class="o">.</span><span class="n">design</span></a><span class="p">(</span><span class="s2">&quot;</span><span class="s2">list</span><span class="s2">&quot;</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">gre2d</span><span class="s2">&quot;</span><span class="p">)</span><span class="p">[</span><span class="s2">&quot;</span><span class="s2">reply</span><span class="s2">&quot;</span><span class="p">]</span><span class="w">
@@ -604,8 +605,10 @@ slice_spacing: float|typein|0.0|0.0|100.0|0.1|mm
 </section>
 <section id="editing-a-value">
 <h2>2. Editing a value<a class="headerlink" href="#editing-a-value" title="Link to this heading">#</a></h2>
-<p>The operator sets a 64 x 64 matrix. The reply gives validity, scan time and
-every value the sequence changed: here the receiver bandwidth.</p>
+<p>The operator prescribes a 64 x 64 matrix. The validation reply reports
+whether the protocol was accepted, the estimated scan time and the resolved
+values of any parameters that changed during evaluation. In this example,
+the receiver bandwidth changes.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">entries</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-pulserver-protocol sphx-glr-backref-type-py-function reference internal" href="../../pulserver.protocol.parse_listing.html#pulserver.protocol.parse_listing" title="pulserver.protocol.parse_listing"><span class="n">parse_listing</span></a><span class="p">(</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="str"><span class="n">block</span></a><span class="p">)</span><span class="w">
 </span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">values</span></a> <span class="o">=</span> <span class="p">{</span><span class="n">key</span><span class="p">:</span> <span class="n">entry</span><span class="o">.</span><span class="n">value</span> <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">entry</span> <span class="ow">in</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">entries</span></a><span class="o">.</span><span class="n">items</span><span class="p">(</span><span class="p">)</span><span class="p">}</span><span class="w">
 </span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">values</span></a><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="p">{</span><a class="sphx-glr-backref-module-pulserver-protocol-UIParam sphx-glr-backref-type-py-attribute reference internal" href="../../pulserver.protocol.UIParam.NX.html#pulserver.protocol.UIParam.NX" title="pulserver.protocol.UIParam.NX"><span class="n">UIParam</span><span class="o">.</span><span class="n">NX</span></a><span class="p">:</span> <span class="mi">64</span><span class="p">,</span> <a class="sphx-glr-backref-module-pulserver-protocol-UIParam sphx-glr-backref-type-py-attribute reference internal" href="../../pulserver.protocol.UIParam.NY.html#pulserver.protocol.UIParam.NY" title="pulserver.protocol.UIParam.NY"><span class="n">UIParam</span><span class="o">.</span><span class="n">NY</span></a><span class="p">:</span> <span class="mi">64</span><span class="p">}</span><span class="p">)</span><span class="w">
@@ -625,14 +628,15 @@ every value the sequence changed: here the receiver bandwidth.</p>
 </section>
 <section id="sequence-design">
 <h2>3. Sequence design<a class="headerlink" href="#sequence-design" title="Link to this heading">#</a></h2>
-<p>The operator presses <em>Scan</em>. pulserver designs the sequence, checks it,
-converts it into the cache the scanner plays, and stores both.</p>
+<p>When the operator starts the scan, pulserver generates and checks the
+sequence, converts it to the scanner’s IR representation and stores the
+Pulseq sequence and IR cache.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">generated</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-pulserver-virtual sphx-glr-backref-type-py-method reference internal" href="../../pulserver.virtual.Console.design.html#pulserver.virtual.Console.design" title="pulserver.virtual.Console.design"><span class="n">console</span><span class="o">.</span><span class="n">design</span></a><span class="p">(</span><span class="s2">&quot;</span><span class="s2">generate</span><span class="s2">&quot;</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">gre2d</span><span class="s2">&quot;</span><span class="p">,</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="str"><span class="n">request</span></a><span class="p">)</span><span class="w">
 </span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="str"><span class="n">scan</span></a><span class="p">,</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="str"><span class="n">design</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">generated</span></a><span class="p">[</span><span class="s2">&quot;</span><span class="s2">scan</span><span class="s2">&quot;</span><span class="p">]</span><span class="p">,</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">generated</span></a><span class="p">[</span><span class="s2">&quot;</span><span class="s2">design</span><span class="s2">&quot;</span><span class="p">]</span><span class="w">
 </span><span class="nb">print</span><span class="p">(</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">generated</span></a><span class="p">[</span><span class="s2">&quot;</span><span class="s2">reply</span><span class="s2">&quot;</span><span class="p">]</span><span class="p">)</span><span class="w">
 </span><span class="nb">print</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="p">(</span><a class="sphx-glr-backref-module-pathlib sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.PosixPath" title="pathlib.PosixPath"><span class="n">store</span></a> <span class="o">/</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="str"><span class="n">scan</span></a> <span class="o">/</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="str"><span class="n">design</span></a><span class="p">)</span><span class="o">.</span><span class="n">iterdir</span><span class="p">(</span><span class="p">)</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>GENERATED 82ff19f67691ee7d3e
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>GENERATED be0501bc0f1e3e6a10
 
 ['manifest.json', 'resolved.protocol', 'sequence.pseg', 'sequence.seq', 'sequence_main.seq']
 </pre></div>
@@ -640,10 +644,11 @@ converts it into the cache the scanner plays, and stores both.</p>
 </section>
 <section id="to-6-scan-and-reconstruction">
 <h2>4 to 6. Scan and reconstruction<a class="headerlink" href="#to-6-scan-and-reconstruction" title="Link to this heading">#</a></h2>
-<p>The exam is a phantom of seven water vials and one fat vial, in the body
-coil. It returns a localizer.</p>
-<p>The scan plays the design, pulserver labels the raw data, and <code class="docutils literal notranslate"><span class="pre">pics</span></code>
-reconstructs it. Images return as DICOM.</p>
+<p>This exam uses a phantom with seven water vials and one fat vial, acquired
+with the body coil. A localizer depicts the vial positions.</p>
+<p>The virtual interpreter executes the design; pulserver enriches the raw
+data, and the <code class="docutils literal notranslate"><span class="pre">pics</span></code> plugin reconstructs them. The output images are
+returned as DICOM.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="kn">import</span><span class="w"> </span><span class="nn">base64</span><span class="w">
 </span><span class="kn">import</span><span class="w"> </span><span class="nn">io</span><span class="w">
 </span><span class="w">
@@ -671,16 +676,16 @@ reconstructs it. Images return as DICOM.</p>
 <img src="../../../_images/sphx_glr_01_protocol_to_image_001.png" srcset="../../../_images/sphx_glr_01_protocol_to_image_001.png" alt="the phantom (localizer), your scan: gre2d + pics" class = "sphx-glr-single-img"/><div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>status 0, 1 image of (64, 64)
 </pre></div>
 </div>
-<p>Your image is reconstructed from simulated raw data at 64 x 64, over the
-protocol’s 220 mm field of view; the localizer covers a wider one.</p>
+<p>The image reconstructed from simulated raw data has a 64 x 64 matrix and
+the prescribed 220 mm field of view. The localizer has a wider field of view.</p>
 </section>
 <section id="summary">
 <h2>Summary<a class="headerlink" href="#summary" title="Link to this heading">#</a></h2>
-<p>The course opens each step in order:</p>
+<p>The later lessons develop the individual acquisition and reconstruction steps:</p>
 <img src="../../../_images/sphx_glr_01_protocol_to_image_002.png" srcset="../../../_images/sphx_glr_01_protocol_to_image_002.png" alt="01 protocol to image" class = "sphx-glr-single-img"/><ul class="simple">
-<li><p>Lessons 2 and 3: your own sequence plugin (steps 1 and 2).</p></li>
-<li><p>Lesson 4: the design and what the scanner plays (steps 3 and 4).</p></li>
-<li><p>Lessons 6 to 8: the raw data and your own recon plugin (steps 5 and 6).</p></li>
+<li><p>Lessons 2 and 3: implement a sequence plugin and its protocol evaluation (steps 1 and 2).</p></li>
+<li><p>Lesson 4: inspect the IR cache and the sequence executed by the scanner (steps 3 and 4).</p></li>
+<li><p>Lessons 6 to 8: process the raw data and implement a reconstruction plugin (steps 5 and 6).</p></li>
 </ul>
 </section>
 <section id="task-statement">
@@ -699,7 +704,7 @@ reconstruction. Show the localizer next to the image.
 <li><p><a class="reference internal" href="../../../api/virtual.html"><span class="doc">Virtual scanner</span></a> for the virtual scanner, phantom and coils.</p></li>
 <li><p><a class="reference internal" href="../../../api/design.html"><span class="doc">Sequence plugins</span></a> and <a class="reference internal" href="../../../api/protocol.html"><span class="doc">Protocol keys</span></a> for the plugin and protocol interfaces developed in the next lessons.</p></li>
 </ul>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.470 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.600 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-generated-gallery-01-course-01-protocol-to-image-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../../_downloads/968025b00f820fb8bab966158ad54e67/01_protocol_to_image.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">01_protocol_to_image.ipynb</span></code></a></p>

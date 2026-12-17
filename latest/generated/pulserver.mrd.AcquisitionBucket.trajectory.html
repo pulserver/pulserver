@@ -521,8 +521,8 @@
 <dt class="sig sig-object py" id="pulserver.mrd.AcquisitionBucket.trajectory">
 <span class="sig-prename descclassname"><span class="pre">AcquisitionBucket.</span></span><span class="sig-name descname"><span class="pre">trajectory</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/mrd/_acquisitions.html#AcquisitionBucket.trajectory"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.mrd.AcquisitionBucket.trajectory" title="Link to this definition">#</a></dt>
 <dd><p>Stack trajectories as <a class="reference internal" href="pulserver.mrd.AcquisitionBucket.kspace.html#pulserver.mrd.AcquisitionBucket.kspace" title="pulserver.mrd.AcquisitionBucket.kspace"><code class="xref py py-meth docutils literal notranslate"><span class="pre">kspace()</span></code></a> stacks data.</p>
-<p><code class="docutils literal notranslate"><span class="pre">None</span></code> when no acquisition carries one; a tuple holding <code class="docutils literal notranslate"><span class="pre">None</span></code> entries
-when only some do.</p>
+<p>Returns <code class="docutils literal notranslate"><span class="pre">None</span></code> if no acquisition has a trajectory, or a tuple containing
+<code class="docutils literal notranslate"><span class="pre">None</span></code> for individual missing trajectories.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>reference</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>default=False</em>) – Read the calibration acquisitions <code class="docutils literal notranslate"><span class="pre">ref</span></code> instead of <code class="docutils literal notranslate"><span class="pre">data</span></code>.</p>

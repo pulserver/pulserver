@@ -22,22 +22,22 @@
 5. 3D FSE with an approximate evaluate()
 ========================================
 
-In lesson 3 ``evaluate()`` designed one TR of a gradient echo and counted
-the rest. In a 3D fast spin echo with variable refocusing angles, a TR
-contains an entire echo train. Optimizing the refocusing angles takes too
-long to repeat for every protocol edit.
+Lesson 3 evaluated a gradient-echo protocol from a representative
+repetition. In 3D fast spin echo with variable refocusing angles, a
+repetition contains an entire echo train, and optimizing its refocusing
+angles for every protocol edit is computationally expensive.
 
-Instead, construct a computationally efficient evaluation that preserves
-timing and other quantities exactly where possible, and uses conservative
-bounds otherwise.
+Instead, construct an efficient evaluation that preserves timing and other
+quantities exactly where possible, and supplies conservative bounds for
+hardware estimates when exact values are unavailable.
 
 **Learning objectives**
 
-- See why one fitted echo train is too slow for ``evaluate()``.
-- Split what an evaluation reports into what each piece needs: timing,
-  gradients, RF energy, effective TE.
-- Replace the train by cheaper designs that give each piece exactly, or
-  bound it from above.
+- Measure the cost of generating one fitted echo train.
+- Identify the waveform and signal properties required to estimate timing,
+  gradient response, RF energy and effective TE.
+- Construct inexpensive representative designs that preserve these
+  properties exactly or provide conservative bounds.
 - Check the approximations against the generated scan.
 
 Previous: :doc:`04_scanner_representation`. Next:
@@ -53,26 +53,27 @@ back.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 38-54
+.. GENERATED FROM PYTHON SOURCE LINES 38-55
 
 The sequence
 ------------
 
-The sequence function is pypulseqpp's ``fse3d``: a 3D fast spin echo, one
-echo train per TR, each echo one :math:`(k_y, k_z)` view. Here it plays a
-Busse train (Busse et al., MRM 2006): after a few startup echoes, the
-refocusing angles drop from the maximum to a minimum and rise towards a
-centre angle, so the signal along the train stays flat and the
-point-spread function stays narrow over long trains, at a fraction of the
-SAR of 180° pulses. pypulseqpp finds the angles with an inverse
-extended-phase-graph solve, then refines them with a fit through blochsim's
+The pypulseqpp ``fse3d`` sequence acquires a 3D fast spin echo with
+one echo train per TR and one :math:`(k_y, k_z)` view per acquired echo.
+This example uses Busse refocusing angle modulation (Busse et al., MRM
+2006). After the startup echoes, refocusing angles decrease from the
+maximum to a minimum and then increase towards the centre angle. This
+maintains a relatively uniform signal through the train and limits
+point-spread-function broadening, with reduced SAR compared with a train
+of 180° pulses. Pypulseqpp determines the angles with an inverse
+extended-phase-graph (EPG) calculation and refines them using blochsim's
 differentiable EPG simulation.
 
-The system is lesson 1's GE limits. The plugin fixes what the operator does
-not edit, by name: full sampling, its calibration region, and the startup
-echoes of the Busse train, at the shipped plugin's defaults.
+The system uses the same GE scanner limits as lesson 1. Sampling, the
+calibration region and the number of Busse startup echoes are fixed at the
+shipped plugin's defaults rather than exposed as editable parameters.
 
-.. GENERATED FROM PYTHON SOURCE LINES 54-87
+.. GENERATED FROM PYTHON SOURCE LINES 55-88
 
 .. code-block:: Python
 
@@ -116,13 +117,13 @@ echoes of the Busse train, at the shipped plugin's defaults.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 88-91
+.. GENERATED FROM PYTHON SOURCE LINES 89-92
 
-One echo train, as ``generate()`` designs it: the default protocol, a
-1 mm isotropic brain volume with 45 acquired echoes per train, reduced to
-the views of a single train.
+Measure the generation latency for a single fitted echo train, as in
+``generate()``. The default protocol prescribes a 1 mm isotropic brain
+volume and 45 acquired echoes per train; only one train's views are retained.
 
-.. GENERATED FROM PYTHON SOURCE LINES 91-109
+.. GENERATED FROM PYTHON SOURCE LINES 92-110
 
 .. code-block:: Python
 
@@ -147,21 +148,21 @@ the views of a single train.
 
  .. code-block:: none
 
-    one fitted train: 7.4 s, 51 refocusing pulses
+    one fitted train: 9.9 s, 51 refocusing pulses
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 110-191
+.. GENERATED FROM PYTHON SOURCE LINES 111-198
 
-That is one TR, and it takes seconds: far over the few tens of
-milliseconds an edit may take. Lesson 3's recipe, design one TR, does not
-fit here.
+Generating even one fitted echo train takes seconds in this example,
+substantially longer than the target evaluation latency of tens of
+milliseconds. Designing one representative TR, as in lesson 3, is too slow.
 
 Reported values
 ---------------
 
-Take apart what ``evaluate()`` reports, and what each piece depends on:
+The parameters reported by an evaluation depend on different waveform and signal properties:
 
 .. list-table::
    :header-rows: 1
@@ -169,74 +170,80 @@ Take apart what ``evaluate()`` reports, and what each piece depends on:
    * - Reported
      - Depends on
    * - TR, scan time, echo spacing
-     - the durations of the pulses and gradients, not the angles
+     - pulse and gradient durations, not the refocusing angles
    * - nerve stimulation, slew rate
-     - the largest single gradients, at the edges of k-space
+     - the maximum gradient amplitudes at the edges of k-space
    * - gradient heating
-     - the gradient energy of a train, which depends on its views
+     - gradient energy within a train, which depends on its views
    * - SAR, peak B1
-     - the RF energy of a train, and its largest angle
+     - RF pulse energy and maximum refocusing angle
    * - effective TE
-     - the angles
+     - the refocusing angles
 
-Only the last two need the angles, and neither needs the fit:
+Only RF energy, peak B1 and effective TE depend on the refocusing angles
+here, and none requires the expensive fit:
 
-1. **Timing and gradients: a constant train at the maximum angle.** It has
-   as many pulses as the Busse train, of the same shape and duration, so it
-   lasts as long and plays the same gradients. Designed at the centre and
-   edge views only, its gradients are the largest of the scan: they bound nerve stimulation and slew rate.
-2. **Effective TE and RF energy: the solve, without the fit.** The
-   inverse EPG solve alone gives the contrast-equivalent TE and the angles,
-   whose root mean square is the RF energy of a train. The fit only refines
-   the signal's shape within that energy.
-3. **Gradient heating: the heaviest train.** Heating follows the gradient
-   energy of a whole train. A copy of the train of point 1 has its phase
-   encodes rescaled to the views of the scan's heaviest train, taken from
-   the pypulseqpp sampling and ordering functions the scan is dealt with.
-   pulserver's tests check, for the shipped ``fse3d`` and ``mprage3d``
-   plugins, that this train carries the gradient energy of the heaviest
-   train of the generated scan.
+1. **Timing and gradients: constant refocusing angle.** Construct a train
+   at the maximum refocusing angle, with the same number, shape and
+   duration of pulses as in the Busse train. It preserves the timing and
+   gradient waveforms. The central and outermost k-space views include the
+   maximum encoding gradient amplitudes; use this design for preliminary
+   nerve stimulation and slew-rate checks.
+2. **Effective TE and RF energy: EPG solution without fitting.** The
+   inverse EPG solution estimates the contrast-equivalent TE and determines
+   the refocusing angles. For the same pulse shape and duration, the sum
+   of squared angles is proportional to the RF energy of the train; the
+   root-mean-square angle represents that energy for a fixed train length.
+   The subsequent optimization refines the signal profile within that energy.
+3. **Gradient heating: highest-energy gradient train.** Gradient heating
+   depends on the energy of the entire train. Rescale the encoding
+   gradients in a copy of the train from step 1 according to the views of
+   the highest-gradient-energy train from the sequence function's
+   sampling and ordering algorithms. The shipped ``fse3d`` and
+   ``mprage3d`` plugin tests verify the gradient energy against the
+   highest-gradient-energy train in the generated scan.
 
-The scan time is counted from the views, as in lesson 3: whole trains,
-plus dummies.
+Scan time follows from the number of acquired views and the number of
+views per train, including dummy repetitions and the prescan, as in lesson 3.
 
 ``evaluate()``
 --------------
 
-The plugin exposes the parameters an operator expects of a 3D FSE: TE (the
-effective TE), TR, echo train length, the matrix and the partitions, and the
-Busse maximum angle as the flip angle. The approximations are calls of the
-same function with different arguments.
+The plugin exposes common 3D FSE parameters: the effective TE, TR,
+echo train length, matrix size, number of partitions and Busse maximum
+refocusing angle (as the console flip angle). The representative designs
+use the same sequence function with different arguments.
 
-The train is designed at the centre and edge views of the phase- and
-partition-encoding axes only: ``ry`` and ``rz`` of half the matrix, no
-calibration lines and no partial Fourier. ``heaviest_encoding`` from
-:doc:`pulserver.tools </api/tools>` rescales the phase encodes of a designed
-train to the views of the heaviest train of the scan.
-The RF layout is ``RfLayout.from_sequence`` the bounding train, its refocusing pulses
-rescaled to the Busse train's RMS angle.
+For the constant-angle train, select the central and outermost views
+along the phase- and partition-encoding axes by setting ``ry`` and ``rz``
+to half their respective matrix sizes, excluding calibration lines and
+partial Fourier. Rescale the encoding gradients with
+:func:`~pulserver.tools.heaviest_encoding`
+(:doc:`pulserver.tools </api/tools>`) to estimate the maximum
+gradient energy. Construct the RF layout from the constant-angle train using
+``RfLayout.from_sequence``, rescaling refocusing pulses to the RMS angle
+of the Busse train while retaining one pulse at the maximum angle.
 
 Gradient heating of the heaviest train
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-The evaluation designs one train, at the centre partition. Its phase and
-partition encodes are the smallest of the scan, so a gradient layout taken
-from it underestimates the gradient heating of the full scan, whose edge
-partitions play the largest encodes.
-:func:`~pulserver.tools.heaviest_encoding` fixes this without designing more
-trains: it takes a copy of the designed train and rescales its y and z encode
-events to the views of the scan's heaviest train, the one with the most
-gradient energy. The gradient layout of that copy matches the full scan. The
-plugin calls it in one commented line, below.
+A train limited to central views underestimates the maximum gradient
+energy in the scan, since the outer partitions require larger phase- and
+partition-encoding gradient amplitudes.
+:func:`~pulserver.tools.heaviest_encoding` determines the
+highest-gradient-energy train among the full scan's views. It rescales
+the y and z encoding events in a copy of the representative train,
+without generating the complete scan. This copy supplies the gradient
+layout.
 
-The views of every train come from pypulseqpp's own sampling and ordering
-functions, the ones ``fse3d`` deals the scan with: the Cartesian sampling
-of the plane (:func:`pypulseqpp.make_cartesian_plane_sampling`), then the
-views dealt into trains in pseudo-centric order around the Busse centre
-echo (:func:`pypulseqpp.make_view_trains`), after the startup echoes,
-which encode nothing.
+The full view ordering is determined by the same pypulseqpp functions as
+``fse3d``: Cartesian plane sampling
+(:func:`pypulseqpp.make_cartesian_plane_sampling`), followed by
+pseudo-centric ordering around the Busse centre echo
+(:func:`pypulseqpp.make_view_trains`). Startup echoes have no spatial
+encoding and precede the acquired views.
 
-.. GENERATED FROM PYTHON SOURCE LINES 191-357
+.. GENERATED FROM PYTHON SOURCE LINES 198-364
 
 .. code-block:: Python
 
@@ -413,22 +420,22 @@ which encode nothing.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 358-370
+.. GENERATED FROM PYTHON SOURCE LINES 365-377
 
 Same answers as the shipped plugin
 ----------------------------------
 
-The shipped ``fse3d`` plugin is this one with more entries (resolution,
-acceleration, partial Fourier, Busse angles, view orders, wave-CAIPI). Its
-replies on the virtual console of lesson 1 match this plugin's for the
-entries both have; the shipped plugin states the partitions by their
-thickness, so the edits keep the 160 mm slab of ``fse3d``. TR and scan
-time agree exactly. The effective TE differs by a millisecond or two: the
-console designs within the gradient limits it derives for the
-prescription, which lengthen the echo spacing the Busse solve works with,
-while this page designs at the full limits of ``system``.
+The shipped ``fse3d`` plugin exposes additional parameters for resolution,
+acceleration, partial Fourier, Busse angles, view ordering and wave-CAIPI.
+Compare its replies, through the virtual console from lesson 1, with
+this example for the parameters shared by both plugins. The shipped
+plugin specifies partition thickness rather than count; the edits retain
+the 160 mm slab. TR and scan time agree exactly. Effective TE differs by a
+millisecond or two because the console derives gradient limits for the
+spatial prescription, increasing the echo spacing used in the Busse
+solution relative to the full limits of ``system`` used here.
 
-.. GENERATED FROM PYTHON SOURCE LINES 370-415
+.. GENERATED FROM PYTHON SOURCE LINES 377-422
 
 .. code-block:: Python
 
@@ -492,14 +499,14 @@ while this page designs at the full limits of ``system``.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 416-420
+.. GENERATED FROM PYTHON SOURCE LINES 423-427
 
 Latency
 -------
 
-An edit of the TE, as the operator makes it:
+Measure the latency of protocol evaluation for a change in effective TE:
 
-.. GENERATED FROM PYTHON SOURCE LINES 420-431
+.. GENERATED FROM PYTHON SOURCE LINES 427-438
 
 .. code-block:: Python
 
@@ -522,30 +529,32 @@ An edit of the TE, as the operator makes it:
 
  .. code-block:: none
 
-    validate: 90 ms, valid: True
+    validate: 126 ms, valid: True
     TE 53.8 ms, TR 1800 ms, echo spacing 4.39 ms, scan time 30.3 min
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 432-461
+.. GENERATED FROM PYTHON SOURCE LINES 439-470
 
-A fraction of the fitted train's time, for a protocol whose scan lasts
-more than half an hour: two short designs and some arithmetic. The
-largest share of a first call is dealing every train's views to find the
-heaviest; the scanner's warm design server keeps that train for the edits
-after it, as long as matrix, train length and sampling stay the same, so a
-TE or TR edit pays only the designs. The shipped ``fse3d`` plugin keeps the
-solve the same way, with :func:`pulserver.tools.memoized`: its angles depend
-on no TR, so one solve serves every TR the operator tries.
+The evaluation takes a fraction of the fitted train's generation time,
+even for a scan lasting over half an hour. Its main operations are two
+short representative designs and calculations over the view ordering.
+The first call is dominated by determining the train of maximum gradient
+energy. The warm design server caches that train while the relevant
+sampling, train length and ordering parameters remain unchanged.
+Subsequent compatible evaluations avoid recomputing the train selection.
+The shipped ``fse3d`` plugin similarly caches the Busse solution using
+:func:`pulserver.tools.memoized`, since the refocusing angles are independent
+of TR.
 
 Optional values for the console report
 --------------------------------------
 
-Besides the protocol, the scan time and the layouts, an
-:class:`~pulserver.design.Evaluation` takes a few optional values that the
-console only displays, next to the protocol, as a product sequence reports
-them. None of them changes the scan:
+In addition to the resolved protocol, estimated scan time and layouts,
+:class:`~pulserver.design.Evaluation` accepts optional display values.
+They provide additional protocol information at the console without
+modifying sequence generation:
 
 - ``echo_spacing``, in s: the spacing of the echoes of a train (FSE, EPI);
 - ``pixel_bandwidth``, in Hz: the receive bandwidth across one pixel, for a
@@ -555,12 +564,12 @@ them. None of them changes the scan:
   volume TR of an fMRI run;
 - ``info``: a note shown with a valid protocol.
 
-Left out, they are not shown. This plugin reports the echo spacing, read
-from the ``EchoSpacing`` definition of the bounding train, whose timing is
-the scan's. The reply carries the first three in ``validation.display``,
-the note in ``validation.info``:
+Omitted values are not displayed. This plugin obtains echo spacing from
+the ``EchoSpacing`` definition of the representative train, whose timing
+matches the complete design. The three numerical fields appear in
+``validation.display``; the note appears in ``validation.info``:
 
-.. GENERATED FROM PYTHON SOURCE LINES 461-463
+.. GENERATED FROM PYTHON SOURCE LINES 470-472
 
 .. code-block:: Python
 
@@ -579,17 +588,17 @@ the note in ``validation.info``:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 464-471
+.. GENERATED FROM PYTHON SOURCE LINES 473-480
 
 Evaluation against the generated design
 ---------------------------------------
 
-An approximate evaluation is valid only if it is exact or errs on the
-safe side. Check each piece against the scan ``generate()`` writes. A
-smaller protocol keeps the full design short enough for this page: 96 by
-64 views, 32 echoes per train.
+Check each approximation against the sequence from ``generate()``.
+Timing estimates should be accurate, and the inputs used for hardware
+estimates should be conservative. A reduced protocol limits the generation
+time of this example to 96 by 64 views with 32 acquired echoes per train.
 
-.. GENERATED FROM PYTHON SOURCE LINES 471-495
+.. GENERATED FROM PYTHON SOURCE LINES 480-504
 
 .. code-block:: Python
 
@@ -632,18 +641,20 @@ smaller protocol keeps the full design short enough for this page: 96 by
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 496-504
+.. GENERATED FROM PYTHON SOURCE LINES 505-515
 
-Scan time and TR are exact: the constant train lasts as long as the Busse
-train, and the noise prescan is the one ``generate()`` writes. The effective TE agrees to a fraction of a millisecond: the fit
-reshapes the signal along the train but keeps its contrast-equivalent TE
-where the solve put it.
+TR and scan time agree because the constant-angle and Busse trains have the
+same duration and both calculations include the same noise prescan.
+Effective TE agrees to within a fraction of a millisecond: the optimization
+refines the signal profile along the train while approximately preserving
+the contrast-equivalent TE of the EPG solution.
 
-The RF is a bound. The scanner computes SAR from the RF layout's energy,
-its pulses at the solve's RMS angle; the fitted angles the scan plays
-carry no more:
+The RF layout is constructed conservatively. Compare the RMS angle of the
+unfitted solution with that of the fitted train; for the same pulse shape,
+duration and count, their squared RMS angles are proportional to the
+refocusing RF energy:
 
-.. GENERATED FROM PYTHON SOURCE LINES 504-523
+.. GENERATED FROM PYTHON SOURCE LINES 515-534
 
 .. code-block:: Python
 
@@ -674,24 +685,26 @@ carry no more:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 524-527
+.. GENERATED FROM PYTHON SOURCE LINES 535-540
 
-The fit lowers the angles and keeps their energy within the solve's, so the
-SAR the scanner previews is never below what plays. The largest angle is the maximum the operator typed in both.
+In this comparison, the fitted RMS refocusing angle does not exceed that of
+the unfitted solution, and both use the same prescribed maximum angle.
+The evaluation layout is intended to provide a conservative RF estimate;
+the scanner still checks the generated design.
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 529-537
+.. GENERATED FROM PYTHON SOURCE LINES 542-550
 
 Exercise
 --------
 
-The constant train is designed at the centre and edge views only. Design
-it again at the views of a full train (``ry`` and ``rz`` of the sampling, with its calibration lines) and compare the
-largest gradient of the two with ``seq.waveforms()``. Which one bounds the
-scan's nerve stimulation, and why is the cheaper one enough?
+Generate a second constant-angle train with the full sampling factors
+(``ry``, ``rz``) and calibration lines. Use ``seq.waveforms()`` to
+compare the maximum gradient amplitudes with those of the representative
+train. Relate the comparison to the preliminary nerve stimulation check.
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 539-596
+.. GENERATED FROM PYTHON SOURCE LINES 552-610
 
 Options
 -------
@@ -706,13 +719,14 @@ Diffusion tables in the sequence
 --------------------------------
 
 
-A diffusion sequence plays a table of b-values and directions from a file.
-The console sends the table number (``UIParam.DIFFUSION_TABLE``), the largest
-b-value (``UIParam.DIFFUSION_BVALUES``) and the number of directions
-(``UIParam.DIFFUSION_DIRECTIONS``). The sequence function maps the number to a
-path with site constants and records it with
-:func:`pypulseqpp.io.set_diffusion_table`; the proxy reads the same file for
-the reconstruction (:ref:`offline-reconstruction`).
+A diffusion sequence can obtain its b-values and gradient directions
+from a diffusion table. The console sends the table number
+(``UIParam.DIFFUSION_TABLE``), maximum b-value
+(``UIParam.DIFFUSION_BVALUES``) and number of directions
+(``UIParam.DIFFUSION_DIRECTIONS``). The sequence function maps the table
+number to a file path using site-specific constants and records that file
+through :func:`pypulseqpp.io.set_diffusion_table`. The proxy reads the
+same file during MRD enrichment (:ref:`offline-reconstruction`).
 
 .. code-block:: python
 
@@ -751,15 +765,16 @@ This schematic example shows the diffusion metadata interface rather than
 a complete diffusion-weighted sequence. Directions are expressed in the
 logical gradient frame and rotate with the spatial prescription.
 
-.. GENERATED FROM PYTHON SOURCE LINES 598-612
+.. GENERATED FROM PYTHON SOURCE LINES 612-627
 
 Configuration keys
 ------------------
 
-Some settings go to the interpreter without a console widget: it reads them
-once while setting the scan up and never sends them back. They are
-:class:`~pulserver.protocol.ConfigKey` entries whose value is the ``int``
-itself. A 3D FSE asks for SAR burst limits this way:
+Configuration keys pass settings to the interpreter without an editable
+console parameter. The interpreter reads them during setup and does not
+return them in subsequent protocol requests. A
+:class:`~pulserver.protocol.ConfigKey` entry contains a literal integer value.
+For example, the 3D FSE plugin requests SAR burst mode:
 
 .. code-block:: pycon
 
@@ -768,18 +783,20 @@ itself. A 3D FSE asks for SAR burst limits this way:
    >>> f"{ConfigKey.ENABLE_SAR_BURST_MODE}"
    'enable_sar_burst_mode'
 
-.. GENERATED FROM PYTHON SOURCE LINES 614-647
+.. GENERATED FROM PYTHON SOURCE LINES 629-664
 
 Take-home
 ---------
 
-- When one TR is too slow to design, do not design it: split what
-  ``evaluate()`` reports by what each piece depends on.
-- Durations and gradients rarely depend on the expensive part (here the
-  angles): design a cheaper stand-in with the same timing and gradients.
-- What does depend on it (TE, RF energy): take the fast part of the
-  computation, and make sure it is exact or bounds the scan from above.
-- Check every approximation against ``generate()``, in a test.
+- If generating one TR is too expensive, identify the waveform and signal
+  properties needed for each evaluated quantity.
+- When timing and gradient waveforms are independent of strongly
+  computationally intensive optimization, use a representative design
+  that preserves those quantities.
+- For quantities that depend on the optimization (here effective TE and RF
+  energy), use the preliminary computation and verify its accuracy or
+  the conservativeness of the bound.
+- Compare evaluated quantities with ``generate()`` in plugin tests.
 
 Task statement
 --------------
@@ -804,7 +821,7 @@ Task statement
    against generate() exactly, the effective TE to a fraction of a
    millisecond, and that the scan's RMS angle does not exceed the preview's.
 
-.. GENERATED FROM PYTHON SOURCE LINES 649-654
+.. GENERATED FROM PYTHON SOURCE LINES 666-671
 
 API reference
 -------------
@@ -815,7 +832,7 @@ API reference
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 13.728 seconds)
+   **Total running time of the script:** (0 minutes 18.458 seconds)
 
 
 .. _sphx_glr_download_generated_gallery_01-course_05_fse_evaluate.py:

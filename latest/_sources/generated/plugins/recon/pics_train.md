@@ -1,6 +1,9 @@
 # `pics_train`
 
-``pics`` of the one image the readouts of a train fill, their place in the train (``ECO``) merged, one image per slice and loop position.
+Apply ``pics`` to acquisitions in which an echo train samples one image.
+
+Merge the echo counter (``ECO``) within each reconstruction unit, returning
+one image per slice and loop position.
 
 
 :::{admonition} Source

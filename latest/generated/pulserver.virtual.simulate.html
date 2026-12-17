@@ -521,10 +521,9 @@
 <dl class="py function">
 <dt class="sig sig-object py" id="pulserver.virtual.simulate">
 <span class="sig-prename descclassname"><span class="pre">pulserver.virtual.</span></span><span class="sig-name descname"><span class="pre">simulate</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/virtual/_fourier.html#simulate"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.virtual.simulate" title="Link to this definition">#</a></dt>
-<dd><p>Return every readout the cache beside a sequence file acquires of a phantom’s tissue.</p>
-<p>One <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">samples)</span></code> complex64 array per readout, in play order,
-demodulated, as <code class="docutils literal notranslate"><span class="pre">FourierPlayer</span></code> acquires them with the same
-arguments.</p>
+<dd><p>Simulate all readouts of a stored IR cache on the specified phantom tissue.</p>
+<p>Return demodulated <code class="docutils literal notranslate"><span class="pre">complex64</span></code> arrays of shape <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">samples)</span></code> in acquisition
+order, as computed by <code class="docutils literal notranslate"><span class="pre">FourierPlayer</span></code>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -570,7 +569,7 @@ isocentre by default.</p></li>
 
 <section id="gallery-examples-using-simulate">
 <h2>Gallery examples using <code class="docutils literal notranslate"><span class="pre">simulate</span></code><a class="headerlink" href="#gallery-examples-using-simulate" title="Link to this heading">#</a></h2>
-<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an ISMRMRD (MRD) stream: a header followed by one acquisition per readout. Pulserver enriches this stream with information from the Pulseq sequence before it reaches your reconstruction plugin. In this lesson, you inspect the stream and learn how to group readouts into reconstruction units. Lesson 7 uses these units to reconstruct images."><img alt="" src="../_images/sphx_glr_06_reconstruction_plugin_thumb.png" />
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an MRD stream consisting of a header and one acquisition per readout. Pulserver enriches this stream using the Pulseq design before the reconstruction plugin receives it. This lesson examines the MRD metadata and the grouping of readouts into reconstruction units. Lesson 7 uses these units to reconstruct images."><img alt="" src="../_images/sphx_glr_06_reconstruction_plugin_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/06_reconstruction_plugin.html"><span class="doc">6. MRD data received by the recon</span></a></p>
   <div class="sphx-glr-thumbnail-title">6. MRD data received by the recon</div>
 </div><div class="sphx-glr-thumbcontainer" tooltip="In this lesson, you write a reconstruction plugin that returns an image. You start with the inverse FFT and then replace the reconstruction hook with a regularized reconstruction from undersampled k-space, using bartorch. The same plugin interface can be used for non-Cartesian data."><img alt="" src="../_images/sphx_glr_07_recon_plugin_thumb.png" />

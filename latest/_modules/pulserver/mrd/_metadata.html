@@ -472,8 +472,8 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">user_parameter</span><span class="p">(</span><span class="n">metadata</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">default</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Return an MRD header user parameter by name, or ``default`` when absent.</span>
 
-<span class="sd">    The long, double, string and base64 collections are searched in that order;</span>
-<span class="sd">    the value is returned as the XML binding typed it.</span>
+<span class="sd">    The long, double, string and base64 collections are searched in that order. The</span>
+<span class="sd">    returned value retains its XML binding type.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -482,7 +482,7 @@
 <span class="sd">    name : str</span>
 <span class="sd">        Parameter name.</span>
 <span class="sd">    default : Any, default=None</span>
-<span class="sd">        Returned when no collection holds ``name``.</span>
+<span class="sd">        Value returned when no collection contains ``name``.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
@@ -534,7 +534,7 @@
 <div class="viewcode-block" id="diffusion_table">
 <a class="viewcode-back" href="../../../generated/pulserver.mrd.diffusion_table.html#pulserver.mrd.diffusion_table">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">diffusion_table</span><span class="p">(</span><span class="n">metadata</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sa">r</span><span class="sd">"""Return the diffusion table an MRD header states, or None when it states none.</span>
+<span class="w">    </span><span class="sa">r</span><span class="sd">"""Return the MRD header diffusion table, or None if absent.</span>
 
 <span class="sd">    Row ``i`` is the volume whose ``repetition`` counter is ``i``.</span>
 
@@ -626,7 +626,7 @@
 <div class="viewcode-block" id="has_acquisition_flag">
 <a class="viewcode-back" href="../../../generated/pulserver.mrd.has_acquisition_flag.html#pulserver.mrd.has_acquisition_flag">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">has_acquisition_flag</span><span class="p">(</span><span class="n">acquisition</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">flag</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Return whether an acquisition carries one flag.</span>
+<span class="w">    </span><span class="sd">"""Return whether a flag is set on an acquisition.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>

@@ -67,7 +67,7 @@
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="DesignIntake.close" href="pulserver.proxy.DesignIntake.close.html" />
-    <link rel="prev" title="Design.table" href="pulserver.proxy.Design.table.html" />
+    <link rel="prev" title="Design.sequence_waveforms" href="pulserver.proxy.Design.sequence_waveforms.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="latest" />
@@ -521,29 +521,28 @@
 <dt class="sig sig-object py" id="pulserver.proxy.DesignIntake">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pulserver.proxy.</span></span><span class="sig-name descname"><span class="pre">DesignIntake</span></span><a class="reference internal" href="../_modules/pulserver/proxy/_intake.html#DesignIntake"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.proxy.DesignIntake" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
-<p>Receives stored designs over HTTP into the design store the proxy reads.</p>
-<p><code class="docutils literal notranslate"><span class="pre">HEAD</span> <span class="pre">/designs/&lt;scan&gt;/&lt;id&gt;</span></code> answers 200 when the scan holds the design,
-which marks the scan as used for <a class="reference internal" href="pulserver.host.prune.html#pulserver.host.prune" title="pulserver.host.prune"><code class="xref py py-func docutils literal notranslate"><span class="pre">prune()</span></code></a>, and 404
-otherwise; <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/designs/&lt;scan&gt;/&lt;id&gt;</span></code> stores a bundle of
-<a class="reference internal" href="pulserver.host.DesignStore.pack.html#pulserver.host.DesignStore.pack" title="pulserver.host.DesignStore.pack"><code class="xref py py-meth docutils literal notranslate"><span class="pre">pack()</span></code></a> after checking every file against
-its manifest, and answers 201, or 200 for a design already stored. A bundle
-that is not the design its path names is refused with 400 and the reason. The
-endpoint is neither authenticated nor encrypted.</p>
+<p>HTTP endpoint receiving bundles of stored designs into the reconstruction design store.</p>
+<p><code class="docutils literal notranslate"><span class="pre">HEAD</span> <span class="pre">/designs/&lt;scan&gt;/&lt;id&gt;</span></code> returns 200 if the design exists and marks the scan as
+accessed for <a class="reference internal" href="pulserver.host.prune.html#pulserver.host.prune" title="pulserver.host.prune"><code class="xref py py-func docutils literal notranslate"><span class="pre">prune()</span></code></a>; otherwise it returns 404. <code class="docutils literal notranslate"><span class="pre">PUT</span>
+<span class="pre">/designs/&lt;scan&gt;/&lt;id&gt;</span></code> verifies a bundle from <a class="reference internal" href="pulserver.host.DesignStore.pack.html#pulserver.host.DesignStore.pack" title="pulserver.host.DesignStore.pack"><code class="xref py py-meth docutils literal notranslate"><span class="pre">pack()</span></code></a>
+against its manifest and stores it (201, or 200 if already present). An invalid bundle
+returns 400 with a diagnostic. The endpoint provides neither authentication nor
+encryption.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>store</strong> (<em>Path</em><em> | </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – Directory of scans; created when missing.</p></li>
 <li><p><strong>host</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>default='127.0.0.1'</em>) – Address to listen on; the loopback interface by default.</p></li>
 <li><p><strong>port</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>, </em><em>default=0</em>) – TCP port; 0 takes a free one.</p></li>
-<li><p><strong>received</strong> (<em>Callable</em><em>[</em><em>[</em><em>Path</em><em>]</em><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><em>object</em></a><em>]</em><em>, </em><em>default=None</em>) – Called with the directory of each design stored or found stored, in a
-thread of its own once the request is answered.</p></li>
+<li><p><strong>received</strong> (<em>Callable</em><em>[</em><em>[</em><em>Path</em><em>]</em><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><em>object</em></a><em>]</em><em>, </em><em>default=None</em>) – Callback receiving the directory of a new or existing design in a separate thread
+after the response.</p></li>
 </ul>
 </dd>
 </dl>
 <p class="rubric">Notes</p>
 <ul class="simple">
-<li><p>A proxy tabulates the design in <code class="docutils literal notranslate"><span class="pre">received</span></code>, ahead of the scan that plays
-it.</p></li>
+<li><p>The reconstruction proxy uses <code class="docutils literal notranslate"><span class="pre">received</span></code> to build the sequence table before
+acquisition.</p></li>
 </ul>
 <p class="rubric">Examples</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span>
@@ -565,16 +564,16 @@ it.</p></li>
 <td><p>Stop serving and release the port.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="pulserver.proxy.DesignIntake.start.html#pulserver.proxy.DesignIntake.start" title="pulserver.proxy.DesignIntake.start"><code class="xref py py-obj docutils literal notranslate"><span class="pre">start</span></code></a></p></td>
-<td><p>Serve requests in a thread of its own until <a class="reference internal" href="pulserver.proxy.DesignIntake.close.html#pulserver.proxy.DesignIntake.close" title="pulserver.proxy.DesignIntake.close"><code class="xref py py-meth docutils literal notranslate"><span class="pre">close()</span></code></a>.</p></td>
+<td><p>Serve requests in a dedicated thread until <a class="reference internal" href="pulserver.proxy.DesignIntake.close.html#pulserver.proxy.DesignIntake.close" title="pulserver.proxy.DesignIntake.close"><code class="xref py py-meth docutils literal notranslate"><span class="pre">close()</span></code></a> is called.</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p class="rubric">Attributes</p>
+<p class="rubric">Other attributes</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.proxy.DesignIntake.port.html#pulserver.proxy.DesignIntake.port" title="pulserver.proxy.DesignIntake.port"><code class="xref py py-obj docutils literal notranslate"><span class="pre">port</span></code></a></p></td>
-<td><p>Port the intake listens on.</p></td>
+<td><p>Listening TCP port.</p></td>
 </tr>
 </tbody>
 </table>
@@ -593,12 +592,12 @@ it.</p></li>
                   
 <div class="prev-next-area">
     <a class="left-prev"
-       href="pulserver.proxy.Design.table.html"
+       href="pulserver.proxy.Design.sequence_waveforms.html"
        title="previous page">
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">Design.table</p>
+        <p class="prev-next-title">Design.sequence_waveforms</p>
       </div>
     </a>
     <a class="right-next"

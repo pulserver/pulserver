@@ -521,24 +521,23 @@
 <dl class="py function">
 <dt class="sig sig-object py" id="pulserver.tools.memoized">
 <span class="sig-prename descclassname"><span class="pre">pulserver.tools.</span></span><span class="sig-name descname"><span class="pre">memoized</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/tools/_kept.html#memoized"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.tools.memoized" title="Link to this definition">#</a></dt>
-<dd><p>Return <code class="docutils literal notranslate"><span class="pre">compute()</span></code>, kept for the later calls of a warm design server under <code class="docutils literal notranslate"><span class="pre">kind</span></code> and <code class="docutils literal notranslate"><span class="pre">key</span></code>.</p>
-<p>A warm design server answers each call in a child process that ends with
-it; a value kept here is read back by every later call of that server,
-and by none after it stops. Outside a server, <code class="docutils literal notranslate"><span class="pre">compute</span></code> runs on every
-call. <code class="docutils literal notranslate"><span class="pre">key</span></code> names everything the value depends on, the design limits
-among them, and <code class="docutils literal notranslate"><span class="pre">kind</span></code> keeps one plugin’s entries apart from
-another’s.</p>
+<dd><p>Reuse a computed value across calls to the current warm design server.</p>
+<p>Each server call executes in a separate child process. The cached value
+persists across calls within that server’s lifetime. Outside a warm
+server, every invocation runs <code class="docutils literal notranslate"><span class="pre">compute</span></code>. The key must include all
+dependencies, including design limits; <code class="docutils literal notranslate"><span class="pre">kind</span></code> separates the entries
+of different plugins.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>kind</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – The kind of entry, one per quantity a plugin keeps.</p></li>
-<li><p><strong>key</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – What the value depends on.</p></li>
-<li><p><strong>compute</strong> (<em>callable</em>) – Returns the value, which JSON holds: a value read back is the
-JSON round trip of the one computed, tuples as lists.</p></li>
+<li><p><strong>kind</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – Cache namespace for the quantity.</p></li>
+<li><p><strong>key</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – Identifier including all dependencies of the computed value.</p></li>
+<li><p><strong>compute</strong> (<em>callable</em>) – Returns a JSON-serializable value; cached values follow JSON
+round-trip semantics (e.g. tuples become lists).</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>The value kept under <code class="docutils literal notranslate"><span class="pre">key</span></code>, else that of <code class="docutils literal notranslate"><span class="pre">compute()</span></code>.</p>
+<dd class="field-even"><p>Cached value if present, otherwise the result of <code class="docutils literal notranslate"><span class="pre">compute()</span></code>.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)">object</a></p>
@@ -554,7 +553,7 @@ JSON round trip of the one computed, tuples as lists.</p></li>
 
 <section id="gallery-examples-using-memoized">
 <h2>Gallery examples using <code class="docutils literal notranslate"><span class="pre">memoized</span></code><a class="headerlink" href="#gallery-examples-using-memoized" title="Link to this heading">#</a></h2>
-<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="In lesson 3 evaluate() designed one TR of a gradient echo and counted the rest. In a 3D fast spin echo with variable refocusing angles, a TR contains an entire echo train. Optimizing the refocusing angles takes too long to repeat for every protocol edit."><img alt="" src="../_images/sphx_glr_05_fse_evaluate_thumb.png" />
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="Lesson 3 evaluated a gradient-echo protocol from a representative repetition. In 3D fast spin echo with variable refocusing angles, a repetition contains an entire echo train, and optimizing its refocusing angles for every protocol edit is computationally expensive."><img alt="" src="../_images/sphx_glr_05_fse_evaluate_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/05_fse_evaluate.html"><span class="doc">5. 3D FSE with an approximate evaluate()</span></a></p>
   <div class="sphx-glr-thumbnail-title">5. 3D FSE with an approximate evaluate()</div>
 </div></div></section>

@@ -520,22 +520,21 @@
 <dl class="py method">
 <dt class="sig sig-object py" id="pulserver.design.Protocol.replace">
 <span class="sig-prename descclassname"><span class="pre">Protocol.</span></span><span class="sig-name descname"><span class="pre">replace</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/design/_entries.html#Protocol.replace"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.design.Protocol.replace" title="Link to this definition">#</a></dt>
-<dd><p>Return a protocol holding <code class="docutils literal notranslate"><span class="pre">changes</span></code> in place of the values they name.</p>
-<p>The values are in argument units, and a time given in seconds no
-longer shows a preset.</p>
+<dd><p>Return a new protocol with selected values replaced.</p>
+<p>Replacement values use sequence-function units. Replacing a time value
+with seconds clears its timing preset.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>changes</strong> (Mapping[<code class="docutils literal notranslate"><span class="pre">ProtocolKey</span></code>, Any]) – New values by key, in argument units.</p>
+<dd class="field-odd"><p><strong>changes</strong> (Mapping[<code class="docutils literal notranslate"><span class="pre">ProtocolKey</span></code>, Any]) – Replacement values in sequence-function units, by protocol key.</p>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>A new protocol; this one is unchanged.</p>
+<dd class="field-even"><p>New protocol; the original is unchanged.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference internal" href="pulserver.design.Protocol.html#pulserver.design.Protocol" title="pulserver.design.Protocol">Protocol</a></p>
+<dd class="field-odd"><p><a class="reference internal" href="pulserver.design.Protocol.html#pulserver.design.Protocol" title="pulserver.design.Protocol">pulserver.design.Protocol</a></p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If a key is not in the protocol, or a choice is not one of its
-    options.</p>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If a key is absent from the protocol or a choice is not available.</p>
 </dd>
 </dl>
 <p class="rubric">Examples</p>

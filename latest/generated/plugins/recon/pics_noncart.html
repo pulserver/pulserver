@@ -507,11 +507,19 @@
                   
   <section class="tex2jax_ignore mathjax_ignore" id="pics-noncart">
 <h1><code class="docutils literal notranslate"><span class="pre">pics_noncart</span></code><a class="headerlink" href="#pics-noncart" title="Link to this heading">#</a></h1>
-<p>Coil maps by nonlinear inversion (<code class="docutils literal notranslate"><span class="pre">bart</span> <span class="pre">nlinv</span> <span class="pre">--phase-pole</span> <span class="pre">6</span> <span class="pre">-t</span></code>), then a wavelet-regularised non-Cartesian <code class="docutils literal notranslate"><span class="pre">pics</span></code> solve (<code class="docutils literal notranslate"><span class="pre">bart</span> <span class="pre">pics</span> <span class="pre">-t</span></code>), one image per slice and loop position.</p>
+<p>Reconstruct non-Cartesian data with wavelet-regularized PICS.</p>
+<p>Estimate coil sensitivities by nonlinear inversion and reconstruct with
+bartorch (corresponding BART commands: <code class="docutils literal notranslate"><span class="pre">bart</span> <span class="pre">nlinv</span> <span class="pre">--phase-pole</span> <span class="pre">6</span> <span class="pre">-t</span></code> and <code class="docutils literal notranslate"><span class="pre">bart</span> <span class="pre">pics</span> <span class="pre">-t</span></code>).
+Return one image per slice and loop position.</p>
 <p>Paired with: <a class="reference internal" href="../sequences/gre_radial2d.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">gre_radial2d</span></code></span></a>, <a class="reference internal" href="../sequences/gre_spiral2d.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">gre_spiral2d</span></code></span></a>, <a class="reference internal" href="../sequences/gre_stack_of_spirals3d.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">gre_stack_of_spirals3d</span></code></span></a>, <a class="reference internal" href="../sequences/gre_stack_of_stars3d.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">gre_stack_of_stars3d</span></code></span></a>, <a class="reference internal" href="../sequences/se_radial2d.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">se_radial2d</span></code></span></a>, <a class="reference internal" href="../sequences/se_spiral2d.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">se_spiral2d</span></code></span></a>.</p>
 <div class="dropdown admonition">
 <p class="admonition-title">Source</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="sd">"""Coil maps by nonlinear inversion (``bart nlinv --phase-pole 6 -t``), then a wavelet-regularised non-Cartesian ``pics`` solve (``bart pics -t``), one image per slice and loop position."""</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="sd">"""Reconstruct non-Cartesian data with wavelet-regularized PICS.</span>
+
+<span class="sd">Estimate coil sensitivities by nonlinear inversion and reconstruct with</span>
+<span class="sd">bartorch (corresponding BART commands: ``bart nlinv --phase-pole 6 -t`` and ``bart pics -t``).</span>
+<span class="sd">Return one image per slice and loop position.</span>
+<span class="sd">"""</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">pulserver.recon.handlers.pics_noncart</span><span class="w"> </span><span class="kn">import</span> <span class="n">PLUGIN</span>  <span class="c1"># noqa: F401</span>
 </pre></div>

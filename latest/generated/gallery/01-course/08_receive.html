@@ -556,9 +556,9 @@ then demonstrates how plugins share calibration between series of an exam.</p>
 </div>
 <section id="simulated-series">
 <h2>Simulated series<a class="headerlink" href="#simulated-series" title="Link to this heading">#</a></h2>
-<p>We use the <code class="docutils literal notranslate"><span class="pre">gre2d</span></code> sequence from lesson 3 with 64
-phase-encoding lines and simulate a 32-channel head array with correlated
-noise. The noise prescan precedes the imaging readouts.</p>
+<p>Simulate the <code class="docutils literal notranslate"><span class="pre">gre2d</span></code> sequence from lesson 3 with 64 phase-encoding
+lines, using a 32-channel head array and correlated receiver noise.
+The noise prescan precedes the imaging readouts.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="kn">import</span><span class="w"> </span><span class="nn">ismrmrd</span><span class="w">
 </span><span class="w">
 </span><span class="n">dataset</span> <span class="o">=</span> <span class="n">ismrmrd</span><span class="o">.</span><span class="n">Dataset</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><a class="sphx-glr-backref-module-pathlib sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.PosixPath" title="pathlib.PosixPath"><span class="n">series</span></a><span class="p">)</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">dataset</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">create_if_needed</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span><span class="w">
@@ -574,19 +574,22 @@ each: 32 channels x 256 samples
 </section>
 <section id="gadget-chain">
 <h2>Gadget chain<a class="headerlink" href="#gadget-chain" title="Link to this heading">#</a></h2>
-<p>The gadgets of the shipped <code class="docutils literal notranslate"><span class="pre">pics</span></code> reconstruction, in order:</p>
+<p>The plugin uses the following gadgets from the shipped <code class="docutils literal notranslate"><span class="pre">pics</span></code>
+reconstruction, in the indicated order:</p>
 <ol class="arabic simple">
 <li><p><a class="reference internal" href="../../pulserver.recon.Prewhiten.html#pulserver.recon.Prewhiten" title="pulserver.recon.Prewhiten"><code class="xref py py-class docutils literal notranslate"><span class="pre">Prewhiten</span></code></a> consumes the noise readouts and
-computes <span class="math notranslate nohighlight">\(W\)</span> with <span class="math notranslate nohighlight">\(W \Psi W^H = I\)</span> for the noise
-covariance <span class="math notranslate nohighlight">\(\Psi\)</span> (<code class="docutils literal notranslate"><span class="pre">bartorch.tools.whiten</span></code>), then applies it
-to every readout.</p></li>
-<li><p><a class="reference internal" href="../../pulserver.recon.CompressChannels.html#pulserver.recon.CompressChannels" title="pulserver.recon.CompressChannels"><code class="xref py py-class docutils literal notranslate"><span class="pre">CompressChannels</span></code></a> projects onto 6 virtual
-channels (<code class="docutils literal notranslate"><span class="pre">bartorch.tools.cc</span></code>), with a basis from the readouts up
-to the k-space centre.</p></li>
-<li><p><a class="reference internal" href="../../pulserver.recon.ZeroFillAsymmetricEcho.html#pulserver.recon.ZeroFillAsymmetricEcho" title="pulserver.recon.ZeroFillAsymmetricEcho"><code class="xref py py-class docutils literal notranslate"><span class="pre">ZeroFillAsymmetricEcho</span></code></a> completes a partial
-echo to a full one; this scan reads full echoes, so it hands them on.</p></li>
-<li><p><a class="reference internal" href="../../pulserver.recon.RemoveReadoutOversampling.html#pulserver.recon.RemoveReadoutOversampling" title="pulserver.recon.RemoveReadoutOversampling"><code class="xref py py-class docutils literal notranslate"><span class="pre">RemoveReadoutOversampling</span></code></a> crops to 128
-samples.</p></li>
+estimates the whitening matrix <span class="math notranslate nohighlight">\(W\)</span> from the noise covariance
+<span class="math notranslate nohighlight">\(\Psi\)</span>, so that <span class="math notranslate nohighlight">\(W \Psi W^H = I\)</span>
+(<code class="docutils literal notranslate"><span class="pre">bartorch.tools.whiten</span></code>). It applies the matrix to subsequent
+non-noise readouts.</p></li>
+<li><p><a class="reference internal" href="../../pulserver.recon.CompressChannels.html#pulserver.recon.CompressChannels" title="pulserver.recon.CompressChannels"><code class="xref py py-class docutils literal notranslate"><span class="pre">CompressChannels</span></code></a> projects data onto 6 virtual
+channels (<a href="#id1"><span class="problematic" id="id2">``</span></a>bartorch.tools.cc`), using a basis estimated from the
+readouts through the centre of k-space.</p></li>
+<li><p><a class="reference internal" href="../../pulserver.recon.ZeroFillAsymmetricEcho.html#pulserver.recon.ZeroFillAsymmetricEcho" title="pulserver.recon.ZeroFillAsymmetricEcho"><code class="xref py py-class docutils literal notranslate"><span class="pre">ZeroFillAsymmetricEcho</span></code></a> extends a partial
+echo to a symmetric echo by zero-filling. Readouts in this sequence
+already contain the complete echo.</p></li>
+<li><p><a class="reference internal" href="../../pulserver.recon.RemoveReadoutOversampling.html#pulserver.recon.RemoveReadoutOversampling" title="pulserver.recon.RemoveReadoutOversampling"><code class="xref py py-class docutils literal notranslate"><span class="pre">RemoveReadoutOversampling</span></code></a> removes
+oversampling and reduces each readout to 128 samples.</p></li>
 </ol>
 <p>Whitening precedes compression so the compression basis is estimated in the
 prewhitened channel space.</p>
@@ -668,14 +671,15 @@ compressed:  64 readouts, 6 x 256
    cropped:  64 readouts, 6 x 128
 </pre></div>
 </div>
-<p>96 readouts arrive with 32 channels. Prewhitening consumes the 32 noise
-readouts. The 64 lines leave with 6 channels and 128 samples.</p>
+<p>The 96 input acquisitions contain 32 receiver channels each. The 32 noise
+acquisitions are consumed by the prewhitening gadget. After the complete gadget
+chain, the 64 imaging readouts contain 6 virtual channels and 128 samples each.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="tuple"><span class="n">shape</span></a><span class="p">,</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="int"><span class="n">size</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">timing</span></a><span class="p">[</span><span class="s2">&quot;</span><span class="s2">buffer</span><span class="s2">&quot;</span><span class="p">]</span><span class="w">
 </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="s2">buffer recon receives: </span><span class="si">{</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="tuple"><span class="n">shape</span></a><span class="si">}</span><span class="s2">, </span><span class="si">{</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="int"><span class="n">size</span></a><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">1e6</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> MB</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="s2">recon after the last line: </span><span class="si">{</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">timing</span></a><span class="p">[</span><span class="s1">'</span><span class="s1">recon</span><span class="s1">'</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> s</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
 <img src="../../../_images/sphx_glr_08_receive_001.png" srcset="../../../_images/sphx_glr_08_receive_001.png" alt="noise, as received, noise, whitened, image, 6 virtual channels" class = "sphx-glr-single-img"/><div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>buffer recon receives: (6, 64, 128), 0.39 MB
-recon after the last line: 0.09 s
+recon after the last line: 0.13 s
 </pre></div>
 </div>
 <p>Left: noise correlations between receiver channels. Middle: after applying
@@ -686,17 +690,20 @@ been consumed. This reduces the size of the active buffers.</p>
 </section>
 <section id="exercise">
 <h2>Exercise<a class="headerlink" href="#exercise" title="Link to this heading">#</a></h2>
-<p>Move <code class="docutils literal notranslate"><span class="pre">RemoveReadoutOversampling</span></code> to the front. What changes, and why
-keep it last?</p>
+<p>Move <code class="docutils literal notranslate"><span class="pre">RemoveReadoutOversampling</span></code> to the front of the chain. Compare
+the intermediate readout shapes with those of the original chain. Explain
+why readout-oversampling removal normally follows the other gadgets.</p>
 </section>
 <section id="readout-gadgets">
 <h2>Readout gadgets<a class="headerlink" href="#readout-gadgets" title="Link to this heading">#</a></h2>
-<p>Two gadgets bring readouts to the reconstruction matrix, in this order.
-<a class="reference internal" href="../../pulserver.recon.ZeroFillAsymmetricEcho.html#pulserver.recon.ZeroFillAsymmetricEcho" title="pulserver.recon.ZeroFillAsymmetricEcho"><code class="xref py py-class docutils literal notranslate"><span class="pre">ZeroFillAsymmetricEcho</span></code></a> zero-fills a partial echo to be
-symmetric about <code class="docutils literal notranslate"><span class="pre">center_sample</span></code> and marks the zeros discarded.
-<a class="reference internal" href="../../pulserver.recon.RemoveReadoutOversampling.html#pulserver.recon.RemoveReadoutOversampling" title="pulserver.recon.RemoveReadoutOversampling"><code class="xref py py-class docutils literal notranslate"><span class="pre">RemoveReadoutOversampling</span></code></a> crops to the readout field
-of view. A gadget states the echo it returns through <code class="docutils literal notranslate"><span class="pre">center_sample</span></code>,
-<code class="docutils literal notranslate"><span class="pre">discard_pre</span></code> and <code class="docutils literal notranslate"><span class="pre">discard_post</span></code> of its (copied) acquisition:</p>
+<p>The echo-conditioning gadgets prepare readouts for the reconstruction matrix.
+<a class="reference internal" href="../../pulserver.recon.ZeroFillAsymmetricEcho.html#pulserver.recon.ZeroFillAsymmetricEcho" title="pulserver.recon.ZeroFillAsymmetricEcho"><code class="xref py py-class docutils literal notranslate"><span class="pre">ZeroFillAsymmetricEcho</span></code></a> zero-fills an asymmetric
+echo to produce a symmetric readout about <code class="docutils literal notranslate"><span class="pre">center_sample</span></code> and records
+which samples were padded in the discard fields.
+<a class="reference internal" href="../../pulserver.recon.RemoveReadoutOversampling.html#pulserver.recon.RemoveReadoutOversampling" title="pulserver.recon.RemoveReadoutOversampling"><code class="xref py py-class docutils literal notranslate"><span class="pre">RemoveReadoutOversampling</span></code></a> then crops the image
+along the readout direction to the prescribed field of view. A gadget
+updates <code class="docutils literal notranslate"><span class="pre">center_sample</span></code>, <code class="docutils literal notranslate"><span class="pre">discard_pre</span></code> and <code class="docutils literal notranslate"><span class="pre">discard_post</span></code> in
+its copy of the acquisition:</p>
 <div class="highlight-pycon notranslate"><div class="highlight"><pre><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">ismrmrd</span><span class="w">
 </span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span><span class="w">
 </span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">pulserver</span><span class="w"> </span><span class="kn">import</span> <span class="n">recon</span><span class="w">
@@ -772,10 +779,10 @@ such as <code class="docutils literal notranslate"><span class="pre">bartorch.ap
 </span>        <span class="c1"># A real plugin would use the maps in its image reconstruction.</span><span class="w">
 </span>        <span class="k">return</span> <span class="kc">None</span><span class="w">
 </span></pre></div></div>
-<p>The scanner runtime supplies the appropriate context to each plugin hook.
-We can reproduce the exchange offline by creating separate contexts with
-the same exam cache. Notice that the second series requests the maps
-without providing an estimator.</p>
+<p>The reconstruction runtime supplies each hook with its series context.
+Offline, separate contexts can reference the same exam cache to reproduce
+this exchange. The second series requests the cached sensitivity maps
+without supplying a map estimator.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><a class="sphx-glr-backref-module-pulserver-recon sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../pulserver.recon.ExamCache.html#pulserver.recon.ExamCache" title="pulserver.recon.ExamCache"><span class="n">exam</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-pulserver-recon sphx-glr-backref-type-py-class reference internal" href="../../pulserver.recon.ExamCache.html#pulserver.recon.ExamCache" title="pulserver.recon.ExamCache"><span class="n">recon</span><span class="o">.</span><span class="n">ExamCache</span></a><span class="p">(</span><span class="s2">&quot;</span><span class="s2">calibration-demo</span><span class="s2">&quot;</span><span class="p">,</span> <a class="sphx-glr-backref-module-pathlib sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.PosixPath" title="pathlib.PosixPath"><span class="n">work</span></a> <span class="o">/</span> <span class="s2">&quot;</span><span class="s2">exam-cache</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span><a class="sphx-glr-backref-module-pulserver-recon sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../pulserver.recon.ReconContext.html#pulserver.recon.ReconContext" title="pulserver.recon.ReconContext"><span class="n">first_context</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-pulserver-recon sphx-glr-backref-type-py-class reference internal" href="../../pulserver.recon.ReconContext.html#pulserver.recon.ReconContext" title="pulserver.recon.ReconContext"><span class="n">recon</span><span class="o">.</span><span class="n">ReconContext</span></a><span class="p">(</span><a class="sphx-glr-backref-module-types sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/library/types.html#types.SimpleNamespace" title="types.SimpleNamespace"><span class="n">header</span></a><span class="o">=</span><a class="sphx-glr-backref-module-types sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/library/types.html#types.SimpleNamespace" title="types.SimpleNamespace"><span class="n">header</span></a><span class="p">,</span> <a class="sphx-glr-backref-module-pulserver-recon sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../pulserver.recon.ExamCache.html#pulserver.recon.ExamCache" title="pulserver.recon.ExamCache"><span class="n">exam</span></a><span class="o">=</span><a class="sphx-glr-backref-module-pulserver-recon sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../pulserver.recon.ExamCache.html#pulserver.recon.ExamCache" title="pulserver.recon.ExamCache"><span class="n">exam</span></a><span class="p">)</span><span class="w">
 </span><a class="sphx-glr-backref-module-pulserver-recon sphx-glr-backref-type-py-class reference internal" href="../../pulserver.recon.ReconPlugin.html#pulserver.recon.ReconPlugin" title="pulserver.recon.ReconPlugin"><span class="n">Calibrate</span></a><span class="p">(</span><span class="p">)</span><span class="o">.</span><span class="n">recon</span><span class="p">(</span><a class="sphx-glr-backref-module-pulserver-recon sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../pulserver.recon.ReconContext.html#pulserver.recon.ReconContext" title="pulserver.recon.ReconContext"><span class="n">first_context</span></a><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">imaging</span><span class="s2">&quot;</span><span class="p">,</span> <a class="sphx-glr-backref-module-pulserver-recon sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../pulserver.recon.ReconData.html#pulserver.recon.ReconData" title="pulserver.recon.ReconData"><span class="n">calibration_unit</span></a><span class="p">)</span><span class="w">
@@ -810,10 +817,10 @@ calibration reuse, map resampling and compatibility.</p>
 </section>
 <section id="encoding-spaces-and-labels">
 <h2>Encoding spaces and labels<a class="headerlink" href="#encoding-spaces-and-labels" title="Link to this heading">#</a></h2>
-<p><a class="reference internal" href="../../pulserver.mrd.EncodingSpace.html#pulserver.mrd.EncodingSpace" title="pulserver.mrd.EncodingSpace"><code class="xref py py-class docutils literal notranslate"><span class="pre">EncodingSpace</span></code></a> describes the buffer layout of one
-encoding space of the MRD header, and
-<a class="reference internal" href="../../pulserver.mrd.acquisition_label.html#pulserver.mrd.acquisition_label" title="pulserver.mrd.acquisition_label"><code class="xref py py-func docutils literal notranslate"><span class="pre">acquisition_label()</span></code></a> reads one label of an acquisition by
-its MRD field name, the way a gadget does:</p>
+<p>The <a class="reference internal" href="../../pulserver.mrd.EncodingSpace.html#pulserver.mrd.EncodingSpace" title="pulserver.mrd.EncodingSpace"><code class="xref py py-class docutils literal notranslate"><span class="pre">EncodingSpace</span></code></a> class describes the buffer layout
+of one encoding space in the MRD header.
+<a class="reference internal" href="../../pulserver.mrd.acquisition_label.html#pulserver.mrd.acquisition_label" title="pulserver.mrd.acquisition_label"><code class="xref py py-func docutils literal notranslate"><span class="pre">acquisition_label()</span></code></a> retrieves an acquisition’s
+encoding counter by its MRD field name, as a gadget can do:</p>
 <div class="highlight-pycon notranslate"><div class="highlight"><pre><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">pulserver</span><span class="nn">.</span><span class="nn">mrd</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">mrd</span><span class="w">
 </span><span class="gp">&gt;&gt;&gt; </span><a class="sphx-glr-backref-module-types sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/library/types.html#types.SimpleNamespace" title="types.SimpleNamespace"><span class="n">space</span></a> <span class="o">=</span> <span class="n">mrd</span><span class="o">.</span><span class="n">EncodingSpace</span><span class="p">(</span><span class="w">
 </span><span class="gp">... </span>    <span class="n">index</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">coils</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">readout</span><span class="o">=</span><span class="mi">64</span><span class="p">,</span> <span class="n">phase_encodes</span><span class="o">=</span><span class="mi">32</span><span class="p">,</span> <span class="n">partitions</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span><span class="w">
@@ -828,7 +835,7 @@ its MRD field name, the way a gadget does:</p>
 <ul class="simple">
 <li><p>Gadgets operate before buffering, reducing the data that the reconstruction
 hook must handle.</p></li>
-<li><p>Prewhitening requires a noise measurement from the series or the exam.</p></li>
+<li><p>Use noise measurements from the series or exam for prewhitening.</p></li>
 <li><p>Compress before estimating coil sensitivity maps, so the maps and data
 occupy the same channel space.</p></li>
 <li><p>Keep per-series computations on the context; share calibration between
@@ -859,7 +866,7 @@ each gadget with a pass-through gadget, the channel noise correlation
 before and after whitening, and the size of the buffer recon receives.
 </pre></div>
 </div>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 5.093 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 7.482 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-generated-gallery-01-course-08-receive-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../../_downloads/2200454540995d22ebd358ec40cc5bb8/08_receive.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">08_receive.ipynb</span></code></a></p>

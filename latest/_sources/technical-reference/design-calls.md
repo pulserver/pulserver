@@ -1,368 +1,432 @@
 # Design call implementation
 
-Limits, server caches, sequence description and design intake. Commands are in
-{doc}`../user-guide/running`, the interface in {doc}`../api/host`.
+This page specifies the design constraints, caching, sequence description and
+design intake. The commands and their Python interfaces are described in
+{doc}`../user-guide/running` and {doc}`../api/host`, respectively.
 
 ## Peak B1
 
-`max_b1` is the peak B1 the transmit chain allows and `design_max_b1` the peak
-the pulses are designed to, both in µT; a `design_max_b1` above `max_b1`
-leaves `max_b1`. pypulseqpp's selective and non-selective excitation and
-refocusing modules keep their duration while the pulse peaks within
-`pypulseqpp.MAX_B1_DERATE` of the lower of the two. Otherwise they are
-lengthened, flip angle and time-bandwidth product held, until it does: the
-energy of the pulse falls with its peak and its share of the TR grows.
-The adiabatic inversions, the fat inversion and the T2 preparation are
-lengthened at their adiabaticity up to `ADIABATIC_MAX_STRETCH` times their
-duration, then lowered in adiabaticity to no less than `ADIABATICITY_FLOOR` of
-it, both set by pypulseqpp's excitation modules; below that the protocol
-is invalid. The shortest TE and TR a plugin reports follow, and an echo
-spacing or TE given explicitly that a longer pulse no longer fits makes the
-protocol invalid. Spectral, spectral-spatial, two-dimensional, multiband,
-saturation and diffusion-preparation pulses are designed as given.
+`max_b1` is the maximum peak B1 permitted by the transmit chain, and
+`design_max_b1` is the peak B1 limit requested for sequence design, both in µT.
+The effective design limit is the lower of these two values. The selective
+and non-selective excitation and refocusing modules in pypulseqpp preserve the
+pulse duration if the peak B1 is within the effective limit after application
+of `pypulseqpp.MAX_B1_DERATE`. Otherwise, the modules increase the duration
+until the limit is satisfied while preserving the flip angle and time-bandwidth
+product. This decreases RF pulse energy but increases the fraction of TR required
+for the pulse.
+
+Adiabatic inversion pulses, fat inversion and T2 preparation are stretched
+while maintaining their adiabaticity, up to a factor of
+`ADIABATIC_MAX_STRETCH`. If necessary, the adiabaticity is then reduced to a
+fraction no lower than `ADIABATICITY_FLOOR` of its original value. Both constants
+are defined by the pypulseqpp excitation modules. If these constraints cannot
+be satisfied, the protocol is invalid. The plugin calculates the minimum TE
+and TR using the resulting pulse durations; an explicitly prescribed echo
+spacing or TE is invalid if the pulses cannot fit. Spectral, spectral-spatial,
+two-dimensional, multiband, saturation and diffusion-preparation pulses are
+designed without this adjustment.
 
 ### Peak B1 by module role
 
-`design_b1_by_role` is the floor of the scanner's peak-B1 search as a fraction
-of `max_b1`. With it, a `design_max_b1` below `max_b1` is split across the
-module roles of the request:
+`design_b1_by_role` defines the minimum peak B1 for the scanner's search as a
+fraction of `max_b1`. When this option is enabled and `design_max_b1` is
+below `max_b1`, the design service varies the limit by module role:
 
-- A role is in slack when its pulses, fitted to the floor of their own peak,
-  change no value the plugin reports but the scan time (TE, TE2, TR, TI, echo
-  train; a prescan's own period may grow).
-- The other roles, and pulses of no module, are critical.
-- A role whose pulses a peak-B1 ceiling does not lengthen is in neither group.
+- A slack role contains pulses for which reducing the peak B1 to the minimum
+  fraction of the role's own peak affects none of the reported parameters
+  (TE, TE2, TR, TI and echo train) except the estimated scan time.
+  The period of a prescan may increase.
+- Other roles and pulses not associated with a module are critical.
+- Roles whose pulse durations do not increase under a peak B1 limit are
+  assigned to neither group.
 
-As `design_max_b1` falls from `max_b1` to the floor, the slack roles are lowered
-first, each from its own peak to the floor of it, over their share of the
-evaluation's RF energy, and the critical roles over the rest, to the floor of
-`max_b1`. The cap of the critical roles, which pulses of no module take too, is
-never below `design_max_b1`, so a prescan pulse the evaluation does not play
-is derated at most as without the split. Each cap falls with `design_max_b1`,
-so a search over it stays a search over one value, and at the floor every role
-is at least as low as a scan-wide `design_max_b1` would leave it.
+As `design_max_b1` decreases from `max_b1` to the minimum value, the
+peak B1 limits for slack roles decrease first, from each role's own peak
+to the corresponding fraction of that peak. This part of the interval
+is proportional to their fraction of the evaluated RF energy. The remaining
+part of the interval reduces the limit on critical roles to the minimum
+fraction of `max_b1`.
 
-The roles are found by evaluating the request once per role: once per request
-a design call designs, while a validation of a request not planned before
-takes the last plan of its plugin variant. `plan_b1_roles` set to 1 plans
-afresh.
+The limit on critical roles (including pulses outside modules) is at least
+`design_max_b1`. A prescan pulse not included in the evaluation is therefore
+subject to a reduction no greater than under the scan-wide limit. Each role's
+limit decreases monotonically with `design_max_b1`, so the scanner can still
+search over one variable. At the minimum value, every role has a limit at
+most equal to the corresponding scan-wide limit.
+
+The design service first evaluates at the full peak B1 and then at the
+minimum peak for each role, once per generated design request. Validation of a request without a
+cached plan uses the last plan for the corresponding plugin variant.
+Setting `plan_b1_roles` to 1 forces recomputation.
 
 ## Gradient and slew limits
 
-A design limit above the scanner's leaves the scanner's, and one left out is
-the scanner's; a design dead time below the scanner's leaves the scanner's.
-The design dead times are the room a playout needs around an RF pulse or a
-readout in some layouts and not in others, such as a readout that starts right
-after its excitation. Designs make it everywhere; the checks hold a file to the
-scanner's own dead times and do not ask it of an imported chain.
+The design amplitude and slew-rate limits cannot exceed the corresponding
+scanner limits. An unspecified design limit defaults to the scanner limit.
+Conversely, the design dead times cannot be shorter than the scanner dead
+times. Design dead times reserve additional time around RF pulses and
+readouts for scanner-specific event layouts, for instance when an acquisition
+immediately follows an excitation. The sequence design includes this margin in
+all layouts. Checks, including those for imported chains, use the actual
+scanner dead times.
 
-The plugin designs under the limits derated once by
-`pypulseqpp.apply_system_derates`: the gradient amplitude, slew rate and peak B1
-scaled by `pypulseqpp.MAX_GRAD_DERATE`, `MAX_SLEW_DERATE` and `MAX_B1_DERATE`.
-The checks, the design's identity and its manifest keep the limits as sent.
-`validate` resolves a request under the same limits as `generate`.
+The plugin uses the design limits scaled by `pypulseqpp.apply_system_derates`:
+`pypulseqpp.MAX_GRAD_DERATE` for gradient amplitude, `MAX_SLEW_DERATE` for
+slew rate and `MAX_B1_DERATE` for peak B1. The scaling is applied once.
+The checks, the design identity and the manifest use the limits supplied by
+the interpreter without these design margins. Both `validate` and
+`generate` use the same design limits.
 
-A sequence that sets `EnablePmc` is turned during the scan by the poses its
-reconstruction publishes when `pmc_enable` is 1, through rotations neither its
-design nor the check saw. It is designed under the `_any_rotation` limits, and
-the check also holds its gradient amplitude and slew rate summed over the three
-axes to `max_grad` and `max_slew`, since a rotation can put the whole vector on
-one physical axis. The manifest's `design_rotation` records `any` or
-`prescribed`.
+When the scanner enables `pmc_enable` and the plugin sets `enable_pmc`
+(the generated sequence specifies `EnablePmc`), the scanner can
+modify the prescription orientation during acquisition using poses published
+by reconstruction. Such rotations are not known at design time. The plugin
+uses the `_any_rotation` design limits. The gradient checks also apply the
+limits `max_grad` and `max_slew` to the gradient
+amplitude and slew rate summed over the three axes, since a rotation can align the vector with a single
+physical axis. The manifest records `design_rotation` as `any` or
+`prescribed`, distinguishing rotation-independent design from design for the
+prescribed orientation.
 
 (slew-rate-search)=
 ### Slew-rate search
 
-A design past `pns_limit`, or, for a scan following poses, past `max_slew`
-summed over the axes, is designed again at a lower slew rate, at most
-three times, and every problem is
-checked again on each new design. `validate` runs the same search on the
-representative sequence a plugin's evaluation states
-({ref}`evaluating-a-protocol`), so the console shows what `generate` designs.
+If a design exceeds `pns_limit`, or for prospective motion correction the
+three-axis `max_slew` limit, Pulserver attempts redesign at a reduced slew
+rate, up to three times. All checks are repeated for each design.
+`validate` performs the same search using the representative sequence
+provided by the plugin evaluation ({ref}`evaluating-a-protocol`), so the console
+can display the corresponding design parameters.
 
-- Each step is modelled on the readings gathered so far. The first step uses
-  the nerve response the plugin's last search found, or that of one ramp under
-  the nerve model, so a request past a limit is mostly evaluated twice.
-- Readings are held to 97 % of each limit. The check of the generated design
-  finds what the representative sequence does not bound
-  ({ref}`representative-sequence`), and `generate` lowers the slew rate again.
-- Where the plugin cannot lay the design out at the modelled rate, the rate is
-  lowered further.
-- A request still past its limits after the last pass is refused, and so is a
-  design past a gradient amplitude limit, which no slew rate brings down.
-- The slew rate a request ends at is remembered: `generate` starts there, the
-  same request validated again is evaluated there once, and the plugin's next
-  request under the same limits is tried first where the readings of this one
-  reach their target. It is kept where the new readings are within their limits
-  and near them, and otherwise raised or lowered once, as modelled.
-- The search runs under the `design_max_grad` the call carries. A lower
-  amplitude makes smaller steps, which stimulate less, so the search can keep a
-  faster slew rate; each set of limits is remembered apart.
+- Each step fits a model to the available estimates. The first step uses
+  the PNS estimate from the last search for this plugin or from a single
+  ramp under the nerve model. Typically, a request exceeding a limit is
+  evaluated twice.
+- The target for each estimate is 97 % of its limit. If the check of the
+  generated design identifies violations not bounded by the representative
+  sequence ({ref}`representative-sequence`), `generate` reduces the slew
+  rate further.
+- If the plugin cannot design the sequence at the modelled slew rate, the
+  search reduces it further.
+- Pulserver rejects the request if it still violates a limit after the last
+  iteration. It also rejects a design exceeding a gradient amplitude limit;
+  reducing slew rate does not resolve that violation.
+- Pulserver caches the final slew rate for each request. `generate` uses it
+  as its initial value, and repeated validation of the same request requires
+  a single evaluation. A subsequent request for the same plugin under the same
+  limits starts from the rate at which the previous estimates reached their
+  targets. The rate is retained when the new estimates are within and close
+  to their limits; otherwise, the model adjusts it once.
+- The search uses the requested `design_max_grad`. With a lower gradient
+  amplitude, smaller changes in gradient amplitude may cause less PNS,
+  allowing a higher slew rate. The search results are cached separately
+  for each set of limits.
 
-Each file records what it was designed under, per logical axis, with the design
-margin taken: `DesignMaxSlew` in T/m/s, `DesignMaxGrad` in mT/m and, where the
-pulses are limited, `DesignMaxB1` in µT. The manifest records them as
-`design_max_slew_t_per_m_per_s`, `design_max_grad_mt_per_m` and
-`design_max_b1_ut` (`null` without a B1 limit), the passes as `slew_passes`, and
-the limits as sent under `limits`. A strict plugin
-({attr}`~pulserver.design.SequencePlugin.strict_limits`), or a design whose
-sequence sets `StrictLimits`, is refused as designed; the manifest's
-`strict_limits` records which. An imported chain is never designed again and is
-checked against `max_grad` and `max_slew` alone.
+Each Pulseq file records the design limits per logical axis, including
+the design margin: `DesignMaxSlew` (T/m/s), `DesignMaxGrad` (mT/m) and,
+where pulse design includes a peak B1 constraint, `DesignMaxB1` (µT).
+The manifest records them as `design_max_slew_t_per_m_per_s`,
+`design_max_grad_mt_per_m` and `design_max_b1_ut` (`null` without a B1
+limit), the number of passes as `slew_passes`, and the original limits as
+`limits`. For a strict plugin
+({attr}`~pulserver.design.SequencePlugin.strict_limits`) or a sequence
+setting `StrictLimits`, violations cause rejection without redesign.
+The manifest's `strict_limits` records this constraint. Imported chains
+are not redesigned; the gradient amplitude and slew rate are checked against
+`max_grad` and `max_slew` alone.
 
 ## Waves and the minimum TR
 
-A design whose waves are streamed and cannot be loaded in time is refused,
-naming the TR from which they would be. At a *Minimum* TR, `generate` designs it
-again at that TR, up to six times, so the design's `TR` definition, its resolved
-protocol and the manifest's `scan_time` state the TR it plays. Whether waves are
-streamed depends on every wave of the scan, which only the design holds, so the
-shortest TR `validate` states can be shorter than the one the design plays.
+Pulserver rejects a design whose streamed waveforms cannot be loaded within
+the available time, and reports the required TR. If the protocol specifies
+the *Minimum* TR preset, `generate` redesigns at the required TR up to six
+times. The `TR` definition, the resolved protocol and the manifest's
+`scan_time` then reflect the resulting design. Waveform streaming depends
+on the complete waveform set of the acquisition and therefore cannot be
+determined from the evaluation alone. The minimum TR reported by `validate`
+can consequently be shorter than that of the final design.
 
 ## Sequencer timing
 
-Under `segment_*` limits ({class}`~pulserver.ir.SequencerTiming`) a design plays
-exactly the time its file states or is refused. The manifest records the time
-the scan plays, `played_time_s`, beside the time its blocks take,
-`blocks_time_s`; they differ only by the gaps of delays that wait for a trigger
-and the gap after the last segment.
+When `segment_*` limits ({class}`~pulserver.ir.SequencerTiming`) are
+specified, Pulserver requires the execution time to match the total block
+duration in the Pulseq file, subject to the triggering and final segment gaps.
+The manifest records the execution time as `played_time_s` and the total
+block duration as `blocks_time_s`. Only the gaps associated with trigger waits
+and the gap after the last segment account for a difference.
 
-- The gap after a segment falls in the silence the segment ends on, where it
-  leaves at least the gap, the tail and the margin after the last gradient, RF
-  pulse, readout or digital output and the time the playout stays busy after
-  them; or in the pure delay after it. A pure delay at least the least wait
-  plus two gaps and a tail long is a wait of its own and gives the gap back; a
-  shorter one stays in its segment.
-- A segment followed at once by the next with too little silence at its end
-  refuses the validation and the design, naming the segment, the file block it
-  ends on and the silence missing. So does a digital output whose busy time runs
-  past the end of its segment, naming the output's file block.
-- Under a sequencer that ends segments early, a design ends each repetition its
-  readout builds on that silence, and its shortest TR includes it
-  (`pypulseqpp.Opts.segment_dead_time` and `segment_ringdown_time`, set from
-  the limits).
-- A train marked with the `PACK_START` and `PACK_END` labels plays as one
-  segment, so only its end needs the silence or the delay.
+- A segment gap is accommodated within event-free time at the end of the
+  segment or within a following pure delay. The available interval must
+  accommodate the gap, tail and margin after the last gradient, RF pulse,
+  readout or digital output, including any associated sequencer busy time.
+  A pure delay at least as long as the minimum wait plus two gaps and a tail
+  becomes an independent wait and accommodates the gap; a shorter delay remains
+  within the segment.
+- Insufficient event-free time between adjacent segments causes both validation
+  and generation to fail. The diagnostic identifies the segment, its last
+  Pulseq block and the missing time. A digital output whose busy time extends
+  beyond the segment also causes failure, with the corresponding Pulseq block
+  identified.
+- For a sequencer that terminates segments early, the readout modules reserve
+  the required event-free time at the end of each repetition. The minimum TR
+  includes it via `pypulseqpp.Opts.segment_dead_time` and
+  `segment_ringdown_time`, derived from the scanner limits.
+- A train bounded by the `PACK_START` and `PACK_END` labels is executed as a
+  single segment. The constraint on event-free time or delay applies only at
+  the end of this segment.
 
 Segmentation is specified in {doc}`ir-cache`.
 
 ## Warm design server
 
-A call answered in its own process spends most of its time importing the design
-engine. The server imports it once; designs, checks and converts one sequence
-of its own; imports blochsim and PyTorch without designing a refocusing train
-with them, since a forked child cannot differentiate after its parent has; and
-imports every plugin of its `--plugins` directories. Each call forwarded to its
-socket runs in a child forked from it, so a plugin that ends its process fails
-only its own call, with `ERROR the design call ended with exit status N`.
+When a design call runs in an independent process, importing the design
+engine accounts for most of its startup overhead. The warm server imports
+the engine once, then designs, checks and converts a single initialization
+sequence. It also imports blochsim and PyTorch without using them to design
+a refocusing train, since a forked process cannot perform automatic
+differentiation after its parent has done so. The server imports the plugins
+in every directory supplied through `--plugins` at startup.
 
-A child ends with its call, and what it worked out in memory with it. The server
-therefore keeps, in a directory it makes under the system's temporary
-directory when it starts and removes when it stops:
+Each design call forwarded through the server socket runs in a forked child
+process. A plugin that terminates its process therefore fails only that call,
+with the response `ERROR the design call ended with exit status N`.
 
-- the reply of each `list` and `validate` call, replied again to the same call
-  while the plugin file, what it holds and the files the limits name are
-  unchanged. A `validate` reply is also dropped when a `generate` lowers the
-  slew rate of its request further, and, for a plugin whose hooks take `exam`,
-  when the files of the exam's cache change;
-- the RF definitions a plugin lists under given limits, over which `validate`
-  states its `[RfLayout]` amplitudes;
-- the slew rate each request was lowered to, and the one the plugin's last
-  request ended at;
-- whether each plugin's TR may be padded, found by the first `validate` that
-  asks, by designing the default protocol twice, once per plugin file and
-  options;
-- the effective TE of the Busse echo train of `fse3d`, or why no train realizes
-  it, once per train and limits;
-- the SLR pulses pypulseqpp designs, which it caches only in the process that
-  designed them: a selective spin echo, a saturation band or a fat saturation is
-  designed by the first call that plays it and read by the calls after it.
+In-memory state in a child process is lost when the process exits. To reuse
+results across calls, the server creates a directory under the system's
+temporary directory at startup and removes it at shutdown. It caches the
+following quantities:
 
-The replies, listed RF, slew rates and padding are keyed on what the plugin file
-holds as well as its path, and the replies, listed RF and padding also on its
-modification time. Another plugin staged at the same slot, or a slot linked to
-another plugin file, therefore starts from none of these, and a file replaced
-by an identical copy keeps its slew rate. The solved trains and pulses are
-keyed on their own arguments and shared by every plugin that asks for them.
+- Responses to `list` and `validate` requests, reused for identical calls
+  while the plugin file, its content and the files referenced by the limits
+  remain unchanged. A `validate` response is also invalidated when
+  `generate` decreases the slew rate further for that request or, for plugins
+  with hooks accepting `exam`, when the exam cache files change.
+- RF definitions listed by each plugin under specified limits. The amplitudes
+  in `[RfLayout]` returned by `validate` are normalized to these definitions.
+- The reduced slew rate for each request and the final slew rate of the last
+  request to the plugin.
+- Whether TR padding is permitted for a plugin. This is determined on the
+  first `validate` call requesting it, by designing the default protocol
+  twice, for each plugin file and set of options.
+- The effective TE of the `fse3d` Busse refocusing train, or the reason it is
+  infeasible, once per train and set of limits.
+- SLR pulses designed by pypulseqpp, whose in-memory cache is process-local.
+  The first call requiring a selective spin echo, saturation band or fat
+  saturation pulse designs it; subsequent calls reuse the stored result.
 
-Nothing kept outlives the server, which is restarted to take up a changed
-package. A call answered in its own process keeps nothing.
+Responses, RF definitions, slew rates and TR-padding results are keyed by both
+plugin file path and content. Responses, RF definitions and padding also
+depend on the file modification time. Replacing a plugin with different
+content or changing a symbolic link to point to a different file invalidates
+these caches; replacing a file with an identical copy preserves the cached slew
+rate. The solved refocusing trains and pulses are keyed by their design
+arguments and shared between plugins.
 
-With `PULSERVER_MODULE_COSTS` set to anything but `0`, every evaluation logs the
-load of each sequence-module role (`pypulseqpp.module_costs`): one `module cost`
-line per role for the RF of the representative sequence's first repetition with
-the RF layout's period, and one per role for each subsequence of the gradient
-layout over its heaviest repetition with its share of the period. Energies are
-in Hz² s and (Hz/m)² s per channel axis.
+The cache lifetime is the server lifetime. A change to an installed package
+requires a server restart. Calls running in independent processes do not
+persist these cached results.
+
+If `PULSERVER_MODULE_COSTS` is set to any value other than `0`, each
+evaluation logs the sequence-module contributions returned by
+`pypulseqpp.module_costs`. For each module role, one `module cost` line
+reports RF energy in the representative sequence's first repetition and the
+RF layout period. The log also includes one line per role for each subsequence
+of the gradient layout, reporting the gradient energy of its highest-energy
+repetition and the corresponding share of its period. Energy units are Hz² s
+for RF and (Hz/m)² s per gradient axis.
 
 ## Sequence description
 
-Whether forwarded or reconstructed by a worker, a series carries after its
-header and before its first acquisition ISMRMRD waveforms that describe the
-sequence chain for a signal simulation, so that every MRD writer keeps them
-with the series. Per file of the chain there is a header (`waveform_id` 1024)
-and an event list (1025), and per RF definition one waveform (1026), in the
-word layout `pulserver.proxy._seqdesc.waveforms` documents. The
-description is not relayed back to the client.
+For series forwarded to a reconstruction server or processed locally by a
+worker, the proxy includes ISMRMRD waveforms describing the sequence chain for
+signal simulation. These records follow the MRD header and precede the first
+acquisition so that MRD writers retain the description with the series.
+Each Pulseq file has a header (`waveform_id` 1024) and an event list (1025);
+each RF definition has a waveform (1026). The word layout is documented by
+`pulserver.proxy._seqdesc.waveforms`. The description is not returned to the
+reconstruction client.
 
-- The event list holds one row per block of one repetition: RF at the pulse
-  centre, ADC at the sample nearest the k-space centre.
-- The repetition is the one whose readout passes nearest the k-space centre,
-  navigators aside, as `pypulseqpp.Sequence.repetition` divides the file; a file
-  that does not repeat is described whole.
-- An RF definition states the bandwidth its slice is selected over, which with
-  the event's slice-select gradient gives the thickness.
+- The event list has one row per block of a representative repetition: RF
+  timing corresponds to the pulse centre, and ADC timing to the sample
+  closest to the k-space centre.
+- Among the repetitions identified by
+  `pypulseqpp.Sequence.repetition`, the selected repetition is the one with
+  the readout closest to the k-space centre, excluding navigators. If the
+  Pulseq file is not periodic, the description covers the complete subsequence.
+- An RF definition includes its excitation bandwidth, which, together with the
+  corresponding slice-select gradient, determines the slice thickness.
 
 ## Design intake
 
-{class}`~pulserver.proxy.DesignIntake` is an HTTP endpoint that writes pushed
-designs into the proxy's `--store`:
+{class}`~pulserver.proxy.DesignIntake` is an HTTP endpoint that stores
+pushed designs in the reconstruction proxy's `--store` directory:
 
 | Request | Reply |
 | --- | --- |
-| `HEAD /designs/<scan>/<id>` | 200 when the scan holds the design, 404 otherwise; a stored design's scan is marked as used for `prune` |
-| `PUT /designs/<scan>/<id>` | 201 for a stored bundle, 200 for a design already stored, 400 with the reason for a bundle that is not the design its path names |
+| `HEAD /designs/<scan>/<id>` | 200 if the design exists in the scan directory, 404 otherwise. A successful lookup marks the scan as used for `prune`. |
+| `PUT /designs/<scan>/<id>` | 201 if the bundle is stored, 200 if the design already exists, or 400 with a diagnostic if the bundle does not match the scan and design identifiers in the path. |
 
-A bundle is a gzip-compressed tar of the files of a design's directory, stored
-only when every file has the SHA-256 its manifest records.
+A bundle is a gzip-compressed tar archive of the files in the design
+directory. The intake stores the bundle only if every file matches the
+SHA-256 recorded in the manifest.
 
 ## Shipped plugin evaluation
 
-Each shipped sequence plugin evaluates a protocol from a few repetitions of the
-scan, without dummy repetitions: the lines or partitions at the centre and edge
-of k-space, eight spokes or interleaves, an echo train, or an inversion shot of
-one slice. Most call the sequence function with the arguments that reduce it to
-those repetitions; `epi3d` builds one repetition from the modules its function
-is built from. Where the angles of a train are solved for, the train at their
-largest angle lasts as long, so `fse3d` designs that train and asks the solve
-for the effective TE, for whether a train exists and for the RMS of its angles,
-once per train under a warm design server.
+Each shipped sequence plugin evaluates a protocol from a small subset of the
+repetitions, excluding dummy repetitions. The subset includes lines or
+partitions at the centre and edge of k-space, eight spokes or interleaves,
+an echo train, or an inversion shot for one slice, depending on the sequence.
+Most plugins invoke the sequence function with arguments selecting those
+repetitions. `epi3d` constructs one repetition directly from the sequence
+modules. For refocusing trains with numerically determined flip angles,
+a train at the maximum flip angle has the same duration. The `fse3d` plugin
+designs that train and uses the refocusing solution to calculate the effective
+TE, determine feasibility and obtain the RMS flip angle. The warm server
+caches the solution for each train.
 
 ### Scan time
 
-The duration of the repetition times the number of repetitions the prescription
-plays, with the slices that share a TR counted in the packets the sequence
-plays them in, plus the dummy repetitions: those of `user0` or, at −1, the
-count {func}`pypulseqpp.sequences.steady_state_dummies` gives for that TR and
-flip angle.
+The scan time is the duration of a repetition multiplied by the number of
+repetitions implied by the prescription, including dummy repetitions. Slices
+sharing a TR are counted as a packet in accordance with the sequence design.
+The number of dummy repetitions is specified by `user0`; at −1, the plugin
+uses {func}`pypulseqpp.sequences.steady_state_dummies` with the TR and flip
+angle.
 
 ### Resolved values
 
-The values the main sequence states for the prescription, where the plugin has
-the entry:
+The plugin obtains the following protocol entries, when present, from the
+main sequence:
 
-- the echo time and repetition time in its `TE` and `TR` definitions
-  (`EffectiveEchoTime` takes precedence where supplied); a multi-echo sequence
-  lists every echo time and the `TE` entry holds the first;
-- the receiver bandwidth as the inverse of the dwell time of the first ADC
-  event;
-- the slice thickness in its `SliceThickness` definition.
+- Echo and repetition times from the `TE` and `TR` definitions, with
+  `EffectiveEchoTime` taking precedence where supplied. For a multi-echo
+  sequence, the definitions list all echo times and the `TE` protocol entry
+  contains the first.
+- Receiver bandwidth as the inverse dwell time of the first ADC event.
+- Slice thickness from the `SliceThickness` definition.
 
-`epi2d` and `epi3d` state in the protocol's note why the bandwidth differs from
-the one asked: the sampling interval is a multiple of the ADC raster, EPI adds
-samples at that interval to cover the gradient-limited acquisition window, and
-where the receiver's sample limit prevents that count the interval increases
-instead. The displayed pixel bandwidth uses the achieved ADC window duration.
-A prescription the design refuses is invalid, with the message of its error.
+`epi2d` and `epi3d` explain discrepancies between the requested and resolved
+bandwidth in the protocol's information message. The sampling interval must
+be a multiple of the ADC raster. EPI increases the number of samples to cover
+the gradient-limited acquisition window at this interval; if the receiver's
+sample limit prevents that sample count, the sampling interval is increased.
+The displayed pixel bandwidth is calculated from the resulting ADC window
+duration. If the sequence design raises an error, the request is invalid and
+the reply includes the error message.
 
 (representative-sequence)=
 ### Representative sequence
 
-The representative sequence is what the design service checks for nerve
-stimulation and slew rate before the scan is designed.
+The design service checks the representative sequence for PNS and slew-rate
+violations before generating the full scan.
 
-- A Cartesian sequence designs the views at the centre and at the edge of each
-  phase-encoding axis, a lattice at half the matrix with no calibration region,
-  partial Fourier or CAIPI shift: the largest phase encode of each axis, at one
-  edge of k-space.
-- `mprage3d` designs them as short shots beside the shot its scan time and RF
-  are read from.
-- A sequence that turns one readout about the slice axis, a spoke or an
-  interleaf, designs eight of them, evenly spread in angle.
-- `fse3d` designs the packed echo train, startup echoes included, at a constant
-  refocusing angle, the largest of the Busse train. `epi3d` states none.
+- A Cartesian sequence includes views at the centre and edge of each
+  phase-encoding axis. These are obtained on a lattice at half the prescribed
+  matrix size, without a calibration region, partial Fourier or CAIPI shift:
+  the subset includes the maximum phase encode of each axis at one edge
+  of k-space.
+- `mprage3d` generates these views as short shots in addition to the shot
+  used to determine scan time and RF layout.
+- A sequence that rotates a readout (a spoke or an interleaf) around the slice
+  axis includes eight readouts at uniformly spaced angles.
+- `fse3d` generates the packed echo train, including startup echoes, at a
+  constant refocusing flip angle equal to the maximum of the Busse train.
+  `epi3d` does not provide a representative sequence.
 
-The nerve response read on these is the scan's largest under a nerve model that
-is the same on every axis, and so are the slew rate and the amplitude on an
-axis-aligned prescription. The slew rate on a physical axis of an oblique
-prescription is not bounded, since the scan plays the other edge of k-space
-too.
+For a nerve model identical along all axes, the PNS estimate on the
+representative sequence is the largest of the scan. The same holds for
+gradient amplitude and slew rate with an axis-aligned prescription.
+The subset does not bound physical-axis slew rates for oblique prescriptions,
+because the full scan also includes the other edge of k-space.
 
 ### RF layout
 
-The first TR of the repetition, its shot repeated once per slice of the largest
-packet, with the TR as its period. The TR of a fast spin echo holds an echo
-train, that of an MPRAGE an inversion shot, that of `epi3d` a volume; for the
-balanced steady state it is the TR after the half-angle pulse.
+The RF layout describes the first TR of the repetition, with the shot
+repeated for each slice in the largest packet. Its period is the TR.
+For fast spin echo, the TR contains an echo train; for MPRAGE it contains
+an inversion shot; for `epi3d`, a volume. In balanced steady-state
+acquisitions, the layout describes the TR following the half-angle pulse.
 
-The prescans of `epi2d` and `epi3d` each repeat at their own shortest TR, which
-the console's TR does not set: the calibration (FLEET or gradient echo), the
-volumes of the whole stack or slab, the field pair and the SBRef. The layout is
-the TR of the main sequence alone; a scanner costs each prescan over its own
-repetition when it checks the design, lowering the peak B1 and, for the field
-pair, lengthening the pair's own period (`field_pair` in the `[Padding]`
-block), never the TR. The fat saturation of `epi2d` is numbered after the
-excitation, so the excitation keeps the number the listing gives it with the
-fat saturation on or off.
+The prescans of `epi2d` and `epi3d` (FLEET or gradient-echo calibration,
+volumes of the whole stack or slab, field pair and SBRef) each use their
+own minimum TR, independent of the console's TR. The RF layout describes
+the main sequence alone. When the scanner checks the complete design, it
+evaluates the RF exposure of each prescan over its own repetition, reduces
+its peak B1 and, for the field pair, can increase the field pair period
+(`field_pair` in the `[Padding]` block) without changing the main sequence TR.
+In `epi2d`, fat saturation is assigned an RF definition number after the
+excitation, so the excitation retains the number in the listing regardless
+of whether fat saturation is enabled.
 
 ### Gradient layout
 
-The heaviest repetition of the representative design, repeated as the TR plays
-it, over the TR: once, or once per shot of the largest packet, for the plugins
-whose evaluation designs a few repetitions.
+For plugins that construct a small number of representative repetitions, the
+layout includes the repetition with the highest gradient energy, replicated
+as required by a full TR: once, or once per shot of the largest packet. The
+layout period is the TR.
 
-- `epi2d`: the shots of a packet in one group per shot of a slice, each cycle
-  closed by its wait.
-- `epi3d`: one group per shot of a volume, a shot built from its modules with
-  every encode at the edge of k-space, which bounds every shot's gradients.
-- Both state their calibration's shot, FLEET or gradient echo, at its shortest,
-  over the period the calibration plays, named `calibration`. `epi2d` states the
-  heaviest shot of the calibration it designs for one slice group; `epi3d` that
-  of the calibration as it plays, or its edge shot where a shot is not one
-  repetition, as where a reversed shot leaves line 0 unsampled.
-- Both state the field pair's shots over the pair's own TR, named `field_pair`;
-  `epi3d`'s pair reads the scan's lines, without partial Fourier. The SBRef
-  states none.
-- The balanced SSFP cine states the heaviest TR of its centre and edge lines.
-- The fast spin echo states its whole echo train and `mprage3d` its whole
-  inversion shot, each the train the evaluation designs with its phase encodes
-  rescaled to those of the scan's train of most encode energy
-  ({func}`~pulserver.tools.heaviest_encoding`). The stacks of stars and spirals
-  state the inversion shot of their edge partition.
+- `epi2d`: the shots of a packet, grouped by shot of a slice, including
+  the corresponding delay at the end of each cycle.
+- `epi3d`: one group per volume shot, constructed from the sequence modules
+  with every phase encode at the edge of k-space to bound gradient energy
+  across shots.
+- Both plugins describe a calibration shot (FLEET or gradient echo) at its
+  minimum duration, over the corresponding calibration period, named
+  `calibration`. For `epi2d`, the highest-energy shot is selected from the
+  calibration constructed for one slice group. For `epi3d`, it is selected
+  from the full calibration or from its edge shot if a shot does not
+  correspond to a repetition, for instance when line 0 is omitted in a
+  reversed shot.
+- Both plugins describe the field pair shots over their own TR, named
+  `field_pair`. The `epi3d` field pair includes the imaging phase-encoding
+  lines without partial Fourier. Neither plugin supplies a layout for the
+  SBRef.
+- Balanced SSFP cine: the highest-energy TR among the centre and edge lines.
+- Fast spin echo and `mprage3d`: the complete echo train or inversion shot
+  generated by the evaluation, with the phase-encoding amplitudes rescaled
+  to those in the train with the largest phase-encoding energy
+  ({func}`~pulserver.tools.heaviest_encoding`). Stacks of stars and spirals
+  describe the inversion shot of the edge partition.
 
-Each is stated at its shortest, at the slew rate the evaluation is made at, over
-the TR.
+Each layout reports the minimum-duration waveforms at the slew rate used for
+evaluation, over the TR.
 
 ### Display figures
 
-Every plugin states the bandwidth of a pixel of its readout, the inverse of the
-first readout's sampling window, which an oversampled readout needs: the
-console's own quotient of the receive bandwidth by the readout matrix is too
-large by the oversampling. The fast spin echo and the EPIs state their echo
-spacing; the time series and the cine their frame time.
+Every plugin reports the pixel bandwidth, defined as the inverse duration of
+the sampling window of the first readout. Dividing the receive bandwidth by
+the reconstructed readout matrix instead would overestimate the pixel
+bandwidth by the readout oversampling factor. The fast spin echo and EPI
+plugins also report the echo spacing; time-series and cine plugins report
+the frame time.
 
 ## Refocusing train of `fse3d`
 
-The refocusing train is Busse's (Busse et al., Magn Reson Med 2006): a
-pseudo-steady-state signal prescribed by the minimum, centre and maximum
-angles, its angles solved by inverse EPG with blochsim.
+The refocusing train follows the method of Busse et al. (Magn Reson Med
+2006). The minimum, centre and maximum flip angles specify a
+pseudo-steady-state signal evolution; blochsim calculates the corresponding
+flip-angle train by inverse EPG.
 
-- At generation the three angles are fitted, each within 20° of its
-  prescription and the maximum at most the prescribed, to lower the train's RF
-  energy plus the width of its point-spread function for a set of tissues and B1
-  scales. The contrast of the reference pair changes by at most 4.5 %, the
-  energy stays within the prescribed train's, and the effective TE stays within
-  0.1 ms (or 5 % of the echo spacing) of the prescribed train's. blochsim's
-  forward EPG gives the gradients of the objective by automatic
-  differentiation.
-- Every train is packed: the read prephaser shares the excitation block and each
-  echo's rewinders end in the next refocusing pulse's dead time, so the train
-  plays as one segment. Startup pulses play without acquisition.
-- The TE entry prescribes the effective TE, the echo time at which a
-  constant-flip CPMG train of reference T1/T2 1000/100 ms gives the centre
-  echo's signal. The nearest feasible centre echo is chosen, and the effective
-  TE it gives is stated as TE and recorded in `EffectiveEchoTime`.
-- The console's RF estimate plays the refocusing pulses at the RMS of the
-  solved angles. `busse_radial` requires the centre acquired echo 0 and is
-  refused at evaluation otherwise.
-- `fse3d` is costed under the SAR burst limits.
+- During generation, the design service optimizes the three flip angles
+  to reduce a combined objective consisting of RF energy and point-spread
+  function width over a set of tissue parameters and B1 scales. Each angle
+  remains within 20° of its prescribed value, and the maximum angle
+  cannot exceed its prescribed value. The optimization constrains the
+  reference-pair contrast change to 4.5 %, the RF energy to at most that of
+  the prescribed train, and the effective TE deviation to 0.1 ms (or 5 %
+  of the echo spacing). blochsim calculates gradients of the objective
+  by automatic differentiation through the forward EPG model.
+- The train is packed into one segment: the readout prephaser shares the
+  excitation block and each echo's rewinders terminate within the dead time
+  of the subsequent refocusing pulse. Startup pulses are executed without
+  acquisition.
+- The TE entry specifies the effective TE, defined as the echo time at which
+  a constant-flip-angle CPMG train with reference T1/T2 of 1000/100 ms
+  produces the signal at the centre echo. The plugin selects the nearest
+  feasible centre echo, reports its effective TE as TE and records it in
+  `EffectiveEchoTime`.
+- For the console's RF estimate, the refocusing pulses use the RMS of the
+  solved flip angles. `busse_radial` requires the centre acquired echo to
+  have index 0; evaluation rejects other prescriptions.
+- The scanner evaluates the RF exposure of `fse3d` under the SAR burst limits.

@@ -520,13 +520,12 @@
 <dl class="py method">
 <dt class="sig sig-object py" id="pulserver.virtual.Console.answer">
 <span class="sig-prename descclassname"><span class="pre">Console.</span></span><span class="sig-name descname"><span class="pre">answer</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/virtual/_console.html#Console.answer"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.virtual.Console.answer" title="Link to this definition">#</a></dt>
-<dd><p>Answer one request of a console, handing <code class="docutils literal notranslate"><span class="pre">reply</span></code> each message of the answer.</p>
-<p><code class="docutils literal notranslate"><span class="pre">request</span></code> carries its <code class="docutils literal notranslate"><span class="pre">call</span></code> and that call’s fields, and the
-messages are those <code class="docutils literal notranslate"><span class="pre">pulserver</span> <span class="pre">console</span></code> sends over its WebSocket,
-without the request’s <code class="docutils literal notranslate"><span class="pre">id</span></code>: one for each call, except that a scan
-sends its clock, images and texts before <code class="docutils literal notranslate"><span class="pre">{&quot;done&quot;:</span> <span class="pre">status}</span></code>. A call
-that fails, or is not one of the console’s, is answered with
-<code class="docutils literal notranslate"><span class="pre">{&quot;error&quot;:</span> <span class="pre">text}</span></code>. A scan stops once <code class="docutils literal notranslate"><span class="pre">cancelled</span></code> returns true.</p>
+<dd><p>Process one console request and pass each response message to <code class="docutils literal notranslate"><span class="pre">reply</span></code>.</p>
+<p>The request contains its <code class="docutils literal notranslate"><span class="pre">call</span></code> and call-specific fields. Responses match the
+<code class="docutils literal notranslate"><span class="pre">pulserver</span> <span class="pre">console</span></code> WebSocket messages, excluding the request ID. Each call
+returns one response except a scan, which emits clock, image and text messages
+before <code class="docutils literal notranslate"><span class="pre">{&quot;done&quot;:</span> <span class="pre">status}</span></code>. An unknown or failed call returns <code class="docutils literal notranslate"><span class="pre">{&quot;error&quot;:</span>
+<span class="pre">text}</span></code>. A scan stops if <code class="docutils literal notranslate"><span class="pre">cancelled</span></code> returns true.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">

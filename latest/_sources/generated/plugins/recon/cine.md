@@ -1,6 +1,9 @@
 # `cine`
 
-Cine of a 2D Cartesian scan: cardiac phases binned from the physiological record, or real-time frames, every frame of a slice solved together.
+Reconstruct 2D Cartesian cine data, jointly estimating all frames of each slice.
+
+Supports real-time frames and cardiac phases binned from the physiological
+record.
 
 Paired with: [`bssfp2d`](../sequences/bssfp2d.md).
 

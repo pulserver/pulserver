@@ -522,30 +522,28 @@
 <dt class="sig sig-object py" id="pulserver.design.Float">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pulserver.design.</span></span><span class="sig-name descname"><span class="pre">Float</span></span><a class="reference internal" href="../_modules/pulserver/design/_entries.html#Float"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.design.Float" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
-<p>A number bound to an argument of the sequence function.</p>
-<p>The console shows the argument divided by <code class="docutils literal notranslate"><span class="pre">scale</span></code>, in <code class="docutils literal notranslate"><span class="pre">unit</span></code>, as a
-type-in field and the values in <code class="docutils literal notranslate"><span class="pre">options</span></code>. At a time key (<code class="docutils literal notranslate"><span class="pre">TE</span></code>,
-<code class="docutils literal notranslate"><span class="pre">TE2</span></code>, <code class="docutils literal notranslate"><span class="pre">TR</span></code>, <code class="docutils literal notranslate"><span class="pre">Trecovery</span></code>, <code class="docutils literal notranslate"><span class="pre">prep_time</span></code>) the wire carries integer
-microseconds whatever the unit, the argument is in seconds, and
-<code class="docutils literal notranslate"><span class="pre">presets</span></code> adds the words the console shows for a time the design
-chooses.</p>
+<p>Floating-point protocol entry bound to a sequence-function argument.</p>
+<p>The console displays the argument divided by <code class="docutils literal notranslate"><span class="pre">scale</span></code>, in <code class="docutils literal notranslate"><span class="pre">unit</span></code>, with
+manual entry and optional preset numeric values. For time keys (<code class="docutils literal notranslate"><span class="pre">TE</span></code>,
+<code class="docutils literal notranslate"><span class="pre">TE2</span></code>, <code class="docutils literal notranslate"><span class="pre">TR</span></code>, <code class="docutils literal notranslate"><span class="pre">Trecovery</span></code>, <code class="docutils literal notranslate"><span class="pre">prep_time</span></code>), wire values are integer
+microseconds and sequence-function arguments are in seconds, regardless of
+<code class="docutils literal notranslate"><span class="pre">unit</span></code>. The <code class="docutils literal notranslate"><span class="pre">presets</span></code> mapping defines named timing choices.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>argument</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – Name of the sequence function argument it binds; <code class="docutils literal notranslate"><span class="pre">None</span></code> binds none,
-and the hooks read the value from the protocol by key.</p></li>
+<li><p><strong>argument</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – Sequence-function argument name; <code class="docutils literal notranslate"><span class="pre">None</span></code> leaves the value accessible
+only by protocol key.</p></li>
 <li><p><strong>unit</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>default=&quot;&quot;</em>) – Unit of the console value.</p></li>
 <li><p><strong>scale</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>default=1.0</em>) – Argument units per console unit: <code class="docutils literal notranslate"><span class="pre">1e-3</span></code> for mm to m or ms to s.</p></li>
 <li><p><strong>range_min</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>) – Limits of the console value.</p></li>
 <li><p><strong>range_max</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>) – Limits of the console value.</p></li>
-<li><p><strong>range_incr</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>optional</em>) – Step of the console value; <code class="docutils literal notranslate"><span class="pre">None</span></code> is 1, or 1 us at a time key.</p></li>
-<li><p><strong>options</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><em>tuple</em></a><em> of </em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>default=</em><em>(</em><em>)</em>) – Up to five values the console offers, in console units.</p></li>
-<li><p><strong>presets</strong> (<em>mapping</em><em>, </em><em>default={}</em>) – <code class="docutils literal notranslate"><span class="pre">TEPreset</span></code> or <code class="docutils literal notranslate"><span class="pre">TRPreset</span></code> to the time it requests (s); time keys only.
-<code class="docutils literal notranslate"><span class="pre">None</span></code> requests the shortest, a function maps the scanner limits.</p></li>
-<li><p><strong>default</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><a class="reference internal" href="pulserver.protocol.TEPreset.html#pulserver.protocol.TEPreset" title="pulserver.protocol.TEPreset"><em>TEPreset</em></a><em> or </em><a class="reference internal" href="pulserver.protocol.TRPreset.html#pulserver.protocol.TRPreset" title="pulserver.protocol.TRPreset"><em>TRPreset</em></a><em>, </em><em>optional</em>) – Console value or preset the protocol starts at; required where the
-entry binds an argument, <code class="docutils literal notranslate"><span class="pre">range_min</span></code> where it binds none.</p></li>
-<li><p><strong>description</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – Name the console shows beside a user entry (<code class="docutils literal notranslate"><span class="pre">UserKey</span></code>); required
-there and refused elsewhere.</p></li>
+<li><p><strong>range_incr</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>optional</em>) – Step of the console value; <code class="docutils literal notranslate"><span class="pre">None</span></code> defaults to 1 (1 µs for time keys).</p></li>
+<li><p><strong>options</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><em>tuple</em></a><em> of </em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>default=</em><em>(</em><em>)</em>) – Up to five numeric choices in console units.</p></li>
+<li><p><strong>presets</strong> (<em>mapping</em><em>, </em><em>default={}</em>) – Timing choices mapping TEPreset or TRPreset to seconds; time keys only.
+<code class="docutils literal notranslate"><span class="pre">None</span></code> selects the minimum; a callable receives the scanner limits.</p></li>
+<li><p><strong>default</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><a class="reference internal" href="pulserver.protocol.TEPreset.html#pulserver.protocol.TEPreset" title="pulserver.protocol.TEPreset"><em>TEPreset</em></a><em> or </em><a class="reference internal" href="pulserver.protocol.TRPreset.html#pulserver.protocol.TRPreset" title="pulserver.protocol.TRPreset"><em>TRPreset</em></a><em>, </em><em>optional</em>) – Initial console value or preset; required for a bound argument,
+otherwise defaults to <code class="docutils literal notranslate"><span class="pre">range_min</span></code>.</p></li>
+<li><p><strong>description</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – Console label; required for a <code class="docutils literal notranslate"><span class="pre">UserKey</span></code> entry and invalid otherwise.</p></li>
 </ul>
 </dd>
 </dl>
@@ -573,10 +571,10 @@ there and refused elsewhere.</p></li>
 </div><div class="sphx-glr-thumbcontainer" tooltip="The evaluation hook resolves the protocol and estimates scan time whenever the operator edits a parameter. It can reject a request before the full sequence is generated. This lesson builds an efficient evaluation of the 2D gradient-echo sequence, then compares it with the shipped plugin."><img alt="" src="../_images/sphx_glr_03_evaluate_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/03_evaluate.html"><span class="doc">3. Efficient evaluate()</span></a></p>
   <div class="sphx-glr-thumbnail-title">3. Efficient evaluate()</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="In lesson 3 evaluate() designed one TR of a gradient echo and counted the rest. In a 3D fast spin echo with variable refocusing angles, a TR contains an entire echo train. Optimizing the refocusing angles takes too long to repeat for every protocol edit."><img alt="" src="../_images/sphx_glr_05_fse_evaluate_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="Lesson 3 evaluated a gradient-echo protocol from a representative repetition. In 3D fast spin echo with variable refocusing angles, a repetition contains an entire echo train, and optimizing its refocusing angles for every protocol edit is computationally expensive."><img alt="" src="../_images/sphx_glr_05_fse_evaluate_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/05_fse_evaluate.html"><span class="doc">5. 3D FSE with an approximate evaluate()</span></a></p>
   <div class="sphx-glr-thumbnail-title">5. 3D FSE with an approximate evaluate()</div>
-</div></div><p class="rubric">Attributes</p>
+</div></div><p class="rubric">Other attributes</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.design.Float.argument.html#pulserver.design.Float.argument" title="pulserver.design.Float.argument"><code class="xref py py-obj docutils literal notranslate"><span class="pre">argument</span></code></a></p></td>

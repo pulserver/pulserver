@@ -67,7 +67,7 @@
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="Gadget.release" href="pulserver.recon.Gadget.release.html" />
-    <link rel="prev" title="ReconBuffer.trajectory" href="pulserver.recon.ReconBuffer.trajectory.html" />
+    <link rel="prev" title="ReconBuffer.reference" href="pulserver.recon.ReconBuffer.reference.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="latest" />
@@ -503,7 +503,10 @@
             </div>
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.recon.Gadget"><code class="docutils literal notranslate"><span class="pre">Gadget</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.recon.Gadget"><code class="docutils literal notranslate"><span class="pre">Gadget</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.recon.Gadget.context"><code class="docutils literal notranslate"><span class="pre">Gadget.context</span></code></a></li>
+</ul>
+</li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gallery-examples-using-gadget">Gallery examples using <code class="docutils literal notranslate"><span class="pre">Gadget</span></code></a></li>
 </ul>
             </nav>
@@ -522,25 +525,29 @@
 <dt class="sig sig-object py" id="pulserver.recon.Gadget">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pulserver.recon.</span></span><span class="sig-name descname"><span class="pre">Gadget</span></span><a class="reference internal" href="../_modules/pulserver/recon/plugin.html#Gadget"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.recon.Gadget" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/library/abc.html#abc.ABC" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">ABC</span></code></a></p>
-<p>One per-acquisition step of a plugin’s <code class="docutils literal notranslate"><span class="pre">gadgets</span></code>.</p>
-<p>A gadget keeps what it learns from earlier acquisitions of its stream, such as
-a noise covariance or a coil basis, on <code class="docutils literal notranslate"><span class="pre">self</span></code>. <a class="reference internal" href="pulserver.recon.ReconPlugin.spawn.html#pulserver.recon.ReconPlugin.spawn" title="pulserver.recon.ReconPlugin.spawn"><code class="xref py py-meth docutils literal notranslate"><span class="pre">ReconPlugin.spawn()</span></code></a>
-copies the gadgets, so each stream has its own.</p>
+<p>Per-acquisition processing step of a reconstruction plugin.</p>
+<p>A gadget can retain stream-local state, such as a noise covariance matrix or coil
+compression basis. <a class="reference internal" href="pulserver.recon.ReconPlugin.spawn.html#pulserver.recon.ReconPlugin.spawn" title="pulserver.recon.ReconPlugin.spawn"><code class="xref py py-meth docutils literal notranslate"><span class="pre">ReconPlugin.spawn()</span></code></a> copies its gadgets for each stream.</p>
+<p class="rubric">Attributes</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.recon.Gadget.context">
+<span class="sig-name descname"><span class="pre">context</span></span><a class="headerlink" href="#pulserver.recon.Gadget.context" title="Link to this definition">#</a></dt>
+<dd><p>Set by <a class="reference internal" href="pulserver.recon.Gadget.startup.html#pulserver.recon.Gadget.startup" title="pulserver.recon.Gadget.startup"><code class="xref py py-meth docutils literal notranslate"><span class="pre">startup()</span></code></a>.</p>
 <dl class="field-list simple">
-<dt class="field-odd">Attributes<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>context</strong> (<em>ReconContext</em>) – Set by <a class="reference internal" href="pulserver.recon.Gadget.startup.html#pulserver.recon.Gadget.startup" title="pulserver.recon.Gadget.startup"><code class="xref py py-meth docutils literal notranslate"><span class="pre">startup()</span></code></a>.</p>
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="pulserver.recon.ReconContext.html#pulserver.recon.ReconContext" title="pulserver.recon.ReconContext">ReconContext</a></p>
 </dd>
 </dl>
+</dd></dl>
+
 <p class="rubric">Notes</p>
 <ul class="simple">
-<li><p>A gadget that changes the samples of a readout states where its echo lies in
-the readout it returns by assigning <code class="docutils literal notranslate"><span class="pre">center_sample</span></code>, <code class="docutils literal notranslate"><span class="pre">discard_pre</span></code> and
-<code class="docutils literal notranslate"><span class="pre">discard_post</span></code> of the acquisition it was given, as Gadgetron’s gadgets
-update the header they pass on. The next gadget and the buffers read them,
-and the length of the returned array is the readout’s number of samples.</p></li>
-<li><p>The plugin gives each gadget a copy of the received acquisition, so an
-assignment changes neither the acquisition the stream delivered nor what
-<a class="reference internal" href="pulserver.recon.ReconData.acquisitions.html#pulserver.recon.ReconData.acquisitions" title="pulserver.recon.ReconData.acquisitions"><code class="xref py py-attr docutils literal notranslate"><span class="pre">ReconData.acquisitions</span></code></a> lists.</p></li>
+<li><p>A gadget that changes readout samples updates the acquisition’s <code class="docutils literal notranslate"><span class="pre">center_sample</span></code>,
+<code class="docutils literal notranslate"><span class="pre">discard_pre</span></code> and <code class="docutils literal notranslate"><span class="pre">discard_post</span></code> to describe the resulting echo, as in
+Gadgetron. Subsequent gadgets and buffers use the updated metadata and the returned
+array length as the sample count.</p></li>
+<li><p>Gadgets modify a copy of the acquisition, leaving the original record and
+<a class="reference internal" href="pulserver.recon.ReconData.html#pulserver.recon.ReconData.acquisitions" title="pulserver.recon.ReconData.acquisitions"><code class="xref py py-attr docutils literal notranslate"><span class="pre">ReconData.acquisitions</span></code></a> unchanged.</p></li>
 </ul>
 <p class="rubric">Examples</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">pulserver.mrd</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">mrd</span>
@@ -558,7 +565,7 @@ assignment changes neither the acquisition the stream delivered nor what
 
 <section id="gallery-examples-using-gadget">
 <h2>Gallery examples using <code class="docutils literal notranslate"><span class="pre">Gadget</span></code><a class="headerlink" href="#gallery-examples-using-gadget" title="Link to this heading">#</a></h2>
-<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an ISMRMRD (MRD) stream: a header followed by one acquisition per readout. Pulserver enriches this stream with information from the Pulseq sequence before it reaches your reconstruction plugin. In this lesson, you inspect the stream and learn how to group readouts into reconstruction units. Lesson 7 uses these units to reconstruct images."><img alt="" src="../_images/sphx_glr_06_reconstruction_plugin_thumb.png" />
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an MRD stream consisting of a header and one acquisition per readout. Pulserver enriches this stream using the Pulseq design before the reconstruction plugin receives it. This lesson examines the MRD metadata and the grouping of readouts into reconstruction units. Lesson 7 uses these units to reconstruct images."><img alt="" src="../_images/sphx_glr_06_reconstruction_plugin_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/06_reconstruction_plugin.html"><span class="doc">6. MRD data received by the recon</span></a></p>
   <div class="sphx-glr-thumbnail-title">6. MRD data received by the recon</div>
 </div><div class="sphx-glr-thumbcontainer" tooltip="In this lesson, you write a reconstruction plugin that returns an image. You start with the inverse FFT and then replace the reconstruction hook with a regularized reconstruction from undersampled k-space, using bartorch. The same plugin interface can be used for non-Cartesian data."><img alt="" src="../_images/sphx_glr_07_recon_plugin_thumb.png" />
@@ -571,7 +578,7 @@ assignment changes neither the acquisition the stream delivered nor what
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.recon.Gadget.release.html#pulserver.recon.Gadget.release" title="pulserver.recon.Gadget.release"><code class="xref py py-obj docutils literal notranslate"><span class="pre">release</span></code></a></p></td>
-<td><p>Return the <code class="docutils literal notranslate"><span class="pre">(acquisition,</span> <span class="pre">readout)</span></code> pairs still held when the stream ends; the default holds none.</p></td>
+<td><p>Return buffered <code class="docutils literal notranslate"><span class="pre">(acquisition,</span> <span class="pre">readout)</span></code> pairs at the end of the stream; the default returns none.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="pulserver.recon.Gadget.startup.html#pulserver.recon.Gadget.startup" title="pulserver.recon.Gadget.startup"><code class="xref py py-obj docutils literal notranslate"><span class="pre">startup</span></code></a></p></td>
 <td><p>Prepare for one stream; the default stores <code class="docutils literal notranslate"><span class="pre">context</span></code>, so overrides call it.</p></td>
@@ -594,12 +601,12 @@ assignment changes neither the acquisition the stream delivered nor what
                   
 <div class="prev-next-area">
     <a class="left-prev"
-       href="pulserver.recon.ReconBuffer.trajectory.html"
+       href="pulserver.recon.ReconBuffer.reference.html"
        title="previous page">
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">ReconBuffer.trajectory</p>
+        <p class="prev-next-title">ReconBuffer.reference</p>
       </div>
     </a>
     <a class="right-next"
@@ -629,7 +636,10 @@ assignment changes neither the acquisition the stream delivered nor what
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.recon.Gadget"><code class="docutils literal notranslate"><span class="pre">Gadget</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.recon.Gadget"><code class="docutils literal notranslate"><span class="pre">Gadget</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.recon.Gadget.context"><code class="docutils literal notranslate"><span class="pre">Gadget.context</span></code></a></li>
+</ul>
+</li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gallery-examples-using-gadget">Gallery examples using <code class="docutils literal notranslate"><span class="pre">Gadget</span></code></a></li>
 </ul>
   </nav></div>

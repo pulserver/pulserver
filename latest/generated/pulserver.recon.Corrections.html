@@ -67,7 +67,7 @@
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="Corrections.applied" href="pulserver.recon.Corrections.applied.html" />
-    <link rel="prev" title="ExamImage.geometry" href="pulserver.recon.ExamImage.geometry.html" />
+    <link rel="prev" title="ExamImage.resample_to_unit" href="pulserver.recon.ExamImage.resample_to_unit.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="latest" />
@@ -522,34 +522,34 @@
 <dt class="sig sig-object py" id="pulserver.recon.Corrections">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pulserver.recon.</span></span><span class="sig-name descname"><span class="pre">Corrections</span></span><a class="reference internal" href="../_modules/pulserver/recon/_correct.html#Corrections"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.recon.Corrections" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
-<p>The corrections a shipped reconstruction makes to the images of one stream.</p>
-<p>In order: the Fermi filter of the k-space of each complex image the solve
-returns (<code class="docutils literal notranslate"><span class="pre">fermi_filtered</span></code>, history <code class="docutils literal notranslate"><span class="pre">FERMI</span></code>); gradient nonlinearity
-correction where the header states the coil’s table (<code class="docutils literal notranslate"><span class="pre">gradient_unwarped</span></code>,
-history <code class="docutils literal notranslate"><span class="pre">GRADUNWARP</span></code>); and the division of the magnitude images by the
-receive field (<code class="docutils literal notranslate"><span class="pre">IntensityCorrection</span></code>, history <code class="docutils literal notranslate"><span class="pre">N4</span></code>). Real, imaginary and
-phase images are sent as reconstructed. Make one per stream.</p>
+<p>Image corrections applied by a shipped reconstruction over one MRD stream.</p>
+<p>In order: Fermi filtering of complex-image k-space (<code class="docutils literal notranslate"><span class="pre">fermi_filtered</span></code>, history
+<code class="docutils literal notranslate"><span class="pre">FERMI</span></code>), gradient nonlinearity correction when the coil table is available in the
+header (<code class="docutils literal notranslate"><span class="pre">gradient_unwarped</span></code>, history <code class="docutils literal notranslate"><span class="pre">GRADUNWARP</span></code>), and receive-field correction
+of magnitude images (<code class="docutils literal notranslate"><span class="pre">IntensityCorrection</span></code>, history <code class="docutils literal notranslate"><span class="pre">N4</span></code>). Real, imaginary and
+phase images are returned as reconstructed. Instantiate once per stream.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>header</strong> (<em>ismrmrd.xsd.ismrmrdHeader</em>) – The stream’s header.</p></li>
-<li><p><strong>kspace_filter</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>default=True</em>) – Each step where the header states no recon parameter for it.</p></li>
-<li><p><strong>gradient_unwarp</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>default=True</em>) – Each step where the header states no recon parameter for it.</p></li>
-<li><p><strong>intensity_correction</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>default=True</em>) – Each step where the header states no recon parameter for it.</p></li>
+<li><p><strong>kspace_filter</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>default=True</em>) – Enable each correction if no corresponding reconstruction parameter is specified
+in the header.</p></li>
+<li><p><strong>gradient_unwarp</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>default=True</em>) – Enable each correction if no corresponding reconstruction parameter is specified
+in the header.</p></li>
+<li><p><strong>intensity_correction</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>default=True</em>) – Enable each correction if no corresponding reconstruction parameter is specified
+in the header.</p></li>
 </ul>
 </dd>
 </dl>
 <p class="rubric">Notes</p>
 <ul class="simple">
-<li><p>The header’s recon parameter <code class="docutils literal notranslate"><span class="pre">KSpaceFilter</span></code>, <code class="docutils literal notranslate"><span class="pre">GradientUnwarp</span></code> or
-<code class="docutils literal notranslate"><span class="pre">IntensityCorrection</span></code> turns its step off where it is 0 or one of the off
-words of <code class="docutils literal notranslate"><span class="pre">SWITCH_WORDS</span></code>, and on where it is any other number or an on
-word; where the header states none, or a value of neither kind, the argument
-decides.</p></li>
-<li><p>Which steps are on, and why any is off, is logged when the stream starts;
-each step is logged when it runs, at <code class="docutils literal notranslate"><span class="pre">INFO</span></code> for the first image of the
-stream and at <code class="docutils literal notranslate"><span class="pre">DEBUG</span></code> after. A step that fails leaves the image as it is,
-and the log says why.</p></li>
+<li><p>Header parameters <code class="docutils literal notranslate"><span class="pre">KSpaceFilter</span></code>, <code class="docutils literal notranslate"><span class="pre">GradientUnwarp</span></code> and <code class="docutils literal notranslate"><span class="pre">IntensityCorrection</span></code>
+override the corresponding arguments. A zero value or an off token from
+<code class="docutils literal notranslate"><span class="pre">SWITCH_WORDS</span></code> disables a step; a nonzero number or on token enables it. Missing
+or unrecognized values use the argument.</p></li>
+<li><p>Enabled steps and the reasons for disabling others are logged at stream startup.
+Each applied step is logged at <code class="docutils literal notranslate"><span class="pre">INFO</span></code> for the first image and <code class="docutils literal notranslate"><span class="pre">DEBUG</span></code>
+subsequently. Failure is logged and leaves the image unchanged.</p></li>
 </ul>
 <p class="rubric">Examples</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
@@ -576,19 +576,19 @@ and the log says why.</p></li>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.recon.Corrections.applied.html#pulserver.recon.Corrections.applied" title="pulserver.recon.Corrections.applied"><code class="xref py py-obj docutils literal notranslate"><span class="pre">applied</span></code></a></p></td>
-<td><p>Return the history tags of the steps applied since the last call, in order, and forget them.</p></td>
+<td><p>Return and clear the history tags of correction steps applied since the last call.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="pulserver.recon.Corrections.filtered.html#pulserver.recon.Corrections.filtered" title="pulserver.recon.Corrections.filtered"><code class="xref py py-obj docutils literal notranslate"><span class="pre">filtered</span></code></a></p></td>
-<td><p>Return <code class="docutils literal notranslate"><span class="pre">image</span></code> Fermi filtered (<code class="docutils literal notranslate"><span class="pre">fermi_filtered</span></code>) where the filter is on; <code class="docutils literal notranslate"><span class="pre">image</span></code> itself otherwise or where it fails.</p></td>
+<td><p>Return the Fermi-filtered image, or the input image if filtering is disabled or fails.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.recon.Corrections.intensity_corrected.html#pulserver.recon.Corrections.intensity_corrected" title="pulserver.recon.Corrections.intensity_corrected"><code class="xref py py-obj docutils literal notranslate"><span class="pre">intensity_corrected</span></code></a></p></td>
-<td><p>Return <code class="docutils literal notranslate"><span class="pre">results</span></code> with their magnitude images divided by the receive field (<code class="docutils literal notranslate"><span class="pre">IntensityCorrection</span></code>, of each plane where <code class="docutils literal notranslate"><span class="pre">by_plane</span></code>) where the correction is on.</p></td>
+<td><p>Return magnitude images corrected for receive-field variation when enabled, estimating separate fields per plane if requested.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="pulserver.recon.Corrections.record_step.html#pulserver.recon.Corrections.record_step" title="pulserver.recon.Corrections.record_step"><code class="xref py py-obj docutils literal notranslate"><span class="pre">record_step</span></code></a></p></td>
-<td><p>Record a step a plugin made to the image itself, such as the EPI susceptibility correction.</p></td>
+<td><p>Record a correction applied by the plugin, such as EPI susceptibility correction.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.recon.Corrections.unwarped.html#pulserver.recon.Corrections.unwarped" title="pulserver.recon.Corrections.unwarped"><code class="xref py py-obj docutils literal notranslate"><span class="pre">unwarped</span></code></a></p></td>
-<td><p>Return <code class="docutils literal notranslate"><span class="pre">image</span></code> corrected for gradient nonlinearity (<code class="docutils literal notranslate"><span class="pre">gradient_unwarped</span></code>, each of <code class="docutils literal notranslate"><span class="pre">planes</span></code> in its own plane) where the correction is on, each geometry's correction built once for the stream.</p></td>
+<td><p>Return the image corrected for gradient nonlinearity when enabled, using a correction cached per geometry for the stream; slice stacks use their individual plane geometries.</p></td>
 </tr>
 </tbody>
 </table>
@@ -608,12 +608,12 @@ and the log says why.</p></li>
                   
 <div class="prev-next-area">
     <a class="left-prev"
-       href="pulserver.recon.ExamImage.geometry.html"
+       href="pulserver.recon.ExamImage.resample_to_unit.html"
        title="previous page">
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">ExamImage.geometry</p>
+        <p class="prev-next-title">ExamImage.resample_to_unit</p>
       </div>
     </a>
     <a class="right-next"

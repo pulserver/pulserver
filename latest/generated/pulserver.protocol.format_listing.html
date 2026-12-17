@@ -521,10 +521,10 @@
 <dl class="py function">
 <dt class="sig sig-object py" id="pulserver.protocol.format_listing">
 <span class="sig-prename descclassname"><span class="pre">pulserver.protocol.</span></span><span class="sig-name descname"><span class="pre">format_listing</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/protocol/_wire.html#format_listing"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.protocol.format_listing" title="Link to this definition">#</a></dt>
-<dd><p>Format a protocol with its schema, as the <code class="docutils literal notranslate"><span class="pre">list</span></code> design call replies it.</p>
+<dd><p>Serialize a protocol listing including its console schema.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>parameters</strong> (dict[str, <code class="docutils literal notranslate"><span class="pre">Parameter</span></code>]) – The entries in reply order.</p>
+<dd class="field-odd"><p><strong>parameters</strong> (dict[str, <code class="docutils literal notranslate"><span class="pre">Parameter</span></code>]) – Protocol entries in reply order.</p>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p>The <code class="docutils literal notranslate"><span class="pre">[Protocol]</span></code> block, one <code class="docutils literal notranslate"><span class="pre">name:</span> <span class="pre">kind|...</span></code> line per entry.</p>

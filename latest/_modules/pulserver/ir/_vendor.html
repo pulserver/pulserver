@@ -455,28 +455,28 @@
 <div class="viewcode-block" id="read_vendor">
 <a class="viewcode-back" href="../../../generated/pulserver.ir.read_vendor.html#pulserver.ir.read_vendor">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">read_vendor</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">VendorProfile</span><span class="p">,</span> <span class="n">Grouping</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""Read a vendor file into the profile and grouping a conversion takes.</span>
+<span class="w">    </span><span class="sd">"""Read a vendor profile and virtual-segment grouping specification.</span>
 
-<span class="sd">    The file holds a ``[Grouping]`` and a ``[VendorProfile]`` block, each closed</span>
-<span class="sd">    by its ``[... End]`` line, with one ``name: value`` line per field and every</span>
-<span class="sd">    field stated; blank lines and lines starting with ``#`` are skipped. A</span>
-<span class="sd">    grouping field is a number or ``true``/``false``; a profile field is a</span>
-<span class="sd">    ``Format`` name and the SI value of one integer step, ``0`` for a float.</span>
+<span class="sd">    The vendor file contains ``[Grouping]`` and ``[VendorProfile]`` blocks,</span>
+<span class="sd">    closed by their corresponding ``[... End]`` lines. Each field must</span>
+<span class="sd">    appear as one ``name: value`` line; blank and comment lines beginning</span>
+<span class="sd">    with ``#`` are ignored. Grouping fields are numeric or Boolean</span>
+<span class="sd">    (``true``/``false``). A profile field is a ``Format`` name followed by</span>
+<span class="sd">    its integer step in SI units (0 for a floating-point quantity).</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    path : Path | str</span>
-<span class="sd">        The vendor file.</span>
+<span class="sd">        Vendor file.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
-<span class="sd">    tuple of (VendorProfile, Grouping)</span>
+<span class="sd">    tuple of (pulserver.ir.VendorProfile, pulserver.ir.Grouping)</span>
 
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
 <span class="sd">    ValueError</span>
-<span class="sd">        If the file states anything else, leaves a field out, or states one</span>
-<span class="sd">        twice: nothing falls back to a default.</span>
+<span class="sd">        If a field is invalid, missing, or duplicated; no defaults apply.</span>
 
 <span class="sd">    Notes</span>
 <span class="sd">    -----</span>

@@ -767,33 +767,31 @@
 <div class="viewcode-block" id="Corrections">
 <a class="viewcode-back" href="../../../generated/pulserver.recon.Corrections.html#pulserver.recon.Corrections">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">Corrections</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""The corrections a shipped reconstruction makes to the images of one stream.</span>
+<span class="w">    </span><span class="sd">"""Image corrections applied by a shipped reconstruction over one MRD stream.</span>
 
-<span class="sd">    In order: the Fermi filter of the k-space of each complex image the solve</span>
-<span class="sd">    returns (``fermi_filtered``, history ``FERMI``); gradient nonlinearity</span>
-<span class="sd">    correction where the header states the coil's table (``gradient_unwarped``,</span>
-<span class="sd">    history ``GRADUNWARP``); and the division of the magnitude images by the</span>
-<span class="sd">    receive field (``IntensityCorrection``, history ``N4``). Real, imaginary and</span>
-<span class="sd">    phase images are sent as reconstructed. Make one per stream.</span>
+<span class="sd">    In order: Fermi filtering of complex-image k-space (``fermi_filtered``, history</span>
+<span class="sd">    ``FERMI``), gradient nonlinearity correction when the coil table is available in the</span>
+<span class="sd">    header (``gradient_unwarped``, history ``GRADUNWARP``), and receive-field correction</span>
+<span class="sd">    of magnitude images (``IntensityCorrection``, history ``N4``). Real, imaginary and</span>
+<span class="sd">    phase images are returned as reconstructed. Instantiate once per stream.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    header : ismrmrd.xsd.ismrmrdHeader</span>
 <span class="sd">        The stream's header.</span>
 <span class="sd">    kspace_filter, gradient_unwarp, intensity_correction : bool, default=True</span>
-<span class="sd">        Each step where the header states no recon parameter for it.</span>
+<span class="sd">        Enable each correction if no corresponding reconstruction parameter is specified</span>
+<span class="sd">        in the header.</span>
 
 <span class="sd">    Notes</span>
 <span class="sd">    -----</span>
-<span class="sd">    - The header's recon parameter ``KSpaceFilter``, ``GradientUnwarp`` or</span>
-<span class="sd">      ``IntensityCorrection`` turns its step off where it is 0 or one of the off</span>
-<span class="sd">      words of ``SWITCH_WORDS``, and on where it is any other number or an on</span>
-<span class="sd">      word; where the header states none, or a value of neither kind, the argument</span>
-<span class="sd">      decides.</span>
-<span class="sd">    - Which steps are on, and why any is off, is logged when the stream starts;</span>
-<span class="sd">      each step is logged when it runs, at ``INFO`` for the first image of the</span>
-<span class="sd">      stream and at ``DEBUG`` after. A step that fails leaves the image as it is,</span>
-<span class="sd">      and the log says why.</span>
+<span class="sd">    - Header parameters ``KSpaceFilter``, ``GradientUnwarp`` and ``IntensityCorrection``</span>
+<span class="sd">      override the corresponding arguments. A zero value or an off token from</span>
+<span class="sd">      ``SWITCH_WORDS`` disables a step; a nonzero number or on token enables it. Missing</span>
+<span class="sd">      or unrecognized values use the argument.</span>
+<span class="sd">    - Enabled steps and the reasons for disabling others are logged at stream startup.</span>
+<span class="sd">      Each applied step is logged at ``INFO`` for the first image and ``DEBUG``</span>
+<span class="sd">      subsequently. Failure is logged and leaves the image unchanged.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
@@ -855,7 +853,7 @@
 <div class="viewcode-block" id="Corrections.filtered">
 <a class="viewcode-back" href="../../../generated/pulserver.recon.Corrections.filtered.html#pulserver.recon.Corrections.filtered">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">filtered</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">image</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">axes</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return ``image`` Fermi filtered (``fermi_filtered``) where the filter is on; ``image`` itself otherwise or where it fails.</span>
+<span class="w">        </span><span class="sd">"""Return the Fermi-filtered image, or the input image if filtering is disabled or fails.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -901,7 +899,7 @@
 <div class="viewcode-block" id="Corrections.unwarped">
 <a class="viewcode-back" href="../../../generated/pulserver.recon.Corrections.unwarped.html#pulserver.recon.Corrections.unwarped">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">unwarped</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">image</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">planes</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return ``image`` corrected for gradient nonlinearity (``gradient_unwarped``, each of ``planes`` in its own plane) where the correction is on, each geometry's correction built once for the stream.</span>
+<span class="w">        </span><span class="sd">"""Return the image corrected for gradient nonlinearity when enabled, using a correction cached per geometry for the stream; slice stacks use their individual plane geometries.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -950,7 +948,7 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">intensity_corrected</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span> <span class="n">results</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">by_plane</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return ``results`` with their magnitude images divided by the receive field (``IntensityCorrection``, of each plane where ``by_plane``) where the correction is on.</span>
+<span class="w">        </span><span class="sd">"""Return magnitude images corrected for receive-field variation when enabled, estimating separate fields per plane if requested.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -988,7 +986,7 @@
 <div class="viewcode-block" id="Corrections.applied">
 <a class="viewcode-back" href="../../../generated/pulserver.recon.Corrections.applied.html#pulserver.recon.Corrections.applied">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">applied</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">"""Return the history tags of the steps applied since the last call, in order, and forget them.</span>
+<span class="w">        </span><span class="sd">"""Return and clear the history tags of correction steps applied since the last call.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
@@ -1015,12 +1013,11 @@
 <div class="viewcode-block" id="Corrections.record_step">
 <a class="viewcode-back" href="../../../generated/pulserver.recon.Corrections.record_step.html#pulserver.recon.Corrections.record_step">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">record_step</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">tag</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">message</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Record a step a plugin made to the image itself, such as the EPI susceptibility correction.</span>
+<span class="w">        </span><span class="sd">"""Record a correction applied by the plugin, such as EPI susceptibility correction.</span>
 
-<span class="sd">        ``tag`` joins the history :meth:`applied` returns, and ``message``, a</span>
-<span class="sd">        logging format with ``args``, is logged as each correction's own line</span>
-<span class="sd">        is: at ``INFO`` the first time the tag runs in the stream, at</span>
-<span class="sd">        ``DEBUG`` after.</span>
+<span class="sd">        Append the tag to the history returned by :meth:`applied`. Log the formatted</span>
+<span class="sd">        message at ``INFO`` for the first occurrence of that tag in the stream and at</span>
+<span class="sd">        ``DEBUG`` thereafter.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>

@@ -1,21 +1,21 @@
 # `gre_multiecho2d`
 
-pypulseqpp's 2D multi-echo gradient echo bound to the scanner UI.
+Scanner sequence plugin for 2D multi-echo gradient echo, implemented in pypulseqpp.
 
-One shot, in play order: the slice-selective excitation; the read prephaser
-with the phase encode and slice rephaser; the echoes, each a readout followed
-by the read gradient to the next echo; the spoiler with the phase rewinder
-after the last echo; the wait to the next shot. The shots of the slices in a
-packet fill one TR.
+Each shot starts with slice-selective excitation, followed by the readout
+prephaser, phase-encoding gradient and slice rephaser. Readouts are separated
+by the readout gradient transitions to the next echo. The final echo is
+followed by the spoiler, phase rewinder and delay before the next shot.
+Shots for all slices in a packet occupy one TR.
 
 Sequence function: `pypulseqpp.sequences.sequence.gre_multiecho2D_sequence.gre_multiecho2d`.
-Reconstruction a console pairs it with: [`pics`](../recon/pics.md).
+Paired reconstruction plugin: [`pics`](../recon/pics.md).
 
 ## Protocol
 
-The console entries this plugin offers, at the sequence function's
-defaults. *Minimum* on the TE or TR menu asks for the shortest the plugin
-can play.
+Console parameters exposed by this plugin and their default values.
+Selecting *Minimum* for TE or TR requests the shortest duration achievable
+by the sequence design.
 
 | Entry | Argument | Default | Range or choices | Unit |
 | --- | --- | --- | --- | --- |

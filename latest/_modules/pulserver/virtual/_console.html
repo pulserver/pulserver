@@ -533,20 +533,19 @@
 <div class="viewcode-block" id="Console">
 <a class="viewcode-back" href="../../../generated/pulserver.virtual.Console.html#pulserver.virtual.Console">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">Console</span><span class="p">:</span>
-<span class="w">    </span><span class="sa">r</span><span class="sd">"""What a scanner console asks of pulserver, answered in this process.</span>
+<span class="w">    </span><span class="sa">r</span><span class="sd">"""In-process virtual scanner console for design, acquisition and reconstruction.</span>
 
-<span class="sd">    A console lists a plugin's protocol, validates and generates designs with the</span>
-<span class="sd">    text blocks the interpreter sends, starts an exam on a subject with one of the</span>
-<span class="sd">    virtual scanner's coils, and scans a stored design on it. Images return as</span>
-<span class="sd">    DICOM from the reconstruction proxy at ``recon``, or from the plugins of</span>
-<span class="sd">    ``recon_plugins`` run in this process as the proxy runs them; with neither, a</span>
-<span class="sd">    scan returns no images.</span>
+<span class="sd">    List protocol entries and validate or generate designs using the interpreter's text</span>
+<span class="sd">    blocks, start an exam with a specified subject and coil, and acquire a stored design.</span>
+<span class="sd">    DICOM images are returned by the reconstruction proxy (``recon``) or local</span>
+<span class="sd">    reconstruction plugins (``recon_plugins``). No images are returned if neither is</span>
+<span class="sd">    configured.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    plugins : ``PluginPath``</span>
-<span class="sd">        Directories of the scanner-sequence plugins, in search order: a name</span>
-<span class="sd">        is the plugin of the first directory holding ``&lt;name&gt;.py``.</span>
+<span class="sd">        Scanner-sequence plugin directories, in search order; use the first matching</span>
+<span class="sd">        ``&lt;name&gt;.py``.</span>
 <span class="sd">    limits : str</span>
 <span class="sd">        Text of the ``[Limits]`` block every design is made under; its ``B0``</span>
 <span class="sd">        is the virtual magnet's field.</span>
@@ -568,15 +567,15 @@
 <span class="sd">        Directory of the coils' field maps ``&lt;coil&gt;.npz`` and VOPs</span>
 <span class="sd">        ``&lt;coil&gt;_vops.npz``; None: the coils are :data:`~pulserver.virtual.COILS`.</span>
 <span class="sd">    speed : float, default=None</span>
-<span class="sd">        Scan time elapsed per wall-clock second once the scan's simulation is</span>
-<span class="sd">        far enough ahead of its clock; as fast as it is simulated without it.</span>
+<span class="sd">        Scan seconds per wall-clock second when simulation is ahead of the scan clock;</span>
+<span class="sd">        ``None`` runs as fast as possible.</span>
 <span class="sd">    device : str, default=None</span>
 <span class="sd">        Device a scan is simulated on, as</span>
 <span class="sd">        ``FourierPlayer`` takes it.</span>
 <span class="sd">    motion : RigidMotion, default=None</span>
-<span class="sd">        How the subject moves during every scan, from each scan's start.</span>
+<span class="sd">        Subject motion model, relative to each scan's start time.</span>
 <span class="sd">    girf : Girf, default=None</span>
-<span class="sd">        The impulse response every scan's gradients play through.</span>
+<span class="sd">        Gradient impulse response function applied to each scan.</span>
 <span class="sd">    noise : float, default=None</span>
 <span class="sd">        Standard deviation of the thermal receive noise of a channel, in the</span>
 <span class="sd">        units of the readouts; None: noiseless readouts.</span>
@@ -675,11 +674,11 @@
 <div class="viewcode-block" id="Console.design">
 <a class="viewcode-back" href="../../../generated/pulserver.virtual.Console.design.html#pulserver.virtual.Console.design">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">design</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">call</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">plugin</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">block</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-<span class="w">        </span><span class="sa">r</span><span class="sd">"""Answer a design call; the id of a generated or imported design is ``design``.</span>
+<span class="w">        </span><span class="sa">r</span><span class="sd">"""Execute a design call and return its response.</span>
 
-<span class="sd">        A generated or imported design is stored as the design of a new scan,</span>
-<span class="sd">        named in the reply as ``scan`` and found again by :meth:`scan` from the</span>
-<span class="sd">        design, and scans the store has not used for a day are removed.</span>
+<span class="sd">        Generated and imported designs are stored under a new scan directory, identified</span>
+<span class="sd">        in the ``scan`` response field. :meth:`scan` retrieves them by design identifier.</span>
+<span class="sd">        Scans unused for one day are removed from the store.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -746,7 +745,7 @@
 <div class="viewcode-block" id="Console.plugin_names">
 <a class="viewcode-back" href="../../../generated/pulserver.virtual.Console.plugin_names.html#pulserver.virtual.Console.plugin_names">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">plugin_names</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-<span class="w">        </span><span class="sa">r</span><span class="sd">"""Return the names of the plugins a console can list.</span>
+<span class="w">        </span><span class="sa">r</span><span class="sd">"""Return the available scanner-sequence plugin names.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
@@ -769,11 +768,11 @@
 <div class="viewcode-block" id="Console.recon_names">
 <a class="viewcode-back" href="../../../generated/pulserver.virtual.Console.recon_names.html#pulserver.virtual.Console.recon_names">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">recon_names</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-<span class="w">        </span><span class="sa">r</span><span class="sd">"""Return the names of the reconstruction plugins a scan can name.</span>
+<span class="w">        </span><span class="sa">r</span><span class="sd">"""Return available reconstruction plugin names.</span>
 
-<span class="sd">        The shipped ones and those of ``recon_plugins``. A console that</span>
-<span class="sd">        reconstructs through a proxy lists the shipped ones only; a name the</span>
-<span class="sd">        proxy holds is used all the same.</span>
+<span class="sd">        List shipped plugins and those in ``recon_plugins``. When using a remote proxy,</span>
+<span class="sd">        only shipped plugins are listed, but additional plugins available to that proxy</span>
+<span class="sd">        may be selected.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
@@ -796,7 +795,7 @@
 <div class="viewcode-block" id="Console.coils">
 <a class="viewcode-back" href="../../../generated/pulserver.virtual.Console.coils.html#pulserver.virtual.Console.coils">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">coils</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
-<span class="w">        </span><span class="sa">r</span><span class="sd">"""Return each coil an exam can be started with.</span>
+<span class="w">        </span><span class="sa">r</span><span class="sd">"""Return the available coil configurations for an exam.</span>
 
 <span class="sd">        Each entry holds the coil's ``name`` and its ``transmit`` and ``receive``</span>
 <span class="sd">        channel counts.</span>
@@ -831,9 +830,9 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">start_exam</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">subject</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">coil</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">bytes</span><span class="p">]:</span>
 <span class="w">        </span><span class="sa">r</span><span class="sd">"""Start an exam on a subject, in a coil; return its three-plane localizer as DICOM files.</span>
 
-<span class="sd">        ``brainweb`` names BrainWeb's normal brain, and so does every subject</span>
-<span class="sd">        of a console with field maps; any other subject, the vials. Without</span>
-<span class="sd">        ``coil``, the exam keeps the coil it had.</span>
+<span class="sd">        Use BrainWeb's normal brain for subject ``brainweb`` or whenever field maps are</span>
+<span class="sd">        configured. Other subjects use the vial phantom. If ``coil`` is omitted, retain</span>
+<span class="sd">        the current coil.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -896,11 +895,10 @@
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
 <span class="w">        </span><span class="sa">r</span><span class="sd">"""Scan a stored design on the exam's phantom; return the status of the reconstruction.</span>
 
-<span class="sd">        The Fourier engine simulates the scan on the phantom's tissue, sampled at</span>
-<span class="sd">        ``spacing`` once per exam, where the excitation pulses excite it. The status</span>
-<span class="sd">        is 1 when a text reports a refused or failed series, or when the scan is</span>
-<span class="sd">        cancelled. ``recon`` names the reconstruction plugin; a console that</span>
-<span class="sd">        reconstructs nothing ignores it.</span>
+<span class="sd">        Simulate the acquisition with the Fourier engine using phantom tissue sampled once</span>
+<span class="sd">        per exam at ``spacing`` and the sequence's excitation. Return status 1 for a</span>
+<span class="sd">        rejected or failed reconstruction or canceled scan. Select the reconstruction</span>
+<span class="sd">        plugin with ``recon``, ignored if reconstruction is disabled.</span>
 
 <span class="sd">        Raises</span>
 <span class="sd">        ------</span>
@@ -1223,14 +1221,13 @@
         <span class="n">reply</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">dict</span><span class="p">],</span> <span class="kc">None</span><span class="p">],</span>
         <span class="n">cancelled</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[],</span> <span class="nb">bool</span><span class="p">]</span> <span class="o">=</span> <span class="k">lambda</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sa">r</span><span class="sd">"""Answer one request of a console, handing ``reply`` each message of the answer.</span>
+<span class="w">        </span><span class="sa">r</span><span class="sd">"""Process one console request and pass each response message to ``reply``.</span>
 
-<span class="sd">        ``request`` carries its ``call`` and that call's fields, and the</span>
-<span class="sd">        messages are those ``pulserver console`` sends over its WebSocket,</span>
-<span class="sd">        without the request's ``id``: one for each call, except that a scan</span>
-<span class="sd">        sends its clock, images and texts before ``{"done": status}``. A call</span>
-<span class="sd">        that fails, or is not one of the console's, is answered with</span>
-<span class="sd">        ``{"error": text}``. A scan stops once ``cancelled`` returns true.</span>
+<span class="sd">        The request contains its ``call`` and call-specific fields. Responses match the</span>
+<span class="sd">        ``pulserver console`` WebSocket messages, excluding the request ID. Each call</span>
+<span class="sd">        returns one response except a scan, which emits clock, image and text messages</span>
+<span class="sd">        before ``{"done": status}``. An unknown or failed call returns ``{"error":</span>
+<span class="sd">        text}``. A scan stops if ``cancelled`` returns true.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>

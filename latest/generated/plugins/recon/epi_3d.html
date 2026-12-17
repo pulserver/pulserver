@@ -507,11 +507,15 @@
                   
   <section class="tex2jax_ignore mathjax_ignore" id="epi-3d">
 <h1><code class="docutils literal notranslate"><span class="pre">epi_3d</span></code><a class="headerlink" href="#epi-3d" title="Link to this heading">#</a></h1>
-<p>3D EPI: ramp sampling, odd/even and excitation phase corrected per readout, then GRAPPA or SENSE per slab.</p>
+<p>Reconstruct 3D EPI using per-readout ramp-sampling, odd/even and excitation phase correction.</p>
+<p>GRAPPA or SENSE is applied to each slab.</p>
 <p>Paired with: <a class="reference internal" href="../sequences/epi3d.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">epi3d</span></code></span></a>.</p>
 <div class="dropdown admonition">
 <p class="admonition-title">Source</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="sd">"""3D EPI: ramp sampling, odd/even and excitation phase corrected per readout, then GRAPPA or SENSE per slab."""</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="sd">"""Reconstruct 3D EPI using per-readout ramp-sampling, odd/even and excitation phase correction.</span>
+
+<span class="sd">GRAPPA or SENSE is applied to each slab.</span>
+<span class="sd">"""</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">pulserver.recon.handlers.epi3d</span><span class="w"> </span><span class="kn">import</span> <span class="n">PLUGIN</span>  <span class="c1"># noqa: F401</span>
 </pre></div>

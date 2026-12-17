@@ -440,7 +440,7 @@
                 <article class="bd-article">
                   
   <h1>Source code for pulserver.design._grad</h1><div class="highlight"><pre>
-<span></span><span class="sd">"""The gradients an evaluation plays, from which a scanner estimates their heating before the design."""</span>
+<span></span><span class="sd">"""Representative gradient waveforms for scanner heating estimates."""</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
@@ -546,38 +546,40 @@
 <a class="viewcode-back" href="../../../generated/pulserver.design.GradRepetition.html#pulserver.design.GradRepetition">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">GradRepetition</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""A subsequence's heaviest repetition and the period it repeats at.</span>
+<span class="w">    </span><span class="sd">"""Representative gradient repetition and period of one subsequence.</span>
 
-<span class="sd">    A period plays ``groups`` alike groups, each ``copies`` copies of ``shape``</span>
-<span class="sd">    back to back and then no gradient until its share of the period ends, such</span>
-<span class="sd">    as the shots of a volume each closed by its own wait. A scanner costs one</span>
-<span class="sd">    group over ``period / groups``, as if it played without end.</span>
+<span class="sd">    The period comprises ``groups`` identical groups, each containing</span>
+<span class="sd">    ``copies`` consecutive repetitions and a gradient-free delay in the</span>
+<span class="sd">    remaining interval. For example, each shot of a volume can end with its</span>
+<span class="sd">    own delay. The scanner evaluates heating for one group repeated at the</span>
+<span class="sd">    interval ``period / groups``.</span>
 
 <span class="sd">    Attributes</span>
 <span class="sd">    ----------</span>
 <span class="sd">    name</span>
-<span class="sd">        The subsequence: letters, digits and underscores.</span>
+<span class="sd">        Subsequence name containing letters, digits and underscores.</span>
 <span class="sd">    shape</span>
-<span class="sd">        The repetition's gradients.</span>
+<span class="sd">        Gradient waveforms of the highest-energy repetition.</span>
 <span class="sd">    period</span>
-<span class="sd">        The period in seconds, at least the copies' duration.</span>
+<span class="sd">        Period in seconds, at least the combined duration of all groups.</span>
 <span class="sd">    copies</span>
-<span class="sd">        The repetitions one group plays, all costed as ``shape``.</span>
+<span class="sd">        Repetitions per group; each uses ``shape`` for heating estimates.</span>
 <span class="sd">    groups</span>
-<span class="sd">        The groups one period plays.</span>
+<span class="sd">        Groups per period.</span>
 
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
 <span class="sd">    ValueError</span>
-<span class="sd">        If the name is not a token, ``copies`` or ``groups`` is below one, or</span>
-<span class="sd">        the period is shorter than the copies of every group.</span>
+<span class="sd">        If the name contains invalid characters, the number of copies or</span>
+<span class="sd">        groups is not a positive integer, or the period cannot accommodate</span>
+<span class="sd">        all repetitions.</span>
 
 <span class="sd">    Notes</span>
 <span class="sd">    -----</span>
-<span class="sd">    - The period of the repetition named ``main`` is the protocol's TR, which a</span>
-<span class="sd">      scanner can raise where it does not fit.</span>
-<span class="sd">    - Any other period is the design's own, such as a prescan's, which the</span>
-<span class="sd">      design limits it is made under set.</span>
+<span class="sd">    - The period named ``main`` is the protocol TR. The scanner can increase</span>
+<span class="sd">      the TR when required.</span>
+<span class="sd">    - Other periods, such as a prescan period, follow the applicable design</span>
+<span class="sd">      limits.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
@@ -633,34 +635,33 @@
         <span class="n">groups</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span>
         <span class="n">duration</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">GradRepetition</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return the heaviest repetition of ``sequence`` (``GradShape.heaviest``), ``groups`` groups of ``copies`` a period.</span>
+<span class="w">        </span><span class="sd">"""Return a representative highest-energy gradient repetition.</span>
 
-<span class="sd">        A repetition that lasts up to one block raster more than its share of</span>
-<span class="sd">        the period, the rounding of the delay closing it, is costed over its</span>
-<span class="sd">        share where no gradient plays in that excess. On ``None``,</span>
-<span class="sd">        :meth:`GradLayout.from_repetitions` leaves the repetition out and the</span>
-<span class="sd">        check of the stored design costs its heating.</span>
+<span class="sd">        The period contains ``groups`` groups of ``copies`` repetitions each.</span>
+<span class="sd">        If the repetition exceeds its share of the period by at most one block</span>
+<span class="sd">        raster and no gradient extends into the excess interval, the duration is</span>
+<span class="sd">        shortened to that share. :meth:`GradLayout.from_repetitions` omits</span>
+<span class="sd">        ``None`` results; the stored design is then used for heating estimates.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
 <span class="sd">        sequence : pypulseqpp.Sequence</span>
-<span class="sd">            A designed sequence holding the repetition.</span>
+<span class="sd">            Designed sequence containing the representative repetition.</span>
 <span class="sd">        name : str</span>
-<span class="sd">            The subsequence: ``"main"`` for the main sequence, whose period is</span>
-<span class="sd">            the protocol's TR.</span>
+<span class="sd">            Subsequence name; ``"main"`` uses the protocol TR as its period.</span>
 <span class="sd">        period : float, default=None</span>
-<span class="sd">            The period in seconds; the copies' duration where omitted.</span>
+<span class="sd">            Period in seconds; defaults to the total duration of all repetitions.</span>
 <span class="sd">        copies, groups : int, default=1</span>
-<span class="sd">            The repetitions one group plays and the groups one period plays.</span>
+<span class="sd">            Repetitions per group and groups per period.</span>
 <span class="sd">        duration : float, default=None</span>
-<span class="sd">            The repetition's shortest duration in seconds, where ``sequence``</span>
-<span class="sd">            plays it longer and no gradient plays past it.</span>
+<span class="sd">            Shortest repetition duration in seconds, if no gradient extends</span>
+<span class="sd">            beyond it.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
-<span class="sd">        GradRepetition or None</span>
-<span class="sd">            ``None`` (logged) where ``sequence`` cannot be segmented or the</span>
-<span class="sd">            period cannot hold the copies.</span>
+<span class="sd">        pulserver.design.GradRepetition or None</span>
+<span class="sd">            Representative repetition, or ``None`` (logged) if segmentation</span>
+<span class="sd">            fails or all repetitions do not fit within the period.</span>
 
 <span class="sd">        Examples</span>
 <span class="sd">        --------</span>
@@ -722,12 +723,13 @@
 <a class="viewcode-back" href="../../../generated/pulserver.design.GradLayout.html#pulserver.design.GradLayout">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">GradLayout</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""The gradients of a protocol a scanner estimates their heating from: one period per subsequence it costs.</span>
+<span class="w">    </span><span class="sd">"""Gradient waveform layout for estimating scanner heating.</span>
 
 <span class="sd">    Attributes</span>
 <span class="sd">    ----------</span>
 <span class="sd">    repetitions</span>
-<span class="sd">        One per subsequence, by distinct name, in chain order.</span>
+<span class="sd">        One representative repetition per subsequence, with distinct names,</span>
+<span class="sd">        in sequence-chain order.</span>
 
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
@@ -768,18 +770,17 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">from_repetitions</span><span class="p">(</span>
         <span class="bp">cls</span><span class="p">,</span> <span class="n">repetitions</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">GradRepetition</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">GradLayout</span> <span class="o">|</span> <span class="nb">tuple</span><span class="p">[()]:</span>
-<span class="w">        </span><span class="sd">"""Return the layout of the repetitions given, ``None`` left out; empty where none is given.</span>
+<span class="w">        </span><span class="sd">"""Construct a gradient layout, omitting unavailable repetitions.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
-<span class="sd">        repetitions : sequence of GradRepetition or None</span>
+<span class="sd">        repetitions : sequence of pulserver.design.GradRepetition or None</span>
 <span class="sd">            Typically the results of :meth:`GradRepetition.from_sequence`, in chain order.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
-<span class="sd">        GradLayout or tuple</span>
-<span class="sd">            ``()``, the layout that states no estimate, where every item is</span>
-<span class="sd">            ``None`` or none is given.</span>
+<span class="sd">        pulserver.design.GradLayout or tuple</span>
+<span class="sd">            Gradient layout, or ``()`` if no repetition is available.</span>
 
 <span class="sd">        Examples</span>
 <span class="sd">        --------</span>
@@ -802,23 +803,22 @@
         <span class="n">copies</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span>
         <span class="n">groups</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">GradLayout</span> <span class="o">|</span> <span class="nb">tuple</span><span class="p">[()]:</span>
-<span class="w">        </span><span class="sd">"""Return the layout of a protocol whose only costed subsequence is the main sequence.</span>
+<span class="w">        </span><span class="sd">"""Construct a gradient layout for the main sequence alone.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
 <span class="sd">        sequence : pypulseqpp.Sequence</span>
-<span class="sd">            A designed sequence holding the heaviest repetition of the main</span>
-<span class="sd">            sequence.</span>
+<span class="sd">            Designed sequence containing the highest-energy repetition.</span>
 <span class="sd">        tr : float, default=None</span>
-<span class="sd">            The protocol's TR in seconds; the copies' duration where omitted.</span>
+<span class="sd">            Protocol TR in seconds; defaults to the combined repetition duration.</span>
 <span class="sd">        copies, groups : int, default=1</span>
-<span class="sd">            The repetitions one group plays and the groups one TR plays.</span>
+<span class="sd">            Repetitions per group and groups per TR.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
-<span class="sd">        GradLayout or tuple</span>
-<span class="sd">            ``()`` where ``sequence`` cannot be segmented or the TR cannot hold</span>
-<span class="sd">            the copies, as :meth:`GradRepetition.from_sequence` states.</span>
+<span class="sd">        pulserver.design.GradLayout or tuple</span>
+<span class="sd">            ``()`` if segmentation fails or the TR cannot accommodate the</span>
+<span class="sd">            repetitions; see :meth:`GradRepetition.from_sequence`.</span>
 
 <span class="sd">        Examples</span>
 <span class="sd">        --------</span>

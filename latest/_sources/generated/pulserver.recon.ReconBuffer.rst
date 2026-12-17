@@ -35,7 +35,8 @@
 
 
 
-.. rubric:: Attributes
+
+.. rubric:: Other attributes
 
 .. autosummary::
    :toctree:
@@ -45,7 +46,5 @@
    ~ReconBuffer.compact
    ~ReconBuffer.extents
    ~ReconBuffer.image_shape
-   ~ReconBuffer.kspace
    ~ReconBuffer.readout_time
    ~ReconBuffer.reference
-   ~ReconBuffer.trajectory

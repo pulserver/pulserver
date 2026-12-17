@@ -517,19 +517,19 @@
                   
   <section class="tex2jax_ignore mathjax_ignore" id="se2d">
 <h1><code class="docutils literal notranslate"><span class="pre">se2d</span></code><a class="headerlink" href="#se2d" title="Link to this heading">#</a></h1>
-<p>pypulseqpp’s 2D spin echo bound to the scanner UI.</p>
-<p>One shot, in play order: the placed saturation bands; the slice-selective
-excitation; the slice rephaser; the slice-selective refocusing pulse; the wait
-to the echo; the read prephaser with the phase encode; the readout; the spoiler
-with the phase rewinder; the wait to the next shot. The shots of the slices in
-a packet fill one TR.</p>
+<p>Scanner sequence plugin for 2D spin echo, implemented in pypulseqpp.</p>
+<p>Each shot begins with prescribed saturation bands, followed by slice-selective
+excitation, slice rephasing, slice-selective refocusing and the delay before
+the echo. The readout prephaser and phase-encoding gradient precede the
+readout; the spoiler and phase rewinder precede the delay before the next
+shot. Shots for all slices in a packet occupy one TR.</p>
 <p>Sequence function: <code class="docutils literal notranslate"><span class="pre">pypulseqpp.sequences.sequence.se2D_sequence.se2d</span></code>.
-Reconstruction a console pairs it with: <a class="reference internal" href="../recon/pics.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">pics</span></code></span></a>.</p>
+Paired reconstruction plugin: <a class="reference internal" href="../recon/pics.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">pics</span></code></span></a>.</p>
 <section id="protocol">
 <h2>Protocol<a class="headerlink" href="#protocol" title="Link to this heading">#</a></h2>
-<p>The console entries this plugin offers, at the sequence function’s
-defaults. <em>Minimum</em> on the TE or TR menu asks for the shortest the plugin
-can play.</p>
+<p>Console parameters exposed by this plugin and their default values.
+Selecting <em>Minimum</em> for TE or TR requests the shortest duration achievable
+by the sequence design.</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
 <tr class="row-odd"><th class="head"><p>Entry</p></th>
@@ -693,16 +693,16 @@ can play.</p>
 </tbody>
 </table>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">exsat&lt;n&gt;_</span></code> entries repeat for each of the 6 saturation bands, with band 1’s defaults shown.</p>
+<p><code class="docutils literal notranslate"><span class="pre">exsat&lt;n&gt;_</span></code> entries are repeated for each of the 6 saturation bands. The table shows the default values for band 1.</p>
 <div class="dropdown admonition">
 <p class="admonition-title">Source</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="sd">"""pypulseqpp's 2D spin echo bound to the scanner UI.</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="sd">"""Scanner sequence plugin for 2D spin echo, implemented in pypulseqpp.</span>
 
-<span class="sd">One shot, in play order: the placed saturation bands; the slice-selective</span>
-<span class="sd">excitation; the slice rephaser; the slice-selective refocusing pulse; the wait</span>
-<span class="sd">to the echo; the read prephaser with the phase encode; the readout; the spoiler</span>
-<span class="sd">with the phase rewinder; the wait to the next shot. The shots of the slices in</span>
-<span class="sd">a packet fill one TR.</span>
+<span class="sd">Each shot begins with prescribed saturation bands, followed by slice-selective</span>
+<span class="sd">excitation, slice rephasing, slice-selective refocusing and the delay before</span>
+<span class="sd">the echo. The readout prephaser and phase-encoding gradient precede the</span>
+<span class="sd">readout; the spoiler and phase rewinder precede the delay before the next</span>
+<span class="sd">shot. Shots for all slices in a packet occupy one TR.</span>
 <span class="sd">"""</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">pypulseqpp</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pp</span>

@@ -521,8 +521,8 @@
 <dt class="sig sig-object py" id="pulserver.recon.ReconPlugin.gadget">
 <span class="sig-prename descclassname"><span class="pre">ReconPlugin.</span></span><span class="sig-name descname"><span class="pre">gadget</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/recon/plugin.html#ReconPlugin.gadget"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.recon.ReconPlugin.gadget" title="Link to this definition">#</a></dt>
 <dd><p>Return this stream’s first gadget of type <code class="docutils literal notranslate"><span class="pre">kind</span></code>.</p>
-<p>Hooks reach gadgets through this rather than through <code class="docutils literal notranslate"><span class="pre">PLUGIN</span></code>, whose gadgets
-<a class="reference internal" href="pulserver.recon.ReconPlugin.spawn.html#pulserver.recon.ReconPlugin.spawn" title="pulserver.recon.ReconPlugin.spawn"><code class="xref py py-meth docutils literal notranslate"><span class="pre">spawn()</span></code></a> copied.</p>
+<p>Use this method from hooks to access the stream-local gadget copies created by
+<a class="reference internal" href="pulserver.recon.ReconPlugin.spawn.html#pulserver.recon.ReconPlugin.spawn" title="pulserver.recon.ReconPlugin.spawn"><code class="xref py py-meth docutils literal notranslate"><span class="pre">spawn()</span></code></a>, rather than the module-level <code class="docutils literal notranslate"><span class="pre">PLUGIN</span></code>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>kind</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#type" title="(in Python v3.15)"><em>type</em></a>) – Gadget class to look for; subclasses match.</p>

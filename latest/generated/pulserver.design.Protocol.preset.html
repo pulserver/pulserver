@@ -520,19 +520,19 @@
 <dl class="py method">
 <dt class="sig sig-object py" id="pulserver.design.Protocol.preset">
 <span class="sig-prename descclassname"><span class="pre">Protocol.</span></span><span class="sig-name descname"><span class="pre">preset</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/design/_entries.html#Protocol.preset"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.design.Protocol.preset" title="Link to this definition">#</a></dt>
-<dd><p>Return the preset a time key shows, or <code class="docutils literal notranslate"><span class="pre">None</span></code> where it shows none.</p>
-<p>The preset is the key of the entry’s <code class="docutils literal notranslate"><span class="pre">presets</span></code> the wire value
-selected: a <a class="reference internal" href="pulserver.protocol.TEPreset.html#pulserver.protocol.TEPreset" title="pulserver.protocol.TEPreset"><code class="xref py py-class docutils literal notranslate"><span class="pre">TEPreset</span></code></a> or
-<a class="reference internal" href="pulserver.protocol.TRPreset.html#pulserver.protocol.TRPreset" title="pulserver.protocol.TRPreset"><code class="xref py py-class docutils literal notranslate"><span class="pre">TRPreset</span></code></a> member.</p>
+<dd><p>Return the selected timing preset, if any.</p>
+<p>The return value is the member of <a class="reference internal" href="pulserver.protocol.TEPreset.html#pulserver.protocol.TEPreset" title="pulserver.protocol.TEPreset"><code class="xref py py-class docutils literal notranslate"><span class="pre">TEPreset</span></code></a> or
+<a class="reference internal" href="pulserver.protocol.TRPreset.html#pulserver.protocol.TRPreset" title="pulserver.protocol.TRPreset"><code class="xref py py-class docutils literal notranslate"><span class="pre">TRPreset</span></code></a> selected by the wire value from
+the entry’s <code class="docutils literal notranslate"><span class="pre">presets</span></code> mapping.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>key</strong> (<code class="docutils literal notranslate"><span class="pre">ProtocolKey</span></code>) – A time entry’s key.</p>
+<dd class="field-odd"><p><strong>key</strong> (<code class="docutils literal notranslate"><span class="pre">ProtocolKey</span></code>) – Time-entry key.</p>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>The preset the wire value selected.</p>
+<dd class="field-even"><p>Selected preset, or <code class="docutils literal notranslate"><span class="pre">None</span></code> if no preset is selected.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference internal" href="pulserver.protocol.TEPreset.html#pulserver.protocol.TEPreset" title="pulserver.protocol.TEPreset">TEPreset</a> or <a class="reference internal" href="pulserver.protocol.TRPreset.html#pulserver.protocol.TRPreset" title="pulserver.protocol.TRPreset">TRPreset</a> or None</p>
+<dd class="field-odd"><p><a class="reference internal" href="pulserver.protocol.TEPreset.html#pulserver.protocol.TEPreset" title="pulserver.protocol.TEPreset">pulserver.protocol.TEPreset</a> or <a class="reference internal" href="pulserver.protocol.TRPreset.html#pulserver.protocol.TRPreset" title="pulserver.protocol.TRPreset">pulserver.protocol.TRPreset</a> or None</p>
 </dd>
 </dl>
 <p class="rubric">Examples</p>

@@ -550,41 +550,42 @@
 <div class="viewcode-block" id="ReconBuffer">
 <a class="viewcode-back" href="../../../generated/pulserver.recon.ReconBuffer.html#pulserver.recon.ReconBuffer">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">ReconBuffer</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""K-space of one encoding space, filled one acquisition at a time.</span>
+<span class="w">    </span><span class="sd">"""K-space buffer for incremental placement of acquisitions in one encoding space.</span>
 
-<span class="sd">    Along the readout of a Cartesian space, the samples of an acquisition from</span>
-<span class="sd">    ``discard_pre`` to ``number_of_samples - discard_post`` are placed so that its</span>
-<span class="sd">    echo, ``center_sample``, lies at sample ``samples // 2`` of the buffer. The</span>
-<span class="sd">    axes are those of ``space``: its counters that vary and were asked for, then</span>
-<span class="sd">    the encoded axes.</span>
+<span class="sd">    For a Cartesian encoding, the acquisition samples from ``discard_pre`` to</span>
+<span class="sd">    ``number_of_samples - discard_post`` are placed with ``center_sample`` at buffer index</span>
+<span class="sd">    ``samples // 2``. The layout uses the varying counter axes selected in ``space``,</span>
+<span class="sd">    followed by the encoded axes.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    space : EncodingSpace</span>
 <span class="sd">        Encoding space to lay out.</span>
 <span class="sd">    coils : int, default=None</span>
-<span class="sd">        Channels to allocate; ``space.coils`` when not given. Fewer than the</span>
-<span class="sd">        header declares is valid, for data compressed before placement.</span>
+<span class="sd">        Number of channels; defaults to ``space.coils``. Fewer channels are allowed for</span>
+<span class="sd">        coil-compressed data.</span>
 <span class="sd">    samples : int, default=None</span>
 <span class="sd">        Samples to allocate along the readout; ``space.readout`` when not given.</span>
 <span class="sd">    crop : Mapping[str, tuple[int, int]], default=None</span>
-<span class="sd">        ``{axis: (first, stop)}`` for ``phase_encode`` and ``partition``: the</span>
-<span class="sd">        grid positions held; the whole axis where not named.</span>
+<span class="sd">        Retained grid intervals ``{axis: (first, stop)}`` for ``phase_encode`` and</span>
+<span class="sd">        ``partition``; other axes remain uncropped.</span>
 <span class="sd">    dtype : numpy.dtype, default=np.complex64</span>
 <span class="sd">        Complex dtype of :attr:`~pulserver.recon.ReconBuffer.kspace`.</span>
 <span class="sd">    compact : bool, default=False</span>
-<span class="sd">        Hold each placed readout on its own instead of on the grid, for</span>
-<span class="sd">        k-space sampling a small part of it. ``headers`` holds headers only.</span>
+<span class="sd">        Store sparse readouts separately instead of on the full grid; retain only</span>
+<span class="sd">        acquisition headers in ``headers``.</span>
 
 <span class="sd">    Attributes</span>
 <span class="sd">    ----------</span>
 <span class="sd">    kspace : ndarray</span>
-<span class="sd">        Shaped as :attr:`~pulserver.recon.ReconBuffer.axes` names.</span>
+<span class="sd">        K-space on the grid, with dimensions ordered as</span>
+<span class="sd">        :attr:`~pulserver.recon.ReconBuffer.axes`.</span>
 <span class="sd">    mask : ndarray</span>
-<span class="sd">        Boolean, :attr:`~pulserver.recon.ReconBuffer.kspace` without the coil axis: samples that were placed.</span>
+<span class="sd">        Boolean sampling mask, with the shape of</span>
+<span class="sd">        :attr:`~pulserver.recon.ReconBuffer.kspace` excluding the coil axis.</span>
 <span class="sd">    origin : dict[str, int]</span>
-<span class="sd">        Position on the space's grid of the first entry of each placement axis</span>
-<span class="sd">        of :attr:`~pulserver.recon.ReconBuffer.axes`; 0 along an axis that is not cropped.</span>
+<span class="sd">        First grid index retained along each placement axis</span>
+<span class="sd">        (:attr:`~pulserver.recon.ReconBuffer.axes`); 0 for uncropped axes.</span>
 <span class="sd">    readout : tuple of int or None</span>
 <span class="sd">        First and last sample of the readout axis placed, inclusive; ``None``</span>
 <span class="sd">        until an acquisition is placed. The samples outside it are zero fill.</span>
@@ -602,12 +603,11 @@
 
 <span class="sd">    Notes</span>
 <span class="sd">    -----</span>
-<span class="sd">    - Along an encoded axis of a Cartesian space, a counter is placed at</span>
-<span class="sd">      ``counter - center + extent // 2``, ``center`` being the counter of the</span>
-<span class="sd">      k-space centre the header's limits state, so the centre line lies at</span>
-<span class="sd">      ``extent // 2`` whatever the counters start at.</span>
-<span class="sd">    - A non-Cartesian space places a readout right-aligned and a counter as it</span>
-<span class="sd">      is.</span>
+<span class="sd">    - On a Cartesian encoded axis, placement index is ``counter - center + extent // 2``,</span>
+<span class="sd">      where ``center`` is specified by the MRD encoding limits. The k-space centre is</span>
+<span class="sd">      therefore at grid index ``extent // 2`` regardless of the counter range.</span>
+<span class="sd">    - In non-Cartesian encodings, readouts are right-aligned and counters are used without</span>
+<span class="sd">      an offset.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
@@ -674,7 +674,7 @@
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">kspace</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""K-space on the grid, shaped as :attr:`~pulserver.recon.ReconBuffer.axes` names."""</span>
+<span class="w">        </span><span class="sd">"""K-space on the grid, with dimensions ordered as :attr:`~pulserver.recon.ReconBuffer.axes`."""</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_lay_out</span><span class="p">()</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_kspace</span>
 
@@ -697,9 +697,10 @@
 <div class="viewcode-block" id="ReconBuffer.release">
 <a class="viewcode-back" href="../../../generated/pulserver.recon.ReconBuffer.release.html#pulserver.recon.ReconBuffer.release">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">release</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Free :attr:`~pulserver.recon.ReconBuffer.kspace` and :attr:`~pulserver.recon.ReconBuffer.trajectory`; ``mask``, the headers and the geometry stay.</span>
+<span class="w">        </span><span class="sd">"""Release :attr:`~pulserver.recon.ReconBuffer.kspace` and :attr:`~pulserver.recon.ReconBuffer.trajectory`, retaining the mask, headers and geometry.</span>
 
-<span class="sd">        :attr:`~pulserver.recon.ReconBuffer.kspace` then reads as an empty array and :attr:`~pulserver.recon.ReconBuffer.trajectory` as ``None``.</span>
+<span class="sd">        Subsequent access to :attr:`~pulserver.recon.ReconBuffer.kspace` returns an empty</span>
+<span class="sd">        array and :attr:`~pulserver.recon.ReconBuffer.trajectory` returns ``None``.</span>
 
 <span class="sd">        Examples</span>
 <span class="sd">        --------</span>
@@ -728,7 +729,7 @@
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">compact</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Whether the readouts are still held on their own, not yet laid out on the grid."""</span>
+<span class="w">        </span><span class="sd">"""Whether readouts are stored separately and have not yet been placed on the grid."""</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_rows</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_lay_out</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -753,7 +754,7 @@
 <div class="viewcode-block" id="ReconBuffer.readouts">
 <a class="viewcode-back" href="../../../generated/pulserver.recon.ReconBuffer.readouts.html#pulserver.recon.ReconBuffer.readouts">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">readouts</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">"""Return the placed readouts without laying them out on the grid.</span>
+<span class="w">        </span><span class="sd">"""Return the placed readouts without allocating the full grid.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
@@ -763,8 +764,8 @@
 <span class="sd">        mask : ndarray</span>
 <span class="sd">            ``(lines, readout)``, the samples of each line that were placed.</span>
 <span class="sd">        kspace : ndarray</span>
-<span class="sd">            ``(coils, lines, readout)``, zero where ``mask`` is false. A line</span>
-<span class="sd">            placed more than once holds its last placement.</span>
+<span class="sd">            ``(coils, lines, readout)``, zero at unsampled positions. Repeated placements</span>
+<span class="sd">            retain the last readout.</span>
 
 <span class="sd">        Examples</span>
 <span class="sd">        --------</span>
@@ -811,21 +812,21 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">extents</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""Extent of each axis of :attr:`~pulserver.recon.ReconBuffer.kspace`, by name.</span>
 
-<span class="sd">        Axes that do not vary are absent, so ``extents.get("slice", 1)`` answers for</span>
-<span class="sd">        any scan.</span>
+<span class="sd">        Singleton counter axes are omitted; ``extents.get("slice", 1)`` returns the slice</span>
+<span class="sd">        extent for any scan.</span>
 <span class="sd">        """</span>
         <span class="n">shape</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_shape</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">compact</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">_kspace</span><span class="o">.</span><span class="n">shape</span>
         <span class="k">return</span> <span class="nb">dict</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">axes</span><span class="p">,</span> <span class="n">shape</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">image_shape</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="o">...</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">"""Image matrix the header prescribes; see :attr:`~pulserver.mrd.EncodingSpace.recon_matrix`."""</span>
+<span class="w">        </span><span class="sd">"""Reconstruction matrix specified by :attr:`~pulserver.mrd.EncodingSpace.recon_matrix`."""</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">space</span><span class="o">.</span><span class="n">recon_matrix</span>
 
 <div class="viewcode-block" id="ReconBuffer.position">
 <a class="viewcode-back" href="../../../generated/pulserver.recon.ReconBuffer.position.html#pulserver.recon.ReconBuffer.position">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">position</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">acquisition</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="o">...</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">"""Index along each placement axis of :attr:`~pulserver.recon.ReconBuffer.kspace` this acquisition fills.</span>
+<span class="w">        </span><span class="sd">"""Return an acquisition's index along each placement axis of :attr:`~pulserver.recon.ReconBuffer.kspace`.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -841,9 +842,8 @@
 <span class="sd">        Raises</span>
 <span class="sd">        ------</span>
 <span class="sd">        ValueError</span>
-<span class="sd">            If a counter, placed about the limits' centre, lies outside what the</span>
-<span class="sd">            header laid this space out for, or outside the part of the grid a</span>
-<span class="sd">            cropped buffer holds.</span>
+<span class="sd">            If a centred counter maps outside the encoding space or outside the retained</span>
+<span class="sd">            region of a cropped buffer.</span>
 
 <span class="sd">        Examples</span>
 <span class="sd">        --------</span>
@@ -882,11 +882,11 @@
 <div class="viewcode-block" id="ReconBuffer.add">
 <a class="viewcode-back" href="../../../generated/pulserver.recon.ReconBuffer.add.html#pulserver.recon.ReconBuffer.add">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">add</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">acquisition</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Place one acquisition where its counters and echo say it belongs.</span>
+<span class="w">        </span><span class="sd">"""Place one acquisition using its encoding counters and echo index.</span>
 
-<span class="sd">        Also records its trajectory, and ``center_sample`` and dwell when not yet</span>
-<span class="sd">        known. A readout placed where one already is replaces it, with a warning</span>
-<span class="sd">        the first time: the sequence labels neither apart.</span>
+<span class="sd">        Store the trajectory and initialize ``center_sample`` and dwell time if</span>
+<span class="sd">        unspecified. An acquisition replaces any previously placed readout at the same</span>
+<span class="sd">        indices; the first such collision generates a warning.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -1041,8 +1041,8 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">select</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">**</span><span class="n">where</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""Return the ``(kspace, mask)`` at one position along named axes.</span>
 
-<span class="sd">        An axis this space does not vary is accepted at index 0, its only position,</span>
-<span class="sd">        so ``select(slice=i)`` works whether or not the scan has slices.</span>
+<span class="sd">        A singleton encoding axis accepts index 0 even when it is absent from the buffer.</span>
+<span class="sd">        Thus ``select(slice=0)`` also works if no slice axis is allocated.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -1088,14 +1088,12 @@
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">reference</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""The placed acquisition nearest the k-space centre, ``None`` while none is placed.</span>
+<span class="w">        </span><span class="sd">"""Acquisition nearest the k-space centre, or ``None`` for an empty buffer.</span>
 
-<span class="sd">        Nearness is the Euclidean distance, in positions on the grid of the</span>
-<span class="sd">        space, from ``extent // 2``, where the buffer places the k-space centre,</span>
-<span class="sd">        along ``phase_encode`` and, where the space has more than one partition,</span>
-<span class="sd">        ``partition``; the first placed of acquisitions at the same distance is</span>
-<span class="sd">        returned. A :class:`~pulserver.recon.ReconResult` takes the geometry of</span>
-<span class="sd">        the image from this acquisition unless it names another.</span>
+<span class="sd">        Distance is Euclidean in grid-index units, relative to ``extent // 2`` along</span>
+<span class="sd">        ``phase_encode`` and (for volumes) ``partition``. Ties select the earliest placed</span>
+<span class="sd">        acquisition. A :class:`~pulserver.recon.ReconResult` uses this acquisition's image</span>
+<span class="sd">        geometry unless an explicit reference is supplied.</span>
 <span class="sd">        """</span>
         <span class="k">return</span> <span class="n">nearest_to_centre</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">space</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">headers</span><span class="p">)</span>
 
@@ -1113,15 +1111,15 @@
 <div class="viewcode-block" id="ReconBuffer.grid_trajectory">
 <a class="viewcode-back" href="../../../generated/pulserver.recon.ReconBuffer.grid_trajectory.html#pulserver.recon.ReconBuffer.grid_trajectory">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">grid_trajectory</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return the trajectory in grid units, laid out as ``bartorch.linop.NUFFT`` takes it.</span>
+<span class="w">        </span><span class="sd">"""Return the trajectory in grid units and ``bartorch.linop.NUFFT`` axis order.</span>
 
-<span class="sd">        ``(*placement, readout, 3)``: the placement axes of ``mask``, the</span>
-<span class="sd">        samples, then kx, ky and kz, each k in 1/m, as the proxy's enrichment</span>
-<span class="sd">        writes it, times the reconstructed field of view along its axis, so</span>
-<span class="sd">        that an ``N``-point image matrix spans ``[-N/2, N/2)``. Axes the</span>
-<span class="sd">        acquisitions do not carry are 0. The phase-encoding axis is the last</span>
-<span class="sd">        placement axis, so this is ``(*encoding, shots, samples, 3)`` against</span>
-<span class="sd">        :attr:`~pulserver.recon.ReconBuffer.kspace` as ``(coils, *encoding, shots, samples)``.</span>
+<span class="sd">        The shape is ``(*placement, readout, 3)``, ordered as the mask placement axes,</span>
+<span class="sd">        sample index, then kx, ky and kz. Coordinates supplied by MRD enrichment in 1/m</span>
+<span class="sd">        are multiplied by the reconstructed field of view along each axis (an N-point grid</span>
+<span class="sd">        spans ``[-N/2, N/2)``); absent components are zero. With phase encoding as the</span>
+<span class="sd">        final placement axis, the trajectory is ``(*encoding, shots, samples, 3)`` and</span>
+<span class="sd">        :attr:`~pulserver.recon.ReconBuffer.kspace` is ``(coils, *encoding, shots,</span>
+<span class="sd">        samples)``.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
@@ -1244,43 +1242,39 @@
 <a class="viewcode-back" href="../../../generated/pulserver.recon.ReconData.html#pulserver.recon.ReconData">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">eq</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">ReconData</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""The readouts of one reconstruction unit, as :meth:`ReconPlugin.recon` receives them.</span>
+<span class="w">    </span><span class="sd">"""Readouts of one reconstruction unit passed to :meth:`ReconPlugin.recon`.</span>
 
-<span class="sd">    A unit is the set of readouts of one branch and encoding space that share</span>
-<span class="sd">    every image counter not listed in the plugin's ``axes``; the plugin documents</span>
-<span class="sd">    how a unit is closed. A unit is allocated on its first readout and released</span>
-<span class="sd">    once :meth:`ReconPlugin.recon` has returned.</span>
+<span class="sd">    A unit comprises readouts of one branch and encoding space, with equal image counters</span>
+<span class="sd">    except those in the plugin's ``axes`` or ``merge``. It is allocated at the first</span>
+<span class="sd">    readout and released after :meth:`ReconPlugin.recon` returns.</span>
 
 <span class="sd">    Attributes</span>
 <span class="sd">    ----------</span>
 <span class="sd">    branch : str</span>
 <span class="sd">        The branch the unit belongs to.</span>
 <span class="sd">    data : ReconBuffer or None</span>
-<span class="sd">        K-space of the imaging readouts, with the unit's ``axes`` along the</span>
-<span class="sd">        header's encoded axes.</span>
+<span class="sd">        Imaging k-space, with the unit's ``axes`` and the MRD encoded axes.</span>
 <span class="sd">    ref : ReconBuffer or None</span>
-<span class="sd">        K-space of the calibration readouts, as ``data`` but cropped to the</span>
-<span class="sd">        lines covered (``ReconBuffer.origin``); ``None`` if none.</span>
+<span class="sd">        Calibration k-space cropped to acquired lines (``ReconBuffer.origin``); ``None``</span>
+<span class="sd">        if absent.</span>
 <span class="sd">    counters : dict[str, int]</span>
 <span class="sd">        The unit's image counters not listed in ``axes``, by MRD name.</span>
 <span class="sd">    waveforms : tuple</span>
-<span class="sd">        The waveforms received since the previous close; units that close</span>
-<span class="sd">        together share them.</span>
+<span class="sd">        Waveforms received since the previous unit closed; shared by units closing</span>
+<span class="sd">        simultaneously.</span>
 <span class="sd">    acquisitions : list</span>
-<span class="sd">        Every readout the unit received, as received and in arrival order,</span>
-<span class="sd">        whichever buffer it was placed in.</span>
+<span class="sd">        All acquisitions in their original form and arrival order, irrespective of buffer</span>
+<span class="sd">        assignment.</span>
 
 <span class="sd">    Notes</span>
 <span class="sd">    -----</span>
-<span class="sd">    - ``data`` is ``None`` when the unit placed no imaging readout: the plugin is</span>
-<span class="sd">      not ``buffered``, the header describes no encoding space, or every readout</span>
-<span class="sd">      was calibration only.</span>
+<span class="sd">    - ``data`` is ``None`` when no imaging acquisition was placed (buffering disabled, no</span>
+<span class="sd">      encoding space specified, or calibration-only data).</span>
 <span class="sd">    - A readout flagged as calibration and imaging is in ``data`` and ``ref``; one</span>
 <span class="sd">      flagged as calibration only is in ``ref`` alone; a phase-correction readout</span>
 <span class="sd">      is in neither.</span>
-<span class="sd">    - ``acquisitions`` is all a plugin that is not ``buffered`` is given; a</span>
-<span class="sd">      ``compact`` unit of a non-Cartesian space lists headers alone</span>
-<span class="sd">      (``ismrmrd.AcquisitionHeader``).</span>
+<span class="sd">    - Unbuffered plugins use ``acquisitions`` alone. Compact non-Cartesian units retain</span>
+<span class="sd">      only acquisition headers (``ismrmrd.AcquisitionHeader``).</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>

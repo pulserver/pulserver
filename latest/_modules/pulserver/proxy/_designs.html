@@ -482,7 +482,7 @@
 <a class="viewcode-back" href="../../../generated/pulserver.proxy.Design.html#pulserver.proxy.Design">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">Design</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""A stored design, as the reconstruction side reads it.</span>
+<span class="w">    </span><span class="sd">"""Stored design metadata and acquisition information for reconstruction.</span>
 
 <span class="sd">    Attributes</span>
 <span class="sd">    ----------</span>
@@ -491,8 +491,8 @@
 <span class="sd">    table</span>
 <span class="sd">        The readouts of the design's sequence chain, in play order.</span>
 <span class="sd">    prospective_motion</span>
-<span class="sd">        Whether the scan asks for motion correction while it plays, which</span>
-<span class="sd">        sends its series to the one reconstruction that may publish a pose.</span>
+<span class="sd">        Whether prospective motion correction is enabled, routing the series to a</span>
+<span class="sd">        reconstruction permitted to publish poses.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
@@ -519,8 +519,7 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">sequence_waveforms</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Any</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""The ISMRMRD waveforms describing the chain to a simulation.</span>
 
-<span class="sd">        See ``waveforms``. Built on first use and</span>
-<span class="sd">        kept with the design.</span>
+<span class="sd">        See ``waveforms``. Computed lazily and cached with the design.</span>
 <span class="sd">        """</span>
         <span class="k">return</span> <span class="n">waveforms</span><span class="p">(</span>
             <span class="p">[</span>

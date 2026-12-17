@@ -66,8 +66,8 @@
     <link rel="icon" href="../_static/pulserver-mark.svg"/>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="WaveBudget.headroom" href="pulserver.ir.WaveBudget.headroom.html" />
-    <link rel="prev" title="SequencerTiming.gap_us" href="pulserver.ir.SequencerTiming.gap_us.html" />
+    <link rel="next" title="Grouping" href="pulserver.ir.Grouping.html" />
+    <link rel="prev" title="SequencerTiming.shortest_wait_segment_us" href="pulserver.ir.SequencerTiming.shortest_wait_segment_us.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="latest" />
@@ -503,7 +503,14 @@
             </div>
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.ir.WaveBudget"><code class="docutils literal notranslate"><span class="pre">WaveBudget</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.ir.WaveBudget"><code class="docutils literal notranslate"><span class="pre">WaveBudget</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.ir.WaveBudget.max_samples"><code class="docutils literal notranslate"><span class="pre">WaveBudget.max_samples</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.ir.WaveBudget.raster_us"><code class="docutils literal notranslate"><span class="pre">WaveBudget.raster_us</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.ir.WaveBudget.load_us_per_sample"><code class="docutils literal notranslate"><span class="pre">WaveBudget.load_us_per_sample</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.ir.WaveBudget.headroom"><code class="docutils literal notranslate"><span class="pre">WaveBudget.headroom</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.ir.WaveBudget.slots"><code class="docutils literal notranslate"><span class="pre">WaveBudget.slots</span></code></a></li>
+</ul>
+</li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gallery-examples-using-wavebudget">Gallery examples using <code class="docutils literal notranslate"><span class="pre">WaveBudget</span></code></a></li>
 </ul>
             </nav>
@@ -522,25 +529,72 @@
 <dt class="sig sig-object py" id="pulserver.ir.WaveBudget">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pulserver.ir.</span></span><span class="sig-name descname"><span class="pre">WaveBudget</span></span><a class="reference internal" href="../_modules/pulserver/ir/_convert.html#WaveBudget"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.ir.WaveBudget" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
-<p>What a playout’s waveform memory affords the waves.</p>
-<p>A property of the playout, not of the sequence: the C library’s
-<code class="docutils literal notranslate"><span class="pre">pulseg_wave_budget</span></code>. <a class="reference internal" href="pulserver.ir.convert.html#pulserver.ir.convert" title="pulserver.ir.convert"><code class="xref py py-func docutils literal notranslate"><span class="pre">convert()</span></code></a> lays the waves out for it, and a
-playout refuses a cache laid out for another budget.</p>
+<p>Waveform-memory capacity and loading constraints of a scanner sequencer.</p>
+<p>Corresponds to the C library’s <code class="docutils literal notranslate"><span class="pre">pulseg_wave_budget</span></code>.
+<a class="reference internal" href="pulserver.ir.convert.html#pulserver.ir.convert" title="pulserver.ir.convert"><code class="xref py py-func docutils literal notranslate"><span class="pre">convert()</span></code></a> computes a waveform layout for the supplied budget.
+The scanner rejects an IR cache converted for a different budget.</p>
+<p class="rubric">Attributes</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.ir.WaveBudget.max_samples">
+<span class="sig-name descname"><span class="pre">max_samples</span></span><a class="headerlink" href="#pulserver.ir.WaveBudget.max_samples" title="Link to this definition">#</a></dt>
+<dd><p>Gradient waveform-memory capacity in samples per axis.</p>
 <dl class="field-list simple">
-<dt class="field-odd">Attributes<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>max_samples</strong> (<em>int</em>) – Samples each gradient axis holds for waves.</p></li>
-<li><p><strong>raster_us</strong> (<em>float</em>) – The playout’s gradient raster, in µs per sample.</p></li>
-<li><p><strong>load_us_per_sample</strong> (<em>float</em>) – Time to sample and load one sample on one axis, in µs; 0 leaves the
-loading unchecked.</p></li>
-<li><p><strong>headroom</strong> (<em>float</em>) – Share of the playout’s time its loading may take.</p></li>
-<li><p><strong>slots</strong> (<em>int</em>) – Slots per segment position a streamed layout rings through (at least
-2): one more than the instances loading may run ahead of the playout.</p></li>
-</ul>
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)">int</a></p>
 </dd>
-<dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If the raster or the headroom is not positive, the memory or the load
-    rate is negative, or there are fewer than two slots.</p>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.ir.WaveBudget.raster_us">
+<span class="sig-name descname"><span class="pre">raster_us</span></span><a class="headerlink" href="#pulserver.ir.WaveBudget.raster_us" title="Link to this definition">#</a></dt>
+<dd><p>Scanner gradient raster in µs per sample.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)">float</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.ir.WaveBudget.load_us_per_sample">
+<span class="sig-name descname"><span class="pre">load_us_per_sample</span></span><a class="headerlink" href="#pulserver.ir.WaveBudget.load_us_per_sample" title="Link to this definition">#</a></dt>
+<dd><p>Time to sample and load one point on one axis, in µs; 0 disables
+loading-time verification.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)">float</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.ir.WaveBudget.headroom">
+<span class="sig-name descname"><span class="pre">headroom</span></span><a class="headerlink" href="#pulserver.ir.WaveBudget.headroom" title="Link to this definition">#</a></dt>
+<dd><p>Fraction of execution time available for loading.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)">float</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.ir.WaveBudget.slots">
+<span class="sig-name descname"><span class="pre">slots</span></span><a class="headerlink" href="#pulserver.ir.WaveBudget.slots" title="Link to this definition">#</a></dt>
+<dd><p>Ring-buffer slots per segment position in the streamed layout (at
+least 2); one more than the maximum instance loading look-ahead.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)">int</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="field-list simple">
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If raster or headroom is not positive, memory capacity or loading
+    time is negative, or the slot count is below two.</p>
 </dd>
 </dl>
 <p class="rubric">Examples</p>
@@ -554,31 +608,10 @@ loading unchecked.</p></li>
 
 <section id="gallery-examples-using-wavebudget">
 <h2>Gallery examples using <code class="docutils literal notranslate"><span class="pre">WaveBudget</span></code><a class="headerlink" href="#gallery-examples-using-wavebudget" title="Link to this heading">#</a></h2>
-<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="A spiral readout is an arbitrary gradient waveform, and a scanner plays it from a waveform memory of fixed size on each gradient axis. This tour converts a 2D spiral gradient echo for a given memory and sequencer, and plays the cache as the scanner&#x27;s playout would."><img alt="" src="../_images/sphx_glr_02_waveform_memory_thumb.png" />
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="Spiral readouts require arbitrary gradient waveforms stored in the scanner&#x27;s finite waveform memory on each gradient axis. This tour converts a 2D spiral gradient echo under specified memory and sequencer constraints and inspects the resulting playout."><img alt="" src="../_images/sphx_glr_02_waveform_memory_thumb.png" />
 <p><a class="reference internal" href="gallery/02-tours/02_waveform_memory.html"><span class="doc">Fitting a spiral scan into the waveform memory</span></a></p>
   <div class="sphx-glr-thumbnail-title">Fitting a spiral scan into the waveform memory</div>
-</div></div><p class="rubric">Attributes</p>
-<div class="pst-scrollable-table-container"><table class="autosummary longtable table">
-<tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="pulserver.ir.WaveBudget.headroom.html#pulserver.ir.WaveBudget.headroom" title="pulserver.ir.WaveBudget.headroom"><code class="xref py py-obj docutils literal notranslate"><span class="pre">headroom</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="pulserver.ir.WaveBudget.load_us_per_sample.html#pulserver.ir.WaveBudget.load_us_per_sample" title="pulserver.ir.WaveBudget.load_us_per_sample"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_us_per_sample</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="pulserver.ir.WaveBudget.slots.html#pulserver.ir.WaveBudget.slots" title="pulserver.ir.WaveBudget.slots"><code class="xref py py-obj docutils literal notranslate"><span class="pre">slots</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="pulserver.ir.WaveBudget.max_samples.html#pulserver.ir.WaveBudget.max_samples" title="pulserver.ir.WaveBudget.max_samples"><code class="xref py py-obj docutils literal notranslate"><span class="pre">max_samples</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="pulserver.ir.WaveBudget.raster_us.html#pulserver.ir.WaveBudget.raster_us" title="pulserver.ir.WaveBudget.raster_us"><code class="xref py py-obj docutils literal notranslate"><span class="pre">raster_us</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-</tbody>
-</table>
-</div>
-</section>
+</div></div></section>
 </section>
 
 
@@ -593,20 +626,20 @@ loading unchecked.</p></li>
                   
 <div class="prev-next-area">
     <a class="left-prev"
-       href="pulserver.ir.SequencerTiming.gap_us.html"
+       href="pulserver.ir.SequencerTiming.shortest_wait_segment_us.html"
        title="previous page">
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">SequencerTiming.gap_us</p>
+        <p class="prev-next-title">SequencerTiming.shortest_wait_segment_us</p>
       </div>
     </a>
     <a class="right-next"
-       href="pulserver.ir.WaveBudget.headroom.html"
+       href="pulserver.ir.Grouping.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">WaveBudget.headroom</p>
+        <p class="prev-next-title">Grouping</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>
@@ -628,7 +661,14 @@ loading unchecked.</p></li>
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.ir.WaveBudget"><code class="docutils literal notranslate"><span class="pre">WaveBudget</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.ir.WaveBudget"><code class="docutils literal notranslate"><span class="pre">WaveBudget</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.ir.WaveBudget.max_samples"><code class="docutils literal notranslate"><span class="pre">WaveBudget.max_samples</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.ir.WaveBudget.raster_us"><code class="docutils literal notranslate"><span class="pre">WaveBudget.raster_us</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.ir.WaveBudget.load_us_per_sample"><code class="docutils literal notranslate"><span class="pre">WaveBudget.load_us_per_sample</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.ir.WaveBudget.headroom"><code class="docutils literal notranslate"><span class="pre">WaveBudget.headroom</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.ir.WaveBudget.slots"><code class="docutils literal notranslate"><span class="pre">WaveBudget.slots</span></code></a></li>
+</ul>
+</li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gallery-examples-using-wavebudget">Gallery examples using <code class="docutils literal notranslate"><span class="pre">WaveBudget</span></code></a></li>
 </ul>
   </nav></div>

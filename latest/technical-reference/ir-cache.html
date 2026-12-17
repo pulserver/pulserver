@@ -541,45 +541,48 @@
                   
   <section class="tex2jax_ignore mathjax_ignore" id="ir-cache">
 <h1>IR cache<a class="headerlink" href="#ir-cache" title="Link to this heading">#</a></h1>
-<p>Implementation of the scanner representation
-(<a class="reference internal" href="../explanations/scanner-representation.html"><span class="doc">PulSeg representation</span></a>). The C headers an
-interpreter includes are in
+<p>This page specifies the conversion, segmentation, playout and binary
+format of the scanner representation
+(<a class="reference internal" href="../explanations/scanner-representation.html"><span class="doc">PulSeg representation</span></a>). The interpreter’s C
+headers are in
 <a class="reference external" href="https://github.com/pulserver/pulserver/tree/main/src/c/include/pulseg"><code class="docutils literal notranslate"><span class="pre">src/c/include/pulseg/</span></code></a>.</p>
 <section id="prescription">
 <h2>Prescription<a class="headerlink" href="#prescription" title="Link to this heading">#</a></h2>
-<p>A pypulseqpp sequence is written in the logical frame, about the
-isocentre. The prescribed field-of-view offset <span class="math notranslate nohighlight">\(\mathbf{d}\)</span> reaches the host in
-the <code class="docutils literal notranslate"><span class="pre">fov_offset_x</span></code>, <code class="docutils literal notranslate"><span class="pre">fov_offset_y</span></code> and <code class="docutils literal notranslate"><span class="pre">fov_offset_z</span></code> entries of the protocol,
-in mm along the logical readout, phase-encoding and slice axes, and
-<code class="docutils literal notranslate"><span class="pre">prescribe</span></code> applies it to every file of the chain before
-the passes run. No gradient is changed:</p>
+<p>A pypulseqpp sequence is designed in logical coordinates about the
+isocentre. The protocol entries <code class="docutils literal notranslate"><span class="pre">fov_offset_x</span></code>, <code class="docutils literal notranslate"><span class="pre">fov_offset_y</span></code> and
+<code class="docutils literal notranslate"><span class="pre">fov_offset_z</span></code> specify the field-of-view offset <span class="math notranslate nohighlight">\(\mathbf{d}\)</span> in mm
+along the logical readout, phase-encoding and slice axes, respectively.
+The host applies this offset to each Pulseq file with <code class="docutils literal notranslate"><span class="pre">prescribe</span></code>
+before IR conversion, without modifying gradient waveforms.</p>
 <ul class="simple">
-<li><p>an RF pulse played under a gradient <span class="math notranslate nohighlight">\(G\)</span> along an axis of the offset receives
-the frequency offset <span class="math notranslate nohighlight">\(G d\)</span>, with <span class="math notranslate nohighlight">\(G\)</span> in Hz/m, and a phase offset; where the
-gradient varies during the pulse, the remaining phase is added as a phase
-shape;</p></li>
-<li><p>a readout receives the frequency and phase offsets, and where the gradient
-varies during it a phase modulation, so that the phase of each sample
-relative to its excitation is <span class="math notranslate nohighlight">\(2\pi\,\mathbf{d}\cdot\mathbf{k}(t)\)</span>, with
-<span class="math notranslate nohighlight">\(\mathbf{k}\)</span> the k-space location of the sample in 1/m;</p></li>
-<li><p>blocks labelled <code class="docutils literal notranslate"><span class="pre">NOPOS</span></code> keep the phases they were designed with.</p></li>
+<li><p>For an RF pulse in the presence of a constant gradient <span class="math notranslate nohighlight">\(G\)</span> along an
+offset axis, prescription applies the frequency offset <span class="math notranslate nohighlight">\(Gd\)</span> and a
+phase offset, with <span class="math notranslate nohighlight">\(G\)</span> in Hz/m and <span class="math notranslate nohighlight">\(d\)</span> in m. For a varying gradient,
+the remaining phase is included in the RF phase shape.</p></li>
+<li><p>For an ADC event, frequency and phase offsets and (for a varying
+gradient) phase modulation are specified such that the phase of
+each sample relative to its excitation is
+<span class="math notranslate nohighlight">\(2\pi\,\mathbf{d}\cdot\mathbf{k}(t)\)</span>, with <span class="math notranslate nohighlight">\(\mathbf{k}\)</span> in 1/m.</p></li>
+<li><p>Blocks labelled <code class="docutils literal notranslate"><span class="pre">NOPOS</span></code> retain their original phases.</p></li>
 </ul>
-<p>For a block that carries a rotation extension, the offsets follow the
-gradients it plays, its rotation included.</p>
-<p>The cache carries each readout’s frequency and phase offsets, taken at the
-middle of its sampling window, and no phase modulation: the scanner
-demodulates by the offsets alone. The reconstruction proxy applies the rest
-about the window centre, from the readout’s k-space and the offset the design
-was converted at (<a class="reference internal" href="../explanations/raw-data.html"><span class="doc">MRD enrichment</span></a>). Where the MRD header states the
-object at another position (<code class="docutils literal notranslate"><span class="pre">fov_offset_mm</span></code>), such as one a motion correction
-updates, the proxy also applies <span class="math notranslate nohighlight">\(2\pi\,\Delta\mathbf{d}\cdot\mathbf{k}(t)\)</span>
-for the difference, which needs no new cache. The reconstruction then
-receives the object at the stated position at the centre of its field of view.
-A chain whose stored modulation does not hold one phase per ADC sample is
-refused. The rotation of the prescription is not applied to the cache: the
-scanner plays it through its rotation matrix, composed after each block’s own
-rotation. A cache is converted at one offset, so two offsets give two caches
-and two designs (<a class="reference internal" href="../explanations/architecture.html"><span class="doc">Scan pipeline and design store</span></a>).</p>
+<p>For blocks with a rotation extension, prescription computes the offsets
+from the actual rotated gradients. The IR cache stores the frequency and
+phase offsets of each readout, evaluated at the centre of its sampling
+window, but no phase-modulation waveform. The scanner demodulates using
+the offsets alone; the reconstruction proxy applies the residual phase
+relative to the window centre from the readout’s k-space trajectory and
+the design offset (<a class="reference internal" href="../explanations/raw-data.html"><span class="doc">MRD enrichment</span></a>). If the MRD header
+specifies a different object position (<code class="docutils literal notranslate"><span class="pre">fov_offset_mm</span></code>), for example after
+prospective motion correction, the proxy also applies the phase
+<span class="math notranslate nohighlight">\(2\pi\,\Delta\mathbf{d}\cdot\mathbf{k}(t)\)</span> corresponding to the change
+in offset. No new cache is required, and the reconstructed object at
+that position is centred in the field of view.</p>
+<p>Conversion rejects a chain whose stored phase-modulation waveform
+does not define one phase value per ADC sample. The cache does not include
+the prescribed orientation: scanner execution composes the prescription
+rotation matrix after the block’s own rotation. Conversion does depend
+on the prescribed field-of-view offset; different offsets give distinct
+caches and design identifiers (<a class="reference internal" href="../explanations/architecture.html"><span class="doc">Scan pipeline and design store</span></a>).</p>
 </section>
 <section id="conversion-passes">
 <h2>Conversion passes<a class="headerlink" href="#conversion-passes" title="Link to this heading">#</a></h2>
@@ -616,57 +619,69 @@ and two designs (<a class="reference internal" href="../explanations/architectur
 </div>
 <section id="segmentation-rules">
 <h3>Segmentation rules<a class="headerlink" href="#segmentation-rules" title="Link to this heading">#</a></h3>
-<p>The scan is segmented under the limits and rasters of the scanner
-(<code class="docutils literal notranslate"><span class="pre">pypulseqpp.Opts</span></code>). A segment boundary may fall where every gradient is
-within the grouping’s tolerance of zero, judged by the first and last values
-each arbitrary gradient’s library row stores for the event’s edges; a
-trapezoid starts and ends at zero. Within the repetition, a boundary falls at
-the last such join between a readout and the next RF pulse, and nowhere else
-but where the <code class="docutils literal notranslate"><span class="pre">NOROT</span></code> or <code class="docutils literal notranslate"><span class="pre">PMC</span></code> label changes (<code class="docutils literal notranslate"><span class="pre">find_segments_on_exec_stream</span></code>,
-<code class="docutils literal notranslate"><span class="pre">src/cpp/ir/structure.cpp</span></code>); a readout is any block whose definition
-acquires. The sections pypulseqpp’s <code class="docutils literal notranslate"><span class="pre">Sequence.pack_sections</span></code> reads from the
-<code class="docutils literal notranslate"><span class="pre">PACK_START</span></code> and <code class="docutils literal notranslate"><span class="pre">PACK_END</span></code> labels reach the pass as each block’s section
-(<code class="docutils literal notranslate"><span class="pre">pulseq_file::block_pack_section</span></code>): a section is cut at its start and at its
-end, each refused unless every gradient is at rest there
-(<code class="docutils literal notranslate"><span class="pre">PULSEG_ERR_SEG_PACK_GRADIENT</span></code>), and nowhere inside, where a <code class="docutils literal notranslate"><span class="pre">NOROT</span></code> or <code class="docutils literal notranslate"><span class="pre">PMC</span></code>
-change is refused (<code class="docutils literal notranslate"><span class="pre">PULSEG_ERR_SEG_PACK_ROTATION</span></code>); the blocks after a
-section are cut as from the repetition’s start. The segments of the first repetitions are tiled over the
-stream only with a period the sections repeat with, without one straddling a
-multiple of it (<code class="docutils literal notranslate"><span class="pre">packed_sections_tile</span></code>); otherwise the whole stream is
-segmented at once. The pure delays are then separated: under a sequencer
-timing, every pure-delay block at least <code class="docutils literal notranslate"><span class="pre">pulseg_wait_segment_us</span></code> long, and
-every one that waits for an input trigger, becomes a one-block segment
-wherever it falls (<code class="docutils literal notranslate"><span class="pre">split_waits_scan</span></code>); without one, the pure delays at the
-edges of each segment do (<code class="docutils literal notranslate"><span class="pre">strip_pure_delays_scan</span></code>). A packed section’s pure
-delays stay in it (<code class="docutils literal notranslate"><span class="pre">grouped_segments</span></code>). A segmentation that starts an
-instance inside a section or runs one across a section’s start or end, as a
-navigator split can, is refused (<code class="docutils literal notranslate"><span class="pre">check_packed_cuts</span></code>,
-<code class="docutils literal notranslate"><span class="pre">PULSEG_ERR_SEG_PACK_CUT</span></code>). Every pure delay of a file deduplicates onto one
-base block, of the length of the first; each pure-delay position of a virtual
-segment of several blocks is then pointed at a pure-delay base block of the
-length its first instance waits there, one of that length reused or else
-appended (<code class="docutils literal notranslate"><span class="pre">define_pure_delay_lengths</span></code>), since a playout times a segment’s
-blocks, and counts its quiet tail, from their base blocks. A position whose
-adjustable instances wait other lengths is a dynamic delay
-(<code class="docutils literal notranslate"><span class="pre">is_variable_delay</span></code>), whose length a playout sets per instance. Under the
-timing the collection is then walked as
-the scan plays it (<code class="docutils literal notranslate"><span class="pre">pulseg_check_segment_joins</span></code>): every active instance’s gap
-must fall in its quiet tail or in the wait after it, the quiet tail of an
-instance that ends on shorter dynamic delays than its definition’s being the
-shorter one; a section’s end is such a join. Every active instance, a
-prescan-only subsequence’s too, must also end its blocks no earlier than its
-digital outputs end plus <code class="docutils literal notranslate"><span class="pre">trigger_tail_us</span></code>, the instance’s own shorter delays
-counted (<code class="docutils literal notranslate"><span class="pre">PULSEG_ERR_SEG_OUTPUT_PAST_END</span></code>). <code class="docutils literal notranslate"><span class="pre">pulseg_wait_segment_us</span></code> is the
-shortest wait segment of the sequencer’s timing (<a class="reference internal" href="#segment-timing"><span class="std std-ref">Segment timing</span></a>). A virtual segment is prepared from the RF
-and gradient definitions of the blocks of one repetition; a block instance
-sets only their amplitudes, frequency and phase offsets and gradient shape,
-or, where the blocks carry a rotation, the rotated wave it plays. Every
-repetition that plays a virtual segment therefore plays the same RF and
-gradient definitions at each position, and the same ADC definition wherever it acquires. A repetition that plays other
-definitions, such as a pulse of its own per shot in a repetition pypulseqpp
-finds by block duration and the channels played, or that digitises with other
-ADC events, plays a virtual segment of its own; a virtual segment with more
-than 64 such variants of either kind is refused.</p>
+<p>Segmentation uses the scanner’s limits and time rasters
+(<code class="docutils literal notranslate"><span class="pre">pypulseqpp.Opts</span></code>). A boundary is allowed where all gradient
+amplitudes are within the grouping tolerance of zero. For arbitrary
+gradients the boundary gradient values are taken from the event’s
+first and last values in the library; trapezoids start and end at zero.
+Within a repetition, the segmentation pass selects the last admissible
+block junction between a readout and the next RF pulse, and boundaries
+where the <code class="docutils literal notranslate"><span class="pre">NOROT</span></code> or <code class="docutils literal notranslate"><span class="pre">PMC</span></code> label changes
+(<code class="docutils literal notranslate"><span class="pre">find_segments_on_exec_stream</span></code>, <code class="docutils literal notranslate"><span class="pre">src/cpp/ir/structure.cpp</span></code>).
+Here a readout is a block containing an ADC event.</p>
+<p>The packed sections determined by pypulseqpp’s <code class="docutils literal notranslate"><span class="pre">Sequence.pack_sections</span></code>
+from the <code class="docutils literal notranslate"><span class="pre">PACK_START</span></code> and <code class="docutils literal notranslate"><span class="pre">PACK_END</span></code> labels are supplied as a per-block
+section identifier (<code class="docutils literal notranslate"><span class="pre">pulseq_file::block_pack_section</span></code>). A packed
+section must start and end at zero-gradient boundaries
+(<code class="docutils literal notranslate"><span class="pre">PULSEG_ERR_SEG_PACK_GRADIENT</span></code>) and cannot be subdivided. A change
+in <code class="docutils literal notranslate"><span class="pre">NOROT</span></code> or <code class="docutils literal notranslate"><span class="pre">PMC</span></code> inside a packed section is rejected
+(<code class="docutils literal notranslate"><span class="pre">PULSEG_ERR_SEG_PACK_ROTATION</span></code>). Segmentation after a section uses the
+same rule as at the beginning of a repetition. The virtual segments
+calculated for the first repetitions can be tiled over the stream only
+if the packed sections repeat with the same period and do not straddle
+a period boundary (<code class="docutils literal notranslate"><span class="pre">packed_sections_tile</span></code>). Otherwise, the entire
+stream is segmented directly.</p>
+<p>Pure delays are then separated from active segments. When sequencer
+timing is specified, each pure-delay block at least
+<code class="docutils literal notranslate"><span class="pre">pulseg_wait_segment_us</span></code> long and each block waiting for an input trigger
+become one-block segments (<code class="docutils literal notranslate"><span class="pre">split_waits_scan</span></code>). Without that timing,
+pure delays at segment edges become one-block segments
+(<code class="docutils literal notranslate"><span class="pre">strip_pure_delays_scan</span></code>). Delays within a packed section remain in
+that section (<code class="docutils literal notranslate"><span class="pre">grouped_segments</span></code>). Any segmentation that starts a
+segment instance within a packed section or crosses one of its boundaries,
+as may occur when splitting navigators, is rejected (<code class="docutils literal notranslate"><span class="pre">check_packed_cuts</span></code>,
+<code class="docutils literal notranslate"><span class="pre">PULSEG_ERR_SEG_PACK_CUT</span></code>).</p>
+<p>In event deduplication, all pure-delay blocks of a file initially share
+the base block of the first delay. <code class="docutils literal notranslate"><span class="pre">define_pure_delay_lengths</span></code> then
+assigns each delay position of a multiblock virtual segment a pure-delay
+base block whose duration matches the corresponding position of the
+first instance. It reuses any base block with that duration or appends
+one as needed. This is required because the playout calculates each
+segment’s block timing and quiet tail from its base blocks. A position
+whose adjustable instances have distinct durations is a dynamic delay
+(<code class="docutils literal notranslate"><span class="pre">is_variable_delay</span></code>); the playout specifies its duration for every
+instance.</p>
+<p>With sequencer timing, <code class="docutils literal notranslate"><span class="pre">pulseg_check_segment_joins</span></code> traverses the
+execution stream and checks that every active instance’s gap is
+accommodated by its quiet tail or the subsequent wait. When shorter
+dynamic delays occur at the end of an instance, the quiet tail is
+calculated using the actual (shorter) timing. A packed-section end is
+also a join subject to this check. Every active instance, including
+those of prescan-only subsequences, must end no earlier than the end of
+any digital output plus <code class="docutils literal notranslate"><span class="pre">trigger_tail_us</span></code>, accounting for its own
+shorter delays (<code class="docutils literal notranslate"><span class="pre">PULSEG_ERR_SEG_OUTPUT_PAST_END</span></code>).
+<code class="docutils literal notranslate"><span class="pre">pulseg_wait_segment_us</span></code> gives the shortest permissible wait segment
+under the sequencer timing (<a class="reference internal" href="#segment-timing"><span class="std std-ref">Segment timing</span></a>).</p>
+<p>A virtual segment is prepared from the RF and gradient definitions of
+the blocks of one repetition. Its block instances supply amplitudes,
+frequency and phase offsets, gradient shape and (for rotated gradient
+blocks) the corresponding wave. Repetitions sharing a virtual segment
+therefore use the same RF and gradient definitions at each position,
+and the same ADC definition wherever acquisition occurs. Repetitions
+with different definitions (e.g. shot-dependent RF pulses in a
+period detected by pypulseqpp from block duration and active channels)
+or different ADC events use distinct segment variants. More than 64
+variants of either kind for a virtual segment are rejected.</p>
 <p>The grouping admits these boundaries beyond the rules above:</p>
 <ul class="simple">
 <li><p>A boundary may fall only where every gradient is within
@@ -693,39 +708,46 @@ scanner sets that wait per instance.</p>
 </section>
 <section id="segment-timing">
 <span id="id1"></span><h3>Segment timing<a class="headerlink" href="#segment-timing" title="Link to this heading">#</a></h3>
-<p>A scanner’s sequencer takes a gap after every segment instance, waits
-included, and plays an active one a short tail past its blocks
-(<a class="reference internal" href="../generated/pulserver.ir.SequencerTiming.html#pulserver.ir.SequencerTiming" title="pulserver.ir.SequencerTiming"><code class="xref py py-class docutils literal notranslate"><span class="pre">SequencerTiming</span></code></a>). Converted under that timing, a scan
-plays the time its file states, or the conversion is refused.</p>
-<p>The sequencer ends an active instance early inside its <strong>quiet tail</strong>, the
-silence from its last event to its end. An RF pulse counts until the time the
-playout keeps busy after it, a readout likewise after its last sample, a
-digital output likewise after it ends, a gradient until it returns to zero. A
-digital output’s busy time must end within its segment, or the conversion is
-refused naming the output’s block.</p>
-<p>A segment that ends on at least the gap, the tail and the sequencer’s margin
-of quiet tail gives the gap back itself. Otherwise the pure delay after it
-gives back the rest together with its own gap, and still waits the
-sequencer’s least wait. A pure delay is a wait of its own only where it is
-long enough to do so whatever ends before it, the least wait plus two gaps and
-a tail (<a class="reference internal" href="../generated/pulserver.ir.SequencerTiming.shortest_wait_segment_us.html#pulserver.ir.SequencerTiming.shortest_wait_segment_us" title="pulserver.ir.SequencerTiming.shortest_wait_segment_us"><code class="xref py py-attr docutils literal notranslate"><span class="pre">shortest_wait_segment_us</span></code></a>); without
-a sequencer timing, every pure delay at a segment’s edge is a wait of its
-own. A delay that waits for a trigger keeps its time, which is the trigger’s.</p>
-<p>A segment followed at once by the next with too little silence at its end is
-refused, naming the segment, the file block it ends on, what its silence
-counts from and how much is missing. Such a train plays as one segment where
-its joins are under a gradient or it is a packed section, or each segment ends
-on enough silence, as every design made under the sequencer’s limits does at
-the end of each repetition, its shortest TR included. The end of a packed
-section is a boundary like any other: the section, with a shorter pure delay
-after it as its quiet tail, ends on enough silence, or the wait after it gives
-the gap back. <code class="docutils literal notranslate"><span class="pre">played_time</span></code> walks the scan the same way.</p>
+<p>The scanner sequencer requires a gap after each segment instance,
+including waits, and continues an active segment for a specified tail
+after its blocks (<a class="reference internal" href="../generated/pulserver.ir.SequencerTiming.html#pulserver.ir.SequencerTiming" title="pulserver.ir.SequencerTiming"><code class="xref py py-class docutils literal notranslate"><span class="pre">SequencerTiming</span></code></a>). The
+conversion accommodates these intervals within the specified block
+timings; otherwise, it rejects the sequence.</p>
+<p>An active instance is terminated early during its <strong>quiet tail</strong>, the
+event-free interval between its last event and the end of its segment.
+The required quiet tail is measured from the end of the last RF pulse,
+ADC event or digital output plus its respective busy time, or from the
+return of the gradient to zero. A digital output whose busy interval
+extends beyond the segment causes a conversion failure with its
+Pulseq block index identified.</p>
+<p>A segment can accommodate the gap internally if its quiet tail is at
+least the sum of the gap, the tail and the required quiet-time margin.
+Otherwise, the following pure delay must accommodate the remaining gap
+and its own gap, while retaining at least the sequencer’s minimum
+wait. To support this in every case, a pure delay is converted to an
+independent wait only if it lasts at least the minimum wait plus two gaps
+and a tail
+(<a class="reference internal" href="../generated/pulserver.ir.SequencerTiming.shortest_wait_segment_us.html#pulserver.ir.SequencerTiming.shortest_wait_segment_us" title="pulserver.ir.SequencerTiming.shortest_wait_segment_us"><code class="xref py py-attr docutils literal notranslate"><span class="pre">shortest_wait_segment_us</span></code></a>).
+In the absence of sequencer timing, all pure delays at segment edges
+are independent waits. A wait for an input trigger retains its time,
+which is determined by the trigger.</p>
+<p>If adjacent segments provide insufficient event-free time at the join,
+conversion fails and reports the segment, its final Pulseq block,
+the event from which quiet time was calculated and the missing interval.
+A train without sufficient time at the internal joins may form a single
+segment if the internal junctions occur with nonzero gradients or
+if the train is marked as a packed section. Otherwise, each repetition
+must reserve the required interval (included in the designed minimum TR
+when using the sequencer limits). The end of a packed section is an
+ordinary join: it must include enough quiet time, possibly from a short
+pure delay, or be followed by a sufficiently long wait.
+<code class="docutils literal notranslate"><span class="pre">played_time</span></code> computes execution time using the same rules.</p>
 </section>
 <section id="vendor-configuration">
 <h3>Vendor configuration<a class="headerlink" href="#vendor-configuration" title="Link to this heading">#</a></h3>
-<p>The grouping and the number formats the cache is written in belong to the
-interpreter. It states them in a vendor file and names it with <code class="docutils literal notranslate"><span class="pre">ir_vendor_file</span></code>
-in the limits it sends:</p>
+<p>The interpreter specifies the grouping rules and cache numeric
+representation in a vendor file referenced by <code class="docutils literal notranslate"><span class="pre">ir_vendor_file</span></code> in
+its limits:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>[Grouping]
 boundary_gradient_hz_per_m: 100
 split_by_pulses: true
@@ -739,80 +761,89 @@ grad_sample: float32 0
 [VendorProfile End]
 </pre></div>
 </div>
-<p>A sequencer that can start a segment under a gradient states a large
-<code class="docutils literal notranslate"><span class="pre">boundary_gradient_hz_per_m</span></code>; one that inserts switching time at every
-boundary sets <code class="docutils literal notranslate"><span class="pre">split_edge_delays:</span> <span class="pre">false</span></code> to keep segments few. The
-<code class="docutils literal notranslate"><span class="pre">[VendorProfile]</span></code> block gives each waveform and amplitude as a float or as an
-integer with its step, so a sequencer that plays integers converts nothing
-while it plays. The <code class="docutils literal notranslate"><span class="pre">ir_wave_</span></code> limits state the waveform memory the waves are
-laid out for (<a class="reference internal" href="../generated/pulserver.ir.WaveBudget.html#pulserver.ir.WaveBudget" title="pulserver.ir.WaveBudget"><code class="xref py py-class docutils literal notranslate"><span class="pre">WaveBudget</span></code></a>) and the <code class="docutils literal notranslate"><span class="pre">segment_</span></code> limits the
-sequencer’s timing. Every field must be stated, and
-<a class="reference internal" href="../generated/pulserver.ir.read_vendor.html#pulserver.ir.read_vendor" title="pulserver.ir.read_vendor"><code class="xref py py-func docutils literal notranslate"><span class="pre">read_vendor()</span></code></a> refuses a file that leaves one out.</p>
+<p>A sequencer capable of starting a segment with nonzero gradients can
+increase <code class="docutils literal notranslate"><span class="pre">boundary_gradient_hz_per_m</span></code>. A sequencer with switching
+overhead at each boundary may disable <code class="docutils literal notranslate"><span class="pre">split_edge_delays</span></code> to reduce
+the number of segments. The <code class="docutils literal notranslate"><span class="pre">[VendorProfile]</span></code> block defines the
+numeric representation of each waveform and amplitude: float or
+integer with a quantization step. An integer representation avoids
+numeric conversion during playout. The <code class="docutils literal notranslate"><span class="pre">ir_wave_</span></code> limits specify the
+waveform memory layout budget (<a class="reference internal" href="../generated/pulserver.ir.WaveBudget.html#pulserver.ir.WaveBudget" title="pulserver.ir.WaveBudget"><code class="xref py py-class docutils literal notranslate"><span class="pre">WaveBudget</span></code></a>),
+and the <code class="docutils literal notranslate"><span class="pre">segment_</span></code> limits specify sequencer timing. Every field in
+the vendor file is required; <a class="reference internal" href="../generated/pulserver.ir.read_vendor.html#pulserver.ir.read_vendor" title="pulserver.ir.read_vendor"><code class="xref py py-func docutils literal notranslate"><span class="pre">read_vendor()</span></code></a>
+rejects omissions.</p>
 </section>
 <section id="rasters">
 <h3>Rasters<a class="headerlink" href="#rasters" title="Link to this heading">#</a></h3>
-<p>The cache is laid out on the scanner’s rasters, whatever the file’s. Before
-the libraries reach the conversion (<code class="docutils literal notranslate"><span class="pre">conversion_payload</span></code>,
-<code class="docutils literal notranslate"><span class="pre">src/pulserver/ir/_source.py</span></code>), each file raster is checked to be a whole
-multiple or a whole fraction of the scanner’s, and every time that places an
-event or ends a block, which no resampling can move, to lie on the scanner’s
-raster: an event’s delay, a trapezoid’s rise, flat and fall times, the corners
-of an extended trapezoid and of an RF pulse given at time points, the span of
-an arbitrary gradient or a sampled RF pulse (for one whose time shape states
-its dwell, up to its last point rounded up onto the file’s raster, as
-pypulseqpp counts it), a block’s duration and a trigger’s delay and duration;
-the first of each kind is refused naming its block. An RF time shape that
-places one point at the centre of each dwell interval from the pulse’s start
-states a sampled pulse; any other gives corners joined by straight lines.</p>
-<p>Every sampled RF pulse off the scanner’s RF raster, by the file’s raster or by
-its time shape’s dwell, is then evaluated at the centres of the scanner’s
-raster intervals on its complex samples joined by straight lines, each pTx
-channel over the shared time base; every arbitrary gradient off the scanner’s
-gradient raster on its raster-centre samples joined by straight lines from its
-first value at its start to its last at its end, the line pypulseqpp’s
-gradient models integrate. An RF pulse given at time points and an extended
-trapezoid keep their corners, counted in the scanner’s rasters: a reader gets
-the pulse’s corners from <code class="docutils literal notranslate"><span class="pre">pulseg_get_rf_time_us</span></code>, with the block’s
-<code class="docutils literal notranslate"><span class="pre">rf_uniform_raster</span></code> 0, and a pTx pulse’s time shape repeats them per channel.
-Each row keeps the design’s amplitude, which bounds the resampled samples, and
-the payload states the scanner’s rasters, which the cache stores. A wave
-starts at its first event’s start rounded up onto the playout’s raster, as a
-gradient that is not a wave is placed (<code class="docutils literal notranslate"><span class="pre">pulseg__wave_cover</span></code>); after the checks
-above both are on it.</p>
+<p>IR conversion uses the scanner’s time rasters, independently of the
+rasters in the source Pulseq file. Before constructing the conversion
+payload (<code class="docutils literal notranslate"><span class="pre">conversion_payload</span></code>, <code class="docutils literal notranslate"><span class="pre">src/pulserver/ir/_source.py</span></code>), the
+host verifies that each file raster is an integer multiple or fraction
+of the scanner raster. Event and block timing, which cannot change
+during waveform resampling, must also be on the corresponding scanner
+rasters: event delays; trapezoid rise, flat and fall times; corner times
+of extended trapezoids and time-shaped RF pulses; spans of arbitrary
+gradients and sampled RF pulses (for a sampled RF time shape, the last
+point rounded up to the file raster as in pypulseqpp); block durations;
+and trigger delays and durations. For each kind of violation, the first
+offending block is reported. An RF time shape containing one point at
+each dwell-interval centre from the pulse start represents a sampled
+pulse. Other RF time shapes specify corners joined by straight lines.</p>
+<p>Sampled RF pulses with sample times off the scanner RF raster are
+resampled by linear interpolation of their complex amplitudes at
+scanner raster interval centres, using a common time base for all
+pTx channels. Arbitrary sampled gradient waveforms are interpolated
+linearly between raster-centre samples, extending from their first
+value at the start to their last value at the end, following the
+pypulseqpp gradient model. Time-shaped RF events and extended
+trapezoids retain their original corner times expressed on the scanner
+rasters. RF corner times are available through
+<code class="docutils literal notranslate"><span class="pre">pulseg_get_rf_time_us</span></code> with <code class="docutils literal notranslate"><span class="pre">rf_uniform_raster</span></code> set to 0; a pTx
+pulse repeats the time shape for each channel.</p>
+<p>Each library row retains the amplitude of the original event, which
+bounds the resampled samples. The payload supplies the scanner rasters
+stored in the cache. A wave starts at the start of its first event rounded
+up onto the scanner raster, consistently with the placement of non-wave
+gradient events (<code class="docutils literal notranslate"><span class="pre">pulseg__wave_cover</span></code>). After timing checks, both event
+starts already lie on that raster.</p>
 </section>
 <section id="rf-statistics">
 <h3>RF statistics<a class="headerlink" href="#rf-statistics" title="Link to this heading">#</a></h3>
-<p>The spectral statistics are measured by pypulseqpp’s
-<code class="docutils literal notranslate"><span class="pre">calc_rf_bandwidth</span></code> when the chain is read, with the Pulseq recipe of the width
-at half the spectral peak; a band is a run of the spectrum above 30 % of its
-peak, and its offset is measured from the carrier. A dynamic pTx pulse holds
-its channels one after another over one time base. Its channel count is
-pypulseqpp’s <code class="docutils literal notranslate"><span class="pre">Sequence.rf_channels</span></code>: the number of samples at its first sample
-time, when the times are that many identical copies. Its flip angle is
-pypulseqpp’s <code class="docutils literal notranslate"><span class="pre">Sequence.rf_flip_angles</span></code>, the channels’ integrals summed
-coherently, the flip where every channel has unit, in-phase sensitivity; the
-envelope for the power statistics is the root sum of squares of the channels.
-The energy is held as the integral of the squared envelope scaled to unit
-peak, in seconds: pypulseqpp’s <code class="docutils literal notranslate"><span class="pre">calc_rf_power</span></code> energy, the integral of
-<span class="math notranslate nohighlight">\(|b_1|^2\)</span>, over its peak power, both summed over the channels.</p>
+<p>The pypulseqpp function <code class="docutils literal notranslate"><span class="pre">calc_rf_bandwidth</span></code> calculates spectral statistics
+when the chain is read. It uses the Pulseq convention of the spectral
+full width at half maximum; a band is a continuous region exceeding
+30 % of the spectral peak, with offset measured relative to the carrier.
+Dynamic pTx pulses use consecutive channel waveforms on a common time
+base. pypulseqpp’s <code class="docutils literal notranslate"><span class="pre">Sequence.rf_channels</span></code> determines the number of
+channels from the number of samples at the first time point, when the
+time vector consists of identical repeated channel vectors.
+<code class="docutils literal notranslate"><span class="pre">Sequence.rf_flip_angles</span></code> computes the flip angle by coherently summing
+the channel integrals (unit, in-phase transmit sensitivity).
+The root sum of squares of the channel waveforms defines the envelope
+for the power statistics. The cache stores the energy of the envelope
+normalized to unit peak amplitude, in seconds: the integral of
+<span class="math notranslate nohighlight">\(|b_1|^2\)</span> divided by its peak power, with both quantities summed over
+channels (<code class="docutils literal notranslate"><span class="pre">calc_rf_power</span></code>).</p>
 </section>
 <section id="offsets-labels-and-rotations">
 <h3>Offsets, labels and rotations<a class="headerlink" href="#offsets-labels-and-rotations" title="Link to this heading">#</a></h3>
-<p>A pulse a file leaves unlabelled takes the use pypulseqpp detects for it when
-the chain is read. RF and ADC frequency and phase offsets are stored absolute:
-the ppm offsets are resolved on the host, at the gamma and B0 of the call’s
-limits, by pypulseqpp’s <code class="docutils literal notranslate"><span class="pre">SequenceLibraries.absolute_offsets</span></code>. The labels
-and flags in force at each block, with <code class="docutils literal notranslate"><span class="pre">PMC</span></code> in force from the first, are
-pypulseqpp’s <code class="docutils literal notranslate"><span class="pre">Sequence.evaluate_labels</span></code>, and the blocks that set <code class="docutils literal notranslate"><span class="pre">TRID</span></code> are
-those <code class="docutils literal notranslate"><span class="pre">Sequence.label_blocks</span></code> lists; the rotation and RF shim a block
-plays are <code class="docutils literal notranslate"><span class="pre">Sequence.block_rotations</span></code> and <code class="docutils literal notranslate"><span class="pre">Sequence.block_shims</span></code>. A segment
-position records whether the scanner may move its excitation at run time by a
-carrier offset alone: every instance plays its RF pulse under one gradient,
-steady from the pulse’s first sample to its last as
-<code class="docutils literal notranslate"><span class="pre">Sequence.rf_gradients</span></code> finds it, in a block without a rotation.
-<code class="docutils literal notranslate"><span class="pre">label_column_map</span></code> selects the three labels the
-interpreter records per readout, as indices in the order SLC, PHS, REP, AVG,
-SEG, SET, ECO, PAR, LIN, ACQ.</p>
+<p>For an RF event without an explicit use, conversion uses the value
+inferred by pypulseqpp when the chain is read. RF and ADC frequency and
+phase offsets are stored in absolute units, with the ppm terms resolved
+at the gamma and B0 specified by the interpreter’s limits
+(<code class="docutils literal notranslate"><span class="pre">SequenceLibraries.absolute_offsets</span></code>). <code class="docutils literal notranslate"><span class="pre">Sequence.evaluate_labels</span></code>
+provides the labels and flags active at each block, with <code class="docutils literal notranslate"><span class="pre">PMC</span></code> active
+from the start. <code class="docutils literal notranslate"><span class="pre">Sequence.label_blocks</span></code> identifies blocks setting
+<code class="docutils literal notranslate"><span class="pre">TRID</span></code>, and <code class="docutils literal notranslate"><span class="pre">Sequence.block_rotations</span></code> and <code class="docutils literal notranslate"><span class="pre">Sequence.block_shims</span></code>
+provide block rotations and RF shims.</p>
+<p>A segment position records whether its RF excitation can be translated
+during scanner execution using only a carrier-frequency offset. This
+is possible if every instance uses an RF pulse under a constant
+gradient throughout the pulse samples, identified by
+<code class="docutils literal notranslate"><span class="pre">Sequence.rf_gradients</span></code>, in an unrotated block.
+<code class="docutils literal notranslate"><span class="pre">label_column_map</span></code> selects three labels for the interpreter to record
+per acquisition, using indices in the order SLC, PHS, REP, AVG, SEG,
+SET, ECO, PAR, LIN, ACQ.</p>
 </section>
 </section>
 <section id="checks">
@@ -821,14 +852,17 @@ SEG, SET, ECO, PAR, LIN, ACQ.</p>
 <a class="reference internal" href="../explanations/safety-checks.html"><span class="doc">Safety checks</span></a>; this section states their thresholds.</p>
 <section id="mechanical-resonance">
 <h3>Mechanical resonance<a class="headerlink" href="#mechanical-resonance" title="Link to this heading">#</a></h3>
-<p>A gradient train is read on the physical axis it plays on, over a window of
-<code class="docutils literal notranslate"><span class="pre">RESONANCE_WINDOW</span></code> (20 ms): a train shorter than the window drives a band
-less. A band whose table states no amplitude is held to <code class="docutils literal notranslate"><span class="pre">RESONANCE_FLOOR</span></code>
-(8 mT/m). A stated amplitude is read as an echo-spacing lockout reads it: the
-band is refused when it holds a line above 6 mT/m while the axis’s gradient
-exceeds the amplitude. A window that exceeds a band is read again over 80 ms;
-a steady line that then lies outside the band, at 80 % of its amplitude or
-more, is leakage through the short window and is not refused.</p>
+<p>The mechanical-resonance check evaluates the gradient on each physical
+axis using a time window of <code class="docutils literal notranslate"><span class="pre">RESONANCE_WINDOW</span></code> (20 ms). For shorter
+trains, the excitation of the band is reduced. If a band specification
+omits an amplitude threshold, the check uses <code class="docutils literal notranslate"><span class="pre">RESONANCE_FLOOR</span></code> (8 mT/m).
+Otherwise a violation requires both a spectral line in the band above
+6 mT/m and an axis gradient amplitude exceeding the specified threshold,
+consistent with an echo-spacing lockout. When the 20 ms window exceeds
+the band threshold, the spectrum is reevaluated over 80 ms. A steady
+spectral line outside the band with at least 80 % of the amplitude
+is classified as short-window spectral leakage rather than as a band
+violation.</p>
 </section>
 <section id="nerve-response">
 <h3>Nerve response<a class="headerlink" href="#nerve-response" title="Link to this heading">#</a></h3>
@@ -842,15 +876,14 @@ lower slew rate from the response it measured.</p>
 </section>
 <section id="waves">
 <h2>Waves<a class="headerlink" href="#waves" title="Link to this heading">#</a></h2>
-<p>A playout prepares the gradient events of each segment position once, before
-the scan, and each segment instance sets only their amplitudes. Two kinds of
-position cannot be played that way. A rotation extension turns a block’s
-gradients within the logical frame, so the waveform each axis plays combines
-the block’s three gradient events. And where the instances of a position play
-a gradient definition or shape other than the one its events are prepared
-with, as the interleaves of a spiral drawn as distinct shapes do, no amplitude
-makes the prepared event play them. At both, a block plays one waveform per
-axis from waveform memory: a wave. Logical axis <span class="math notranslate nohighlight">\(o\)</span> plays</p>
+<p>During preparation, the playout initializes the gradient events at each
+segment position. At execution, segment instances normally need only
+specify event amplitudes. Exceptions occur when a block rotation mixes
+gradients across logical axes, or when instances at the same position use
+distinct gradient definitions or shapes (e.g. spiral interleaves with
+different shapes). In these cases each affected block uses one waveform
+per gradient axis from waveform memory, termed a <em>wave</em>.</p>
+<p>Logical axis <span class="math notranslate nohighlight">\(o\)</span> plays</p>
 <div class="math notranslate nohighlight">
 \[g_o(t) = \sum_d c_{od}\, w_d(t), \qquad c_{od} = R_{od}\, a_d,\]</div>
 <p>with <span class="math notranslate nohighlight">\(R\)</span> the block’s rotation, the identity for a block without one, <span class="math notranslate nohighlight">\(a_d\)</span> the
@@ -911,29 +944,26 @@ time, is refused at conversion.</p>
 </section>
 <section id="playout-stages">
 <h2>Playout stages<a class="headerlink" href="#playout-stages" title="Link to this heading">#</a></h2>
-<p>The C library runs both stages of a playout over a backend the playout
-provides (<code class="docutils literal notranslate"><span class="pre">pulseg_playout_prepare</span></code> and <code class="docutils literal notranslate"><span class="pre">pulseg_playout_scan</span></code>, in
-<code class="docutils literal notranslate"><span class="pre">pulseg_playout.h</span></code>). The order of the calls and the values they carry are the
-library’s, so every playout built on it plays a chain alike; what each call
-does to the hardware is the backend’s.</p>
-<p>The first stage needs the definitions and the layout of the waves alone. It
-reserves the memory the layout gives the waves, hands the backend each segment
-and each of its positions, with the span that position’s waves cover and,
-where they are streamed, its ring of slots, and loads the waves a resident
-layout holds.</p>
-<p>The second stage walks the execution stream one segment instance at a time.
-It sets the instance’s rotation, the prescription’s or none under <code class="docutils literal notranslate"><span class="pre">NOROT</span></code>, and
-whether it waits for a physiological trigger, and on which input
-(<code class="docutils literal notranslate"><span class="pre">pulseg_get_instance_trigger_channel</span></code>, which a playout that walks the stream
-itself calls at each instance’s first block). Both follow the instance’s own
-blocks: a virtual segment is shared by instances that differ in either, a
-trigger delay and a plain delay for one, so the definition cannot say. For
-each block it loads the
-block’s wave into the slot the instance plays where the waves are streamed,
-and sets the block’s registers: the RF amplitude, phase and frequency offsets
-and shim, the gradient amplitudes or the wave and its amplitudes, the ADC
-frequency and phase offsets, and the digital output. Then it starts the
-instance.</p>
+<p>The C library implements two playout stages using a scanner-supplied
+backend (<code class="docutils literal notranslate"><span class="pre">pulseg_playout_prepare</span></code> and <code class="docutils literal notranslate"><span class="pre">pulseg_playout_scan</span></code> in
+<code class="docutils literal notranslate"><span class="pre">pulseg_playout.h</span></code>). The library specifies the call sequence and
+arguments, and the backend implements the corresponding hardware
+operations.</p>
+<p>The preparation stage uses the event definitions and waveform layout.
+It reserves waveform memory, passes the backend each segment definition
+and position with its waveform span (and ring of slots for streaming),
+and loads the waves in a resident layout.</p>
+<p>The execution stage traverses the execution stream in segment-instance
+order. For each instance it sets the prescription rotation (or no
+prescription rotation under <code class="docutils literal notranslate"><span class="pre">NOROT</span></code>) and the physiological input trigger,
+if any (<code class="docutils literal notranslate"><span class="pre">pulseg_get_instance_trigger_channel</span></code> identifies it from the
+first block). Both properties depend on the block instances, not only
+the virtual segment definition: a segment definition can represent a
+trigger delay as well as a non-triggered delay. For each block, the
+playout loads streamed waveforms into the selected slot and sets the
+RF amplitude, frequency and phase offsets and shim; gradient amplitudes
+or selected wave and amplitudes; ADC frequency and phase offsets; and
+digital output. It then starts the segment instance.</p>
 <p>The receive-gain calibration prescan plays one subsequence from its start to
 the segment instance that completes the readouts its sequence declares
 (<code class="docutils literal notranslate"><span class="pre">NumGainCalibrationReadouts</span></code>). A readout whose block carries the <code class="docutils literal notranslate"><span class="pre">NOPRESCAN</span></code>
@@ -1134,51 +1164,51 @@ pulse. The span is costed over its own duration.</p>
 </section>
 <section id="cache-file">
 <h2>Cache file<a class="headerlink" href="#cache-file" title="Link to this heading">#</a></h2>
-<p>The cache has the name of the first sequence file with its extension replaced,
-<code class="docutils literal notranslate"><span class="pre">.pseg</span></code> by default. It is divided into sections that a consumer loads
-independently. The pulse-generation stage of a playout reads the
-definitions, their waveforms, the waves and their layout, and the gradients of
-each subsequence’s stretches; the scan loop also reads
-the per-block instances, the rotations and the execution stream, whose size
-scales with the scan length. Integer and float fields are 4 bytes. The byte
-order is recorded in the file, and a reader on a machine of the other byte order swaps on load. A
-cache whose format version differs from the reader’s is rejected rather than
-read in part. The version’s revision is raised whenever the conversion changes
-what a cache holds, whether or not the layout changes, so a cache an earlier
-build converted is refused rather than played with the values that build
-computed. A design store identifies every design, an imported chain included,
-by the versions and Python files of pypulseqpp and pulserver
-(<a class="reference internal" href="../explanations/architecture.html"><span class="doc">Scan pipeline and design store</span></a>), so the host converts a design again
-under a new release instead of serving the cache it stored under the last.</p>
-<p>A cache may be tagged with a vendor code (<code class="docutils literal notranslate"><span class="pre">PULSEG_VENDOR_*</span></code>), which selects the
-reader built for that vendor. <a class="reference internal" href="../generated/pulserver.ir.segmentation.html#pulserver.ir.segmentation" title="pulserver.ir.segmentation"><code class="xref py py-func docutils literal notranslate"><span class="pre">segmentation()</span></code></a> reports the
-subsequences, segments and readouts of a sequence, computed from the chain or
-loaded from a vendor-neutral cache.</p>
+<p>The IR cache uses the name of the first Pulseq file with the extension
+replaced (by default <code class="docutils literal notranslate"><span class="pre">.pseg</span></code>). The file contains independently loaded
+sections. The preparation stage reads event definitions and waveforms,
+waves and their layout, and gradient stretches of each subsequence.
+The scan loop additionally accesses per-block instances, rotations
+and the execution stream; these sections grow with scan length.
+Integer and floating-point fields are 4 bytes, and the file stores
+its byte order so readers can swap the bytes as required.</p>
+<p>A reader rejects an incompatible format version rather than loading it
+partially. The revision is increased whenever conversion changes the
+cache contents, even if the binary layout is unchanged. This prevents
+scanner execution of caches containing values calculated by an
+incompatible conversion implementation. The design identity incorporates
+the pulserver and pypulseqpp package versions and Python file contents,
+including for imported chains (<a class="reference internal" href="../explanations/architecture.html"><span class="doc">Scan pipeline and design store</span></a>),
+so changed implementations trigger conversion rather than reuse of the
+stored cache.</p>
+<p>A cache can also have a vendor tag (<code class="docutils literal notranslate"><span class="pre">PULSEG_VENDOR_*</span></code>) selecting the
+corresponding vendor-specific reader. <a class="reference internal" href="../generated/pulserver.ir.segmentation.html#pulserver.ir.segmentation" title="pulserver.ir.segmentation"><code class="xref py py-func docutils literal notranslate"><span class="pre">segmentation()</span></code></a>
+reports subsequences, segments and readouts computed from a Pulseq
+chain or loaded from a vendor-neutral cache.</p>
 </section>
 <section id="host-playback-ir-played-blocks">
 <h2>Host playback (<code class="docutils literal notranslate"><span class="pre">ir.played_blocks</span></code>)<a class="headerlink" href="#host-playback-ir-played-blocks" title="Link to this heading">#</a></h2>
-<p><a class="reference internal" href="../generated/pulserver.ir.played_blocks.html#pulserver.ir.played_blocks" title="pulserver.ir.played_blocks"><code class="xref py py-func docutils literal notranslate"><span class="pre">played_blocks()</span></code></a> loads a cache with the C library and walks its
-execution stream with the cursor, resolving each block by its own instance:
-its duration, the RF and ADC frequency and phase offsets, the RF use, the ADC
-window, the gradient amplitudes and the wave, and, on request, the RF and
-gradient waveforms each instance plays. With it the cache is compared with the
-file it was converted from, without a scanner: the test suite holds every
-played block of each fixture to the block its file designs, every wave to the
-block’s gradients turned by its rotation, and the trajectory the waveforms
-trace to the one the file designs (<a class="reference internal" href="virtual-scanner.html"><span class="doc">Virtual scanner implementation</span></a>). It also holds the
-waveforms <a class="reference internal" href="../generated/pulserver.ir.playout.html#pulserver.ir.playout" title="pulserver.ir.playout"><code class="xref py py-func docutils literal notranslate"><span class="pre">playout()</span></code></a> records through both stages of a
-playout to the cursor’s, bit for bit.</p>
+<p>The function <a class="reference internal" href="../generated/pulserver.ir.played_blocks.html#pulserver.ir.played_blocks" title="pulserver.ir.played_blocks"><code class="xref py py-func docutils literal notranslate"><span class="pre">played_blocks()</span></code></a> loads the IR cache
+through the C library and traverses its execution stream with a cursor.
+For each block instance it resolves the duration; RF and ADC frequency
+and phase offsets; RF use; ADC window; gradient amplitudes and wave;
+and, optionally, the RF and gradient waveforms. This permits comparison
+with the Pulseq file without access to the scanner. Tests compare
+every resolved block of each fixture with its source block, compare
+waves with the corresponding rotated gradients and compare the
+resulting trajectories (<a class="reference internal" href="virtual-scanner.html"><span class="doc">Virtual scanner implementation</span></a>). The waveform
+records produced by <a class="reference internal" href="../generated/pulserver.ir.playout.html#pulserver.ir.playout" title="pulserver.ir.playout"><code class="xref py py-func docutils literal notranslate"><span class="pre">playout()</span></code></a> through preparation
+and execution also match those obtained using the cursor, bit for bit.</p>
 </section>
 <section id="c89-reader">
 <span id="c89-reader-and-c-passes"></span><h2>C89 reader and C++ passes<a class="headerlink" href="#c89-reader" title="Link to this heading">#</a></h2>
-<p>The IR is built by C++ passes in <code class="docutils literal notranslate"><span class="pre">src/cpp/ir/</span></code>, which run only on the host:
-the segmentation, the waves, their layout in a playout’s waveform memory and
-each subsequence’s stretches. The cache reader and writer, the
-accessors a playout uses to walk the loaded collection, and the two stages of a
-playout are compiled into the interpreter, whose vendor toolchains accept ANSI
-C. They are therefore C89, in <code class="docutils literal notranslate"><span class="pre">src/c/</span></code>, and call nothing in <code class="docutils literal notranslate"><span class="pre">src/cpp/</span></code>. The
-test suite compiles <code class="docutils literal notranslate"><span class="pre">src/c/</span></code> as a scanner build does, 32-bit and vendor-tagged, and reads
-back a cache written on the host.</p>
+<p>The host-only C++ passes in <code class="docutils literal notranslate"><span class="pre">src/cpp/ir/</span></code> perform segmentation, wave
+construction, waveform memory planning and gradient stretch selection.
+The scanner interpreter links the cache reader and writer, accessors for the
+loaded collection and the two playout stages. These are implemented in
+C89 in <code class="docutils literal notranslate"><span class="pre">src/c/</span></code> for vendor toolchain compatibility, with no dependencies
+on <code class="docutils literal notranslate"><span class="pre">src/cpp/</span></code>. The test suite reproduces the scanner build conditions
+(32-bit and vendor-tagged) and reads caches written by the host.</p>
 </section>
 </section>
 

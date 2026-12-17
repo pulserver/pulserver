@@ -514,49 +514,49 @@ from.</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.design.SequencePlugin.html#pulserver.design.SequencePlugin" title="pulserver.design.SequencePlugin"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SequencePlugin</span></code></a></p></td>
-<td><p>A sequence function bound to the entries of the scanner protocol.</p></td>
+<td><p>Sequence plugin binding scanner protocol entries to a sequence function.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.design.Protocol.html#pulserver.design.Protocol" title="pulserver.design.Protocol"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Protocol</span></code></a></p></td>
-<td><p>The values of a plugin's protocol, in the units of the sequence function's arguments.</p></td>
+<td><p>Immutable mapping of protocol keys to values in sequence-function units.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.design.load_sequence_plugin.html#pulserver.design.load_sequence_plugin" title="pulserver.design.load_sequence_plugin"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_sequence_plugin</span></code></a></p></td>
-<td><p>Import a plugin file and instantiate the one SequencePlugin it defines.</p></td>
+<td><p>Import a plugin file and instantiate its unique SequencePlugin subclass.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.design.Float.html#pulserver.design.Float" title="pulserver.design.Float"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Float</span></code></a></p></td>
-<td><p>A number bound to an argument of the sequence function.</p></td>
+<td><p>Floating-point protocol entry bound to a sequence-function argument.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.design.Int.html#pulserver.design.Int" title="pulserver.design.Int"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Int</span></code></a></p></td>
-<td><p>An integer bound to an argument of the sequence function.</p></td>
+<td><p>Integer protocol entry or sequence-plugin option.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.design.Choice.html#pulserver.design.Choice" title="pulserver.design.Choice"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Choice</span></code></a></p></td>
-<td><p>A setting the console makes from a <code class="docutils literal notranslate"><span class="pre">StrEnum</span></code>, bound to an argument of the sequence function.</p></td>
+<td><p>Enumeration-based protocol entry bound to a sequence-function argument.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.design.Flag.html#pulserver.design.Flag" title="pulserver.design.Flag"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Flag</span></code></a></p></td>
-<td><p>An on/off setting bound to an argument of the sequence function.</p></td>
+<td><p>Boolean protocol entry bound to a sequence-function argument.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.design.Evaluation.html#pulserver.design.Evaluation" title="pulserver.design.Evaluation"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Evaluation</span></code></a></p></td>
-<td><p>The outcome of <a class="reference internal" href="generated/pulserver.design.SequencePlugin.evaluate.html#pulserver.design.SequencePlugin.evaluate" title="pulserver.design.SequencePlugin.evaluate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">SequencePlugin.evaluate()</span></code></a> for a valid protocol.</p></td>
+<td><p>Result of protocol evaluation by <a class="reference internal" href="generated/pulserver.design.SequencePlugin.evaluate.html#pulserver.design.SequencePlugin.evaluate" title="pulserver.design.SequencePlugin.evaluate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">SequencePlugin.evaluate()</span></code></a>.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.design.DesignPeriod.html#pulserver.design.DesignPeriod" title="pulserver.design.DesignPeriod"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DesignPeriod</span></code></a></p></td>
-<td><p>A period of the design that a scanner may lengthen: the repetition time of a prescan the console does not set.</p></td>
+<td><p>Design repetition period that the scanner may lengthen.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.design.design_period.html#pulserver.design.design_period" title="pulserver.design.design_period"><code class="xref py py-obj docutils literal notranslate"><span class="pre">design_period</span></code></a></p></td>
-<td><p>Return the period a scanner asked back for the <a class="reference internal" href="generated/pulserver.design.DesignPeriod.html#pulserver.design.DesignPeriod" title="pulserver.design.DesignPeriod"><code class="xref py py-class docutils literal notranslate"><span class="pre">DesignPeriod</span></code></a> named <code class="docutils literal notranslate"><span class="pre">name</span></code>.</p></td>
+<td><p>Return the scanner-requested duration of a named <a class="reference internal" href="generated/pulserver.design.DesignPeriod.html#pulserver.design.DesignPeriod" title="pulserver.design.DesignPeriod"><code class="xref py py-class docutils literal notranslate"><span class="pre">DesignPeriod</span></code></a>.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.design.RfLayout.html#pulserver.design.RfLayout" title="pulserver.design.RfLayout"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RfLayout</span></code></a></p></td>
-<td><p>The RF definitions a plugin plays and the instances of one TR.</p></td>
+<td><p>RF definitions and instances within one TR.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.design.GradLayout.html#pulserver.design.GradLayout" title="pulserver.design.GradLayout"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GradLayout</span></code></a></p></td>
-<td><p>The gradients of a protocol a scanner estimates their heating from: one period per subsequence it costs.</p></td>
+<td><p>Gradient waveform layout for estimating scanner heating.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.design.GradRepetition.html#pulserver.design.GradRepetition" title="pulserver.design.GradRepetition"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GradRepetition</span></code></a></p></td>
-<td><p>A subsequence's heaviest repetition and the period it repeats at.</p></td>
+<td><p>Representative gradient repetition and period of one subsequence.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.design.load_exam.html#pulserver.design.load_exam" title="pulserver.design.load_exam"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_exam</span></code></a></p></td>
-<td><p>Return the cache of the exam whose directory a design hook was given.</p></td>
+<td><p>Open the current exam cache from a design hook.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.design.set_recon_parameters.html#pulserver.design.set_recon_parameters" title="pulserver.design.set_recon_parameters"><code class="xref py py-obj docutils literal notranslate"><span class="pre">set_recon_parameters</span></code></a></p></td>
-<td><p>State values for the reconstruction as definitions of <code class="docutils literal notranslate"><span class="pre">sequence</span></code>.</p></td>
+<td><p>Set reconstruction parameters in Pulseq sequence definitions.</p></td>
 </tr>
 </tbody>
 </table>
@@ -564,13 +564,13 @@ from.</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.host.answer_design_call.html#pulserver.host.answer_design_call" title="pulserver.host.answer_design_call"><code class="xref py py-obj docutils literal notranslate"><span class="pre">answer_design_call</span></code></a></p></td>
-<td><p>Answer one design call: exit status 0 and its reply, or 1 and an <code class="docutils literal notranslate"><span class="pre">ERROR</span></code> line.</p></td>
+<td><p>Process one design command and return its exit status and reply text.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.host.DesignStore.html#pulserver.host.DesignStore" title="pulserver.host.DesignStore"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DesignStore</span></code></a></p></td>
-<td><p>The designs of one scan, each in <code class="docutils literal notranslate"><span class="pre">&lt;root&gt;/&lt;scan&gt;/&lt;id&gt;/</span></code> and immutable once written.</p></td>
+<td><p>Immutable design directories of one scan under <code class="docutils literal notranslate"><span class="pre">&lt;root&gt;/&lt;scan&gt;/&lt;id&gt;/</span></code>.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.host.prune.html#pulserver.host.prune" title="pulserver.host.prune"><code class="xref py py-obj docutils literal notranslate"><span class="pre">prune</span></code></a></p></td>
-<td><p>Remove scan directories of a store root, least recently used first; return their names.</p></td>
+<td><p>Remove scan directories in least-recently-used order.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.host.design_id.html#pulserver.host.design_id" title="pulserver.host.design_id"><code class="xref py py-obj docutils literal notranslate"><span class="pre">design_id</span></code></a></p></td>
 <td><p>Return the identifier of a design: the first <code class="docutils literal notranslate"><span class="pre">ID_DIGITS</span></code> digits of its identity.</p></td>
@@ -581,22 +581,22 @@ from.</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.protocol.format_listing.html#pulserver.protocol.format_listing" title="pulserver.protocol.format_listing"><code class="xref py py-obj docutils literal notranslate"><span class="pre">format_listing</span></code></a></p></td>
-<td><p>Format a protocol with its schema, as the <code class="docutils literal notranslate"><span class="pre">list</span></code> design call replies it.</p></td>
+<td><p>Serialize a protocol listing including its console schema.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.protocol.parse_listing.html#pulserver.protocol.parse_listing" title="pulserver.protocol.parse_listing"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parse_listing</span></code></a></p></td>
-<td><p>Read a protocol with its schema from a listing block.</p></td>
+<td><p>Parse a protocol listing including its console schema.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.protocol.format_values.html#pulserver.protocol.format_values" title="pulserver.protocol.format_values"><code class="xref py py-obj docutils literal notranslate"><span class="pre">format_values</span></code></a></p></td>
-<td><p>Format a value block, as requests and replies carry it.</p></td>
+<td><p>Serialize a protocol value block.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.protocol.parse_values.html#pulserver.protocol.parse_values" title="pulserver.protocol.parse_values"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parse_values</span></code></a></p></td>
-<td><p>Read a value block against the listing it was edited from.</p></td>
+<td><p>Parse a value block using its protocol listing.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.protocol.format_validation.html#pulserver.protocol.format_validation" title="pulserver.protocol.format_validation"><code class="xref py py-obj docutils literal notranslate"><span class="pre">format_validation</span></code></a></p></td>
-<td><p>Format a <code class="docutils literal notranslate"><span class="pre">validate</span></code> reply: status line, info line, value block.</p></td>
+<td><p>Serialize a protocol evaluation reply.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.protocol.parse_validation.html#pulserver.protocol.parse_validation" title="pulserver.protocol.parse_validation"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parse_validation</span></code></a></p></td>
-<td><p>Read a <code class="docutils literal notranslate"><span class="pre">validate</span></code> reply.</p></td>
+<td><p>Parse a protocol evaluation reply.</p></td>
 </tr>
 </tbody>
 </table>
@@ -604,25 +604,25 @@ from.</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.ir.plan_waves.html#pulserver.ir.plan_waves" title="pulserver.ir.plan_waves"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plan_waves</span></code></a></p></td>
-<td><p>Lay out the waves of the cache beside a sequence file in a playout's waveform memory.</p></td>
+<td><p>Determine a gradient waveform-memory layout for an IR cache.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.ir.SequencerTiming.html#pulserver.ir.SequencerTiming" title="pulserver.ir.SequencerTiming"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SequencerTiming</span></code></a></p></td>
-<td><p>How a playout's sequencer plays the segment instances of a scan.</p></td>
+<td><p>Scanner sequencer timing constraints for segment instances.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.ir.WaveBudget.html#pulserver.ir.WaveBudget" title="pulserver.ir.WaveBudget"><code class="xref py py-obj docutils literal notranslate"><span class="pre">WaveBudget</span></code></a></p></td>
-<td><p>What a playout's waveform memory affords the waves.</p></td>
+<td><p>Waveform-memory capacity and loading constraints of a scanner sequencer.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.ir.Grouping.html#pulserver.ir.Grouping" title="pulserver.ir.Grouping"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Grouping</span></code></a></p></td>
-<td><p>Rule by which the blocks of a repetition are grouped into virtual segments.</p></td>
+<td><p>Rules for grouping the blocks of a repetition into virtual segments.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.ir.VendorProfile.html#pulserver.ir.VendorProfile" title="pulserver.ir.VendorProfile"><code class="xref py py-obj docutils literal notranslate"><span class="pre">VendorProfile</span></code></a></p></td>
-<td><p>What a cache holds its numbers as, for the machine that reads it.</p></td>
+<td><p>Numerical formats and scaling factors for a scanner-specific IR cache.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.ir.read_vendor.html#pulserver.ir.read_vendor" title="pulserver.ir.read_vendor"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_vendor</span></code></a></p></td>
-<td><p>Read a vendor file into the profile and grouping a conversion takes.</p></td>
+<td><p>Read a vendor profile and virtual-segment grouping specification.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.ir.playout.html#pulserver.ir.playout" title="pulserver.ir.playout"><code class="xref py py-obj docutils literal notranslate"><span class="pre">playout</span></code></a></p></td>
-<td><p>Play the cache beside a sequence file as a segmented playout plays it, recording both stages.</p></td>
+<td><p>Simulate segmented scanner playout from the cache accompanying a sequence.</p></td>
 </tr>
 </tbody>
 </table>
@@ -630,22 +630,22 @@ from.</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.ir.check_limits.html#pulserver.ir.check_limits" title="pulserver.ir.check_limits"><code class="xref py py-obj docutils literal notranslate"><span class="pre">check_limits</span></code></a></p></td>
-<td><p>Return the problems of a chain under a scanner's limits, in the physical frame.</p></td>
+<td><p>Check sequence-chain waveforms against scanner limits in the physical frame.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.ir.CheckLimits.html#pulserver.ir.CheckLimits" title="pulserver.ir.CheckLimits"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CheckLimits</span></code></a></p></td>
-<td><p>Limits and models checked on a chain beyond those of <code class="docutils literal notranslate"><span class="pre">pypulseqpp.Opts</span></code>.</p></td>
+<td><p>Scanner-specific limits and models supplementing <code class="docutils literal notranslate"><span class="pre">pypulseqpp.Opts</span></code>.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.ir.convert.html#pulserver.ir.convert" title="pulserver.ir.convert"><code class="xref py py-obj docutils literal notranslate"><span class="pre">convert</span></code></a></p></td>
-<td><p>Segment a sequence file and write its IR cache beside it.</p></td>
+<td><p>Convert a Pulseq sequence chain into a segmented IR cache.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.ir.chain_files.html#pulserver.ir.chain_files" title="pulserver.ir.chain_files"><code class="xref py py-obj docutils literal notranslate"><span class="pre">chain_files</span></code></a></p></td>
-<td><p>Return the files of the <code class="docutils literal notranslate"><span class="pre">NextSequence</span></code> chain starting at a sequence file, in play order.</p></td>
+<td><p>Return the files of a Pulseq NextSequence chain in acquisition order.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.ir.segmentation.html#pulserver.ir.segmentation" title="pulserver.ir.segmentation"><code class="xref py py-obj docutils literal notranslate"><span class="pre">segmentation</span></code></a></p></td>
-<td><p>Return the segmentation of a sequence: subsequences, segments and readouts.</p></td>
+<td><p>Return sequence-chain segmentation, including subsequences, segments and readouts.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.ir.played_blocks.html#pulserver.ir.played_blocks" title="pulserver.ir.played_blocks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">played_blocks</span></code></a></p></td>
-<td><p>Walk the cache beside a sequence file as the scanner's playout does.</p></td>
+<td><p>Read the blocks of a sequence chain in scanner execution order.</p></td>
 </tr>
 </tbody>
 </table>
@@ -653,13 +653,13 @@ from.</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.mrd.has_acquisition_flag.html#pulserver.mrd.has_acquisition_flag" title="pulserver.mrd.has_acquisition_flag"><code class="xref py py-obj docutils literal notranslate"><span class="pre">has_acquisition_flag</span></code></a></p></td>
-<td><p>Return whether an acquisition carries one flag.</p></td>
+<td><p>Return whether a flag is set on an acquisition.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.mrd.acquisition_label.html#pulserver.mrd.acquisition_label" title="pulserver.mrd.acquisition_label"><code class="xref py py-obj docutils literal notranslate"><span class="pre">acquisition_label</span></code></a></p></td>
 <td><p>Return one acquisition label by MRD field name.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.mrd.AcquisitionBucket.html#pulserver.mrd.AcquisitionBucket" title="pulserver.mrd.AcquisitionBucket"><code class="xref py py-obj docutils literal notranslate"><span class="pre">AcquisitionBucket</span></code></a></p></td>
-<td><p>Acquisitions accumulated up to a boundary, split as Gadgetron splits them.</p></td>
+<td><p>Acquisitions accumulated to a boundary and classified as in Gadgetron.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.mrd.EncodingSpace.html#pulserver.mrd.EncodingSpace" title="pulserver.mrd.EncodingSpace"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EncodingSpace</span></code></a></p></td>
 <td><p>Buffer layout of one encoding space of an MRD header.</p></td>
@@ -668,7 +668,7 @@ from.</p>
 <td><p>Return an MRD header user parameter by name, or <code class="docutils literal notranslate"><span class="pre">default</span></code> when absent.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.mrd.diffusion_table.html#pulserver.mrd.diffusion_table" title="pulserver.mrd.diffusion_table"><code class="xref py py-obj docutils literal notranslate"><span class="pre">diffusion_table</span></code></a></p></td>
-<td><p>Return the diffusion table an MRD header states, or None when it states none.</p></td>
+<td><p>Return the MRD header diffusion table, or None if absent.</p></td>
 </tr>
 </tbody>
 </table>
@@ -684,7 +684,7 @@ from.</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.protocol.UIParam.html#pulserver.protocol.UIParam" title="pulserver.protocol.UIParam"><code class="xref py py-obj docutils literal notranslate"><span class="pre">UIParam</span></code></a></p></td>
-<td><p>The keys of the scanner UI's controls, from every typed group.</p></td>
+<td><p>Scanner console parameter keys, collected from the typed enumerations.</p></td>
 </tr>
 </tbody>
 </table>
@@ -692,10 +692,10 @@ from.</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.protocol.UserKey.html#pulserver.protocol.UserKey" title="pulserver.protocol.UserKey"><code class="xref py py-obj docutils literal notranslate"><span class="pre">UserKey</span></code></a></p></td>
-<td><p>Keys of the user entries, <code class="docutils literal notranslate"><span class="pre">user0_value</span></code> to <code class="docutils literal notranslate"><span class="pre">user45_value</span></code>.</p></td>
+<td><p>Keys for user-defined protocol entries, <code class="docutils literal notranslate"><span class="pre">user0_value</span></code> to <code class="docutils literal notranslate"><span class="pre">user45_value</span></code>.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.protocol.ConfigKey.html#pulserver.protocol.ConfigKey" title="pulserver.protocol.ConfigKey"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ConfigKey</span></code></a></p></td>
-<td><p>Keys the sequence declares to the interpreter rather than shows.</p></td>
+<td><p>Interpreter configuration keys declared by a sequence plugin.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.protocol.SequenceType.html#pulserver.protocol.SequenceType" title="pulserver.protocol.SequenceType"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SequenceType</span></code></a></p></td>
 <td><p>Options of <code class="docutils literal notranslate"><span class="pre">sequence_type</span></code>.</p></td>
@@ -713,10 +713,10 @@ from.</p>
 <td><p>Options of <code class="docutils literal notranslate"><span class="pre">excitation</span></code>.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.protocol.TEPreset.html#pulserver.protocol.TEPreset" title="pulserver.protocol.TEPreset"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TEPreset</span></code></a></p></td>
-<td><p>Echo-time dropdown entries the UI shows as words.</p></td>
+<td><p>Named echo-time presets in the scanner console.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.protocol.TRPreset.html#pulserver.protocol.TRPreset" title="pulserver.protocol.TRPreset"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TRPreset</span></code></a></p></td>
-<td><p>Repetition-time dropdown entries the UI shows as words.</p></td>
+<td><p>Named repetition-time presets in the scanner console.</p></td>
 </tr>
 </tbody>
 </table>
@@ -730,25 +730,25 @@ from.</p>
 <td><p>Reconstructs each series of an MRD stream as it is received.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.proxy.DicomReceiver.html#pulserver.proxy.DicomReceiver" title="pulserver.proxy.DicomReceiver"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DicomReceiver</span></code></a></p></td>
-<td><p>A DICOM storage service: where images go by C-STORE.</p></td>
+<td><p>DICOM storage destination (C-STORE service).</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.proxy.LocalReconstruction.html#pulserver.proxy.LocalReconstruction" title="pulserver.proxy.LocalReconstruction"><code class="xref py py-obj docutils literal notranslate"><span class="pre">LocalReconstruction</span></code></a></p></td>
-<td><p>Reconstructs series in this process, one at a time, as <a class="reference internal" href="generated/pulserver.proxy.ReconProxy.html#pulserver.proxy.ReconProxy" title="pulserver.proxy.ReconProxy"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReconProxy</span></code></a>'s workers do.</p></td>
+<td><p>Sequential in-process reconstruction with the same enrichment as <a class="reference internal" href="generated/pulserver.proxy.ReconProxy.html#pulserver.proxy.ReconProxy" title="pulserver.proxy.ReconProxy"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReconProxy</span></code></a>.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.proxy.Design.html#pulserver.proxy.Design" title="pulserver.proxy.Design"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Design</span></code></a></p></td>
-<td><p>A stored design, as the reconstruction side reads it.</p></td>
+<td><p>Stored design metadata and acquisition information for reconstruction.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.proxy.DesignIntake.html#pulserver.proxy.DesignIntake" title="pulserver.proxy.DesignIntake"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DesignIntake</span></code></a></p></td>
-<td><p>Receives stored designs over HTTP into the design store the proxy reads.</p></td>
+<td><p>HTTP endpoint receiving bundles of stored designs into the reconstruction design store.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.proxy.SequenceTable.html#pulserver.proxy.SequenceTable" title="pulserver.proxy.SequenceTable"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SequenceTable</span></code></a></p></td>
-<td><p>The readouts of a sequence chain as MRD describes them, in play order.</p></td>
+<td><p>MRD readout metadata for a sequence chain, in acquisition order.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.proxy.enrich_header.html#pulserver.proxy.enrich_header" title="pulserver.proxy.enrich_header"><code class="xref py py-obj docutils literal notranslate"><span class="pre">enrich_header</span></code></a></p></td>
 <td><p>Write the table's encoding spaces and sequence parameters into an MRD header, in place.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.proxy.enrich_acquisition.html#pulserver.proxy.enrich_acquisition" title="pulserver.proxy.enrich_acquisition"><code class="xref py py-obj docutils literal notranslate"><span class="pre">enrich_acquisition</span></code></a></p></td>
-<td><p>Stamp row <code class="docutils literal notranslate"><span class="pre">index</span></code> of the table on one acquisition, in place.</p></td>
+<td><p>Enrich one acquisition in place using readout metadata at row <code class="docutils literal notranslate"><span class="pre">index</span></code>.</p></td>
 </tr>
 </tbody>
 </table>
@@ -762,22 +762,22 @@ from.</p>
 <td><p>Scan context passed to every hook of a plugin.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.recon.ReconData.html#pulserver.recon.ReconData" title="pulserver.recon.ReconData"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ReconData</span></code></a></p></td>
-<td><p>The readouts of one reconstruction unit, as <a class="reference internal" href="generated/pulserver.recon.ReconPlugin.recon.html#pulserver.recon.ReconPlugin.recon" title="pulserver.recon.ReconPlugin.recon"><code class="xref py py-meth docutils literal notranslate"><span class="pre">ReconPlugin.recon()</span></code></a> receives them.</p></td>
+<td><p>Readouts of one reconstruction unit passed to <a class="reference internal" href="generated/pulserver.recon.ReconPlugin.recon.html#pulserver.recon.ReconPlugin.recon" title="pulserver.recon.ReconPlugin.recon"><code class="xref py py-meth docutils literal notranslate"><span class="pre">ReconPlugin.recon()</span></code></a>.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.recon.ReconResult.html#pulserver.recon.ReconResult" title="pulserver.recon.ReconResult"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ReconResult</span></code></a></p></td>
 <td><p>A reconstructed image array, packaged by the runtime as an MRD image or DICOM.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.recon.ReconBuffer.html#pulserver.recon.ReconBuffer" title="pulserver.recon.ReconBuffer"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ReconBuffer</span></code></a></p></td>
-<td><p>K-space of one encoding space, filled one acquisition at a time.</p></td>
+<td><p>K-space buffer for incremental placement of acquisitions in one encoding space.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.recon.Gadget.html#pulserver.recon.Gadget" title="pulserver.recon.Gadget"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Gadget</span></code></a></p></td>
-<td><p>One per-acquisition step of a plugin's <code class="docutils literal notranslate"><span class="pre">gadgets</span></code>.</p></td>
+<td><p>Per-acquisition processing step of a reconstruction plugin.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.recon.Prewhiten.html#pulserver.recon.Prewhiten" title="pulserver.recon.Prewhiten"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Prewhiten</span></code></a></p></td>
 <td><p>Whiten the channels of each readout with the stream's noise measurement.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.recon.CompressChannels.html#pulserver.recon.CompressChannels" title="pulserver.recon.CompressChannels"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CompressChannels</span></code></a></p></td>
-<td><p>Project the receive channels of each readout onto <code class="docutils literal notranslate"><span class="pre">n_virtual</span></code> virtual channels as it arrives.</p></td>
+<td><p>Project incoming readouts onto <code class="docutils literal notranslate"><span class="pre">n_virtual</span></code> virtual receiver channels.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.recon.ZeroFillAsymmetricEcho.html#pulserver.recon.ZeroFillAsymmetricEcho" title="pulserver.recon.ZeroFillAsymmetricEcho"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ZeroFillAsymmetricEcho</span></code></a></p></td>
 <td><p>Zero-fill a partial echo to the full echo that is symmetric about its <code class="docutils literal notranslate"><span class="pre">center_sample</span></code>.</p></td>
@@ -786,25 +786,25 @@ from.</p>
 <td><p>Crop each readout to the readout field of view of the reconstruction.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.recon.coil_maps.html#pulserver.recon.coil_maps" title="pulserver.recon.coil_maps"><code class="xref py py-obj docutils literal notranslate"><span class="pre">coil_maps</span></code></a></p></td>
-<td><p>Return the coil sensitivities of a unit from the first source that has them.</p></td>
+<td><p>Return coil sensitivities for a reconstruction unit from the first compatible source.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.recon.CoilCompression.html#pulserver.recon.CoilCompression" title="pulserver.recon.CoilCompression"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CoilCompression</span></code></a></p></td>
 <td><p>Reduce the receive channels of a unit's k-space to virtual channels.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.recon.MissingCalibration.html#pulserver.recon.MissingCalibration" title="pulserver.recon.MissingCalibration"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MissingCalibration</span></code></a></p></td>
-<td><p>No source holds a calibration the stream can use.</p></td>
+<td><p>No compatible calibration is available for the current stream.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.recon.ExamCache.html#pulserver.recon.ExamCache" title="pulserver.recon.ExamCache"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ExamCache</span></code></a></p></td>
 <td><p>Thread-safe store of artifacts shared by the series of one exam.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.recon.ExamImage.html#pulserver.recon.ExamImage" title="pulserver.recon.ExamImage"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ExamImage</span></code></a></p></td>
-<td><p>An image measured by one series and read by later series of the exam.</p></td>
+<td><p>Calibration image with geometry for reuse across series in an exam.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.recon.Corrections.html#pulserver.recon.Corrections" title="pulserver.recon.Corrections"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Corrections</span></code></a></p></td>
-<td><p>The corrections a shipped reconstruction makes to the images of one stream.</p></td>
+<td><p>Image corrections applied by a shipped reconstruction over one MRD stream.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.recon.load_recon_plugin.html#pulserver.recon.load_recon_plugin" title="pulserver.recon.load_recon_plugin"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_recon_plugin</span></code></a></p></td>
-<td><p>Import a plugin file and return the <code class="docutils literal notranslate"><span class="pre">PLUGIN</span></code> instance it defines.</p></td>
+<td><p>Import a reconstruction plugin file and return its module-level <code class="docutils literal notranslate"><span class="pre">PLUGIN</span></code> instance.</p></td>
 </tr>
 </tbody>
 </table>
@@ -812,7 +812,7 @@ from.</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.tools.dummy_count.html#pulserver.tools.dummy_count" title="pulserver.tools.dummy_count"><code class="xref py py-obj docutils literal notranslate"><span class="pre">dummy_count</span></code></a></p></td>
-<td><p>Return the dummy repetitions the sequence function plays before acquiring.</p></td>
+<td><p>Return the number of dummy repetitions preceding data acquisition.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.tools.pixel_bandwidth.html#pulserver.tools.pixel_bandwidth" title="pulserver.tools.pixel_bandwidth"><code class="xref py py-obj docutils literal notranslate"><span class="pre">pixel_bandwidth</span></code></a></p></td>
 <td><p>Return the pixel bandwidth in Hz of <code class="docutils literal notranslate"><span class="pre">main</span></code>: the inverse of the window of its first ADC event outside a navigator.</p></td>
@@ -824,19 +824,19 @@ from.</p>
 <td><p>Return the samples and the dwell time of the first ADC event of <code class="docutils literal notranslate"><span class="pre">main</span></code> outside a navigator.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.tools.heaviest_encoding.html#pulserver.tools.heaviest_encoding" title="pulserver.tools.heaviest_encoding"><code class="xref py py-obj docutils literal notranslate"><span class="pre">heaviest_encoding</span></code></a></p></td>
-<td><p>Return a copy of <code class="docutils literal notranslate"><span class="pre">repetition</span></code> with its phase encodes rescaled to those of the heaviest train of <code class="docutils literal notranslate"><span class="pre">views</span></code>.</p></td>
+<td><p>Construct a copy of a train with the highest-energy phase encodings.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.tools.design_clear_of_forbidden_bands.html#pulserver.tools.design_clear_of_forbidden_bands" title="pulserver.tools.design_clear_of_forbidden_bands"><code class="xref py py-obj docutils literal notranslate"><span class="pre">design_clear_of_forbidden_bands</span></code></a></p></td>
-<td><p>Design <code class="docutils literal notranslate"><span class="pre">app(system,</span> <span class="pre">**args)</span></code> at its shortest TR, lengthened until its gradients drive no forbidden band.</p></td>
+<td><p>Generate a sequence with TR adjusted for mechanical resonance limits.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.tools.memoized.html#pulserver.tools.memoized" title="pulserver.tools.memoized"><code class="xref py py-obj docutils literal notranslate"><span class="pre">memoized</span></code></a></p></td>
-<td><p>Return <code class="docutils literal notranslate"><span class="pre">compute()</span></code>, kept for the later calls of a warm design server under <code class="docutils literal notranslate"><span class="pre">kind</span></code> and <code class="docutils literal notranslate"><span class="pre">key</span></code>.</p></td>
+<td><p>Reuse a computed value across calls to the current warm design server.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.tools.saturation_band_entries.html#pulserver.tools.saturation_band_entries" title="pulserver.tools.saturation_band_entries"><code class="xref py py-obj docutils literal notranslate"><span class="pre">saturation_band_entries</span></code></a></p></td>
-<td><p>Return the protocol entries of <code class="docutils literal notranslate"><span class="pre">count</span></code> explicit saturation bands, none of them on.</p></td>
+<td><p>Return protocol entries for explicit saturation bands, initially disabled.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.tools.saturation_band_arguments.html#pulserver.tools.saturation_band_arguments" title="pulserver.tools.saturation_band_arguments"><code class="xref py py-obj docutils literal notranslate"><span class="pre">saturation_band_arguments</span></code></a></p></td>
-<td><p>Return <code class="docutils literal notranslate"><span class="pre">args</span></code> with the console's bands as the <code class="docutils literal notranslate"><span class="pre">sat&lt;n&gt;_*</span></code> arguments a sequence function plays.</p></td>
+<td><p>Convert console saturation-band arguments to sequence-function arguments.</p></td>
 </tr>
 </tbody>
 </table>
@@ -844,7 +844,7 @@ from.</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.validate.validate.html#pulserver.validate.validate" title="pulserver.validate.validate"><code class="xref py py-obj docutils literal notranslate"><span class="pre">validate</span></code></a></p></td>
-<td><p>Check that a sequence plays as it was written.</p></td>
+<td><p>Compare sequence waveforms with a machine recording or an IR cache.</p></td>
 </tr>
 </tbody>
 </table>
@@ -852,13 +852,13 @@ from.</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.virtual.Console.html#pulserver.virtual.Console" title="pulserver.virtual.Console"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Console</span></code></a></p></td>
-<td><p>What a scanner console asks of pulserver, answered in this process.</p></td>
+<td><p>In-process virtual scanner console for design, acquisition and reconstruction.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.virtual.Phantom.html#pulserver.virtual.Phantom" title="pulserver.virtual.Phantom"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Phantom</span></code></a></p></td>
-<td><p>Ellipses whose signals add, received by one coil or several.</p></td>
+<td><p>Analytic phantom with superimposed ellipses and one or more receive coils.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.virtual.BrainWeb.html#pulserver.virtual.BrainWeb" title="pulserver.virtual.BrainWeb"><code class="xref py py-obj docutils literal notranslate"><span class="pre">BrainWeb</span></code></a></p></td>
-<td><p>BrainWeb's normal brain, received by one coil or several.</p></td>
+<td><p>BrainWeb normal-brain phantom with one or more receive coils.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.virtual.Ellipse.html#pulserver.virtual.Ellipse" title="pulserver.virtual.Ellipse"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Ellipse</span></code></a></p></td>
 <td><p>An ellipse of uniform magnetization in a plane of constant z.</p></td>
@@ -867,25 +867,25 @@ from.</p>
 <td><p>Return the axial, coronal and sagittal images of a phantom's proton density, as DICOM.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.virtual.Coil.html#pulserver.virtual.Coil" title="pulserver.virtual.Coil"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Coil</span></code></a></p></td>
-<td><p>The transmit and receive RF coils of an exam, fixed in the physical frame.</p></td>
+<td><p>Transmit and receive RF coil models fixed in the physical frame.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.virtual.COILS.html#pulserver.virtual.COILS" title="pulserver.virtual.COILS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">COILS</span></code></a></p></td>
 <td><p>the body coil both ways, the body coil transmitting to a 48-channel receive head array, and an 8-channel head coil for parallel transmission with a 32-channel receive head array.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.virtual.simulate.html#pulserver.virtual.simulate" title="pulserver.virtual.simulate"><code class="xref py py-obj docutils literal notranslate"><span class="pre">simulate</span></code></a></p></td>
-<td><p>Return every readout the cache beside a sequence file acquires of a phantom's tissue.</p></td>
+<td><p>Simulate all readouts of a stored IR cache on the specified phantom tissue.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.virtual.Scan.html#pulserver.virtual.Scan" title="pulserver.virtual.Scan"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Scan</span></code></a></p></td>
-<td><p>The cache beside a sequence file acquired of a phantom's tissue by the Fourier engine, against a scan clock.</p></td>
+<td><p>Clock-synchronized virtual acquisition of phantom tissue from the stored IR cache.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.virtual.write_series.html#pulserver.virtual.write_series" title="pulserver.virtual.write_series"><code class="xref py py-obj docutils literal notranslate"><span class="pre">write_series</span></code></a></p></td>
-<td><p>Write one series to an ISMRMRD file as <a class="reference internal" href="generated/pulserver.virtual.send_series.html#pulserver.virtual.send_series" title="pulserver.virtual.send_series"><code class="xref py py-func docutils literal notranslate"><span class="pre">send_series()</span></code></a> sends it; return the readouts written.</p></td>
+<td><p>Write one series to an ISMRMRD file using the format of <a class="reference internal" href="generated/pulserver.virtual.send_series.html#pulserver.virtual.send_series" title="pulserver.virtual.send_series"><code class="xref py py-func docutils literal notranslate"><span class="pre">send_series()</span></code></a>, and return the acquisition count.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.virtual.send_series.html#pulserver.virtual.send_series" title="pulserver.virtual.send_series"><code class="xref py py-obj docutils literal notranslate"><span class="pre">send_series</span></code></a></p></td>
-<td><p>Send one series to the proxy at <code class="docutils literal notranslate"><span class="pre">address</span></code>; return what it sends back.</p></td>
+<td><p>Send one MRD series to the reconstruction proxy and return its outputs.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.virtual.RigidMotion.html#pulserver.virtual.RigidMotion" title="pulserver.virtual.RigidMotion"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RigidMotion</span></code></a></p></td>
-<td><p>A subject moving as a rigid body.</p></td>
+<td><p>Rigid-body motion model in physical scanner coordinates.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.virtual.Girf.html#pulserver.virtual.Girf" title="pulserver.virtual.Girf"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Girf</span></code></a></p></td>
 <td><p>A gradient impulse response function per physical axis.</p></td>
@@ -894,7 +894,7 @@ from.</p>
 <td><p>Complex Gaussian noise added to every sample, correlated between channels by <code class="docutils literal notranslate"><span class="pre">covariance</span></code>.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.virtual.PhysiologicalField.html#pulserver.virtual.PhysiologicalField" title="pulserver.virtual.PhysiologicalField"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PhysiologicalField</span></code></a></p></td>
-<td><p>A field offset common to the whole object, a sum of sinusoids of time.</p></td>
+<td><p>Spatially uniform, time-varying field offset represented by a sum of sinusoids.</p></td>
 </tr>
 </tbody>
 </table>

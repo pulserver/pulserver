@@ -56,9 +56,9 @@ Previous: :doc:`02_three_hooks`. Next: :doc:`04_scanner_representation`.
 The shipped sequence and protocol
 ---------------------------------
 
-Lesson 2 showed that its function writes the same file as pypulseqpp's
-``gre2d`` at one slice. From here the plugin calls the shipped function,
-which adds slices, saturation bands, undersampling and partial Fourier.
+Lesson 2 compared its single-slice sequence with the shipped pypulseqpp
+``gre2d`` function. The following plugin uses the shipped function to
+support multiple slices, saturation bands, undersampling and partial Fourier.
 
 .. GENERATED FROM PYTHON SOURCE LINES 43-59
 
@@ -89,12 +89,12 @@ which adds slices, saturation bands, undersampling and partial Fourier.
 
 .. GENERATED FROM PYTHON SOURCE LINES 60-66
 
-The protocol is lesson 2's, plus the slice count and spacing, the
-undersampling factor ``ry`` with its calibration lines, partial Fourier
-along both axes, and up to six saturation bands the console places.
-:func:`~pulserver.tools.saturation_band_entries` states the bands' entries
-and :func:`~pulserver.tools.saturation_band_arguments` turns them into the
-``sat1_*`` to ``sat6_*`` arguments of ``gre2d``.
+In addition to the protocol entries from lesson 2, the plugin exposes
+slice count and spacing, the undersampling factor ``ry`` and calibration
+lines, partial Fourier along both axes, and up to six saturation bands.
+:func:`~pulserver.tools.saturation_band_entries` defines the console
+entries for these bands, and :func:`~pulserver.tools.saturation_band_arguments`
+converts them to the ``sat1_*`` through ``sat6_*`` arguments of ``gre2d``.
 
 .. GENERATED FROM PYTHON SOURCE LINES 66-89
 
@@ -130,48 +130,56 @@ and :func:`~pulserver.tools.saturation_band_arguments` turns them into the
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 90-128
+.. GENERATED FROM PYTHON SOURCE LINES 90-136
 
 ``evaluate()`` in five steps
 ----------------------------
 
-``evaluate()`` runs on every edit and must answer in a few tens of
-milliseconds, whatever the protocol. It designs one slice and counts the
-rest, in five steps.
+``evaluate()`` is called for each console edit. Its target latency is a
+few tens of milliseconds, independent of the prescribed number of lines
+and slices. The following implementation designs one representative slice
+and derives the other quantities from it.
 
-1. **The worst case.** Every TR plays the same RF; the gradients differ only
-   in the phase encode, largest at the edge of k-space. One slice designed
-   at its shortest TR, without dummies, calibration lines or partial
-   Fourier, and undersampled by ``ry = n_y // 2``, plays two lines: the
-   centre line and the edge line. This design, ``shot``, holds the largest
-   gradients and the echo, and states the time one slice takes. ``gre2d``
-   itself designs it, so the preview and the scan cannot drift apart.
-2. **Slice packets.** The slices one TR cannot hold are dealt round-robin
-   into packets (:func:`~pypulseqpp.make_slice_packets`), played one after
-   another, as ``gre2d`` deals them. A typed TR shorter than one slice is
-   refused with a message the operator reads. *Minimum* puts every slice in
-   one packet.
-3. **Scan time.** Each packet plays its dummies and all its lines, one TR
-   each. :func:`~pypulseqpp.make_cartesian_axis_sampling` gives the lines,
-   :func:`~pulserver.tools.dummy_count` the dummies the protocol asks for,
-   and the noise prescan, designed at the readout of ``shot``
-   (:func:`~pulserver.tools.imaging_readout`), adds its own duration.
-4. **Reported values.** TE and slice thickness from the definitions of
-   ``shot``, the TR counted in step 2, and the achieved receive bandwidth
+1. **Representative design.** In this sequence, the RF pulses are identical
+   in every TR, and the maximum phase-encoding gradient amplitude occurs at
+   the edge of k-space. Design one slice at the shortest TR, omitting dummy
+   repetitions, calibration lines and partial Fourier. An undersampling
+   factor of ``ry = n_y // 2`` samples the central and outermost phase-encoding
+   lines. The resulting ``shot`` contains the maximum gradient amplitudes
+   and determines the echo time and single-slice acquisition duration.
+   Using the same ``gre2d`` function for evaluation and generation avoids
+   duplicating the timing calculations.
+2. **Slice packets.** Distribute slices that cannot fit within a single TR
+   into sequentially acquired packets in round-robin order
+   (:func:`~pypulseqpp.make_slice_packets`), as in ``gre2d``. A numeric
+   TR shorter than the duration of one slice acquisition is rejected,
+   with a diagnostic for the operator. The *Minimum* preset places all
+   slices in one packet.
+3. **Scan time.** Each packet includes its dummy repetitions and all
+   acquired lines, each taking one TR.
+   :func:`~pypulseqpp.make_cartesian_axis_sampling` determines the
+   line count, and :func:`~pulserver.tools.dummy_count` the dummy count.
+   Add the noise prescan duration calculated from the imaging readout
+   characteristics of ``shot`` (:func:`~pulserver.tools.imaging_readout`).
+4. **Resolved values.** Use TE and slice thickness from the definitions of
+   ``shot``, TR from step 2, and the achieved receiver bandwidth
    (:func:`~pulserver.tools.readout_bandwidth`).
-5. **Layouts.** The scanner costs SAR, peak B1 and gradient heating from the
-   RF and gradient layouts before the scan exists
+5. **Layouts.** The scanner uses RF and gradient layouts to estimate SAR,
+   peak B1 and gradient heating before generation of the complete sequence
    (:meth:`RfLayout.from_sequence <pulserver.design.RfLayout.from_sequence>`,
-   :meth:`GradLayout.from_sequence <pulserver.design.GradLayout.from_sequence>`):
-   the pulses and gradients of ``shot``, ``copies`` slices per TR. The
-   bands' pulses count only while placed (``banded``). ``sequence=shot`` is
-   the repetition pulserver checks nerve stimulation and slew rate on.
+   :meth:`GradLayout.from_sequence <pulserver.design.GradLayout.from_sequence>`).
+   Specify the pulses and gradients of ``shot`` and the number of slices
+   per TR (``copies``). With ``banded=True``, saturation-pulse definitions
+   are numbered after the other RF definitions, preserving their numbering
+   when bands are added or removed. Set ``sequence=shot`` for
+   pulserver's preliminary checks of nerve stimulation and slew rate.
 
-``evaluate()`` returns an :class:`~pulserver.design.Evaluation`: the
-achieved protocol (*Minimum* comes back as a number), the scan time in
-seconds, and the layouts. This is the shipped plugin:
+``evaluate()`` returns an :class:`~pulserver.design.Evaluation` containing
+the resolved protocol (with timing presets replaced by numeric values),
+scan time in seconds and the layouts. The implementation follows the
+shipped plugin:
 
-.. GENERATED FROM PYTHON SOURCE LINES 128-322
+.. GENERATED FROM PYTHON SOURCE LINES 136-330
 
 .. code-block:: Python
 
@@ -376,17 +384,18 @@ seconds, and the layouts. This is the shipped plugin:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 323-330
+.. GENERATED FROM PYTHON SOURCE LINES 331-339
 
 Same answers as the shipped plugin
 ----------------------------------
 
-The virtual console of lesson 1 serves the shipped ``gre2d``. Its replies
-to a few edits with typed TE and TR match this plugin's. (The console designs
-within the limits it derives for the prescription, so a *Minimum* it
-resolves can differ from one designed at the full limits of ``system``.)
+The virtual console from lesson 1 uses the shipped ``gre2d`` plugin.
+For the following edits with numeric TE and TR, its replies agree with
+those of this plugin. The console derives design limits for the prescribed
+geometry, so a resolved minimum timing may differ from one calculated
+using the full limits of ``system``.
 
-.. GENERATED FROM PYTHON SOURCE LINES 330-369
+.. GENERATED FROM PYTHON SOURCE LINES 339-378
 
 .. code-block:: Python
 
@@ -444,15 +453,16 @@ resolves can differ from one designed at the full limits of ``system``.)
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 370-375
+.. GENERATED FROM PYTHON SOURCE LINES 379-385
 
 Console values
 --------------
 
-The edits of lesson 2, now answered. A preset travels as a negative code
-(``TEPreset.MINIMUM.value``).
+The following requests repeat the edits from lesson 2 with the new
+evaluation hook. A timing preset is represented by a negative code on
+the wire (``TEPreset.MINIMUM.value``).
 
-.. GENERATED FROM PYTHON SOURCE LINES 375-391
+.. GENERATED FROM PYTHON SOURCE LINES 385-401
 
 .. code-block:: Python
 
@@ -487,19 +497,20 @@ The edits of lesson 2, now answered. A preset travels as a negative code
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 392-401
+.. GENERATED FROM PYTHON SOURCE LINES 402-412
 
-2 ms is refused as it is typed, with the message of ``gre2d``. *Minimum*
-returns the shortest TE; the TR stays the typed 250 ms.
+The requested TE of 2 ms is rejected during protocol evaluation, with the
+diagnostic from ``gre2d``. The *Minimum* preset resolves to the shortest
+achievable echo time; TR remains 250 ms.
 
 RF and gradient layouts
 -----------------------
 
-From the layouts the scanner computes SAR, peak B1 and gradient heating, as
-a product sequence's timing calculation does, and refuses the protocol or
-stretches its TR before *Scan*.
+The scanner uses these layouts to estimate SAR, peak B1 and gradient heating,
+as in the timing calculations of a product sequence. It can reject the
+protocol or increase its TR before scan initiation.
 
-.. GENERATED FROM PYTHON SOURCE LINES 401-411
+.. GENERATED FROM PYTHON SOURCE LINES 412-422
 
 .. code-block:: Python
 
@@ -527,23 +538,25 @@ stretches its TR before *Scan*.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 412-477
+.. GENERATED FROM PYTHON SOURCE LINES 423-491
 
-One pulse per TR and one gradient repetition at the TR: all the scanner
-needs to cost the protocol.
+In this one-slice example, the layout describes one RF pulse per TR and
+one gradient repetition with period TR.
 
-A repetition's name says what to lengthen when heating does not fit:
+The name of a gradient repetition identifies the period to increase
+when the estimated heating exceeds the limit:
 
-- ``"main"``: the operator's TR. On *Minimum* the scanner validates again at
-  the longer TR, and the console shows it.
-- any other name: a subsequence's own period, such as a prescan's. The
-  scanner lengthens that period or lowers the gradients at download.
+- ``"main"``: the prescribed TR. With the *Minimum* preset, the scanner
+  repeats validation at the increased TR and updates the console.
+- Any other name: a subsequence's own period, such as a prescan period.
+  The scanner increases that period or reduces the gradients at download.
 
 System limits
 -------------
 
-``evaluate()`` computes no SAR, heating or nerve response. It chooses what
-pulserver and the scanner compute them on, and designs within ``system``.
+``evaluate()`` does not calculate SAR, heating or nerve stimulation itself.
+It supplies representative waveforms and timing parameters for the estimates
+computed by pulserver and the scanner, using the specified system limits.
 
 .. list-table::
    :header-rows: 1
@@ -555,47 +568,48 @@ pulserver and the scanner compute them on, and designs within ``system``.
      - scanner
    * - Gradient amplitude, slew rate, peak B1
      - designs within ``system``
-     - lowers the slew rate when the nerve check fails
+     - reduces design slew rate when the nerve stimulation check fails
      - derates gradient amplitude and peak B1
    * - Nerve stimulation
-     - ``sequence``: the repetition with the largest gradients
-     - checks it, evaluates again at a lower slew rate until it passes;
-       checks the whole scan at predownload
-     - sends its nerve model
+     - ``sequence``: representative repetition with the maximum gradient amplitudes
+     - checks the representative design and reevaluates at a lower slew rate
+       as required; checks the full scan before download
+     - provides the nerve stimulation model
    * - Mechanical resonance
-     - designs within ``system``, which carries the forbidden bands; EPI,
-       spectral-spatial and arbitrary-gradient modules avoid them;
-       ``design_clear_of_forbidden_bands`` steps a *Minimum* TR past a band
-     - refuses ``sequence`` if it drives a band; checks the whole scan at
-       predownload
-     - sends its forbidden bands
+     - uses the forbidden bands in ``system``; EPI, spectral-spatial and
+       arbitrary-gradient modules avoid these bands;
+       ``design_clear_of_forbidden_bands`` increases minimum TR beyond a band
+     - rejects ``sequence`` if a forbidden-band limit is exceeded;
+       checks the full scan before download
+     - provides forbidden bands
    * - Gradient heating
-     - ``grad_layout``: the heaviest repetition per subsequence
-     - checks that the ``"main"`` period is the TR
-     - lengthens a *Minimum* TR or refuses; lengthens a subsequence's
-       period or lowers its gradients
+     - ``grad_layout``: highest-gradient-energy repetition per subsequence
+     - checks that the ``"main"`` period equals TR
+     - increases minimum TR or rejects the protocol; increases a subsequence's
+       period or reduces its gradient amplitudes
    * - SAR, RF amplifier
-     - ``rf_layout``: the RF of one TR
-     - passes it on
-     - as for heating
+     - ``rf_layout``: RF pulses of one TR
+     - transmits layout to scanner
+     - uses corresponding limits to increase timing or reject the protocol
    * - TE, TR, scan time
-     - the achieved values; raises where it cannot
-     - passes them on
-     - shows them
+     - returns achieved values or raises an exception if the design is infeasible
+     - transmits values to scanner
+     - displays values
 
-The TR shown can therefore be longer than the one designed first. A typed
-TR in a resonance band is refused, not lengthened. ``evaluate()`` must pick
-the heaviest repetition: a lighter one lets the preview pass a protocol the
-final checks refuse. Lesson 5 builds the heaviest echo train.
+Consequently, the displayed TR can exceed the initially designed TR.
+A numeric TR within a forbidden resonance band is rejected rather than
+increased. The representative design for preliminary checks must account
+for the most demanding repetition: otherwise the complete design may fail
+a check despite an accepted protocol. Lesson 5 addresses this for an echo train.
 
 ``evaluate()`` against ``generate()``
 -------------------------------------
 
-pulserver passes on what ``evaluate()`` reports. A wrong preview is worse
-than none. For a few protocols, compare the evaluated TR and scan time with
-what ``generate()`` wrote.
+Pulserver returns the results of ``evaluate()`` to the console. To test
+their accuracy, compare the evaluated TR and scan time with the values
+recorded in the generated sequences for several protocols.
 
-.. GENERATED FROM PYTHON SOURCE LINES 477-504
+.. GENERATED FROM PYTHON SOURCE LINES 491-518
 
 .. code-block:: Python
 
@@ -642,17 +656,17 @@ what ``generate()`` wrote.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 505-512
+.. GENERATED FROM PYTHON SOURCE LINES 519-526
 
-Identical. Put this check in your plugin's tests.
+The evaluated and generated timing values agree. Include this comparison in your plugin tests.
 
 Latency
 -------
 
-Time an edit (``plugin.validate``) and *Scan* (``plugin.design``) as lines
-are added.
+Compare the latency of protocol evaluation (``plugin.validate``) and
+full scan generation (``plugin.design``) as the number of acquired lines increases.
 
-.. GENERATED FROM PYTHON SOURCE LINES 512-551
+.. GENERATED FROM PYTHON SOURCE LINES 526-565
 
 .. code-block:: Python
 
@@ -693,21 +707,22 @@ are added.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 552-563
+.. GENERATED FROM PYTHON SOURCE LINES 566-578
 
-An edit costs the same at any number of lines; *Scan* grows with the scan.
-The shapes carry over to 3D; the numbers depend on the machine. When even
-one TR is too slow to design, ``evaluate()`` approximates, as the 3D fast
-spin echo of lesson 5 does.
+In this experiment, evaluation latency remains nearly independent of
+the number of lines, whereas sequence generation latency increases with
+scan size. The same strategy applies to 3D encoding, but the measured
+latencies depend on the hardware. When designing one TR is itself too
+expensive, an evaluation can use appropriate approximations, as in lesson 5.
 
 Exercise
 --------
 
-Prescribe 12 slices at *Minimum* TR, then at a typed TR of 100 ms. How
-many slices does each TR hold, how many packets play, and why does the scan
-time change by the ratio it does?
+Prescribe 12 slices at *Minimum* TR, then at a numeric TR of 100 ms.
+Determine the number of slices per TR and the number of slice packets in
+each case, and relate the packet counts to the respective scan times.
 
-.. GENERATED FROM PYTHON SOURCE LINES 565-584
+.. GENERATED FROM PYTHON SOURCE LINES 580-601
 
 .. raw:: html
 
@@ -719,17 +734,19 @@ time change by the ratio it does?
        validation = plugin.validate(system, {UIParam.NSLICES: 12, UIParam.TR: tr})
        print(validation.values[UIParam.TR] / 1e3, "ms", validation.duration, "s")
 
-*Minimum* puts the 12 slices in one packet, and the TR is 12 slice times.
-At 100 ms a TR holds as many slices as fit, ``int(tr / slice_time)``; the
-slices are dealt into ``ceil(12 / per_packet)`` packets, each playing its
-dummies and every line, so the scan time grows with the packet count.
+The *Minimum* preset places all 12 slices in one packet, with TR equal
+to 12 times the single-slice duration. At 100 ms, the number of slices per
+TR is ``int(tr / slice_time)``. The resulting
+``ceil(12 / per_packet)`` packets each require all dummy repetitions and
+phase-encoding lines; the scan time depends on this packet count and TR (plus
+the noise prescan duration).
 
 .. raw:: html
 
    </details>
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 586-692
+.. GENERATED FROM PYTHON SOURCE LINES 603-713
 
 Listing and validating a protocol
 ---------------------------------
@@ -768,23 +785,27 @@ The formatted listing below shows the wire representation:
 
 
 
-The last twelve entries are the prescription, filled by the interpreter: the
-field-of-view offset in mm and the logical-to-physical rotation
-(:doc:`/explanations/protocol`). A plugin cannot bind them.
+The last twelve entries encode the spatial prescription provided by the
+interpreter: the field-of-view offset in mm and the logical-to-physical
+rotation (:doc:`/explanations/protocol`). The plugin cannot bind these
+parameters.
 
 ``nex`` is the number of averages. With ``UIParam.NEX: Int(range_min=1,
-range_max=16)``, an entry that binds no argument, the main sequence plays that many
-times, numbered by ``AVG``, and the scan time counts each. A plugin that binds
-``nex`` to an argument, as ``PulseAcquire`` does, plays its averages itself.
+range_max=16)``, the number of averages is not bound to a sequence function
+argument. Pulserver repeats the main sequence that number of times, labels
+each average with ``AVG`` and includes its duration in the scan time.
+When ``nex`` is bound to an argument, as in ``PulseAcquire``, the
+sequence function generates its own averages.
 
-``swap_phase_freq`` is the console's phase/frequency swap, listed by every
-plugin. It enters the prescription rotation; the design stays in its logical
-frame. A plugin binds no argument to it.
+``swap_phase_freq`` is included in every plugin's listing and specifies
+whether the phase- and frequency-encoding directions are interchanged.
+It contributes to the prescription rotation, while the sequence design
+remains in its logical frame. The plugin cannot bind this parameter.
 
-:meth:`~pulserver.design.SequencePlugin.validate` evaluates a request and
-returns the protocol the design plays; omitted entries keep their initial
-values. The default evaluation accepts the request unchanged, preset included,
-with no scan time:
+:meth:`~pulserver.design.SequencePlugin.validate` evaluates the requested
+protocol and returns the resolved values. Omitted entries retain their
+defaults. The default evaluation accepts the request unchanged, including
+any presets, without a scan-time estimate:
 
 .. code-block:: pycon
 
@@ -797,9 +818,9 @@ with no scan time:
 
 
 
-An evaluation that designs the sequence states the achieved values. The ``TE``
-and ``TR`` definitions record them; ``pypulseqpp.sequences.chain_duration`` sums a
-chain's durations:
+An evaluation that generates a sequence can return the achieved values.
+The ``TE`` and ``TR`` definitions record the achieved timing;
+``pypulseqpp.sequences.chain_duration`` sums the subsequence durations:
 
 .. code-block:: pycon
 
@@ -819,9 +840,9 @@ chain's durations:
 
 
 
-The preset resolves to the shortest echo time. Values are rounded to the
-scanner's precision, so a resolved protocol resolves to itself. A rejected
-protocol is invalid, with the error message as ``info``:
+The preset resolves to the minimum achievable echo time. Resolved values
+are rounded to console precision so that reevaluating them yields the same
+values. A rejected request returns an invalid protocol and an ``info`` diagnostic:
 
 .. code-block:: pycon
 
@@ -838,7 +859,7 @@ The normal scan workflow writes and prepares the sequence automatically.
 See :doc:`/explanations/architecture` for the design and conversion stages.
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 694-750
+.. GENERATED FROM PYTHON SOURCE LINES 715-774
 
 .. _evaluating-a-protocol:
 
@@ -846,13 +867,13 @@ Protocol evaluation
 -------------------
 
 
-:meth:`~pulserver.design.SequencePlugin.evaluate` takes the scanner limits
-and the requested :class:`~pulserver.design.Protocol`, in SI arguments, and
-returns an :class:`~pulserver.design.Evaluation`: the achieved protocol, the
-scan time in seconds, a note, and optionally the RF layout
-(:ref:`stating-the-rf-layout`) and display figures such as echo spacing, pixel
-bandwidth and frame time (:ref:`display-block`). ``None`` accepts the protocol;
-an exception rejects it:
+:meth:`~pulserver.design.SequencePlugin.evaluate` receives the scanner limits
+and requested :class:`~pulserver.design.Protocol`, whose arguments are in SI
+units. The returned :class:`~pulserver.design.Evaluation` contains the
+resolved protocol, scan-time estimate in seconds, a diagnostic note and,
+optionally, the RF layout (:ref:`stating-the-rf-layout`) and display figures
+such as echo spacing, pixel bandwidth and frame time (:ref:`display-block`).
+Returning ``None`` accepts the protocol; raising an exception rejects it:
 
 .. code-block:: pycon
 
@@ -871,33 +892,36 @@ an exception rejects it:
 
 
 
-The default evaluation does not call the sequence function, so an
-unrealizable protocol fails only at ``generate``. An ``evaluate`` that builds the
-design rejects it while the operator edits.
+The default evaluation does not call the sequence function. As a result,
+an infeasible request may remain undetected until ``generate``. An
+evaluation that generates a representative design can detect infeasible
+timing during interactive editing.
 
-The console waits for every evaluation. ``evaluate`` therefore designs one
-repetition, states the scan time and an RF upper bound, and leaves fits,
-optimizations and the whole scan to ``generate``.
+To reduce latency, design one representative repetition, calculate the
+scan time and specify a conservative RF estimate. Perform expensive fits,
+optimizations and full-sequence generation in ``generate``.
 
 ``ValueError`` and ``AssertionError`` (raised by pypulseqpp and PyPulseq for
-unrealizable events or timing) reject the protocol with their message as
-``info``. Any other exception rejects it naming only its type, such as
-``TypeError in Timed.evaluate``, and is logged with its traceback. An undeclared
-entry or an option a choice does not offer is rejected too.
+infeasible events or timing) reject the protocol and return the exception
+message in ``info``. Other exceptions also reject the protocol, but the
+reply identifies only the exception type and hook (for example
+``TypeError in Timed.evaluate``); the traceback is logged. Requests for
+undeclared entries or unavailable choice values are also rejected.
 
-An evaluation may return a representative ``sequence``: the repetitions with the
-largest gradients, such as the k-space edges. Nerve stimulation and slew rate
-are checked on it, and the slew rate lowered as ``generate`` does
-(:ref:`slew-rate-search`). With
-:attr:`~pulserver.design.SequencePlugin.strict_limits` set, a design past a
-limit is refused instead.
+An evaluation can return a representative ``sequence``, such as the
+repetitions with maximum phase-encoding gradient amplitudes at the edges
+of k-space. Pulserver checks its estimated nerve stimulation and slew rate
+and, if needed, reduces the design slew rate as in generation
+(:ref:`slew-rate-search`). When
+:attr:`~pulserver.design.SequencePlugin.strict_limits` is set, a design
+that exceeds a limit is rejected instead.
 
 :meth:`~pulserver.design.SequencePlugin.generate` calls the sequence function
 by default; override it to build the sequence another way. Do not override
 ``validate`` or ``design``.
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 752-783
+.. GENERATED FROM PYTHON SOURCE LINES 776-811
 
 .. _stating-the-rf-layout:
 
@@ -905,10 +929,12 @@ RF layout
 ---------
 
 
-An evaluation may state the RF instances of one TR, from which the scanner
-costs the RF before the design. :meth:`RfLayout.from_sequence <pulserver.design.RfLayout.from_sequence>`
-takes them from a one-TR sequence (:meth:`pypulseqpp.Sequence.rf_instances`).
-``period`` is the TR in seconds, the sequence duration by default:
+An evaluation can supply the RF instances of a TR for the scanner's
+preliminary RF estimates. The method
+:meth:`RfLayout.from_sequence <pulserver.design.RfLayout.from_sequence>`
+extracts them from a representative one-TR sequence
+(:meth:`pypulseqpp.Sequence.rf_instances`). ``period`` specifies TR in
+seconds and defaults to the sequence duration:
 
 .. code-block:: pycon
 
@@ -927,11 +953,13 @@ takes them from a one-TR sequence (:meth:`pypulseqpp.Sequence.rf_instances`).
 
 
 
-For a sequence shorter than the TR, pass it: ``RfLayout.from_sequence(seq, period=tr)``.
-The layout is optional; the scanner checks the stored design in any case.
+For a representative sequence shorter than the TR, specify the period:
+``RfLayout.from_sequence(seq, period=tr)``.
+The layout is optional; the scanner performs its checks on the complete design
+regardless of whether the preliminary layout is supplied.
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 785-823
+.. GENERATED FROM PYTHON SOURCE LINES 813-853
 
 .. _stating-the-gradient-layout:
 
@@ -939,15 +967,16 @@ Gradient layout
 ---------------
 
 
-An evaluation may state its gradients, from which the scanner costs heating
-before the design. A :class:`~pulserver.design.GradLayout` holds one
-:class:`~pulserver.design.GradRepetition` per subsequence: the repetition of
-most gradient energy, how often a period plays it, and the period. A period of
-``groups`` groups of ``copies`` repetitions closed by a wait, such as 3D EPI
-shots, is costed per group.
-:meth:`GradRepetition.from_sequence <pulserver.design.GradRepetition.from_sequence>` finds the
-repetition in a designed sequence. The ``main`` repetition's period is the
-evaluated TR; others use the design's own period:
+The gradient layout supports preliminary estimation of gradient heating.
+A :class:`~pulserver.design.GradLayout` contains one
+:class:`~pulserver.design.GradRepetition` per subsequence, describing the
+repetition of highest gradient energy, the number of occurrences within a
+period and the period itself. For a period organized into ``groups`` groups
+of ``copies`` repetitions followed by a delay, such as 3D EPI shots, heating
+is estimated per group.
+:meth:`GradRepetition.from_sequence <pulserver.design.GradRepetition.from_sequence>`
+identifies the repetition in a designed sequence. The period of the ``main``
+repetition is the evaluated TR; other repetitions retain their own periods:
 
 .. code-block:: pycon
 
@@ -966,13 +995,14 @@ evaluated TR; others use the design's own period:
 
 
 
-Over the heating limit, the scanner raises the minimum TR for ``main``, or
-lowers ``design_max_grad`` for another repetition; the plugin needs no code for
-it (:ref:`scanner-limits`). The layout is optional; the scanner checks the
-stored design in any case.
+When estimated heating exceeds the limit, the scanner may increase the
+minimum TR for ``main`` or reduce ``design_max_grad`` for another
+repetition. The plugin needs no additional code for this operation
+(:ref:`scanner-limits`). The layout is optional; the scanner checks the
+complete design regardless.
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 825-855
+.. GENERATED FROM PYTHON SOURCE LINES 855-887
 
 .. _exam-cache:
 
@@ -980,11 +1010,12 @@ Exam cache
 ----------
 
 
-An ``evaluate`` or ``generate`` with an ``exam`` argument receives the exam cache
-directory (``--exam``) and reads what the exam's reconstructions stored, such as
-``b0_map``, ``b1_map`` or ``coil_sensitivities``, with
-:func:`~pulserver.design.load_exam`. Without an exam the argument is not
-passed:
+An ``evaluate`` or ``generate`` hook that declares an ``exam`` argument
+receives the exam cache directory (``--exam``). It can access calibration
+results stored by the exam's reconstruction plugins, such as ``b0_map``,
+``b1_map`` or ``coil_sensitivities``, using
+:func:`~pulserver.design.load_exam`. If no exam cache is available, the
+argument is omitted:
 
 .. code-block:: python
 
@@ -1001,22 +1032,23 @@ passed:
            return Evaluation(protocol, 0.0, f"B0 map {tuple(b0_map.data.shape)}")
 
 
-Exam images use the grid of the series that measured them. Use
-:meth:`~pulserver.recon.ExamImage.resample` when the required grid differs.
-Lesson :doc:`08_receive` covers the reconstruction side of this interface.
+Exam images are defined on the grid of the series in which they were
+measured. Use :meth:`~pulserver.recon.ExamImage.resample` when a different
+grid is required. Lesson :doc:`08_receive` covers the reconstruction side
+of this interface.
 
-.. GENERATED FROM PYTHON SOURCE LINES 859-898
+.. GENERATED FROM PYTHON SOURCE LINES 891-931
 
 Reported values and dummy repetitions
 -------------------------------------
 
-Most evaluations report the same four values of the repetition they design,
-read from the designed main sequence: TE and TR from its ``TE`` and ``TR``
-definitions, the receiver bandwidth from the dwell time of its first readout
-(:func:`~pulserver.tools.readout_bandwidth`), and the slice thickness. A 2D
-sequence records the slice thickness as its ``SliceThickness`` definition; the
-thickness of a 3D sequence is the ``z`` of its ``FOV`` definition over the ``z``
-of its ``Matrix``. The values go straight into ``protocol.replace``:
+Typical evaluations obtain four resolved values from the representative
+main sequence: TE and TR from the corresponding definitions, receiver
+bandwidth from the dwell time of the first imaging readout
+(:func:`~pulserver.tools.readout_bandwidth`), and slice thickness. For 2D
+encoding, use the ``SliceThickness`` definition. For 3D encoding, divide
+the z component of ``FOV`` by the z component of ``Matrix``. Supply these
+values to ``protocol.replace``:
 
 .. code-block:: pycon
 
@@ -1034,10 +1066,11 @@ of its ``Matrix``. The values go straight into ``protocol.replace``:
    >>> values[UIParam.TE], values[UIParam.TR], values[UIParam.BANDWIDTH]
    (0.005, 0.02, 250000.0)
 
-The scan time counts the dummy repetitions played before acquisition.
+The scan time includes the dummy repetitions preceding data acquisition.
 :func:`~pulserver.tools.dummy_count` returns the sequence function's
-``n_dummy`` or, where that is ``None``, as many as bring the steady state
-within 1 % at the flip angle and TR:
+``n_dummy`` value, or, if that value is ``None``, the number of dummy
+repetitions required for the signal to approach steady state within 1 %
+at the prescribed flip angle and TR:
 
 .. code-block:: pycon
 
@@ -1047,16 +1080,17 @@ within 1 % at the flip angle and TR:
    >>> dummy_count({"n_dummy": None, "flip_angle_deg": 15.0}, 5e-3) > 0
    True
 
-.. GENERATED FROM PYTHON SOURCE LINES 900-943
+.. GENERATED FROM PYTHON SOURCE LINES 933-978
 
 Prescan periods, saturation bands and slice packets
 ---------------------------------------------------
 
-A prescan the console does not set, such as a field-map pair, repeats at a
-period of its own. A plugin states it in its evaluation as a
-:class:`~pulserver.design.DesignPeriod`. A scanner whose safety models find the
-prescan over a limit asks a longer period back, which
-:func:`~pulserver.design.design_period` reads from the limits:
+A prescan without an editable console period, such as a field-map pair,
+can repeat with a separate period. The plugin reports this period in a
+:class:`~pulserver.design.DesignPeriod` during evaluation. If a scanner's
+estimates for the prescan exceed a limit, it can request an increased
+period, obtained from the supplied limits using
+:func:`~pulserver.design.design_period`:
 
 .. code-block:: pycon
 
@@ -1067,10 +1101,10 @@ prescan over a limit asks a longer period back, which
    >>> design_period(pp.Opts(), "field_pair") is None
    True
 
-The console's saturation bands are protocol entries any sequence may offer.
-:func:`~pulserver.tools.saturation_band_entries` returns them for a plugin's
-``protocol``, and :func:`~pulserver.tools.saturation_band_arguments` turns the
-values into the ``sat<n>_*`` arguments of the sequence function:
+Any sequence plugin can expose saturation-band controls on the console.
+:func:`~pulserver.tools.saturation_band_entries` supplies the band's
+protocol entries, and :func:`~pulserver.tools.saturation_band_arguments`
+converts their values to the sequence function's ``sat<n>_*`` arguments:
 
 .. code-block:: pycon
 
@@ -1084,28 +1118,31 @@ values into the ``sat<n>_*`` arguments of the sequence function:
    >>> band["sat1_normal_z"], band["sat1_position"], band["sat1_thickness"]
    (1.0, 0.06, 0.03)
 
-A 2D scan plays its slices in packets. ``pp.make_slice_packets(n_slices,
-per_packet)`` deals the slices round-robin into packets of at most
-``per_packet`` slices, the number of slice shots one TR holds:
+A multislice 2D sequence acquires slices in packets.
+``pp.make_slice_packets(n_slices, per_packet)`` assigns slices in
+round-robin order to packets containing at most ``per_packet`` slices,
+the number of single-slice acquisitions that fit within one TR:
 
 .. code-block:: pycon
 
    >>> [len(packet) for packet in pp.make_slice_packets(7, 4)]
    [4, 3]
 
-.. GENERATED FROM PYTHON SOURCE LINES 945-973
+.. GENERATED FROM PYTHON SOURCE LINES 980-1010
 
 Take-home
 ---------
 
-- ``evaluate()`` designs one worst-case slice and counts the rest.
-- The worst case plays the same RF and the largest gradients: the centre
-  and edge lines, at the shortest TR.
-- Slice packets, lines, dummies and the noise prescan give the scan time.
-- Return the achieved values, scan time and layouts; the scanner previews
-  SAR, peak B1, heating and nerve stimulation from them.
-- Design the worst case with the scan's own function, and test that
-  ``evaluate()`` and ``generate()`` agree.
+- ``evaluate()`` designs a representative slice and derives the full
+  scan duration analytically.
+- The representative design samples central and edge lines at the minimum
+  TR to account for the RF pulses and maximum phase-encoding amplitudes.
+- Calculate scan time from the slice packets, acquired lines, dummy
+  repetitions and noise prescan.
+- Return the resolved values, scan time and RF and gradient layouts for
+  preliminary hardware estimates and checks.
+- Use the same sequence function for both hooks and test agreement between
+  evaluated and generated values.
 
 Task statement
 --------------
@@ -1124,7 +1161,7 @@ Task statement
    TR and scan time for three protocols, and time validate against design
    from 32 to 512 lines.
 
-.. GENERATED FROM PYTHON SOURCE LINES 975-981
+.. GENERATED FROM PYTHON SOURCE LINES 1012-1018
 
 API reference
 -------------
@@ -1136,7 +1173,7 @@ API reference
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.308 seconds)
+   **Total running time of the script:** (0 minutes 0.407 seconds)
 
 
 .. _sphx_glr_download_generated_gallery_01-course_03_evaluate.py:

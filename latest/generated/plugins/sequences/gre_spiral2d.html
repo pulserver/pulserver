@@ -517,18 +517,18 @@
                   
   <section class="tex2jax_ignore mathjax_ignore" id="gre-spiral2d">
 <h1><code class="docutils literal notranslate"><span class="pre">gre_spiral2d</span></code><a class="headerlink" href="#gre-spiral2d" title="Link to this heading">#</a></h1>
-<p>pypulseqpp’s 2D spiral gradient echo bound to the scanner UI.</p>
-<p>One shot, in play order: the slice-selective excitation; the spiral
-interleaf with its rewinder; the slice spoiler; the wait to the next shot. Each
-interleaf is its own waveform, built before the loop. The shots of the slices
-in a packet fill one TR.</p>
+<p>Scanner sequence plugin for 2D spiral gradient echo, implemented in pypulseqpp.</p>
+<p>Each shot comprises slice-selective excitation, the spiral interleaf and its
+rewinder, the slice spoiler and the delay before the next shot. Each interleaf
+has its own waveform, constructed before the loop. Shots for all slices in a
+packet occupy one TR.</p>
 <p>Sequence function: <code class="docutils literal notranslate"><span class="pre">pypulseqpp.sequences.sequence.gre_spiral2D_sequence.gre_spiral2d</span></code>.
-Reconstruction a console pairs it with: <a class="reference internal" href="../recon/pics_noncart.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">pics_noncart</span></code></span></a>.</p>
+Paired reconstruction plugin: <a class="reference internal" href="../recon/pics_noncart.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">pics_noncart</span></code></span></a>.</p>
 <section id="protocol">
 <h2>Protocol<a class="headerlink" href="#protocol" title="Link to this heading">#</a></h2>
-<p>The console entries this plugin offers, at the sequence function’s
-defaults. <em>Minimum</em> on the TE or TR menu asks for the shortest the plugin
-can play.</p>
+<p>Console parameters exposed by this plugin and their default values.
+Selecting <em>Minimum</em> for TE or TR requests the shortest duration achievable
+by the sequence design.</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
 <tr class="row-odd"><th class="head"><p>Entry</p></th>
@@ -640,12 +640,12 @@ can play.</p>
 </div>
 <div class="dropdown admonition">
 <p class="admonition-title">Source</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="sd">"""pypulseqpp's 2D spiral gradient echo bound to the scanner UI.</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="sd">"""Scanner sequence plugin for 2D spiral gradient echo, implemented in pypulseqpp.</span>
 
-<span class="sd">One shot, in play order: the slice-selective excitation; the spiral</span>
-<span class="sd">interleaf with its rewinder; the slice spoiler; the wait to the next shot. Each</span>
-<span class="sd">interleaf is its own waveform, built before the loop. The shots of the slices</span>
-<span class="sd">in a packet fill one TR.</span>
+<span class="sd">Each shot comprises slice-selective excitation, the spiral interleaf and its</span>
+<span class="sd">rewinder, the slice spoiler and the delay before the next shot. Each interleaf</span>
+<span class="sd">has its own waveform, constructed before the loop. Shots for all slices in a</span>
+<span class="sd">packet occupy one TR.</span>
 <span class="sd">"""</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">pypulseqpp</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pp</span>

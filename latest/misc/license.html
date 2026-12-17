@@ -509,8 +509,8 @@
 <h1>License and notices<a class="headerlink" href="#license-and-notices" title="Link to this heading">#</a></h1>
 <p>The pulserver package is distributed under the
 <a class="reference external" href="https://github.com/pulserver/pulserver/blob/main/LICENSE">MIT licence</a>.
-Modules adapted from third-party code, and code vendored unchanged, keep their
-notices:</p>
+Modules adapted from third-party code and unmodified vendored code retain
+the applicable copyright and licence notices:</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
 <tr class="row-odd"><th class="head"><p>Component</p></th>
@@ -533,14 +533,15 @@ notices:</p>
 </tbody>
 </table>
 </div>
-<p>pulserver’s container image carries BrainWeb’s normal brain, the fuzzy tissue
-model of the <a class="reference external" href="https://brainweb.bic.mni.mcgill.ca/">BrainWeb</a> Simulated Brain
-Database (McConnell Brain Imaging Centre), as
-<a class="reference external" href="https://github.com/paquiteau/brainweb-dl">brainweb-dl</a> downloads it, and the
-coil field maps and VOPs <a class="reference external" href="https://github.com/pulserver/mariepy">mariepy</a>
-solves in it, all under BrainWeb’s terms of use. Work using them cites Collins
-et al., IEEE Trans Med Imaging 17:463, 1998, and Kwan et al., IEEE Trans Med
-Imaging 18:1085, 1999.</p>
+<p>The container image includes the normal-brain fuzzy tissue model from the
+<a class="reference external" href="https://brainweb.bic.mni.mcgill.ca/">BrainWeb</a> Simulated Brain Database
+(McConnell Brain Imaging Centre), downloaded with
+<a class="reference external" href="https://github.com/paquiteau/brainweb-dl">brainweb-dl</a>. It also includes coil
+field maps and VOPs computed on this model with
+<a class="reference external" href="https://github.com/pulserver/mariepy">mariepy</a>. These resources are provided
+under BrainWeb’s terms of use. Work using them should cite Collins et al.,
+IEEE Trans Med Imaging 17:463, 1998, and Kwan et al., IEEE Trans Med Imaging
+18:1085, 1999.</p>
 <p>The pulserver logo shares the bipolar-gradient mark of the pypulseqpp logo,
 which derives from the MIT-licensed
 <a class="reference external" href="https://github.com/imr-framework/pypulseq">PyPulseq</a> wordmark. The SVG artwork

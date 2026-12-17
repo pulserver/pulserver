@@ -592,58 +592,55 @@
     <span class="n">units_from</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">pp</span><span class="o">.</span><span class="n">Sequence</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
     <span class="n">key</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pp</span><span class="o">.</span><span class="n">Sequence</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Return a copy of ``repetition`` with its phase encodes rescaled to those of the heaviest train of ``views``.</span>
+<span class="w">    </span><span class="sd">"""Construct a copy of a train with the highest-energy phase encodings.</span>
 
-<span class="sd">    ``repetition`` is one train of the scan as its sequence function designs it,</span>
-<span class="sd">    the ``k``-th ADC block reading the ``k``-th echo of a train. The heaviest</span>
-<span class="sd">    train is the one of most phase-encoding gradient energy: each axis' unit</span>
-<span class="sd">    encode energy times the sum of its squared encodes; ``views`` returns the</span>
-<span class="sd">    views of every train of the scan. The rescaled train is a new sequence, of</span>
-<span class="sd">    the timing and RF of ``repetition``, which is left as designed.</span>
+<span class="sd">    A train contains one ADC block per echo. For each train from ``views``,</span>
+<span class="sd">    the phase-encoding gradient energy is the sum, over both encoding axes,</span>
+<span class="sd">    of the unit gradient energy multiplied by the sum of squared normalized</span>
+<span class="sd">    encodings. Rescale the designed train to the encodings maximizing this</span>
+<span class="sd">    quantity without changing its timing or RF.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    repetition : pypulseqpp.Sequence</span>
-<span class="sd">        One train as designed, one ADC block per echo.</span>
+<span class="sd">        Designed train with one ADC block per echo.</span>
 <span class="sd">    views : callable</span>
-<span class="sd">        Returns the views of every train of the scan, one list per train.</span>
+<span class="sd">        Returns all scan views, one list per train.</span>
 <span class="sd">    n_y, n_z : int</span>
-<span class="sd">        Matrix along the two phase-encoding axes; the encodes are normalized</span>
-<span class="sd">        to ``[-1, 1)`` about ``n // 2``.</span>
+<span class="sd">        Matrix sizes of the two phase-encoding axes; encodings are normalized</span>
+<span class="sd">        to ``[-1, 1)`` relative to ``n // 2``.</span>
 <span class="sd">    encodes : tuple of int</span>
-<span class="sd">        Block offsets from each ADC block at which a phase encode plays.</span>
+<span class="sd">        Block offsets relative to each ADC block containing phase encoding.</span>
 <span class="sd">    units_from : tuple of pypulseqpp.Sequence, default=()</span>
-<span class="sd">        Further designs of the same sequence function whose ``LIN`` and</span>
-<span class="sd">        ``PAR`` labels let more shapes of encode be read.</span>
+<span class="sd">        Additional designs of the same sequence function; their ``LIN`` and</span>
+<span class="sd">        ``PAR`` labels identify further encoding gradient shapes.</span>
 <span class="sd">    key : str, default=None</span>
-<span class="sd">        What the trains depend on, under which a warm design server keeps the</span>
-<span class="sd">        heaviest one; ``None`` keeps nothing.</span>
+<span class="sd">        Warm-server cache key covering all train dependencies. ``None``</span>
+<span class="sd">        disables caching.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
 <span class="sd">    pypulseqpp.Sequence</span>
-<span class="sd">        The rescaled train, with the definitions of ``repetition``.</span>
+<span class="sd">        Rescaled train with the original sequence definitions.</span>
 
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
 <span class="sd">    ValueError</span>
-<span class="sd">        If a train holds more views than ``repetition`` has echoes.</span>
+<span class="sd">        If a train has more views than the designed train has echoes.</span>
 
 <span class="sd">    Notes</span>
 <span class="sd">    -----</span>
-<span class="sd">    - A view ``(line, partition)`` encodes ``ky = (line - n_y // 2) / (n_y / 2)``</span>
-<span class="sd">      and ``kz`` alike; ``None`` encodes the centre.</span>
-<span class="sd">    - The y and z gradients of the blocks at ``encodes``, offsets from each ADC</span>
-<span class="sd">      block, are read as that echo's encodes: an event is one where events of its</span>
-<span class="sd">      shape at that offset play in the echoes read on ``repetition`` and</span>
-<span class="sd">      ``units_from`` (designs of the same sequence function whose echoes carry</span>
-<span class="sd">      their views as ``LIN`` and ``PAR``), most of them at one amplitude per unit</span>
-<span class="sd">      encode, and it plays that amplitude or none. An event of a shape read only</span>
-<span class="sd">      on the other side of the ADC, the rewinder of the last echo, takes that unit</span>
-<span class="sd">      negated. Every other gradient is kept as designed.</span>
-<span class="sd">    - Under a warm design server the heaviest train and the unit energies are kept</span>
-<span class="sd">      for the calls after this one under ``key``, which names what the trains</span>
-<span class="sd">      depend on.</span>
+<span class="sd">    - For a view ``(line, partition)``, the normalized encoding is</span>
+<span class="sd">      ``ky = (line - n_y // 2) / (n_y / 2)``, with the analogous expression</span>
+<span class="sd">      for ``kz``. A ``None`` view represents the centre of k-space.</span>
+<span class="sd">    - Identify phase-encoding gradients on y and z at the specified block</span>
+<span class="sd">      offsets using matching gradient shapes and the ``LIN`` and ``PAR`` labels</span>
+<span class="sd">      in ``repetition`` and ``units_from``. Matching gradients have consistent</span>
+<span class="sd">      amplitude per unit encoding, or zero amplitude. A matching shape on</span>
+<span class="sd">      the opposite side of the ADC (e.g. the last echo's rewinder) uses the</span>
+<span class="sd">      negated unit gradient. All other gradients are unchanged.</span>
+<span class="sd">    - The warm server caches the highest-energy train using ``key`` together</span>
+<span class="sd">      with the unit gradient energies.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
@@ -843,24 +840,24 @@
 <div class="viewcode-block" id="dummy_count">
 <a class="viewcode-back" href="../../../generated/pulserver.tools.dummy_count.html#pulserver.tools.dummy_count">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">dummy_count</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">repetition_s</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Return the dummy repetitions the sequence function plays before acquiring.</span>
+<span class="w">    </span><span class="sd">"""Return the number of dummy repetitions preceding data acquisition.</span>
 
-<span class="sd">    Its ``n_dummy``, or where that is ``None`` as many as bring its steady</span>
-<span class="sd">    state within 1 % at a repetition every ``repetition_s``</span>
-<span class="sd">    (:func:`pypulseqpp.sequences.steady_state_dummies`), at its flip angle or,</span>
-<span class="sd">    without one, a spin echo's 90 degrees.</span>
+<span class="sd">    Uses ``n_dummy`` if specified. If ``None``, calculates the number that</span>
+<span class="sd">    approaches steady state within 1% at the specified repetition time and</span>
+<span class="sd">    flip angle (90 degrees for a spin echo if omitted), using</span>
+<span class="sd">    :func:`pypulseqpp.sequences.steady_state_dummies`.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    args : dict</span>
-<span class="sd">        The arguments of the full design: ``n_dummy`` and ``flip_angle_deg``.</span>
+<span class="sd">        Sequence-function arguments including ``n_dummy`` and ``flip_angle_deg``.</span>
 <span class="sd">    repetition_s : float</span>
-<span class="sd">        The repetition time in seconds.</span>
+<span class="sd">        Repetition time in seconds.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
 <span class="sd">    int</span>
-<span class="sd">        The number of dummy repetitions.</span>
+<span class="sd">        Number of dummy repetitions.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>

@@ -1,20 +1,22 @@
 # `mprage3d`
 
-pypulseqpp's 3D MPRAGE bound to the scanner UI, its partitions counted by the number of slices.
+Scanner sequence plugin for 3D MPRAGE, implemented in pypulseqpp.
 
-One inversion shot, in play order: the inversion pulse; its spoiler; the
-wait to the first excitation; a train of excitations, each followed by the read
-prephaser with the phase and partition encodes, the readout and the spoiler with
-both rewinders; the recovery to the next inversion.
+The console slice count specifies the number of partitions. Each inversion
+shot comprises the inversion pulse, spoiler, delay before the first
+excitation, a gradient-echo acquisition train and recovery before the next
+inversion. Each excitation in the train is followed by the readout
+prephaser, phase and partition encoding gradients, readout, spoiler and
+both encoding rewinders.
 
 Sequence function: `pypulseqpp.sequences.sequence.mprage3D_sequence.mprage3d`.
-Reconstruction a console pairs it with: [`pics_train_wave`](../recon/pics_train_wave.md).
+Paired reconstruction plugin: [`pics_train_wave`](../recon/pics_train_wave.md).
 
 ## Protocol
 
-The console entries this plugin offers, at the sequence function's
-defaults. *Minimum* on the TE or TR menu asks for the shortest the plugin
-can play.
+Console parameters exposed by this plugin and their default values.
+Selecting *Minimum* for TE or TR requests the shortest duration achievable
+by the sequence design.
 
 | Entry | Argument | Default | Range or choices | Unit |
 | --- | --- | --- | --- | --- |

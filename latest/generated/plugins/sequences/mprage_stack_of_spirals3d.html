@@ -517,18 +517,19 @@
                   
   <section class="tex2jax_ignore mathjax_ignore" id="mprage-stack-of-spirals3d">
 <h1><code class="docutils literal notranslate"><span class="pre">mprage_stack_of_spirals3d</span></code><a class="headerlink" href="#mprage-stack-of-spirals3d" title="Link to this heading">#</a></h1>
-<p>pypulseqpp’s 3D MPRAGE on a stack of spirals bound to the scanner UI, its partitions counted by the number of slices.</p>
-<p>One inversion shot, in play order: the inversion pulse; its spoiler; the
-wait to the first excitation; a train of excitations, each followed by a spiral
-interleaf with its partition encode and the partition rewinder; the recovery to
-the next inversion.</p>
+<p>Scanner sequence plugin for 3D stack-of-spirals MPRAGE, implemented in pypulseqpp.</p>
+<p>The console slice count specifies the number of partitions. Each inversion
+shot comprises the inversion pulse, spoiler, delay before the first
+excitation, an acquisition train and recovery before the next inversion.
+Each excitation in the train is followed by a spiral interleaf, the
+partition-encoding gradient and its rewinder.</p>
 <p>Sequence function: <code class="docutils literal notranslate"><span class="pre">pypulseqpp.sequences.sequence.mprage_stack_of_spirals3D_sequence.mprage_stack_of_spirals3d</span></code>.
-Reconstruction a console pairs it with: <a class="reference internal" href="../recon/pics_noncart_train.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">pics_noncart_train</span></code></span></a>.</p>
+Paired reconstruction plugin: <a class="reference internal" href="../recon/pics_noncart_train.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">pics_noncart_train</span></code></span></a>.</p>
 <section id="protocol">
 <h2>Protocol<a class="headerlink" href="#protocol" title="Link to this heading">#</a></h2>
-<p>The console entries this plugin offers, at the sequence function’s
-defaults. <em>Minimum</em> on the TE or TR menu asks for the shortest the plugin
-can play.</p>
+<p>Console parameters exposed by this plugin and their default values.
+Selecting <em>Minimum</em> for TE or TR requests the shortest duration achievable
+by the sequence design.</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
 <tr class="row-odd"><th class="head"><p>Entry</p></th>
@@ -670,12 +671,13 @@ can play.</p>
 </div>
 <div class="dropdown admonition">
 <p class="admonition-title">Source</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="sd">"""pypulseqpp's 3D MPRAGE on a stack of spirals bound to the scanner UI, its partitions counted by the number of slices.</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="sd">"""Scanner sequence plugin for 3D stack-of-spirals MPRAGE, implemented in pypulseqpp.</span>
 
-<span class="sd">One inversion shot, in play order: the inversion pulse; its spoiler; the</span>
-<span class="sd">wait to the first excitation; a train of excitations, each followed by a spiral</span>
-<span class="sd">interleaf with its partition encode and the partition rewinder; the recovery to</span>
-<span class="sd">the next inversion.</span>
+<span class="sd">The console slice count specifies the number of partitions. Each inversion</span>
+<span class="sd">shot comprises the inversion pulse, spoiler, delay before the first</span>
+<span class="sd">excitation, an acquisition train and recovery before the next inversion.</span>
+<span class="sd">Each excitation in the train is followed by a spiral interleaf, the</span>
+<span class="sd">partition-encoding gradient and its rewinder.</span>
 <span class="sd">"""</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">pypulseqpp</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pp</span>

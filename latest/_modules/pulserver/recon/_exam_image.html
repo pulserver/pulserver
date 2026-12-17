@@ -469,14 +469,14 @@
 <a class="viewcode-back" href="../../../generated/pulserver.recon.ExamImage.html#pulserver.recon.ExamImage">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">eq</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">ExamImage</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""An image measured by one series and read by later series of the exam.</span>
+<span class="w">    </span><span class="sd">"""Calibration image with geometry for reuse across series in an exam.</span>
 
-<span class="sd">    A calibration series stores a map with the geometry it was measured on, as</span>
-<span class="sd">    ``context.b1_map = ExamImage.from_unit(b1, context, data)``, and a later</span>
-<span class="sd">    series reads it resampled onto its own grid with</span>
-<span class="sd">    ``context.b1_map.resample_to_unit(context, data)``, and a design plugin onto a</span>
-<span class="sd">    prescription with :meth:`resample`. The resampling uses the two geometries</span>
-<span class="sd">    alone, no registration: :func:`bartorch.tools.reslice`.</span>
+<span class="sd">    A calibration series can store a map and its acquisition geometry using</span>
+<span class="sd">    ``context.b1_map = ExamImage.from_unit(b1, context, data)``. Subsequent reconstruction</span>
+<span class="sd">    can resample it to a new unit with ``context.b1_map.resample_to_unit(context, data)``,</span>
+<span class="sd">    and a design plugin can resample to a prescribed grid with :meth:`resample`. Reslicing</span>
+<span class="sd">    uses the source and target geometries, without registration</span>
+<span class="sd">    (:func:`bartorch.tools.reslice`).</span>
 
 <span class="sd">    Attributes</span>
 <span class="sd">    ----------</span>
@@ -486,8 +486,8 @@
 <span class="sd">    header : str</span>
 <span class="sd">        The MRD XML header of the series that measured it; empty offline.</span>
 <span class="sd">    geometry : dict or tuple of dict</span>
-<span class="sd">        Where ``data`` lies, as MRD ``ImageHeader`` fields: one dict for the</span>
-<span class="sd">        volume, or a tuple of one per plane along ``z`` for a stack of slices.</span>
+<span class="sd">        MRD image geometry: one dictionary for a volume, or one per slice along ``z`` for</span>
+<span class="sd">        a stack.</span>
 
 <span class="sd">    Notes</span>
 <span class="sd">    -----</span>
@@ -535,11 +535,11 @@
 <a class="viewcode-back" href="../../../generated/pulserver.recon.ExamImage.from_unit.html#pulserver.recon.ExamImage.from_unit">[docs]</a>
     <span class="nd">@classmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">from_unit</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">ReconContext</span><span class="p">,</span> <span class="n">unit</span><span class="p">:</span> <span class="n">ReconData</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ExamImage</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return ``data`` with the geometry of the image ``unit`` reconstructs.</span>
+<span class="w">        </span><span class="sd">"""Construct an image with the reconstruction geometry of ``unit``.</span>
 
-<span class="sd">        ``data`` lies on the unit's reconstruction grid, ``(..., [z,] y, x)``,</span>
-<span class="sd">        as a :class:`~pulserver.recon.ReconResult` of the unit would; its</span>
-<span class="sd">        geometry is the one the result's image would carry.</span>
+<span class="sd">        The input array has shape ``(..., [z,] y, x)`` on the unit's reconstruction grid.</span>
+<span class="sd">        Its geometry corresponds to a :class:`~pulserver.recon.ReconResult` produced from</span>
+<span class="sd">        that unit.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -658,11 +658,11 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">resample</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">geometry</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Return the image resampled onto the grid ``geometry`` describes.</span>
 
-<span class="sd">        For a design plugin, which has a prescription and no reconstruction</span>
-<span class="sd">        unit: ``geometry`` has the fields of :attr:`geometry`, one for a</span>
-<span class="sd">        volume or one per plane. ``(..., z, y, x)`` on that grid. Keyword</span>
-<span class="sd">        arguments go to :func:`bartorch.tools.reslice`: ``interpolation`` and</span>
-<span class="sd">        ``fill``.</span>
+<span class="sd">        A design plugin can supply a prescribed target geometry without a reconstruction</span>
+<span class="sd">        unit. ``geometry`` uses the fields of :attr:`geometry`, one dictionary per volume</span>
+<span class="sd">        or plane. The result has shape ``(..., z, y, x)`` on that grid. Keyword arguments</span>
+<span class="sd">        (e.g. ``interpolation`` and ``fill``) are passed to</span>
+<span class="sd">        :func:`bartorch.tools.reslice`.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>

@@ -67,7 +67,7 @@
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="GradRepetition.from_sequence" href="pulserver.design.GradRepetition.from_sequence.html" />
-    <link rel="prev" title="GradLayout.repetitions" href="pulserver.design.GradLayout.repetitions.html" />
+    <link rel="prev" title="GradLayout.from_sequence" href="pulserver.design.GradLayout.from_sequence.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="latest" />
@@ -503,10 +503,15 @@
             </div>
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.GradRepetition"><code class="docutils literal notranslate"><span class="pre">GradRepetition</span></code></a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gallery-examples-using-gradrepetition">Gallery examples using <code class="docutils literal notranslate"><span class="pre">GradRepetition</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.GradRepetition"><code class="docutils literal notranslate"><span class="pre">GradRepetition</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.GradRepetition.name"><code class="docutils literal notranslate"><span class="pre">GradRepetition.name</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.GradRepetition.shape"><code class="docutils literal notranslate"><span class="pre">GradRepetition.shape</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.GradRepetition.period"><code class="docutils literal notranslate"><span class="pre">GradRepetition.period</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.GradRepetition.copies"><code class="docutils literal notranslate"><span class="pre">GradRepetition.copies</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.GradRepetition.groups"><code class="docutils literal notranslate"><span class="pre">GradRepetition.groups</span></code></a></li>
 </ul>
 </li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gallery-examples-using-gradrepetition">Gallery examples using <code class="docutils literal notranslate"><span class="pre">GradRepetition</span></code></a></li>
 </ul>
             </nav>
         </div>
@@ -524,32 +529,81 @@
 <dt class="sig sig-object py" id="pulserver.design.GradRepetition">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pulserver.design.</span></span><span class="sig-name descname"><span class="pre">GradRepetition</span></span><a class="reference internal" href="../_modules/pulserver/design/_grad.html#GradRepetition"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.design.GradRepetition" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
-<p>A subsequence’s heaviest repetition and the period it repeats at.</p>
-<p>A period plays <code class="docutils literal notranslate"><span class="pre">groups</span></code> alike groups, each <code class="docutils literal notranslate"><span class="pre">copies</span></code> copies of <code class="docutils literal notranslate"><span class="pre">shape</span></code>
-back to back and then no gradient until its share of the period ends, such
-as the shots of a volume each closed by its own wait. A scanner costs one
-group over <code class="docutils literal notranslate"><span class="pre">period</span> <span class="pre">/</span> <span class="pre">groups</span></code>, as if it played without end.</p>
+<p>Representative gradient repetition and period of one subsequence.</p>
+<p>The period comprises <code class="docutils literal notranslate"><span class="pre">groups</span></code> identical groups, each containing
+<code class="docutils literal notranslate"><span class="pre">copies</span></code> consecutive repetitions and a gradient-free delay in the
+remaining interval. For example, each shot of a volume can end with its
+own delay. The scanner evaluates heating for one group repeated at the
+interval <code class="docutils literal notranslate"><span class="pre">period</span> <span class="pre">/</span> <span class="pre">groups</span></code>.</p>
+<p class="rubric">Attributes</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.design.GradRepetition.name">
+<span class="sig-name descname"><span class="pre">name</span></span><a class="headerlink" href="#pulserver.design.GradRepetition.name" title="Link to this definition">#</a></dt>
+<dd><p>Subsequence name containing letters, digits and underscores.</p>
 <dl class="field-list simple">
-<dt class="field-odd">Attributes<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>name</strong> (<em>str</em>) – The subsequence: letters, digits and underscores.</p></li>
-<li><p><strong>shape</strong> (<em>pulserver.design._grad.GradShape</em>) – The repetition’s gradients.</p></li>
-<li><p><strong>period</strong> (<em>float</em>) – The period in seconds, at least the copies’ duration.</p></li>
-<li><p><strong>copies</strong> (<em>int</em>) – The repetitions one group plays, all costed as <code class="docutils literal notranslate"><span class="pre">shape</span></code>.</p></li>
-<li><p><strong>groups</strong> (<em>int</em>) – The groups one period plays.</p></li>
-</ul>
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a></p>
 </dd>
-<dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If the name is not a token, <code class="docutils literal notranslate"><span class="pre">copies</span></code> or <code class="docutils literal notranslate"><span class="pre">groups</span></code> is below one, or
-    the period is shorter than the copies of every group.</p>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.design.GradRepetition.shape">
+<span class="sig-name descname"><span class="pre">shape</span></span><a class="headerlink" href="#pulserver.design.GradRepetition.shape" title="Link to this definition">#</a></dt>
+<dd><p>Gradient waveforms of the highest-energy repetition.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>pulserver.design._grad.GradShape</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.design.GradRepetition.period">
+<span class="sig-name descname"><span class="pre">period</span></span><a class="headerlink" href="#pulserver.design.GradRepetition.period" title="Link to this definition">#</a></dt>
+<dd><p>Period in seconds, at least the combined duration of all groups.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)">float</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.design.GradRepetition.copies">
+<span class="sig-name descname"><span class="pre">copies</span></span><a class="headerlink" href="#pulserver.design.GradRepetition.copies" title="Link to this definition">#</a></dt>
+<dd><p>Repetitions per group; each uses <code class="docutils literal notranslate"><span class="pre">shape</span></code> for heating estimates.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)">int</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pulserver.design.GradRepetition.groups">
+<span class="sig-name descname"><span class="pre">groups</span></span><a class="headerlink" href="#pulserver.design.GradRepetition.groups" title="Link to this definition">#</a></dt>
+<dd><p>Groups per period.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)">int</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="field-list simple">
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If the name contains invalid characters, the number of copies or
+    groups is not a positive integer, or the period cannot accommodate
+    all repetitions.</p>
 </dd>
 </dl>
 <p class="rubric">Notes</p>
 <ul class="simple">
-<li><p>The period of the repetition named <code class="docutils literal notranslate"><span class="pre">main</span></code> is the protocol’s TR, which a
-scanner can raise where it does not fit.</p></li>
-<li><p>Any other period is the design’s own, such as a prescan’s, which the
-design limits it is made under set.</p></li>
+<li><p>The period named <code class="docutils literal notranslate"><span class="pre">main</span></code> is the protocol TR. The scanner can increase
+the TR when required.</p></li>
+<li><p>Other periods, such as a prescan period, follow the applicable design
+limits.</p></li>
 </ul>
 <p class="rubric">Examples</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
@@ -576,38 +630,17 @@ design limits it is made under set.</p></li>
 <div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The evaluation hook resolves the protocol and estimates scan time whenever the operator edits a parameter. It can reject a request before the full sequence is generated. This lesson builds an efficient evaluation of the 2D gradient-echo sequence, then compares it with the shipped plugin."><img alt="" src="../_images/sphx_glr_03_evaluate_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/03_evaluate.html"><span class="doc">3. Efficient evaluate()</span></a></p>
   <div class="sphx-glr-thumbnail-title">3. Efficient evaluate()</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="In lesson 3 evaluate() designed one TR of a gradient echo and counted the rest. In a 3D fast spin echo with variable refocusing angles, a TR contains an entire echo train. Optimizing the refocusing angles takes too long to repeat for every protocol edit."><img alt="" src="../_images/sphx_glr_05_fse_evaluate_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="Lesson 3 evaluated a gradient-echo protocol from a representative repetition. In 3D fast spin echo with variable refocusing angles, a repetition contains an entire echo train, and optimizing its refocusing angles for every protocol edit is computationally expensive."><img alt="" src="../_images/sphx_glr_05_fse_evaluate_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/05_fse_evaluate.html"><span class="doc">5. 3D FSE with an approximate evaluate()</span></a></p>
   <div class="sphx-glr-thumbnail-title">5. 3D FSE with an approximate evaluate()</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="This tour writes the evaluate() of a 3D gradient echo with pulserver.tools and the layouts of pulserver.design, and checks each value against the whole scan."><img alt="" src="../_images/sphx_glr_01_evaluation_tools_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="This tour implements protocol evaluation for a 3D gradient echo with pulserver.tools and the RF and gradient layouts of pulserver.design. The evaluated quantities are compared with the complete scan."><img alt="" src="../_images/sphx_glr_01_evaluation_tools_thumb.png" />
 <p><a class="reference internal" href="gallery/02-tours/01_evaluation_tools.html"><span class="doc">Evaluation tools on a 3D gradient echo</span></a></p>
   <div class="sphx-glr-thumbnail-title">Evaluation tools on a 3D gradient echo</div>
 </div></div><p class="rubric">Methods</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.design.GradRepetition.from_sequence.html#pulserver.design.GradRepetition.from_sequence" title="pulserver.design.GradRepetition.from_sequence"><code class="xref py py-obj docutils literal notranslate"><span class="pre">from_sequence</span></code></a></p></td>
-<td><p>Return the heaviest repetition of <code class="docutils literal notranslate"><span class="pre">sequence</span></code> (<code class="docutils literal notranslate"><span class="pre">GradShape.heaviest</span></code>), <code class="docutils literal notranslate"><span class="pre">groups</span></code> groups of <code class="docutils literal notranslate"><span class="pre">copies</span></code> a period.</p></td>
-</tr>
-</tbody>
-</table>
-</div>
-<p class="rubric">Attributes</p>
-<div class="pst-scrollable-table-container"><table class="autosummary longtable table">
-<tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="pulserver.design.GradRepetition.copies.html#pulserver.design.GradRepetition.copies" title="pulserver.design.GradRepetition.copies"><code class="xref py py-obj docutils literal notranslate"><span class="pre">copies</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="pulserver.design.GradRepetition.groups.html#pulserver.design.GradRepetition.groups" title="pulserver.design.GradRepetition.groups"><code class="xref py py-obj docutils literal notranslate"><span class="pre">groups</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="pulserver.design.GradRepetition.name.html#pulserver.design.GradRepetition.name" title="pulserver.design.GradRepetition.name"><code class="xref py py-obj docutils literal notranslate"><span class="pre">name</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="pulserver.design.GradRepetition.shape.html#pulserver.design.GradRepetition.shape" title="pulserver.design.GradRepetition.shape"><code class="xref py py-obj docutils literal notranslate"><span class="pre">shape</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="pulserver.design.GradRepetition.period.html#pulserver.design.GradRepetition.period" title="pulserver.design.GradRepetition.period"><code class="xref py py-obj docutils literal notranslate"><span class="pre">period</span></code></a></p></td>
-<td><p></p></td>
+<td><p>Return a representative highest-energy gradient repetition.</p></td>
 </tr>
 </tbody>
 </table>
@@ -627,12 +660,12 @@ design limits it is made under set.</p></li>
                   
 <div class="prev-next-area">
     <a class="left-prev"
-       href="pulserver.design.GradLayout.repetitions.html"
+       href="pulserver.design.GradLayout.from_sequence.html"
        title="previous page">
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">GradLayout.repetitions</p>
+        <p class="prev-next-title">GradLayout.from_sequence</p>
       </div>
     </a>
     <a class="right-next"
@@ -662,10 +695,15 @@ design limits it is made under set.</p></li>
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.GradRepetition"><code class="docutils literal notranslate"><span class="pre">GradRepetition</span></code></a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gallery-examples-using-gradrepetition">Gallery examples using <code class="docutils literal notranslate"><span class="pre">GradRepetition</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.GradRepetition"><code class="docutils literal notranslate"><span class="pre">GradRepetition</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.GradRepetition.name"><code class="docutils literal notranslate"><span class="pre">GradRepetition.name</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.GradRepetition.shape"><code class="docutils literal notranslate"><span class="pre">GradRepetition.shape</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.GradRepetition.period"><code class="docutils literal notranslate"><span class="pre">GradRepetition.period</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.GradRepetition.copies"><code class="docutils literal notranslate"><span class="pre">GradRepetition.copies</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.design.GradRepetition.groups"><code class="docutils literal notranslate"><span class="pre">GradRepetition.groups</span></code></a></li>
 </ul>
 </li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gallery-examples-using-gradrepetition">Gallery examples using <code class="docutils literal notranslate"><span class="pre">GradRepetition</span></code></a></li>
 </ul>
   </nav></div>
 

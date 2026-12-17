@@ -521,9 +521,10 @@
 <dt class="sig sig-object py" id="pulserver.virtual.BrainWeb.relaxation">
 <span class="sig-prename descclassname"><span class="pre">BrainWeb.</span></span><span class="sig-name descname"><span class="pre">relaxation</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/virtual/_brainweb.html#BrainWeb.relaxation"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.virtual.BrainWeb.relaxation" title="Link to this definition">#</a></dt>
 <dd><p>Return the T1, T2 and T2’, in s, of each tissue class at <code class="docutils literal notranslate"><span class="pre">field_t</span></code> T.</p>
-<p>In vivo measurements across field strength are used where they exist,
-BrainWeb’s values at 1.5 T elsewhere. <code class="docutils literal notranslate"><span class="pre">t2_prime</span></code> overrides any class; T2’ is
-infinite for a class without T2 or T2*.</p>
+<p>Field-dependent in vivo measurements are used where available;
+other values are derived from BrainWeb’s parameters at 1.5 T.
+<code class="docutils literal notranslate"><span class="pre">t2_prime</span></code> overrides T2’ by tissue class. T2’ is infinite for
+classes without valid T2 and T2* parameters.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>field_t</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>) – Field, in T.</p>
@@ -540,20 +541,24 @@ infinite for a class without T2 or T2*.</p>
 </dl>
 <p class="rubric">Notes</p>
 <ul class="simple">
-<li><p>T1 of white, grey, glial matter and connective tissue is Rooney et al.’s fit
-(<code class="docutils literal notranslate"><span class="pre">T1_FITS</span></code>); of CSF and skin, <code class="docutils literal notranslate"><span class="pre">CSF_T1</span></code> at every field; of muscle and fat,
-BrainWeb’s at 1.5 T times <code class="docutils literal notranslate"><span class="pre">(field_t</span> <span class="pre">/</span> <span class="pre">1.5)**b</span></code> (<code class="docutils literal notranslate"><span class="pre">T1_EXPONENTS</span></code>).</p></li>
-<li><p>T2 of the brain’s tissue classes is Cox and Gowland’s, interpolated linearly
-in field between the fields they measured at and held at the nearer end
-outside them (<code class="docutils literal notranslate"><span class="pre">T2_MEASURED</span></code>); of CSF, Daoust et al.’s, interpolated alike
-(<code class="docutils literal notranslate"><span class="pre">CSF_T2_MEASURED</span></code>); of the other classes, BrainWeb’s.</p></li>
-<li><p>T2’ of the brain’s tissue classes is the one their T2 and Peters et al.’s T2*
-leave, <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">/</span> <span class="pre">(1/T2*</span> <span class="pre">-</span> <span class="pre">1/T2)</span></code>, with T2* interpolated as T2 is
-(<code class="docutils literal notranslate"><span class="pre">T2_STAR_MEASURED</span></code>); CSF has no mesoscopic inhomogeneity, so its T2’ is
-infinite; of the other classes, the one BrainWeb’s T2 and T2* leave at 1.5 T
-times <code class="docutils literal notranslate"><span class="pre">1.5</span> <span class="pre">/</span> <span class="pre">field_t</span></code>, as the static dephasing regime makes R2’
-proportional to the field (Yablonskiy and Haacke, Magn Reson Med 32:749,
-1994).</p></li>
+<li><p>T1 for white matter, grey matter, glial matter and connective
+tissue follows the fit of Rooney et al. (<code class="docutils literal notranslate"><span class="pre">T1_FITS</span></code>).
+CSF and skin use the field-independent value <code class="docutils literal notranslate"><span class="pre">CSF_T1</span></code>.
+For muscle and fat, BrainWeb’s value at 1.5 T is scaled by
+<code class="docutils literal notranslate"><span class="pre">(field_t</span> <span class="pre">/</span> <span class="pre">1.5)**b</span></code> (<code class="docutils literal notranslate"><span class="pre">T1_EXPONENTS</span></code>).</p></li>
+<li><p>T2 for brain tissues follows the measurements of Cox and Gowland
+(<code class="docutils literal notranslate"><span class="pre">T2_MEASURED</span></code>) and for CSF, those of Daoust et al.
+(<code class="docutils literal notranslate"><span class="pre">CSF_T2_MEASURED</span></code>). Values are linearly interpolated in field
+strength and clamped to the nearest measured endpoint outside
+the measured range. Other classes use BrainWeb’s values.</p></li>
+<li><p>For brain tissue classes, T2’ is computed as
+<code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">/</span> <span class="pre">(1/T2*</span> <span class="pre">-</span> <span class="pre">1/T2)</span></code>, with T2* interpolated and clamped as
+for T2 using Peters et al.’s measurements (<code class="docutils literal notranslate"><span class="pre">T2_STAR_MEASURED</span></code>).
+The CSF model has no mesoscopic field inhomogeneity and uses
+infinite T2’. For other classes, T2’ derived from the BrainWeb
+values at 1.5 T is scaled by <code class="docutils literal notranslate"><span class="pre">1.5</span> <span class="pre">/</span> <span class="pre">field_t</span></code>, corresponding
+to R2’ proportional to field strength in the static-dephasing
+regime (Yablonskiy and Haacke, Magn Reson Med 32:749, 1994).</p></li>
 </ul>
 <p class="rubric">Examples</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">pulserver.virtual</span><span class="w"> </span><span class="kn">import</span> <span class="n">BrainWeb</span>

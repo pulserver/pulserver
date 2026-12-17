@@ -539,8 +539,9 @@ For sequence and reconstruction plugin development, start with the
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>pip<span class="w"> </span>install<span class="w"> </span>pulserver
 </pre></div>
 </div>
-<p>This installs pypulseqpp, bartorch with PyTorch, blochsim, the ISMRMRD and DICOM
-libraries, brainweb-dl and websockets. Python 3.10 to 3.14.</p>
+<p>Python 3.10 to 3.14 is supported. Installation includes pypulseqpp, bartorch
+with PyTorch, blochsim, the ISMRMRD and DICOM libraries, brainweb-dl and
+websockets.</p>
 <p>Optional dependency for the shipped EPI reconstruction:</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
@@ -552,7 +553,7 @@ libraries, brainweb-dl and websockets. Python 3.10 to 3.14.</p>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">pyhysco</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">'bartorch[pyhysco]'</span></code></p></td>
-<td><p>Susceptibility-distortion correction in the shipped EPI reconstruction. PyHySCO is GPL-3.0-only and is never installed with pulserver.</p></td>
+<td><p>Susceptibility-distortion correction in the shipped EPI reconstruction. PyHySCO is licensed under GPL-3.0-only and is not included in the standard Pulserver installation.</p></td>
 </tr>
 </tbody>
 </table>
@@ -577,9 +578,9 @@ libraries, brainweb-dl and websockets. Python 3.10 to 3.14.</p>
 </tbody>
 </table>
 </div>
-<p>On Windows only sequence design runs; the design server and reconstruction need
-Linux. A source build needs a C compiler, a C++17 compiler, CMake and the Python
-development headers (<a class="reference internal" href="../developer-guide/index.html"><span class="doc">Developer guide</span></a>).</p>
+<p>Windows supports sequence design only. The design server and reconstruction
+require Linux. Building from source requires a C compiler, a C++17 compiler,
+CMake and the Python development headers (<a class="reference internal" href="../developer-guide/index.html"><span class="doc">Developer guide</span></a>).</p>
 </section>
 <section id="configuration">
 <h2>Configuration<a class="headerlink" href="#configuration" title="Link to this heading">#</a></h2>
@@ -597,15 +598,15 @@ development headers (<a class="reference internal" href="../developer-guide/inde
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">PULSERVER_PROVENANCE_DIR</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">manifests/</span></code> beside the site library</p></td>
-<td><p>Where reconstruction manifests are saved.</p></td>
+<td><p>Output directory for reconstruction manifests.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">PULSERVER_DESIGN_SOCKET</span></code></p></td>
 <td><p>none</p></td>
-<td><p>Socket of the warm design server (<a class="reference internal" href="running.html#warm-design-server"><span class="std std-ref">Warm design server</span></a>).</p></td>
+<td><p>Unix socket of the warm design server (<a class="reference internal" href="running.html#warm-design-server"><span class="std std-ref">Warm design server</span></a>).</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">PULSERVER_DESIGN_PUSH</span></code></p></td>
 <td><p>none</p></td>
-<td><p>URL each generated design is pushed to.</p></td>
+<td><p>URL of the design intake to which generated designs are sent.</p></td>
 </tr>
 </tbody>
 </table>

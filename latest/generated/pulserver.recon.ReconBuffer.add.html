@@ -521,10 +521,10 @@
 <dl class="py method">
 <dt class="sig sig-object py" id="pulserver.recon.ReconBuffer.add">
 <span class="sig-prename descclassname"><span class="pre">ReconBuffer.</span></span><span class="sig-name descname"><span class="pre">add</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/recon/_buffers.html#ReconBuffer.add"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.recon.ReconBuffer.add" title="Link to this definition">#</a></dt>
-<dd><p>Place one acquisition where its counters and echo say it belongs.</p>
-<p>Also records its trajectory, and <code class="docutils literal notranslate"><span class="pre">center_sample</span></code> and dwell when not yet
-known. A readout placed where one already is replaces it, with a warning
-the first time: the sequence labels neither apart.</p>
+<dd><p>Place one acquisition using its encoding counters and echo index.</p>
+<p>Store the trajectory and initialize <code class="docutils literal notranslate"><span class="pre">center_sample</span></code> and dwell time if
+unspecified. An acquisition replaces any previously placed readout at the same
+indices; the first such collision generates a warning.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">

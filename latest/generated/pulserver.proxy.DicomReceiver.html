@@ -521,20 +521,19 @@
 <dt class="sig sig-object py" id="pulserver.proxy.DicomReceiver">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pulserver.proxy.</span></span><span class="sig-name descname"><span class="pre">DicomReceiver</span></span><a class="reference internal" href="../_modules/pulserver/proxy/_receiver.html#DicomReceiver"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.proxy.DicomReceiver" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
-<p>A DICOM storage service: where images go by C-STORE.</p>
-<p>A viewer at <code class="docutils literal notranslate"><span class="pre">viewer_port</span></code> is sent each stored image as an <code class="docutils literal notranslate"><span class="pre">AVR1</span></code>
-message: the four bytes <code class="docutils literal notranslate"><span class="pre">AVR1</span></code>, then -1 three times and the file’s length
-as big-endian 32-bit integers, then the image as a DICOM file. It answers a
-big-endian 32-bit status, 0 when shown, and a line.</p>
+<p>DICOM storage destination (C-STORE service).</p>
+<p>An optional viewer at <code class="docutils literal notranslate"><span class="pre">viewer_port</span></code> receives each stored image as an <code class="docutils literal notranslate"><span class="pre">AVR1</span></code>
+message: four bytes <code class="docutils literal notranslate"><span class="pre">AVR1</span></code>, three -1 values and the file length encoded as
+big-endian 32-bit integers, followed by the DICOM file. The response is a big-endian
+32-bit status (0 on success) and a text line.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>host</strong> – Address of the receiver.</p></li>
 <li><p><strong>port</strong> – Address of the receiver.</p></li>
-<li><p><strong>title</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – Application entity title the receiver answers to.</p></li>
-<li><p><strong>calling</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – Application entity title the proxy calls as; the receiver may have to
-be told to accept it.</p></li>
-<li><p><strong>timeout</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>) – Seconds the association, and each store, may take.</p></li>
+<li><p><strong>title</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – Called application entity title.</p></li>
+<li><p><strong>calling</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – Calling application entity title; must be accepted by the receiver.</p></li>
+<li><p><strong>timeout</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>) – Association and per-image storage timeout, in seconds.</p></li>
 <li><p><strong>viewer_port</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em> | </em><em>None</em>) – Port on the receiver’s host of a viewer shown each stored image as an
 <code class="docutils literal notranslate"><span class="pre">AVR1</span></code> message (see above). <code class="docutils literal notranslate"><span class="pre">None</span></code> sends nothing.</p></li>
 </ul>
@@ -558,12 +557,12 @@ be told to accept it.</p></li>
 <td><p>Send <code class="docutils literal notranslate"><span class="pre">dataset</span></code> to the viewer at <code class="docutils literal notranslate"><span class="pre">viewer_port</span></code>; return whether it was shown.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="pulserver.proxy.DicomReceiver.store.html#pulserver.proxy.DicomReceiver.store" title="pulserver.proxy.DicomReceiver.store"><code class="xref py py-obj docutils literal notranslate"><span class="pre">store</span></code></a></p></td>
-<td><p>Store <code class="docutils literal notranslate"><span class="pre">images</span></code> over one association; return how many the receiver kept.</p></td>
+<td><p>Store <code class="docutils literal notranslate"><span class="pre">images</span></code> over one association and return the number accepted.</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p class="rubric">Attributes</p>
+<p class="rubric">Other attributes</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.proxy.DicomReceiver.calling.html#pulserver.proxy.DicomReceiver.calling" title="pulserver.proxy.DicomReceiver.calling"><code class="xref py py-obj docutils literal notranslate"><span class="pre">calling</span></code></a></p></td>

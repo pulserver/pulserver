@@ -517,18 +517,18 @@
                   
   <section class="tex2jax_ignore mathjax_ignore" id="se-radial2d">
 <h1><code class="docutils literal notranslate"><span class="pre">se_radial2d</span></code><a class="headerlink" href="#se-radial2d" title="Link to this heading">#</a></h1>
-<p>pypulseqpp’s 2D radial spin echo bound to the scanner UI.</p>
-<p>One shot, in play order: the slice-selective excitation; the slice
-rephaser; the slice-selective refocusing pulse; the wait to the echo; the
-spoke; the wait to the next shot. Each spoke is its own waveform, built before
-the loop. The shots of the slices in a packet fill one TR.</p>
+<p>Scanner sequence plugin for 2D radial spin echo, implemented in pypulseqpp.</p>
+<p>Each shot comprises slice-selective excitation, slice rephasing,
+slice-selective refocusing, the delay before the echo, a radial spoke and the
+delay before the next shot. Each spoke has its own waveform, constructed
+before the loop. Shots for all slices in a packet occupy one TR.</p>
 <p>Sequence function: <code class="docutils literal notranslate"><span class="pre">pypulseqpp.sequences.sequence.se_radial2D_sequence.se_radial2d</span></code>.
-Reconstruction a console pairs it with: <a class="reference internal" href="../recon/pics_noncart.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">pics_noncart</span></code></span></a>.</p>
+Paired reconstruction plugin: <a class="reference internal" href="../recon/pics_noncart.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">pics_noncart</span></code></span></a>.</p>
 <section id="protocol">
 <h2>Protocol<a class="headerlink" href="#protocol" title="Link to this heading">#</a></h2>
-<p>The console entries this plugin offers, at the sequence function’s
-defaults. <em>Minimum</em> on the TE or TR menu asks for the shortest the plugin
-can play.</p>
+<p>Console parameters exposed by this plugin and their default values.
+Selecting <em>Minimum</em> for TE or TR requests the shortest duration achievable
+by the sequence design.</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
 <tr class="row-odd"><th class="head"><p>Entry</p></th>
@@ -628,12 +628,12 @@ can play.</p>
 </div>
 <div class="dropdown admonition">
 <p class="admonition-title">Source</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="sd">"""pypulseqpp's 2D radial spin echo bound to the scanner UI.</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="sd">"""Scanner sequence plugin for 2D radial spin echo, implemented in pypulseqpp.</span>
 
-<span class="sd">One shot, in play order: the slice-selective excitation; the slice</span>
-<span class="sd">rephaser; the slice-selective refocusing pulse; the wait to the echo; the</span>
-<span class="sd">spoke; the wait to the next shot. Each spoke is its own waveform, built before</span>
-<span class="sd">the loop. The shots of the slices in a packet fill one TR.</span>
+<span class="sd">Each shot comprises slice-selective excitation, slice rephasing,</span>
+<span class="sd">slice-selective refocusing, the delay before the echo, a radial spoke and the</span>
+<span class="sd">delay before the next shot. Each spoke has its own waveform, constructed</span>
+<span class="sd">before the loop. Shots for all slices in a packet occupy one TR.</span>
 <span class="sd">"""</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">math</span>

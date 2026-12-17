@@ -465,9 +465,9 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">ReceiveNoise</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Complex Gaussian noise added to every sample, correlated between channels by ``covariance``.</span>
 
-<span class="sd">    Readout ``at`` of a scan always receives the same noise for a given</span>
-<span class="sd">    ``seed``, so a readout acquired twice is acquired alike. ``std`` is that</span>
-<span class="sd">    of a channel whose covariance diagonal is one.</span>
+<span class="sd">    For a fixed seed, repeated simulation of the same indexed readout ``at`` produces</span>
+<span class="sd">    identical noise. The parameter ``std`` specifies the standard deviation for a channel</span>
+<span class="sd">    of unit covariance diagonal.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -521,14 +521,13 @@
         <span class="n">gains</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">seed</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ReceiveNoise</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return the noise of the tissue's receive array loaded by the tissue.</span>
+<span class="w">        </span><span class="sd">"""Construct a receiver noise model with sample-induced channel covariance.</span>
 
-<span class="sd">        The sample term of channels ``i`` and ``j`` is the overlap of their</span>
-<span class="sd">        sensitivities over the entries holding protons, ``sum conj(S_i) S_j``,</span>
-<span class="sd">        each entry taken as conducting alike. Each channel adds its own coil</span>
-<span class="sd">        noise, ``coil_noise`` times the mean sample variance, and is scaled by</span>
-<span class="sd">        its preamplifier gain. The covariance is scaled to a mean diagonal of</span>
-<span class="sd">        one.</span>
+<span class="sd">        Compute covariance between channels ``i`` and ``j`` from sensitivity overlap ``sum</span>
+<span class="sd">        conj(S_i) S_j`` over proton-containing tissue entries, assuming uniform</span>
+<span class="sd">        conductivity across entries. Add independent coil noise with variance</span>
+<span class="sd">        ``coil_noise`` times the mean sample variance, apply per-channel preamplifier</span>
+<span class="sd">        gains, then normalize the covariance to unit mean diagonal.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -584,7 +583,7 @@
 <div class="viewcode-block" id="ReceiveNoise.readouts">
 <a class="viewcode-back" href="../../../generated/pulserver.virtual.ReceiveNoise.readouts.html#pulserver.virtual.ReceiveNoise.readouts">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">readouts</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">count</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">samples</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">"""Return ``count`` noise-only readouts of ``samples`` each, as a noise scan acquires them, apart from any readout of the scan.</span>
+<span class="w">        </span><span class="sd">"""Return ``count`` noise-only acquisitions of ``samples`` each, independent of the imaging readouts.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>

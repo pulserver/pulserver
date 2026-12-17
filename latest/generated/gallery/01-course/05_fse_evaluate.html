@@ -541,20 +541,20 @@ to download the full example code.</p>
 <span id="sphx-glr-generated-gallery-01-course-05-fse-evaluate-py"></span><h1>5. 3D FSE with an approximate evaluate()<a class="headerlink" href="#d-fse-with-an-approximate-evaluate" title="Link to this heading">#</a></h1>
 <a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/pulserver/blob/gh-pages/latest/_colab/01-course/05_fse_evaluate.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
 </a>
-<p>In lesson 3 <code class="docutils literal notranslate"><span class="pre">evaluate()</span></code> designed one TR of a gradient echo and counted
-the rest. In a 3D fast spin echo with variable refocusing angles, a TR
-contains an entire echo train. Optimizing the refocusing angles takes too
-long to repeat for every protocol edit.</p>
-<p>Instead, construct a computationally efficient evaluation that preserves
-timing and other quantities exactly where possible, and uses conservative
-bounds otherwise.</p>
+<p>Lesson 3 evaluated a gradient-echo protocol from a representative
+repetition. In 3D fast spin echo with variable refocusing angles, a
+repetition contains an entire echo train, and optimizing its refocusing
+angles for every protocol edit is computationally expensive.</p>
+<p>Instead, construct an efficient evaluation that preserves timing and other
+quantities exactly where possible, and supplies conservative bounds for
+hardware estimates when exact values are unavailable.</p>
 <p><strong>Learning objectives</strong></p>
 <ul class="simple">
-<li><p>See why one fitted echo train is too slow for <code class="docutils literal notranslate"><span class="pre">evaluate()</span></code>.</p></li>
-<li><p>Split what an evaluation reports into what each piece needs: timing,
-gradients, RF energy, effective TE.</p></li>
-<li><p>Replace the train by cheaper designs that give each piece exactly, or
-bound it from above.</p></li>
+<li><p>Measure the cost of generating one fitted echo train.</p></li>
+<li><p>Identify the waveform and signal properties required to estimate timing,
+gradient response, RF energy and effective TE.</p></li>
+<li><p>Construct inexpensive representative designs that preserve these
+properties exactly or provide conservative bounds.</p></li>
 <li><p>Check the approximations against the generated scan.</p></li>
 </ul>
 <p>Previous: <a class="reference internal" href="04_scanner_representation.html"><span class="doc">4. Safety checks and PulSeg representation</span></a>. Next:
@@ -562,18 +562,19 @@ bound it from above.</p></li>
 back.</p>
 <section id="the-sequence">
 <h2>The sequence<a class="headerlink" href="#the-sequence" title="Link to this heading">#</a></h2>
-<p>The sequence function is pypulseqpp’s <code class="docutils literal notranslate"><span class="pre">fse3d</span></code>: a 3D fast spin echo, one
-echo train per TR, each echo one <span class="math notranslate nohighlight">\((k_y, k_z)\)</span> view. Here it plays a
-Busse train (Busse et al., MRM 2006): after a few startup echoes, the
-refocusing angles drop from the maximum to a minimum and rise towards a
-centre angle, so the signal along the train stays flat and the
-point-spread function stays narrow over long trains, at a fraction of the
-SAR of 180° pulses. pypulseqpp finds the angles with an inverse
-extended-phase-graph solve, then refines them with a fit through blochsim’s
+<p>The pypulseqpp <code class="docutils literal notranslate"><span class="pre">fse3d</span></code> sequence acquires a 3D fast spin echo with
+one echo train per TR and one <span class="math notranslate nohighlight">\((k_y, k_z)\)</span> view per acquired echo.
+This example uses Busse refocusing angle modulation (Busse et al., MRM
+2006). After the startup echoes, refocusing angles decrease from the
+maximum to a minimum and then increase towards the centre angle. This
+maintains a relatively uniform signal through the train and limits
+point-spread-function broadening, with reduced SAR compared with a train
+of 180° pulses. Pypulseqpp determines the angles with an inverse
+extended-phase-graph (EPG) calculation and refines them using blochsim’s
 differentiable EPG simulation.</p>
-<p>The system is lesson 1’s GE limits. The plugin fixes what the operator does
-not edit, by name: full sampling, its calibration region, and the startup
-echoes of the Busse train, at the shipped plugin’s defaults.</p>
+<p>The system uses the same GE scanner limits as lesson 1. Sampling, the
+calibration region and the number of Busse startup echoes are fixed at the
+shipped plugin’s defaults rather than exposed as editable parameters.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="kn">import</span><span class="w"> </span><span class="nn">functools</span><span class="w">
 </span><span class="kn">import</span><span class="w"> </span><span class="nn">time</span><span class="w">
 </span><span class="w">
@@ -607,25 +608,25 @@ echoes of the Busse train, at the shipped plugin’s defaults.</p>
 </span>    <span class="o">*</span><span class="o">*</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">SAMPLING</span></a><span class="p">,</span><span class="w">
 </span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<p>One echo train, as <code class="docutils literal notranslate"><span class="pre">generate()</span></code> designs it: the default protocol, a
-1 mm isotropic brain volume with 45 acquired echoes per train, reduced to
-the views of a single train.</p>
+<p>Measure the generation latency for a single fitted echo train, as in
+<code class="docutils literal notranslate"><span class="pre">generate()</span></code>. The default protocol prescribes a 1 mm isotropic brain
+volume and 45 acquired echoes per train; only one train’s views are retained.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="float"><span class="n">start</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-time sphx-glr-backref-type-py-function reference external" href="https://docs.python.org/3/library/time.html#time.perf_counter" title="time.perf_counter"><span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span></a><span class="p">(</span><span class="p">)</span><span class="w">
 </span><a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.html#pypulseqpp.Sequence" title="pypulseqpp.Sequence"><span class="n">train</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-functools sphx-glr-backref-type-py-function reference external" href="https://docs.python.org/3/library/functools.html#functools.partial" title="functools.partial"><span class="n">busse</span></a><span class="p">(</span><a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Opts.html#pypulseqpp.Opts" title="pypulseqpp.Opts"><span class="n">system</span></a><span class="p">,</span> <span class="n">n_dummy</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">ry</span><span class="o">=</span><span class="mi">240</span><span class="p">,</span> <span class="n">rz</span><span class="o">=</span><span class="mi">240</span><span class="p">,</span> <span class="n">n_acs_y</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">n_acs_z</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span><span class="w">
 </span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="float"><span class="n">seconds</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-time sphx-glr-backref-type-py-function reference external" href="https://docs.python.org/3/library/time.html#time.perf_counter" title="time.perf_counter"><span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span></a><span class="p">(</span><span class="p">)</span> <span class="o">-</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="float"><span class="n">start</span></a><span class="w">
 </span><a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="numpy.ndarray"><span class="n">angles</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-function reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.asarray.html#numpy.asarray" title="numpy.asarray"><span class="n">np</span><span class="o">.</span><span class="n">asarray</span></a><span class="p">(</span><a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.html#pypulseqpp.Sequence" title="pypulseqpp.Sequence"><span class="n">train</span></a><span class="o">.</span><span class="n">definitions</span><span class="p">[</span><span class="s2">&quot;</span><span class="s2">RefocusingFlipAngles</span><span class="s2">&quot;</span><span class="p">]</span><span class="p">)</span><span class="w">
 </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="s2">one fitted train: </span><span class="si">{</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="float"><span class="n">seconds</span></a><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> s, </span><span class="si">{</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="int"><span class="n">angles</span><span class="o">.</span><span class="n">size</span></a><span class="si">}</span><span class="s2"> refocusing pulses</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<img src="../../../_images/sphx_glr_05_fse_evaluate_001.png" srcset="../../../_images/sphx_glr_05_fse_evaluate_001.png" alt="05 fse evaluate" class = "sphx-glr-single-img"/><div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>one fitted train: 7.4 s, 51 refocusing pulses
+<img src="../../../_images/sphx_glr_05_fse_evaluate_001.png" srcset="../../../_images/sphx_glr_05_fse_evaluate_001.png" alt="05 fse evaluate" class = "sphx-glr-single-img"/><div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>one fitted train: 9.9 s, 51 refocusing pulses
 </pre></div>
 </div>
-<p>That is one TR, and it takes seconds: far over the few tens of
-milliseconds an edit may take. Lesson 3’s recipe, design one TR, does not
-fit here.</p>
+<p>Generating even one fitted echo train takes seconds in this example,
+substantially longer than the target evaluation latency of tens of
+milliseconds. Designing one representative TR, as in lesson 3, is too slow.</p>
 </section>
 <section id="reported-values">
 <h2>Reported values<a class="headerlink" href="#reported-values" title="Link to this heading">#</a></h2>
-<p>Take apart what <code class="docutils literal notranslate"><span class="pre">evaluate()</span></code> reports, and what each piece depends on:</p>
+<p>The parameters reported by an evaluation depend on different waveform and signal properties:</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
 <tr class="row-odd"><th class="head"><p>Reported</p></th>
@@ -634,74 +635,80 @@ fit here.</p>
 </thead>
 <tbody>
 <tr class="row-even"><td><p>TR, scan time, echo spacing</p></td>
-<td><p>the durations of the pulses and gradients, not the angles</p></td>
+<td><p>pulse and gradient durations, not the refocusing angles</p></td>
 </tr>
 <tr class="row-odd"><td><p>nerve stimulation, slew rate</p></td>
-<td><p>the largest single gradients, at the edges of k-space</p></td>
+<td><p>the maximum gradient amplitudes at the edges of k-space</p></td>
 </tr>
 <tr class="row-even"><td><p>gradient heating</p></td>
-<td><p>the gradient energy of a train, which depends on its views</p></td>
+<td><p>gradient energy within a train, which depends on its views</p></td>
 </tr>
 <tr class="row-odd"><td><p>SAR, peak B1</p></td>
-<td><p>the RF energy of a train, and its largest angle</p></td>
+<td><p>RF pulse energy and maximum refocusing angle</p></td>
 </tr>
 <tr class="row-even"><td><p>effective TE</p></td>
-<td><p>the angles</p></td>
+<td><p>the refocusing angles</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p>Only the last two need the angles, and neither needs the fit:</p>
+<p>Only RF energy, peak B1 and effective TE depend on the refocusing angles
+here, and none requires the expensive fit:</p>
 <ol class="arabic simple">
-<li><p><strong>Timing and gradients: a constant train at the maximum angle.</strong> It has
-as many pulses as the Busse train, of the same shape and duration, so it
-lasts as long and plays the same gradients. Designed at the centre and
-edge views only, its gradients are the largest of the scan: they bound nerve stimulation and slew rate.</p></li>
-<li><p><strong>Effective TE and RF energy: the solve, without the fit.</strong> The
-inverse EPG solve alone gives the contrast-equivalent TE and the angles,
-whose root mean square is the RF energy of a train. The fit only refines
-the signal’s shape within that energy.</p></li>
-<li><p><strong>Gradient heating: the heaviest train.</strong> Heating follows the gradient
-energy of a whole train. A copy of the train of point 1 has its phase
-encodes rescaled to the views of the scan’s heaviest train, taken from
-the pypulseqpp sampling and ordering functions the scan is dealt with.
-pulserver’s tests check, for the shipped <code class="docutils literal notranslate"><span class="pre">fse3d</span></code> and <code class="docutils literal notranslate"><span class="pre">mprage3d</span></code>
-plugins, that this train carries the gradient energy of the heaviest
-train of the generated scan.</p></li>
+<li><p><strong>Timing and gradients: constant refocusing angle.</strong> Construct a train
+at the maximum refocusing angle, with the same number, shape and
+duration of pulses as in the Busse train. It preserves the timing and
+gradient waveforms. The central and outermost k-space views include the
+maximum encoding gradient amplitudes; use this design for preliminary
+nerve stimulation and slew-rate checks.</p></li>
+<li><p><strong>Effective TE and RF energy: EPG solution without fitting.</strong> The
+inverse EPG solution estimates the contrast-equivalent TE and determines
+the refocusing angles. For the same pulse shape and duration, the sum
+of squared angles is proportional to the RF energy of the train; the
+root-mean-square angle represents that energy for a fixed train length.
+The subsequent optimization refines the signal profile within that energy.</p></li>
+<li><p><strong>Gradient heating: highest-energy gradient train.</strong> Gradient heating
+depends on the energy of the entire train. Rescale the encoding
+gradients in a copy of the train from step 1 according to the views of
+the highest-gradient-energy train from the sequence function’s
+sampling and ordering algorithms. The shipped <code class="docutils literal notranslate"><span class="pre">fse3d</span></code> and
+<code class="docutils literal notranslate"><span class="pre">mprage3d</span></code> plugin tests verify the gradient energy against the
+highest-gradient-energy train in the generated scan.</p></li>
 </ol>
-<p>The scan time is counted from the views, as in lesson 3: whole trains,
-plus dummies.</p>
+<p>Scan time follows from the number of acquired views and the number of
+views per train, including dummy repetitions and the prescan, as in lesson 3.</p>
 </section>
 <section id="evaluate">
 <h2><code class="docutils literal notranslate"><span class="pre">evaluate()</span></code><a class="headerlink" href="#evaluate" title="Link to this heading">#</a></h2>
-<p>The plugin exposes the parameters an operator expects of a 3D FSE: TE (the
-effective TE), TR, echo train length, the matrix and the partitions, and the
-Busse maximum angle as the flip angle. The approximations are calls of the
-same function with different arguments.</p>
-<p>The train is designed at the centre and edge views of the phase- and
-partition-encoding axes only: <code class="docutils literal notranslate"><span class="pre">ry</span></code> and <code class="docutils literal notranslate"><span class="pre">rz</span></code> of half the matrix, no
-calibration lines and no partial Fourier. <code class="docutils literal notranslate"><span class="pre">heaviest_encoding</span></code> from
-<a class="reference internal" href="../../../api/tools.html"><span class="doc">pulserver.tools</span></a> rescales the phase encodes of a designed
-train to the views of the heaviest train of the scan.
-The RF layout is <code class="docutils literal notranslate"><span class="pre">RfLayout.from_sequence</span></code> the bounding train, its refocusing pulses
-rescaled to the Busse train’s RMS angle.</p>
+<p>The plugin exposes common 3D FSE parameters: the effective TE, TR,
+echo train length, matrix size, number of partitions and Busse maximum
+refocusing angle (as the console flip angle). The representative designs
+use the same sequence function with different arguments.</p>
+<p>For the constant-angle train, select the central and outermost views
+along the phase- and partition-encoding axes by setting <code class="docutils literal notranslate"><span class="pre">ry</span></code> and <code class="docutils literal notranslate"><span class="pre">rz</span></code>
+to half their respective matrix sizes, excluding calibration lines and
+partial Fourier. Rescale the encoding gradients with
+<a class="reference internal" href="../../pulserver.tools.heaviest_encoding.html#pulserver.tools.heaviest_encoding" title="pulserver.tools.heaviest_encoding"><code class="xref py py-func docutils literal notranslate"><span class="pre">heaviest_encoding()</span></code></a>
+(<a class="reference internal" href="../../../api/tools.html"><span class="doc">pulserver.tools</span></a>) to estimate the maximum
+gradient energy. Construct the RF layout from the constant-angle train using
+<code class="docutils literal notranslate"><span class="pre">RfLayout.from_sequence</span></code>, rescaling refocusing pulses to the RMS angle
+of the Busse train while retaining one pulse at the maximum angle.</p>
 <section id="gradient-heating-of-the-heaviest-train">
 <h3>Gradient heating of the heaviest train<a class="headerlink" href="#gradient-heating-of-the-heaviest-train" title="Link to this heading">#</a></h3>
-<p>The evaluation designs one train, at the centre partition. Its phase and
-partition encodes are the smallest of the scan, so a gradient layout taken
-from it underestimates the gradient heating of the full scan, whose edge
-partitions play the largest encodes.
-<a class="reference internal" href="../../pulserver.tools.heaviest_encoding.html#pulserver.tools.heaviest_encoding" title="pulserver.tools.heaviest_encoding"><code class="xref py py-func docutils literal notranslate"><span class="pre">heaviest_encoding()</span></code></a> fixes this without designing more
-trains: it takes a copy of the designed train and rescales its y and z encode
-events to the views of the scan’s heaviest train, the one with the most
-gradient energy. The gradient layout of that copy matches the full scan. The
-plugin calls it in one commented line, below.</p>
-<p>The views of every train come from pypulseqpp’s own sampling and ordering
-functions, the ones <code class="docutils literal notranslate"><span class="pre">fse3d</span></code> deals the scan with: the Cartesian sampling
-of the plane (<a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.make_cartesian_plane_sampling.html#pypulseqpp.make_cartesian_plane_sampling" title="(in pypulseqpp latest)"><code class="xref py py-func docutils literal notranslate"><span class="pre">pypulseqpp.make_cartesian_plane_sampling()</span></code></a>), then the
-views dealt into trains in pseudo-centric order around the Busse centre
-echo (<a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.make_view_trains.html#pypulseqpp.make_view_trains" title="(in pypulseqpp latest)"><code class="xref py py-func docutils literal notranslate"><span class="pre">pypulseqpp.make_view_trains()</span></code></a>), after the startup echoes,
-which encode nothing.</p>
+<p>A train limited to central views underestimates the maximum gradient
+energy in the scan, since the outer partitions require larger phase- and
+partition-encoding gradient amplitudes.
+<a class="reference internal" href="../../pulserver.tools.heaviest_encoding.html#pulserver.tools.heaviest_encoding" title="pulserver.tools.heaviest_encoding"><code class="xref py py-func docutils literal notranslate"><span class="pre">heaviest_encoding()</span></code></a> determines the
+highest-gradient-energy train among the full scan’s views. It rescales
+the y and z encoding events in a copy of the representative train,
+without generating the complete scan. This copy supplies the gradient
+layout.</p>
+<p>The full view ordering is determined by the same pypulseqpp functions as
+<code class="docutils literal notranslate"><span class="pre">fse3d</span></code>: Cartesian plane sampling
+(<a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.make_cartesian_plane_sampling.html#pypulseqpp.make_cartesian_plane_sampling" title="(in pypulseqpp latest)"><code class="xref py py-func docutils literal notranslate"><span class="pre">pypulseqpp.make_cartesian_plane_sampling()</span></code></a>), followed by
+pseudo-centric ordering around the Busse centre echo
+(<a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.make_view_trains.html#pypulseqpp.make_view_trains" title="(in pypulseqpp latest)"><code class="xref py py-func docutils literal notranslate"><span class="pre">pypulseqpp.make_view_trains()</span></code></a>). Startup echoes have no spatial
+encoding and precede the acquired views.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="k">def</span><span class="w"> </span><span class="nf">train_views</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="n">centre_echo</span><span class="p">)</span><span class="p">:</span><span class="w">
 </span>    <span class="n">n_y</span><span class="p">,</span> <span class="n">n_z</span><span class="p">,</span> <span class="n">etl</span> <span class="o">=</span> <span class="n">args</span><span class="p">[</span><span class="s2">&quot;</span><span class="s2">n_y</span><span class="s2">&quot;</span><span class="p">]</span><span class="p">,</span> <span class="n">args</span><span class="p">[</span><span class="s2">&quot;</span><span class="s2">n_z</span><span class="s2">&quot;</span><span class="p">]</span><span class="p">,</span> <span class="n">args</span><span class="p">[</span><span class="s2">&quot;</span><span class="s2">etl</span><span class="s2">&quot;</span><span class="p">]</span><span class="w">
 </span>    <span class="n">calibrating</span><span class="p">,</span> <span class="n">imaging</span> <span class="o">=</span> <a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-function reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.make_cartesian_plane_sampling.html#pypulseqpp.make_cartesian_plane_sampling" title="pypulseqpp.make_cartesian_plane_sampling"><span class="n">pp</span><span class="o">.</span><span class="n">make_cartesian_plane_sampling</span></a><span class="p">(</span><span class="w">
@@ -872,15 +879,15 @@ which encode nothing.</p>
 </section>
 <section id="same-answers-as-the-shipped-plugin">
 <h2>Same answers as the shipped plugin<a class="headerlink" href="#same-answers-as-the-shipped-plugin" title="Link to this heading">#</a></h2>
-<p>The shipped <code class="docutils literal notranslate"><span class="pre">fse3d</span></code> plugin is this one with more entries (resolution,
-acceleration, partial Fourier, Busse angles, view orders, wave-CAIPI). Its
-replies on the virtual console of lesson 1 match this plugin’s for the
-entries both have; the shipped plugin states the partitions by their
-thickness, so the edits keep the 160 mm slab of <code class="docutils literal notranslate"><span class="pre">fse3d</span></code>. TR and scan
-time agree exactly. The effective TE differs by a millisecond or two: the
-console designs within the gradient limits it derives for the
-prescription, which lengthen the echo spacing the Busse solve works with,
-while this page designs at the full limits of <code class="docutils literal notranslate"><span class="pre">system</span></code>.</p>
+<p>The shipped <code class="docutils literal notranslate"><span class="pre">fse3d</span></code> plugin exposes additional parameters for resolution,
+acceleration, partial Fourier, Busse angles, view ordering and wave-CAIPI.
+Compare its replies, through the virtual console from lesson 1, with
+this example for the parameters shared by both plugins. The shipped
+plugin specifies partition thickness rather than count; the edits retain
+the 160 mm slab. TR and scan time agree exactly. Effective TE differs by a
+millisecond or two because the console derives gradient limits for the
+spatial prescription, increasing the echo spacing used in the Busse
+solution relative to the full limits of <code class="docutils literal notranslate"><span class="pre">system</span></code> used here.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span><span class="w">
 </span><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <a class="sphx-glr-backref-module-pathlib sphx-glr-backref-type-py-class reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="pathlib.Path"><span class="n">Path</span></a><span class="w">
 </span><span class="w">
@@ -934,7 +941,7 @@ ny 96, nslices 64, etl 32, TE 45000: TR and scan time same as shipped: True; TE 
 </section>
 <section id="latency">
 <h2>Latency<a class="headerlink" href="#latency" title="Link to this heading">#</a></h2>
-<p>An edit of the TE, as the operator makes it:</p>
+<p>Measure the latency of protocol evaluation for a change in effective TE:</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="float"><span class="n">start</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-time sphx-glr-backref-type-py-function reference external" href="https://docs.python.org/3/library/time.html#time.perf_counter" title="time.perf_counter"><span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span></a><span class="p">(</span><span class="p">)</span><span class="w">
 </span><span class="n">validation</span> <span class="o">=</span> <a class="sphx-glr-backref-module-pulserver-design sphx-glr-backref-type-py-method reference internal" href="../../pulserver.design.SequencePlugin.validate.html#pulserver.design.SequencePlugin.validate" title="pulserver.design.SequencePlugin.validate"><span class="n">plugin</span><span class="o">.</span><span class="n">validate</span></a><span class="p">(</span><a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Opts.html#pypulseqpp.Opts" title="pypulseqpp.Opts"><span class="n">system</span></a><span class="p">,</span> <span class="p">{</span><a class="sphx-glr-backref-module-pulserver-protocol-UIParam sphx-glr-backref-type-py-attribute reference internal" href="../../pulserver.protocol.UIParam.TE.html#pulserver.protocol.UIParam.TE" title="pulserver.protocol.UIParam.TE"><span class="n">UIParam</span><span class="o">.</span><span class="n">TE</span></a><span class="p">:</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="int"><span class="n">TEPreset</span><span class="o">.</span><span class="n">MINIMUM</span><span class="o">.</span><span class="n">value</span></a><span class="p">}</span><span class="p">)</span><span class="w">
 </span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="float"><span class="n">milliseconds</span></a> <span class="o">=</span> <span class="mf">1e3</span> <span class="o">*</span> <span class="p">(</span><a class="sphx-glr-backref-module-time sphx-glr-backref-type-py-function reference external" href="https://docs.python.org/3/library/time.html#time.perf_counter" title="time.perf_counter"><span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span></a><span class="p">(</span><span class="p">)</span> <span class="o">-</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="float"><span class="n">start</span></a><span class="p">)</span><span class="w">
@@ -946,25 +953,27 @@ ny 96, nslices 64, etl 32, TE 45000: TR and scan time same as shipped: True; TE 
 </span>    <span class="sa">f</span><span class="s2">&quot;</span><span class="s2">scan time </span><span class="si">{</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="float"><span class="n">validation</span><span class="o">.</span><span class="n">duration</span></a><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">60</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> min</span><span class="s2">&quot;</span><span class="w">
 </span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>validate: 90 ms, valid: True
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>validate: 126 ms, valid: True
 TE 53.8 ms, TR 1800 ms, echo spacing 4.39 ms, scan time 30.3 min
 </pre></div>
 </div>
-<p>A fraction of the fitted train’s time, for a protocol whose scan lasts
-more than half an hour: two short designs and some arithmetic. The
-largest share of a first call is dealing every train’s views to find the
-heaviest; the scanner’s warm design server keeps that train for the edits
-after it, as long as matrix, train length and sampling stay the same, so a
-TE or TR edit pays only the designs. The shipped <code class="docutils literal notranslate"><span class="pre">fse3d</span></code> plugin keeps the
-solve the same way, with <a class="reference internal" href="../../pulserver.tools.memoized.html#pulserver.tools.memoized" title="pulserver.tools.memoized"><code class="xref py py-func docutils literal notranslate"><span class="pre">pulserver.tools.memoized()</span></code></a>: its angles depend
-on no TR, so one solve serves every TR the operator tries.</p>
+<p>The evaluation takes a fraction of the fitted train’s generation time,
+even for a scan lasting over half an hour. Its main operations are two
+short representative designs and calculations over the view ordering.
+The first call is dominated by determining the train of maximum gradient
+energy. The warm design server caches that train while the relevant
+sampling, train length and ordering parameters remain unchanged.
+Subsequent compatible evaluations avoid recomputing the train selection.
+The shipped <code class="docutils literal notranslate"><span class="pre">fse3d</span></code> plugin similarly caches the Busse solution using
+<a class="reference internal" href="../../pulserver.tools.memoized.html#pulserver.tools.memoized" title="pulserver.tools.memoized"><code class="xref py py-func docutils literal notranslate"><span class="pre">pulserver.tools.memoized()</span></code></a>, since the refocusing angles are independent
+of TR.</p>
 </section>
 <section id="optional-values-for-the-console-report">
 <h2>Optional values for the console report<a class="headerlink" href="#optional-values-for-the-console-report" title="Link to this heading">#</a></h2>
-<p>Besides the protocol, the scan time and the layouts, an
-<a class="reference internal" href="../../pulserver.design.Evaluation.html#pulserver.design.Evaluation" title="pulserver.design.Evaluation"><code class="xref py py-class docutils literal notranslate"><span class="pre">Evaluation</span></code></a> takes a few optional values that the
-console only displays, next to the protocol, as a product sequence reports
-them. None of them changes the scan:</p>
+<p>In addition to the resolved protocol, estimated scan time and layouts,
+<a class="reference internal" href="../../pulserver.design.Evaluation.html#pulserver.design.Evaluation" title="pulserver.design.Evaluation"><code class="xref py py-class docutils literal notranslate"><span class="pre">Evaluation</span></code></a> accepts optional display values.
+They provide additional protocol information at the console without
+modifying sequence generation:</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">echo_spacing</span></code>, in s: the spacing of the echoes of a train (FSE, EPI);</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">pixel_bandwidth</span></code>, in Hz: the receive bandwidth across one pixel, for a
@@ -974,10 +983,10 @@ one;</p></li>
 volume TR of an fMRI run;</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">info</span></code>: a note shown with a valid protocol.</p></li>
 </ul>
-<p>Left out, they are not shown. This plugin reports the echo spacing, read
-from the <code class="docutils literal notranslate"><span class="pre">EchoSpacing</span></code> definition of the bounding train, whose timing is
-the scan’s. The reply carries the first three in <code class="docutils literal notranslate"><span class="pre">validation.display</span></code>,
-the note in <code class="docutils literal notranslate"><span class="pre">validation.info</span></code>:</p>
+<p>Omitted values are not displayed. This plugin obtains echo spacing from
+the <code class="docutils literal notranslate"><span class="pre">EchoSpacing</span></code> definition of the representative train, whose timing
+matches the complete design. The three numerical fields appear in
+<code class="docutils literal notranslate"><span class="pre">validation.display</span></code>; the note appears in <code class="docutils literal notranslate"><span class="pre">validation.info</span></code>:</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="s2">echo spacing on the console: </span><span class="si">{</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="float"><span class="n">validation</span><span class="o">.</span><span class="n">display</span><span class="o">.</span><span class="n">echo_spacing</span></a><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">1e3</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> ms</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
 <div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>echo spacing on the console: 4.39 ms
@@ -986,10 +995,10 @@ the note in <code class="docutils literal notranslate"><span class="pre">validat
 </section>
 <section id="evaluation-against-the-generated-design">
 <h2>Evaluation against the generated design<a class="headerlink" href="#evaluation-against-the-generated-design" title="Link to this heading">#</a></h2>
-<p>An approximate evaluation is valid only if it is exact or errs on the
-safe side. Check each piece against the scan <code class="docutils literal notranslate"><span class="pre">generate()</span></code> writes. A
-smaller protocol keeps the full design short enough for this page: 96 by
-64 views, 32 echoes per train.</p>
+<p>Check each approximation against the sequence from <code class="docutils literal notranslate"><span class="pre">generate()</span></code>.
+Timing estimates should be accurate, and the inputs used for hardware
+estimates should be conservative. A reduced protocol limits the generation
+time of this example to 96 by 64 views with 32 acquired echoes per train.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">request</span></a> <span class="o">=</span> <span class="p">{</span><span class="w">
 </span>    <a class="sphx-glr-backref-module-pulserver-protocol-UIParam sphx-glr-backref-type-py-attribute reference internal" href="../../pulserver.protocol.UIParam.NY.html#pulserver.protocol.UIParam.NY" title="pulserver.protocol.UIParam.NY"><span class="n">UIParam</span><span class="o">.</span><span class="n">NY</span></a><span class="p">:</span> <span class="mi">96</span><span class="p">,</span><span class="w">
 </span>    <a class="sphx-glr-backref-module-pulserver-protocol-UIParam sphx-glr-backref-type-py-attribute reference internal" href="../../pulserver.protocol.UIParam.NSLICES.html#pulserver.protocol.UIParam.NSLICES" title="pulserver.protocol.UIParam.NSLICES"><span class="n">UIParam</span><span class="o">.</span><span class="n">NSLICES</span></a><span class="p">:</span> <span class="mi">64</span><span class="p">,</span><span class="w">
@@ -1019,13 +1028,15 @@ TR:        evaluate 1800.0 ms, scan 1800.0 ms
 TE:        evaluate 41.60 ms, scan 41.70 ms
 </pre></div>
 </div>
-<p>Scan time and TR are exact: the constant train lasts as long as the Busse
-train, and the noise prescan is the one <code class="docutils literal notranslate"><span class="pre">generate()</span></code> writes. The effective TE agrees to a fraction of a millisecond: the fit
-reshapes the signal along the train but keeps its contrast-equivalent TE
-where the solve put it.</p>
-<p>The RF is a bound. The scanner computes SAR from the RF layout’s energy,
-its pulses at the solve’s RMS angle; the fitted angles the scan plays
-carry no more:</p>
+<p>TR and scan time agree because the constant-angle and Busse trains have the
+same duration and both calculations include the same noise prescan.
+Effective TE agrees to within a fraction of a millisecond: the optimization
+refines the signal profile along the train while approximately preserving
+the contrast-equivalent TE of the EPG solution.</p>
+<p>The RF layout is constructed conservatively. Compare the RMS angle of the
+unfitted solution with that of the fitted train; for the same pulse shape,
+duration and count, their squared RMS angles are proportional to the
+refocusing RF energy:</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">centre</span></a> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;</span><span class="s2">ry</span><span class="s2">&quot;</span><span class="p">:</span> <span class="mi">96</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">rz</span><span class="s2">&quot;</span><span class="p">:</span> <span class="mi">64</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">n_acs_y</span><span class="s2">&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">n_acs_z</span><span class="s2">&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">}</span><span class="w">
 </span><a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.html#pypulseqpp.Sequence" title="pypulseqpp.Sequence"><span class="n">solve</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-functools sphx-glr-backref-type-py-function reference external" href="https://docs.python.org/3/library/functools.html#functools.partial" title="functools.partial"><span class="n">busse</span></a><span class="p">(</span><a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Opts.html#pypulseqpp.Opts" title="pypulseqpp.Opts"><span class="n">system</span></a><span class="p">,</span> <span class="n">n_y</span><span class="o">=</span><span class="mi">96</span><span class="p">,</span> <span class="n">n_z</span><span class="o">=</span><span class="mi">64</span><span class="p">,</span> <span class="n">etl</span><span class="o">=</span><span class="mi">32</span><span class="p">,</span> <span class="n">n_dummy</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">busse_optimize</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="o">*</span><span class="o">*</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">centre</span></a><span class="p">)</span><span class="w">
 </span><a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="numpy.ndarray"><span class="n">unfitted</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-function reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.asarray.html#numpy.asarray" title="numpy.asarray"><span class="n">np</span><span class="o">.</span><span class="n">asarray</span></a><span class="p">(</span><a class="sphx-glr-backref-module-pypulseqpp sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.html#pypulseqpp.Sequence" title="pypulseqpp.Sequence"><span class="n">solve</span></a><span class="o">.</span><span class="n">definitions</span><span class="p">[</span><span class="s2">&quot;</span><span class="s2">RefocusingFlipAngles</span><span class="s2">&quot;</span><span class="p">]</span><span class="p">)</span><span class="w">
@@ -1037,15 +1048,17 @@ carry no more:</p>
 RMS refocusing angle, scan (fitted): 64.2°
 </pre></div>
 </div>
-<p>The fit lowers the angles and keeps their energy within the solve’s, so the
-SAR the scanner previews is never below what plays. The largest angle is the maximum the operator typed in both.</p>
+<p>In this comparison, the fitted RMS refocusing angle does not exceed that of
+the unfitted solution, and both use the same prescribed maximum angle.
+The evaluation layout is intended to provide a conservative RF estimate;
+the scanner still checks the generated design.</p>
 </section>
 <section id="exercise">
 <h2>Exercise<a class="headerlink" href="#exercise" title="Link to this heading">#</a></h2>
-<p>The constant train is designed at the centre and edge views only. Design
-it again at the views of a full train (<code class="docutils literal notranslate"><span class="pre">ry</span></code> and <code class="docutils literal notranslate"><span class="pre">rz</span></code> of the sampling, with its calibration lines) and compare the
-largest gradient of the two with <code class="docutils literal notranslate"><span class="pre">seq.waveforms()</span></code>. Which one bounds the
-scan’s nerve stimulation, and why is the cheaper one enough?</p>
+<p>Generate a second constant-angle train with the full sampling factors
+(<code class="docutils literal notranslate"><span class="pre">ry</span></code>, <code class="docutils literal notranslate"><span class="pre">rz</span></code>) and calibration lines. Use <code class="docutils literal notranslate"><span class="pre">seq.waveforms()</span></code> to
+compare the maximum gradient amplitudes with those of the representative
+train. Relate the comparison to the preliminary nerve stimulation check.</p>
 </section>
 <section id="options">
 <h2>Options<a class="headerlink" href="#options" title="Link to this heading">#</a></h2>
@@ -1056,13 +1069,14 @@ entries are rejected.</p>
 <p>%%
 Diffusion tables in the sequence
 ——————————–</p>
-<p>A diffusion sequence plays a table of b-values and directions from a file.
-The console sends the table number (<code class="docutils literal notranslate"><span class="pre">UIParam.DIFFUSION_TABLE</span></code>), the largest
-b-value (<code class="docutils literal notranslate"><span class="pre">UIParam.DIFFUSION_BVALUES</span></code>) and the number of directions
-(<code class="docutils literal notranslate"><span class="pre">UIParam.DIFFUSION_DIRECTIONS</span></code>). The sequence function maps the number to a
-path with site constants and records it with
-<a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.io.set_diffusion_table.html#pypulseqpp.io.set_diffusion_table" title="(in pypulseqpp latest)"><code class="xref py py-func docutils literal notranslate"><span class="pre">pypulseqpp.io.set_diffusion_table()</span></code></a>; the proxy reads the same file for
-the reconstruction (<a class="reference internal" href="06_reconstruction_plugin.html#offline-reconstruction"><span class="std std-ref">Offline reconstruction</span></a>).</p>
+<p>A diffusion sequence can obtain its b-values and gradient directions
+from a diffusion table. The console sends the table number
+(<code class="docutils literal notranslate"><span class="pre">UIParam.DIFFUSION_TABLE</span></code>), maximum b-value
+(<code class="docutils literal notranslate"><span class="pre">UIParam.DIFFUSION_BVALUES</span></code>) and number of directions
+(<code class="docutils literal notranslate"><span class="pre">UIParam.DIFFUSION_DIRECTIONS</span></code>). The sequence function maps the table
+number to a file path using site-specific constants and records that file
+through <a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.io.set_diffusion_table.html#pypulseqpp.io.set_diffusion_table" title="(in pypulseqpp latest)"><code class="xref py py-func docutils literal notranslate"><span class="pre">pypulseqpp.io.set_diffusion_table()</span></code></a>. The proxy reads the
+same file during MRD enrichment (<a class="reference internal" href="06_reconstruction_plugin.html#offline-reconstruction"><span class="std std-ref">Offline reconstruction</span></a>).</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span class="kn">import</span><span class="w"> </span><span class="nn">os</span><span class="w">
 </span><span class="w">
 </span><span class="kn">import</span><span class="w"> </span><span class="nn">pypulseqpp</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pp</span><span class="w">
@@ -1099,10 +1113,11 @@ logical gradient frame and rotate with the spatial prescription.</p>
 </section>
 <section id="configuration-keys">
 <h2>Configuration keys<a class="headerlink" href="#configuration-keys" title="Link to this heading">#</a></h2>
-<p>Some settings go to the interpreter without a console widget: it reads them
-once while setting the scan up and never sends them back. They are
-<a class="reference internal" href="../../pulserver.protocol.ConfigKey.html#pulserver.protocol.ConfigKey" title="pulserver.protocol.ConfigKey"><code class="xref py py-class docutils literal notranslate"><span class="pre">ConfigKey</span></code></a> entries whose value is the <code class="docutils literal notranslate"><span class="pre">int</span></code>
-itself. A 3D FSE asks for SAR burst limits this way:</p>
+<p>Configuration keys pass settings to the interpreter without an editable
+console parameter. The interpreter reads them during setup and does not
+return them in subsequent protocol requests. A
+<a class="reference internal" href="../../pulserver.protocol.ConfigKey.html#pulserver.protocol.ConfigKey" title="pulserver.protocol.ConfigKey"><code class="xref py py-class docutils literal notranslate"><span class="pre">ConfigKey</span></code></a> entry contains a literal integer value.
+For example, the 3D FSE plugin requests SAR burst mode:</p>
 <div class="highlight-pycon notranslate"><div class="highlight"><pre><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">pulserver</span><span class="nn">.</span><span class="nn">protocol</span><span class="w"> </span><span class="kn">import</span> <span class="n">ConfigKey</span><span class="w">
 </span><span class="gp">&gt;&gt;&gt; </span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">entries</span></a> <span class="o">=</span> <span class="p">{</span><a class="sphx-glr-backref-module-pulserver-protocol sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../pulserver.protocol.ConfigKey.html#pulserver.protocol.ConfigKey" title="pulserver.protocol.ConfigKey"><span class="n">ConfigKey</span><span class="o">.</span><span class="n">ENABLE_SAR_BURST_MODE</span></a><span class="p">:</span> <span class="mi">1</span><span class="p">}</span><span class="w">
 </span><span class="gp">&gt;&gt;&gt; </span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><a class="sphx-glr-backref-module-pulserver-protocol sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../pulserver.protocol.ConfigKey.html#pulserver.protocol.ConfigKey" title="pulserver.protocol.ConfigKey"><span class="n">ConfigKey</span><span class="o">.</span><span class="n">ENABLE_SAR_BURST_MODE</span></a><span class="si">}</span><span class="s2">&quot;</span><span class="w">
@@ -1112,13 +1127,15 @@ itself. A 3D FSE asks for SAR burst limits this way:</p>
 <section id="take-home">
 <h2>Take-home<a class="headerlink" href="#take-home" title="Link to this heading">#</a></h2>
 <ul class="simple">
-<li><p>When one TR is too slow to design, do not design it: split what
-<code class="docutils literal notranslate"><span class="pre">evaluate()</span></code> reports by what each piece depends on.</p></li>
-<li><p>Durations and gradients rarely depend on the expensive part (here the
-angles): design a cheaper stand-in with the same timing and gradients.</p></li>
-<li><p>What does depend on it (TE, RF energy): take the fast part of the
-computation, and make sure it is exact or bounds the scan from above.</p></li>
-<li><p>Check every approximation against <code class="docutils literal notranslate"><span class="pre">generate()</span></code>, in a test.</p></li>
+<li><p>If generating one TR is too expensive, identify the waveform and signal
+properties needed for each evaluated quantity.</p></li>
+<li><p>When timing and gradient waveforms are independent of strongly
+computationally intensive optimization, use a representative design
+that preserves those quantities.</p></li>
+<li><p>For quantities that depend on the optimization (here effective TE and RF
+energy), use the preliminary computation and verify its accuracy or
+the conservativeness of the bound.</p></li>
+<li><p>Compare evaluated quantities with <code class="docutils literal notranslate"><span class="pre">generate()</span></code> in plugin tests.</p></li>
 </ul>
 </section>
 <section id="task-statement">
@@ -1149,7 +1166,7 @@ millisecond, and that the scan's RMS angle does not exceed the preview's.
 <li><p><a class="reference internal" href="../../pulserver.design.Evaluation.html#pulserver.design.Evaluation" title="pulserver.design.Evaluation"><code class="xref py py-class docutils literal notranslate"><span class="pre">Evaluation</span></code></a>, <a class="reference internal" href="../../pulserver.design.RfLayout.html#pulserver.design.RfLayout" title="pulserver.design.RfLayout"><code class="xref py py-class docutils literal notranslate"><span class="pre">RfLayout</span></code></a>, <a class="reference internal" href="../../pulserver.design.GradLayout.html#pulserver.design.GradLayout" title="pulserver.design.GradLayout"><code class="xref py py-class docutils literal notranslate"><span class="pre">GradLayout</span></code></a> and <a class="reference internal" href="../../pulserver.design.GradRepetition.html#pulserver.design.GradRepetition" title="pulserver.design.GradRepetition"><code class="xref py py-class docutils literal notranslate"><span class="pre">GradRepetition</span></code></a>.</p></li>
 <li><p><a class="reference internal" href="../../../api/design.html"><span class="doc">Sequence plugins</span></a> for sequence plugin hooks and timing interfaces; <a class="reference internal" href="../../pulserver.protocol.ConfigKey.html#pulserver.protocol.ConfigKey" title="pulserver.protocol.ConfigKey"><code class="xref py py-class docutils literal notranslate"><span class="pre">ConfigKey</span></code></a> for interpreter configuration.</p></li>
 </ul>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 13.728 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 18.458 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-generated-gallery-01-course-05-fse-evaluate-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../../_downloads/c80978afb93aa340fc7abadee32e5a34/05_fse_evaluate.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">05_fse_evaluate.ipynb</span></code></a></p>

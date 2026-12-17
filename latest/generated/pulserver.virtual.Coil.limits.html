@@ -520,7 +520,7 @@
 <dl class="py method">
 <dt class="sig sig-object py" id="pulserver.virtual.Coil.limits">
 <span class="sig-prename descclassname"><span class="pre">Coil.</span></span><span class="sig-name descname"><span class="pre">limits</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/virtual/_coils.html#Coil.limits"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.virtual.Coil.limits" title="Link to this definition">#</a></dt>
-<dd><p>Return the VOP entries of the check limits a design is made under in this coil.</p>
+<dd><p>Return the coil-specific VOP parameters for the design checks.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>Entries listed in Notes; empty unless the transmit maps
@@ -534,10 +534,9 @@
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">vop_file</span></code></dt><dd><p>The VOP file.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">vop_drive_per_hz</span></code></dt><dd><p>Drive of every channel, in the unit of the maps and the VOPs, per
-Hz of a pulse’s amplitude, with which the channels’ rotating
-fields, half their <code class="docutils literal notranslate"><span class="pre">minus</span></code>, add up to the pulse’s nominal
-amplitude at the isocentre through the <a class="reference internal" href="pulserver.virtual.Coil.default_shim.html#pulserver.virtual.Coil.default_shim" title="pulserver.virtual.Coil.default_shim"><code class="xref py py-attr docutils literal notranslate"><span class="pre">default_shim</span></code></a>.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">vop_drive_per_hz</span></code></dt><dd><p>Channel drive per Hz of nominal RF amplitude, in the units of the maps and
+VOPs. With <a class="reference internal" href="pulserver.virtual.Coil.default_shim.html#pulserver.virtual.Coil.default_shim" title="pulserver.virtual.Coil.default_shim"><code class="xref py py-attr docutils literal notranslate"><span class="pre">default_shim</span></code></a>, the rotating fields (half their <code class="docutils literal notranslate"><span class="pre">minus</span></code>
+component) sum to the nominal amplitude at isocentre.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">vop_default_shim</span></code></dt><dd><p>That shim, a magnitude and a phase per channel.</p>
 </dd>

@@ -524,21 +524,21 @@
 <dt class="sig sig-object py" id="pulserver.virtual.Phantom">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pulserver.virtual.</span></span><span class="sig-name descname"><span class="pre">Phantom</span></span><a class="reference internal" href="../_modules/pulserver/virtual/_phantom.html#Phantom"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.virtual.Phantom" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
-<p>Ellipses whose signals add, received by one coil or several.</p>
-<p>The ellipses and the sensitivities are stated along the phantom’s own axes,
-which <code class="docutils literal notranslate"><span class="pre">rotation</span></code> and <code class="docutils literal notranslate"><span class="pre">position</span></code> place in the physical frame: the phantom’s
-point r lies at <code class="docutils literal notranslate"><span class="pre">rotation</span> <span class="pre">&#64;</span> <span class="pre">r</span> <span class="pre">+</span> <span class="pre">position</span></code>, and its coils are placed with it.
-The coils stay there while a <a class="reference internal" href="pulserver.virtual.RigidMotion.html#pulserver.virtual.RigidMotion" title="pulserver.virtual.RigidMotion"><code class="xref py py-class docutils literal notranslate"><span class="pre">RigidMotion</span></code></a> moves the
-phantom during a scan.</p>
+<p>Analytic phantom with superimposed ellipses and one or more receive coils.</p>
+<p>Ellipse positions and coil sensitivities are expressed in the phantom
+frame. The transformation to the physical frame is
+<code class="docutils literal notranslate"><span class="pre">rotation</span> <span class="pre">&#64;</span> <span class="pre">r</span> <span class="pre">+</span> <span class="pre">position</span></code>. Coil placement follows this initial
+transformation; coils remain fixed in the physical frame during motion
+specified by <a class="reference internal" href="pulserver.virtual.RigidMotion.html#pulserver.virtual.RigidMotion" title="pulserver.virtual.RigidMotion"><code class="xref py py-class docutils literal notranslate"><span class="pre">RigidMotion</span></code></a>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>ellipses</strong> (<em>Sequence</em><em>[</em><a class="reference internal" href="pulserver.virtual.Ellipse.html#pulserver.virtual.Ellipse" title="pulserver.virtual.Ellipse"><em>Ellipse</em></a><em>]</em>) – The object.</p></li>
+<li><p><strong>ellipses</strong> (<em>Sequence</em><em>[</em><a class="reference internal" href="pulserver.virtual.Ellipse.html#pulserver.virtual.Ellipse" title="pulserver.virtual.Ellipse"><em>Ellipse</em></a><em>]</em>) – Ellipses defining the phantom.</p></li>
 <li><p><strong>coils</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>, </em><em>default=1</em>) – Receive channels.</p></li>
 <li><p><strong>period</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>default=0.5</em>) – Spatial period of the sensitivities, in metres.</p></li>
-<li><p><strong>depth</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>default=0.5</em>) – Their modulation depth.</p></li>
-<li><p><strong>rotation</strong> (<em>np.ndarray</em><em>, </em><em>default=None</em>) – <code class="docutils literal notranslate"><span class="pre">(3,</span> <span class="pre">3)</span></code> orthonormal matrix from the phantom’s axes to the physical
-ones, a reflection included; the identity by default.</p></li>
+<li><p><strong>depth</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>default=0.5</em>) – Modulation depth of the coil sensitivities.</p></li>
+<li><p><strong>rotation</strong> (<em>np.ndarray</em><em>, </em><em>default=None</em>) – <code class="docutils literal notranslate"><span class="pre">(3,</span> <span class="pre">3)</span></code> orthonormal matrix from phantom to physical axes, including
+reflections; defaults to the identity.</p></li>
 <li><p><strong>position</strong> (<em>Sequence</em><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>]</em><em>, </em><em>default=</em><em>(</em><em>0.0</em><em>, </em><em>0.0</em><em>, </em><em>0.0</em><em>)</em>) – Physical location of the phantom’s origin, in metres.</p></li>
 </ul>
 </dd>
@@ -548,10 +548,12 @@ ones, a reflection included; the identity by default.</p></li>
 </dl>
 <p class="rubric">Notes</p>
 <ul class="simple">
-<li><p>With <code class="docutils literal notranslate"><span class="pre">coils</span></code> above one, coil c’s sensitivity is
-<code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">+</span> <span class="pre">depth</span> <span class="pre">cos(2</span> <span class="pre">pi</span> <span class="pre">q_c.r)</span></code>, where <code class="docutils literal notranslate"><span class="pre">q_c</span></code> has magnitude <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">/</span> <span class="pre">period</span></code> and
-points at <code class="docutils literal notranslate"><span class="pre">2</span> <span class="pre">pi</span> <span class="pre">c</span> <span class="pre">/</span> <span class="pre">coils</span></code> from x towards y, so each coil’s k-space is the
-object’s, and two copies shifted by <code class="docutils literal notranslate"><span class="pre">q_c</span></code>: every coil is analytic.</p></li>
+<li><p>For multiple receive channels, coil c has sensitivity
+<code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">+</span> <span class="pre">depth</span> <span class="pre">cos(2</span> <span class="pre">pi</span> <span class="pre">q_c.r)</span></code>. The spatial-frequency vector <code class="docutils literal notranslate"><span class="pre">q_c</span></code>
+has magnitude <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">/</span> <span class="pre">period</span></code> (1/m) and orientation
+<code class="docutils literal notranslate"><span class="pre">2</span> <span class="pre">pi</span> <span class="pre">c</span> <span class="pre">/</span> <span class="pre">coils</span></code> from x towards y (rad). Each coil’s k-space signal
+is the sum of the unmodulated object spectrum and weighted copies
+shifted by <code class="docutils literal notranslate"><span class="pre">+q_c</span></code> and <code class="docutils literal notranslate"><span class="pre">-q_c</span></code>.</p></li>
 </ul>
 <p class="rubric">Examples</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">pulserver.virtual</span><span class="w"> </span><span class="kn">import</span> <span class="n">Ellipse</span><span class="p">,</span> <span class="n">Phantom</span>
@@ -564,7 +566,7 @@ object’s, and two copies shifted by <code class="docutils literal notranslate"
 
 <section id="gallery-examples-using-phantom">
 <h2>Gallery examples using <code class="docutils literal notranslate"><span class="pre">Phantom</span></code><a class="headerlink" href="#gallery-examples-using-phantom" title="Link to this heading">#</a></h2>
-<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an ISMRMRD (MRD) stream: a header followed by one acquisition per readout. Pulserver enriches this stream with information from the Pulseq sequence before it reaches your reconstruction plugin. In this lesson, you inspect the stream and learn how to group readouts into reconstruction units. Lesson 7 uses these units to reconstruct images."><img alt="" src="../_images/sphx_glr_06_reconstruction_plugin_thumb.png" />
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an MRD stream consisting of a header and one acquisition per readout. Pulserver enriches this stream using the Pulseq design before the reconstruction plugin receives it. This lesson examines the MRD metadata and the grouping of readouts into reconstruction units. Lesson 7 uses these units to reconstruct images."><img alt="" src="../_images/sphx_glr_06_reconstruction_plugin_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/06_reconstruction_plugin.html"><span class="doc">6. MRD data received by the recon</span></a></p>
   <div class="sphx-glr-thumbnail-title">6. MRD data received by the recon</div>
 </div><div class="sphx-glr-thumbcontainer" tooltip="In this lesson, you write a reconstruction plugin that returns an image. You start with the inverse FFT and then replace the reconstruction hook with a regularized reconstruction from undersampled k-space, using bartorch. The same plugin interface can be used for non-Cartesian data."><img alt="" src="../_images/sphx_glr_07_recon_plugin_thumb.png" />
@@ -577,10 +579,10 @@ object’s, and two copies shifted by <code class="docutils literal notranslate"
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.virtual.Phantom.kspace.html#pulserver.virtual.Phantom.kspace" title="pulserver.virtual.Phantom.kspace"><code class="xref py py-obj docutils literal notranslate"><span class="pre">kspace</span></code></a></p></td>
-<td><p>Return each coil's signal at <code class="docutils literal notranslate"><span class="pre">(3,</span> <span class="pre">n)</span></code> physical k-space locations in 1/m: <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">n)</span></code>.</p></td>
+<td><p>Return the <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">n)</span></code> signal at <code class="docutils literal notranslate"><span class="pre">(3,</span> <span class="pre">n)</span></code> physical k-space locations in 1/m.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="pulserver.virtual.Phantom.proton_density.html#pulserver.virtual.Phantom.proton_density" title="pulserver.virtual.Phantom.proton_density"><code class="xref py py-obj docutils literal notranslate"><span class="pre">proton_density</span></code></a></p></td>
-<td><p>Return the magnitude of the intensity of a slab <code class="docutils literal notranslate"><span class="pre">thickness</span></code> thick at each of <code class="docutils literal notranslate"><span class="pre">(n,</span> <span class="pre">3)</span></code> physical points, in metres.</p></td>
+<td><p>Return the slab proton-density magnitude at <code class="docutils literal notranslate"><span class="pre">(n,</span> <span class="pre">3)</span></code> physical positions in metres.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.virtual.Phantom.tissue.html#pulserver.virtual.Phantom.tissue" title="pulserver.virtual.Phantom.tissue"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tissue</span></code></a></p></td>
 <td><p>Return the phantom sampled for the Fourier engine.</p></td>
@@ -588,11 +590,11 @@ object’s, and two copies shifted by <code class="docutils literal notranslate"
 </tbody>
 </table>
 </div>
-<p class="rubric">Attributes</p>
+<p class="rubric">Other attributes</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.virtual.Phantom.shifts_ppm.html#pulserver.virtual.Phantom.shifts_ppm" title="pulserver.virtual.Phantom.shifts_ppm"><code class="xref py py-obj docutils literal notranslate"><span class="pre">shifts_ppm</span></code></a></p></td>
-<td><p>The chemical shifts of its ellipses, each once, in ascending order.</p></td>
+<td><p>Distinct ellipse chemical shifts in ppm, in ascending order.</p></td>
 </tr>
 </tbody>
 </table>

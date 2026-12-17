@@ -1348,24 +1348,23 @@
 <div class="viewcode-block" id="answer_design_call">
 <a class="viewcode-back" href="../../../generated/pulserver.host.answer_design_call.html#pulserver.host.answer_design_call">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">answer_design_call</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">**</span><span class="n">inputs</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""Answer one design call: exit status 0 and its reply, or 1 and an ``ERROR`` line.</span>
+<span class="w">    </span><span class="sd">"""Process one design command and return its exit status and reply text.</span>
 
-<span class="sd">    ``name`` is ``list``, ``validate``, ``generate`` or ``import``, and</span>
-<span class="sd">    ``inputs`` the keyword arguments of ``list_protocol``,</span>
-<span class="sd">    ``validate``, ``generate`` or ``import_chain``. An exception a</span>
-<span class="sd">    plugin raises is an ``ERROR`` reply like any other.</span>
+<span class="sd">    The command-specific keyword arguments are passed to ``list_protocol``,</span>
+<span class="sd">    ``validate``, ``generate`` or ``import_chain``. Failure, including a</span>
+<span class="sd">    plugin exception, returns an ``ERROR`` line.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    name : str</span>
 <span class="sd">        ``list``, ``validate``, ``generate`` or ``import``.</span>
 <span class="sd">    **inputs</span>
-<span class="sd">        Keyword arguments of the call named.</span>
+<span class="sd">        Keyword arguments of the requested command.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
 <span class="sd">    tuple of (int, str)</span>
-<span class="sd">        Exit status and the reply text.</span>
+<span class="sd">        Exit status (0 on success, 1 on error) and reply text.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>

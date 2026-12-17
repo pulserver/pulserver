@@ -507,11 +507,21 @@
                   
   <section class="tex2jax_ignore mathjax_ignore" id="pics-wave">
 <h1><code class="docutils literal notranslate"><span class="pre">pics_wave</span></code><a class="headerlink" href="#pics-wave" title="Link to this heading">#</a></h1>
-<p><code class="docutils literal notranslate"><span class="pre">pics</span></code> with the wave-CAIPI path: a wave-encoded volume’s wave fitted to its wave-free calibration and solved through its point-spread function, a Cartesian unit as <code class="docutils literal notranslate"><span class="pre">pics</span></code>; one image per slice and loop position.</p>
+<p>Apply <code class="docutils literal notranslate"><span class="pre">pics</span></code> with support for wave-CAIPI reconstruction.</p>
+<p>For wave-encoded volumes, estimate the wave encoding from the wave-free
+calibration data and reconstruct using the corresponding point-spread
+function. Cartesian units are reconstructed as in <code class="docutils literal notranslate"><span class="pre">pics</span></code>. Return one
+image per slice and loop position.</p>
 <p>Paired with: <a class="reference internal" href="../sequences/gre3d.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">gre3d</span></code></span></a>.</p>
 <div class="dropdown admonition">
 <p class="admonition-title">Source</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="sd">"""``pics`` with the wave-CAIPI path: a wave-encoded volume's wave fitted to its wave-free calibration and solved through its point-spread function, a Cartesian unit as ``pics``; one image per slice and loop position."""</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="sd">"""Apply ``pics`` with support for wave-CAIPI reconstruction.</span>
+
+<span class="sd">For wave-encoded volumes, estimate the wave encoding from the wave-free</span>
+<span class="sd">calibration data and reconstruct using the corresponding point-spread</span>
+<span class="sd">function. Cartesian units are reconstructed as in ``pics``. Return one</span>
+<span class="sd">image per slice and loop position.</span>
+<span class="sd">"""</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">pulserver.recon.handlers.pics_wave</span><span class="w"> </span><span class="kn">import</span> <span class="n">PLUGIN</span>  <span class="c1"># noqa: F401</span>
 </pre></div>

@@ -525,21 +525,20 @@
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pulserver.virtual.</span></span><span class="sig-name descname"><span class="pre">Ellipse</span></span><a class="reference internal" href="../_modules/pulserver/virtual/_phantom.html#Ellipse"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.virtual.Ellipse" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
 <p>An ellipse of uniform magnetization in a plane of constant z.</p>
-<p>Lengths are in metres along the axes of the phantom it belongs to;
-<code class="docutils literal notranslate"><span class="pre">angle</span></code> turns the first semi-axis from x towards y, in radians. The
-ellipse is infinitely thin, so its signal depends on the k-space location
-along z only through the phase of its plane. <code class="docutils literal notranslate"><span class="pre">shift_ppm</span></code> is the chemical
-shift of its spins from water, in ppm: -3.45 for the main fat resonance.
-<code class="docutils literal notranslate"><span class="pre">t1</span></code>, <code class="docutils literal notranslate"><span class="pre">t2</span></code> and <code class="docutils literal notranslate"><span class="pre">t2_prime</span></code>, in s, act in <a class="reference internal" href="pulserver.virtual.Phantom.tissue.html#pulserver.virtual.Phantom.tissue" title="pulserver.virtual.Phantom.tissue"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Phantom.tissue()</span></code></a>
-alone; <code class="docutils literal notranslate"><span class="pre">diffusion</span></code> is the isotropic diffusion coefficient in m²/s.</p>
+<p>Positions and lengths are in metres in the phantom’s coordinate frame.
+The orientation angle is measured from x towards y in radians. For an
+infinitely thin ellipse, its z position contributes only a phase factor
+to the signal. Chemical shifts are relative to water (e.g. -3.45 ppm
+for the main fat resonance). Relaxation times <code class="docutils literal notranslate"><span class="pre">t1</span></code>, <code class="docutils literal notranslate"><span class="pre">t2</span></code> and
+<code class="docutils literal notranslate"><span class="pre">t2_prime</span></code> (s) apply only in <a class="reference internal" href="pulserver.virtual.Phantom.tissue.html#pulserver.virtual.Phantom.tissue" title="pulserver.virtual.Phantom.tissue"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Phantom.tissue()</span></code></a>. The isotropic
+diffusion coefficient is in m²/s.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>centre</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><em>tuple</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>]</em>) – Centre, in m; its z is the plane’s.</p></li>
+<li><p><strong>centre</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><em>tuple</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>]</em>) – Centre in metres; its z coordinate specifies the plane.</p></li>
 <li><p><strong>semi_axes</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><em>tuple</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>]</em>) – Semi-axes, in m.</p></li>
 <li><p><strong>angle</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>default=0.0</em>) – Rotation of the first semi-axis from x towards y, in rad.</p></li>
-<li><p><strong>intensity</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#complex" title="(in Python v3.15)"><em>complex</em></a><em>, </em><em>default=1.0</em>) – Magnetization per unit area; real where the phantom is sampled as
-tissue.</p></li>
+<li><p><strong>intensity</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#complex" title="(in Python v3.15)"><em>complex</em></a><em>, </em><em>default=1.0</em>) – Magnetization per unit area; must be real for tissue sampling.</p></li>
 <li><p><strong>shift_ppm</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>default=0.0</em>) – Chemical shift from water, in ppm.</p></li>
 <li><p><strong>t1</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>default=inf</em>) – Relaxation times, in s.</p></li>
 <li><p><strong>t2</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>default=inf</em>) – Relaxation times, in s.</p></li>
@@ -560,7 +559,7 @@ tissue.</p></li>
 
 <section id="gallery-examples-using-ellipse">
 <h2>Gallery examples using <code class="docutils literal notranslate"><span class="pre">Ellipse</span></code><a class="headerlink" href="#gallery-examples-using-ellipse" title="Link to this heading">#</a></h2>
-<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an ISMRMRD (MRD) stream: a header followed by one acquisition per readout. Pulserver enriches this stream with information from the Pulseq sequence before it reaches your reconstruction plugin. In this lesson, you inspect the stream and learn how to group readouts into reconstruction units. Lesson 7 uses these units to reconstruct images."><img alt="" src="../_images/sphx_glr_06_reconstruction_plugin_thumb.png" />
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an MRD stream consisting of a header and one acquisition per readout. Pulserver enriches this stream using the Pulseq design before the reconstruction plugin receives it. This lesson examines the MRD metadata and the grouping of readouts into reconstruction units. Lesson 7 uses these units to reconstruct images."><img alt="" src="../_images/sphx_glr_06_reconstruction_plugin_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/06_reconstruction_plugin.html"><span class="doc">6. MRD data received by the recon</span></a></p>
   <div class="sphx-glr-thumbnail-title">6. MRD data received by the recon</div>
 </div><div class="sphx-glr-thumbcontainer" tooltip="In this lesson, you write a reconstruction plugin that returns an image. You start with the inverse FFT and then replace the reconstruction hook with a regularized reconstruction from undersampled k-space, using bartorch. The same plugin interface can be used for non-Cartesian data."><img alt="" src="../_images/sphx_glr_07_recon_plugin_thumb.png" />
@@ -573,12 +572,12 @@ tissue.</p></li>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.virtual.Ellipse.spectrum.html#pulserver.virtual.Ellipse.spectrum" title="pulserver.virtual.Ellipse.spectrum"><code class="xref py py-obj docutils literal notranslate"><span class="pre">spectrum</span></code></a></p></td>
-<td><p>Return its magnetization's Fourier transform at <code class="docutils literal notranslate"><span class="pre">(3,</span> <span class="pre">n)</span></code> k-space locations in 1/m.</p></td>
+<td><p>Return the Fourier transform of the magnetization at <code class="docutils literal notranslate"><span class="pre">(3,</span> <span class="pre">n)</span></code> k-space locations in 1/m.</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p class="rubric">Attributes</p>
+<p class="rubric">Other attributes</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.virtual.Ellipse.angle.html#pulserver.virtual.Ellipse.angle" title="pulserver.virtual.Ellipse.angle"><code class="xref py py-obj docutils literal notranslate"><span class="pre">angle</span></code></a></p></td>

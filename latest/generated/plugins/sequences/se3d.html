@@ -517,18 +517,19 @@
                   
   <section class="tex2jax_ignore mathjax_ignore" id="se3d">
 <h1><code class="docutils literal notranslate"><span class="pre">se3d</span></code><a class="headerlink" href="#se3d" title="Link to this heading">#</a></h1>
-<p>pypulseqpp’s 3D spin echo bound to the scanner UI, its partitions counted by the number of slices.</p>
-<p>One TR, in play order: the slab-selective excitation; the wait and the
-crusher before the refocusing pulse; the non-selective refocusing pulse; the
-crusher after it; the read prephaser with the phase and partition encodes; the
-readout; the spoiler with both rewinders; the wait to the next TR.</p>
+<p>Scanner sequence plugin for 3D spin echo, implemented in pypulseqpp.</p>
+<p>The console slice count specifies the number of partitions. One TR comprises
+slab-selective excitation, a delay and crusher before the non-selective
+refocusing pulse, the second crusher, the readout prephaser and phase and
+partition encoding gradients, the readout, the spoiler with both encoding
+rewinders, and the delay before the next TR.</p>
 <p>Sequence function: <code class="docutils literal notranslate"><span class="pre">pypulseqpp.sequences.sequence.se3D_sequence.se3d</span></code>.
-Reconstruction a console pairs it with: <a class="reference internal" href="../recon/pics.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">pics</span></code></span></a>.</p>
+Paired reconstruction plugin: <a class="reference internal" href="../recon/pics.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">pics</span></code></span></a>.</p>
 <section id="protocol">
 <h2>Protocol<a class="headerlink" href="#protocol" title="Link to this heading">#</a></h2>
-<p>The console entries this plugin offers, at the sequence function’s
-defaults. <em>Minimum</em> on the TE or TR menu asks for the shortest the plugin
-can play.</p>
+<p>Console parameters exposed by this plugin and their default values.
+Selecting <em>Minimum</em> for TE or TR requests the shortest duration achievable
+by the sequence design.</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
 <tr class="row-odd"><th class="head"><p>Entry</p></th>
@@ -688,12 +689,13 @@ can play.</p>
 </div>
 <div class="dropdown admonition">
 <p class="admonition-title">Source</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="sd">"""pypulseqpp's 3D spin echo bound to the scanner UI, its partitions counted by the number of slices.</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="sd">"""Scanner sequence plugin for 3D spin echo, implemented in pypulseqpp.</span>
 
-<span class="sd">One TR, in play order: the slab-selective excitation; the wait and the</span>
-<span class="sd">crusher before the refocusing pulse; the non-selective refocusing pulse; the</span>
-<span class="sd">crusher after it; the read prephaser with the phase and partition encodes; the</span>
-<span class="sd">readout; the spoiler with both rewinders; the wait to the next TR.</span>
+<span class="sd">The console slice count specifies the number of partitions. One TR comprises</span>
+<span class="sd">slab-selective excitation, a delay and crusher before the non-selective</span>
+<span class="sd">refocusing pulse, the second crusher, the readout prephaser and phase and</span>
+<span class="sd">partition encoding gradients, the readout, the spoiler with both encoding</span>
+<span class="sd">rewinders, and the delay before the next TR.</span>
 <span class="sd">"""</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">pypulseqpp</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pp</span>

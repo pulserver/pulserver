@@ -520,19 +520,16 @@
 <dl class="py method">
 <dt class="sig sig-object py" id="pulserver.virtual.Scan.chunks">
 <span class="sig-prename descclassname"><span class="pre">Scan.</span></span><span class="sig-name descname"><span class="pre">chunks</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/virtual/_stream.html#Scan.chunks"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.virtual.Scan.chunks" title="Link to this definition">#</a></dt>
-<dd><p>Play the scan in spans of whole blocks; yield each once released.</p>
-<p>The spans are simulated in a thread of their own, ahead of their release, a
-stretch of them at a time, and a stretch is released in spans. The sound is
-<a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.gradient_sound.html#pypulseqpp.gradient_sound" title="(in pypulseqpp latest)"><code class="xref py py-func docutils literal notranslate"><span class="pre">pypulseqpp.gradient_sound()</span></code></a> of the gradients along the physical axes, as
-<code class="docutils literal notranslate"><span class="pre">Sequence.sound</span></code> makes it of a design. An exception <code class="docutils literal notranslate"><span class="pre">preparing</span></code> raises
-ends the scan and is raised where the spans are taken.</p>
+<dd><p>Simulate spans of complete blocks and yield each at its scheduled time.</p>
+<p>Simulate groups of spans in a dedicated thread, ahead of scheduled delivery, then
+yield spans in order. Audio is computed by <a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.gradient_sound.html#pypulseqpp.gradient_sound" title="(in pypulseqpp latest)"><code class="xref py py-func docutils literal notranslate"><span class="pre">pypulseqpp.gradient_sound()</span></code></a> from
+gradients along the physical axes, as in <code class="docutils literal notranslate"><span class="pre">Sequence.sound</span></code>. Exceptions in the
+<code class="docutils literal notranslate"><span class="pre">preparing</span></code> callback terminate the scan and propagate to the iterator.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>length</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>default=0.1</em>) – The scan time a span lasts at least, in s, unless it ends the
-scan’s last stretch.</p></li>
-<li><p><strong>speed</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>default=None</em>) – How many times as fast as a scanner the scan is played; None: as
-fast as the stretches are simulated.</p></li>
+<li><p><strong>length</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>default=0.1</em>) – Minimum span duration (s), except the final span of the scan.</p></li>
+<li><p><strong>speed</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>default=None</em>) – Scan seconds per wall-clock second; None yields spans as quickly as simulated.</p></li>
 <li><p><strong>sound</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>default=True</em>) – Whether the spans carry their sound.</p></li>
 <li><p><strong>sample_rate</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>default=SAMPLE_RATE</em>) – Audio sample rate, in Hz.</p></li>
 <li><p><strong>channel_weights</strong> (<em>Sequence</em><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>]</em><em>, </em><em>default=</em><em>(</em><em>1.0</em><em>, </em><em>1.0</em><em>, </em><em>1.0</em><em>)</em>) – Weights of the x, y and z axes in the sound.</p></li>
@@ -555,17 +552,18 @@ in s, its <code class="docutils literal notranslate"><span class="pre">readouts<
 </dl>
 <p class="rubric">Notes</p>
 <ul class="simple">
-<li><p>A stretch ends at the first block, <code class="docutils literal notranslate"><span class="pre">length</span></code> or more after its start, after
-which the samples acquired since the start of the scan pass a multiple of
-<code class="docutils literal notranslate"><span class="pre">2**18</span></code>, so that each costs about one transform of the images.</p></li>
+<li><p>A simulation chunk ends at the first eligible block at least <code class="docutils literal notranslate"><span class="pre">length</span></code> seconds
+from its start at which the cumulative acquisition sample count crosses a
+multiple of <code class="docutils literal notranslate"><span class="pre">2**18</span></code>. This targets the computational cost of approximately one
+image transform per chunk.</p></li>
 <li><p>The spans’ sounds, joined, are the sound of the whole scan,
 <code class="docutils literal notranslate"><span class="pre">floor(duration</span> <span class="pre">*</span> <span class="pre">sample_rate)</span> <span class="pre">+</span> <span class="pre">1</span></code> samples scaled so that the loudest is
 0.95.</p></li>
-<li><p>With <code class="docutils literal notranslate"><span class="pre">speed</span></code>, the clock starts once the simulation, at the rate it has run,
-stays ahead of the clock to the end of the scan, and each span is yielded
-once the clock has passed its end; a stretch not yet simulated by its start
-holds the clock until it is. <code class="docutils literal notranslate"><span class="pre">heard</span></code> is called, at a speed, once the clock
-reaches a span’s start, a span before the span is yielded.</p></li>
+<li><p>When a scan speed is specified, start the clock once the estimated remaining
+simulation time can be accommodated by the buffered spans. Yield each span when
+its end time is reached. If a simulation chunk is late, suspend the clock
+pending its completion. Invoke <code class="docutils literal notranslate"><span class="pre">heard</span></code> at the span start, before yielding that
+span at its end.</p></li>
 </ul>
 <p class="rubric">Examples</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span>

@@ -1,58 +1,67 @@
 # Virtual scanner implementation
 
-Implementation of the virtual scanner
-({doc}`../explanations/virtual-scanner`): the virtual interpreter, the
-Fourier engine and its signal model, the coils, export to external Bloch
-simulators, the scan clock, and the properties the test suite holds.
+This page specifies the virtual interpreter, Fourier acquisition engine
+and its signal model, coil models, export to external Bloch simulators,
+and real-time scan simulation.
+The underlying concepts are introduced in {doc}`../explanations/virtual-scanner`.
 
 (vs-played-waveforms)=
 ## Played waveforms
 
-{func}`~pulserver.ir.playout` plays the cache through the two stages of a
-playout: the first prepares the events of each segment position, and the
-scan loop sets the registers of each block of each segment instance
-({doc}`ir-cache`). With `waveforms`, it returns what each block plays, timed
-from the block's start. Its gradients are the events its position is prepared
-with, through the position's representative instance, the one of largest
-energy (`pulseg_get_grad_amplitude` and `pulseg_get_grad_time_us`), at the
-amplitudes the scan loop sets. At a position that plays waves, one whose
-blocks carry a rotation or play a shape the prepared events do not hold, as
-the interleaves of a spiral drawn as distinct shapes do, they are the wave
-the scan loop selects, which `pulseg_materialize_wave` returns, at the wave's
-amplitudes. Its RF pulse is the magnitude and phase shapes its position is
-prepared with, which `pulseg_get_rf_magnitude` and `pulseg_get_rf_phase`
-return, the phase in cycles as Pulseq stores it, at the block's amplitude.
-A wave plays as the IR defines it, linear between its points; how a
-playout's hardware plays the samples it loads on its own raster is not
-modelled. {func}`~pulserver.ir.played_blocks` walks the same cache with the cursor and
-resolves each block by its own instance, and the test suite holds the two to
-the same waveforms, bit for bit.
+The function {func}`~pulserver.ir.playout` executes the IR cache using
+the same two stages as the scanner playout: waveform preparation for the
+events of each segment position, then a scan loop setting the registers
+of each block of each segment instance ({doc}`ir-cache`). With
+`waveforms` enabled, it returns the waveforms of each block, with time
+relative to the block start.
+
+For ordinary gradient events, playout uses the waveforms prepared for
+the representative instance with the highest energy
+(`pulseg_get_grad_amplitude` and `pulseg_get_grad_time_us`), scaled
+by the amplitudes specified during the scan loop. For segment positions
+with blocks that combine gradients through a rotation or have distinct
+gradient shapes (e.g. spiral interleaves), the scan loop selects the
+appropriate precomputed wave, returned by `pulseg_materialize_wave`,
+and its amplitude. RF magnitude and phase shapes are obtained
+from the prepared RF event (`pulseg_get_rf_magnitude` and
+`pulseg_get_rf_phase`), with phase in cycles according to the Pulseq
+convention and magnitude scaled by the block's RF amplitude.
+
+A wave is interpolated linearly between its points according to the IR
+definition; the model does not reproduce hardware-specific playback of
+raster samples. {func}`~pulserver.ir.played_blocks` traverses the
+same cache using a cursor and resolves every block instance independently.
+Tests verify that both methods produce identical waveforms bit for bit.
 
 ## Played trajectory
 
-The virtual scanner integrates the gradients {func}`~pulserver.ir.playout`
-returns ({ref}`Played waveforms <vs-played-waveforms>`) into the k-space
-location $\mathbf{k}$ of every ADC sample, in 1/m along the physical axes. The
-rotation $R$ of the prescription, from logical to physical axes, is not in the
-cache ({doc}`../explanations/scanner-representation`): the virtual
-interpreter is given it, as a playout is, and turns each block's gradients,
-which carry the block's own rotation, by $R$, except in the segment instances
-whose blocks are labelled `NOROT`, which play as the cache holds them. This is
-the frame {func}`~pulserver.ir.check_limits` checks in. Under the identity the
-physical axes are the logical ones. An excitation returns $\mathbf{k}$ to
-zero, and a refocusing pulse negates it, at the RF centre the design records,
-which the cache carries for each RF event with its use; each file of a chain
-starts from zero. The test suite holds this trajectory to the
-one each file designs, turned as `pypulseqpp.TransformFOV` turns it for the
-checks, and the trajectory of the identity to the one the enrichment states.
+The virtual scanner integrates the gradients returned by
+{func}`~pulserver.ir.playout`
+({ref}`Played waveforms <vs-played-waveforms>`) to determine the
+k-space location $\mathbf{k}$ of every ADC sample in 1/m along the
+physical axes. The prescribed logical-to-physical rotation $R$ is
+supplied to the virtual interpreter, as for a scanner playout, rather
+than stored in the IR cache ({doc}`../explanations/scanner-representation`).
+It is composed after each block's rotation, except in segment instances
+labelled `NOROT`, whose gradients are executed without the prescription
+rotation. This produces the physical frame used by
+{func}`~pulserver.ir.check_limits`. For an identity prescription,
+the physical and logical frames coincide.
+
+An excitation resets $\mathbf{k}$ to zero and a refocusing pulse negates
+it, at the RF centre stored in the cache along with RF use.
+Each file in a chain starts at zero. Tests compare this trajectory with
+the source sequence under `pypulseqpp.TransformFOV` as used for the
+checks; for an identity prescription, they also compare it with the
+trajectory supplied during MRD enrichment.
 
 ## Signal model
 
-The Fourier engine (`FourierPlayer`) acquires a
-phantom's tissue under the pulses, gradients and readouts the cache plays. It
-separates what happens to the magnetization of each kind of tissue over time,
-which extended phase graphs give, from where that tissue is, which the
-trajectory encodes.
+The Fourier engine (`FourierPlayer`) simulates measurements of
+phantom tissue using the RF pulses, gradients and ADC events of the
+executed IR cache. Its signal model separates the time-dependent tissue
+magnetization computed by extended phase graph simulation from the
+spatial Fourier encoding determined by the trajectory.
 
 ### Tissue
 
@@ -74,12 +83,15 @@ $$
 
 Cubes of the same $T_1$, $T_2$ and $T'_2$ form a class of tissue.
 
-A cube precesses at one frequency, so the field is held over it. Sampled no
-finer than the voxel a scan encodes, the field steps from voxel to voxel, and
-an EPI that stretches the image along its phase encode parts the steps into a
-comb; the engine warns of such a tissue. BrainWeb sampled at a whole fraction
-of a millimetre splits each of its voxels into cubes, each at the field
-interpolated linearly at its centre.
+The frequency is assumed constant over each tissue element. When the
+phantom is sampled no more finely than the acquired voxel grid, a
+spatially varying field is discretized as voxel-wise steps. EPI
+distortion that stretches the image along the phase-encoding axis can
+separate these steps and produce a comb-like artifact. The engine
+warns when the tissue sampling may produce this effect.
+For submillimetre BrainWeb sampling at integer subdivisions of 1 mm,
+each source voxel is divided into smaller elements and the field is
+linearly interpolated at their centres.
 
 ### RF pulses
 
@@ -110,62 +122,71 @@ through about the same angle form a group.
 
 ### Configuration states
 
-Between two events, the net moment $\Delta\mathbf{m}$ of the gradients, in
-1/m, dephases a voxel $\mathbf{v}$ by $\Delta\mathbf{m}\cdot\mathbf{v}$ cycles
-along the axes the tissue spans. The voxel is the resolution the widest $k$
-reaches along each logical axis, the thickness of the slab an excitation
-selects along an axis $k$ does not move along, and the tissue's extent where
-neither bounds it. An interval that dephases the voxel by half a cycle or more
-shifts the configuration states by one order: the magnetization of the
-voxel is then described by its dephased pathways rather than by the
-magnetization of each position in it, as extended phase graphs describe it
+The gradient moment $\Delta\mathbf{m}$ in an interval between events,
+in 1/m, produces a phase dispersion of
+$\Delta\mathbf{m}\cdot\mathbf{v}$ cycles across a voxel of size
+$\mathbf{v}$ along the tissue axes. The voxel resolution along each
+logical axis is determined by the maximum extent of k-space,
+the selected slab thickness for an unencoded dimension, or the tissue
+extent where neither constraint applies. An interval whose phase
+dispersion across a voxel reaches half a cycle produces a
+configuration-state shift of one order, so its intravoxel magnetization
+is represented through dephased pathways rather than spatially sampled
+isochromats, as in the extended phase graph formalism
 (Weigel, J Magn Reson Imaging 41:266, 2015,
-doi:[10.1002/jmri.24619](https://doi.org/10.1002/jmri.24619)). A phase
-encoding that the intervals between two pulses sum to zero is balanced and
-shifts nothing; a moment that changes from one repetition to the next and is
-not cancelled, as a radial readout's turned prephaser is not, counts. A
-readout reads the pathway that passes the centre of k-space during it: the
-free induction, or the echo of an earlier interval, as an SSFP-echo readout
-reads one. Its echo is the sample at which that pathway passes nearest the
-centre.
+doi:[10.1002/jmri.24619](https://doi.org/10.1002/jmri.24619)).
+A phase-encoding moment cancelled over the intervals between two RF
+pulses does not shift the configuration states. A moment varying between
+repetitions that is not cancelled over those intervals (e.g. a rotated
+radial prephaser) contributes to the shift. A readout samples the pathway
+that passes through the k-space centre during the acquisition, either
+free induction or an echo from an earlier interval (e.g. an SSFP-echo
+readout). Its echo time is the time of the sample closest to the centre
+along that pathway.
 
-The excitations under one selection, one gradient, frequency and profile, and
-the readouts that follow them form a station.
-For each station, the stream of its events, the pulses that act on its groups
-and its readouts with the shifts between them, is simulated by blochsim's
-extended phase graphs for each class of tissue, at the frequencies and
-transmit-field magnitudes the cubes interpolate between. The frequency enters
-the states only where an interval between two pulses shifts nothing, as in a
-balanced or a refocused sequence; elsewhere it turns the samples alone.
+A *station* comprises the excitations associated with a common
+gradient, frequency and profile selection, together with the subsequent
+readouts. For each station, blochsim's EPG implementation simulates the
+corresponding RF pulses and the configuration-state shifts at the
+readouts for each tissue class and for discrete off-resonance and
+transmit-field magnitudes. Interpolation gives the signal of each
+tissue element. Off-resonance enters the configuration-state evolution
+only if an interval between two RF pulses does not produce a state
+shift, as for a balanced or refocused sequence. Otherwise it contributes
+to sample phase alone.
 
 ### Temporal and readout bases
 
-At each readout's echo, the signals of a station's groups and classes across
-its readouts are spanned by a few temporal terms $u_p$. Across the readout,
-from the echo at $\tau = 0$, a cube decays as $e^{-\tau/T_2}$, dephases as
-$e^{-|t_u|/T'_2}$, with $t_u$ the time the magnetization has gone
-unrefocused, and precesses as $e^{-2\pi i f_j\tau}$, or as
-$e^{-2\pi i f_j t_u}$ where the frequency does not enter the states; those
-factors are
-spanned by a few terms $v_q$ of the samples' times. Each cube weighs every
-pair $(u_p, v_q)$, and the weights of all cubes are spanned by fewer
-combinations of the pairs, the terms $t$. Each term is an image
-$m_t(\mathbf{r})$, the cubes' weights in it times their density, so that coil
-$c$, of receive sensitivity $s_c(\mathbf{r})$, receives at sample $n$
+For a station, a set of temporal basis functions $u_p$ spans the
+signals of the tissue classes and groups at the echoes of its readouts.
+Within a readout, relative to the echo at $\tau = 0$, transverse
+relaxation is represented by $e^{-\tau/T_2}$, dephasing by
+$e^{-|t_u|/T'_2}$, where $t_u$ is the unrefocused evolution time, and
+off-resonance evolution by $e^{-2\pi i f_j\tau}$ (or
+$e^{-2\pi i f_j t_u}$ when not included in the states). A readout-time
+basis $v_q$ spans these factors. Each tissue element defines a
+coefficient for every pair $(u_p, v_q)$; compression of these
+coefficients yields a smaller set of combined terms indexed by $t$.
+The corresponding images $m_t(\mathbf{r})$ contain the coefficients
+of each tissue element weighted by its proton density. The signal at
+sample $n$ in receive coil $c$, with sensitivity $s_c(\mathbf{r})$, is
 
 $$
 S_c(n) = e^{i\psi_n} \sum_t w_t(n) \int s_c(\mathbf{r})\, m_t(\mathbf{r})\,
 e^{-2\pi i\,\mathbf{k}(n)\cdot\mathbf{r}}\, d\mathbf{r},
 $$
 
-with $w_t(n)$ the term's temporal and readout factor at the sample and
-$\psi_n$ the phase the pulses left, which the receiver phase demodulates. The
-images lie on a grid along the logical axes the trajectory encodes, at the
-resolution its widest $k$ reaches, over the cubes the station excites; each
-cube is uniform over its width, so its transform weighs every sample. Each
-image times each coil's sensitivity is transformed to the samples by
-bartorch's NUFFT. The spacing of the tissue sets how closely the cubes follow
-the object; the resolution of the images is the trajectory's whatever it is.
+where $w_t(n)$ is the product-basis coefficient at the sample and
+$\psi_n$ is the phase arising from RF pulse evolution that is
+demodulated by the receiver phase. The image grid spans the encoded
+logical axes over the tissue elements excited by the station. Its
+resolution is determined by the maximum extent of the trajectory.
+The rectangular support of each uniform element contributes its
+Fourier transform as a sample factor. For each coil, the images weighted
+by the coil sensitivity are transformed to the sampled k-space
+trajectory with bartorch's NUFFT. Tissue sampling determines spatial
+discretization accuracy, whereas encoding resolution is set by the
+trajectory.
 
 ### Demodulation and the field-of-view offset
 
@@ -190,12 +211,15 @@ object at the isocentre under the identity, a reflection in $R$ included.
 
 ### Diffusion, motion and the gradient response
 
-A tissue class with a diffusion coefficient $D$ loses $e^{-bD}$ of its signal
-at each readout, where $b = (2\pi)^2\int |\mathbf{k}(t)|^2\,dt$ is integrated
-since the last excitation over the moment measured from the readout's origins,
-so a refocusing pulse mirrors it. Diffusion is isotropic. It is left out where
-no class diffuses, or where the largest $b$ of the scan times the largest $D$
-is below a hundredth.
+The diffusion attenuation at each readout for a tissue class with
+diffusion coefficient $D$ is $e^{-bD}$, where
+$b = (2\pi)^2\int |\mathbf{k}(t)|^2\,dt$ is integrated from the last
+excitation. Here the moment is measured relative to the readout's
+origins, accounting for the sign reversal at a refocusing pulse. The
+model assumes isotropic diffusion. The diffusion term is omitted when
+all classes have zero diffusion coefficient, or the maximum b-value
+times the maximum diffusion coefficient of the phantom is less than
+$0.01$.
 
 A subject in rigid motion, {class}`~pulserver.virtual.RigidMotion`, is held in
 the pose it has at each readout's echo for the whole readout. It is at rest
@@ -229,11 +253,12 @@ origins and the dephasing all follow the filtered gradients.
 
 ### Model limitations
 
-A pulse acts at its centre, with no
-relaxation during it, and turns each cube by an ideal rotation, so the phase a
-selective pulse leaves across its slab beyond that rotation is left out. The
-channels of a pTx pulse are summed, as at unit, in-phase sensitivity. A
-readout before the first excitation of its file acquires zeros.
+RF pulses are modeled as ideal instantaneous rotations at the pulse
+centre with no relaxation during the pulse. Phase variation across a
+slab due to a selective pulse beyond that represented by the ideal
+rotation is omitted. For pTx pulses the channel waveforms are summed
+as for unit, in-phase sensitivity. Readouts before the first excitation
+of their subsequence return zero signal.
 
 ## Coils and the subject's field
 
@@ -274,22 +299,24 @@ electromagnetic and susceptibility models of BrainWeb's head instead
 
 ## Fourier engine
 
-`FourierPlayer` builds the acquisition of a tissue
-once, from the whole playout, and then acquires any range of readouts from it.
-`src/pulserver/virtual/_fourier.py` holds the engine and
-`src/pulserver/virtual/_timeline.py` the timeline it reads; the integration of
-the gradients and the search for each readout's echo are native, in
+`FourierPlayer` builds the acquisition model once from the complete
+playout and can then generate any requested range of readouts.
+The engine is implemented in `src/pulserver/virtual/_fourier.py`,
+the timeline in `src/pulserver/virtual/_timeline.py`, and the numerical
+gradient integration and echo search in the native sources under
 `src/cpp/fourier/`.
 
 ### Timeline
 
-The timeline holds the moment of the played gradients from the start of the
-scan along the logical axes, without the resets of an excitation: a block's
-gradients carry its own rotation, and those of a block labelled `NOROT`, which
-play along the physical axes, are turned back by $R$. An excitation sets the
-origin $k$ is measured from and a refocusing pulse negates $k$, at the RF
-centre the cache carries, and each file of a chain starts from no
-excitation.
+The timeline stores the cumulative gradient moment from the start of
+the scan, expressed along the logical axes and without resetting at
+excitations. Block rotations are included. For a block labelled
+`NOROT`, the executed gradients are along the physical axes and
+are transformed back into logical coordinates by the inverse of $R$.
+An excitation establishes the origin relative to which $k$ is measured,
+and refocusing negates the moment relative to that origin. Both
+operations occur at the RF centre stored in the cache. Each file of
+the chain begins without a preceding excitation.
 
 Each RF pulse is reduced to a flip angle and the phase of its axis, from
 `pypulseqpp.sim_bloch` of its samples on a uniform raster with the channels of
@@ -310,12 +337,14 @@ frequency, the inverse of the span of its excitation k-space in position), at
 most 256 along either, read bilinearly. A pulse under a gradient that turns
 selects by frequency alone.
 
-Each readout's echo is the sample at which the pathway it reads passes nearest
-the centre of k-space, found first among 64 samples spread over the window
-and then among those around the nearest. The pathways considered are the free
-induction and the echoes of the one or two intervals before; a readout whose
-excitation's interval winds less than `SHIFT_CYCLES`, half a cycle,
-across a voxel reads the free induction.
+The echo of each readout is the sample at which the sampled pathway
+is nearest to the k-space centre. The search first evaluates 64
+samples distributed across the acquisition window and then refines the
+search near the closest candidate. The candidate pathways are free
+induction and echoes from the previous one or two intervals. If the
+associated excitation interval produces less than `SHIFT_CYCLES`
+of phase dispersion (half a cycle) across a voxel, the readout samples
+the free induction pathway.
 
 ### Groups, stations and shifts
 
@@ -343,18 +372,20 @@ the intervals between two consecutive pulses do not sum it to less than that.
 
 ### Event streams
 
-A station's stream holds the pulses whose selectors turn its groups and the
-readouts its excitations precede, each readout at its echo. Each event is
-described to blochsim as an ideal rotation through its selector's flip angle
-at each group's level, and the stream is simulated by `EpgEngine` for each
-atom: a class of tissue, a bin of the field and a bin of the transmit field's
-magnitude. A cube's signal interpolates linearly between the two bins of each
-that bracket its frequency and its transmit magnitude, four atoms in all. The
-transmit field is binned in steps of 0.05 of the nominal amplitude. The field
-is binned only where an interval between two pulses shifts nothing; the bin is
-the narrower of the width over which the phase changes by 0.3 rad over the
-longest time from an excitation to an echo and a 32nd of the inverse of the
-shortest such interval, and lies between 0.5 Hz and 16 Hz.
+A station's event stream contains the pulses selecting its tissue
+groups and readout events at the echo times of the subsequent
+acquisitions. blochsim represents each pulse as an ideal rotation at
+the flip angle corresponding to the selector and group. `EpgEngine`
+simulates the stream for each combination of tissue class, off-resonance
+bin and transmit magnitude bin (an atom). The signal of a tissue
+element is obtained by bilinear interpolation between the four
+atoms bracketing its frequency and transmit amplitude. The transmit
+magnitude bins are spaced by 0.05 of the nominal amplitude.
+Off-resonance bins are used only if an interval between RF pulses
+does not shift the configuration states. Their spacing is the lesser
+of the frequency offset producing a phase change of 0.3 rad over
+the longest excitation-to-echo interval and one thirty-second of
+the inverse of the shortest such interval, constrained to 0.5–16 Hz.
 
 The stream is played in the frame of the prescription's centre $\mathbf{r}_0$.
 Off centre, the scanner advances each pulse's phase by
@@ -410,13 +441,13 @@ the images whatever its samples.
 
 ## External simulators
 
-A Bloch simulator that reads Pulseq files integrates the Bloch equation
-through every RF pulse, which the Fourier engine reduces to a rotation at its
-centre. A simulation of the design would test
-the design alone; `export` writes the blocks the
-cache plays instead, so that a simulation of the file tests the IR as the
-virtual interpreter does. Each played block becomes one block of a Pulseq
-1.5.1 file, of the duration it plays:
+A Bloch simulator that reads Pulseq files can integrate the Bloch
+equation throughout each RF pulse rather than applying the
+instantaneous-rotation approximation of the Fourier engine. To
+test the IR representation (rather than only the original sequence
+design), `export` writes the executed blocks from the cache.
+Each block has a corresponding block in a Pulseq 1.5.1 file with its
+actual duration:
 
 - The RF pulse as the cache holds it: its samples at their times, its
   frequency and phase offsets with their ppm terms resolved at the field the
@@ -459,18 +490,21 @@ it repeats:
 | `scan` | `design`, `rotation` (nine elements), `centre_mm`, `sound`, `recon` | At a speed, `preparing` about twice a second until the clock starts, the wall-clock time left in s or `null` before there is an estimate; `clock` and `duration` after each span played, a span lasting at least a second; when asked, each span's `sound` before its clock, once the clock reaches the span's `start`, as base64 of 16-bit little-endian stereo samples at `rate` Hz; `dicom` and `name` for each image the reconstruction returns, `text`, then `done` with the status |
 | `cancel` | | Stops the scan in progress |
 
-The `recon` field of a `scan` names the reconstruction plugin of the scan,
-independently of the plugin the design was generated from. Without it, a
-design of a shipped sequence is reconstructed with the shipped reconstruction
-paired with it ({ref}`shipped-sequences`), and any other design, such as an
-imported one, is refused with an `error` naming the missing reconstruction. A
-console that reconstructs through a proxy lists the shipped reconstructions
-only, and accepts any name the proxy holds.
+The `recon` field of a `scan` request specifies the reconstruction
+plugin independently of the sequence plugin used for design generation.
+When it is omitted, generated designs from shipped sequences use their
+paired reconstruction ({ref}`shipped-sequences`). Other designs, such as
+imported chains, require an explicit reconstruction plugin; otherwise
+an `error` response identifies the missing selection. If the console
+uses an external reconstruction proxy, its listing contains only shipped
+reconstruction plugins, but it accepts any plugin installed on that
+proxy.
 
-{meth}`Console.answer <pulserver.virtual.Console.answer>` answers one request
-in process with the same replies, without the `id`, for a console that reaches
-pulserver by a route other than a WebSocket, such as the messages of a Web
-Worker running pulserver beside a browser page.
+{meth}`Console.answer <pulserver.virtual.Console.answer>` processes
+one request in the calling process and returns equivalent responses
+without the `id`. This interface supports transports other than a
+WebSocket, for example communication with a Web Worker running
+pulserver next to a browser page.
 
 ## Test coverage
 
@@ -580,37 +614,41 @@ the magnet's field.
 
 ## Scan clock and sound
 
-A scanner acquires in real time: each readout reaches the reconstruction once
-the scanner has played it, and the gradients sound as they play.
-{class}`~pulserver.virtual.Scan` acquires the cache by the Fourier engine
-against a scan clock, the sum of the durations of the blocks played, and
-releases it in spans of whole blocks that last at least the length asked for.
-The engine is built when the scan is, before its first span. Each span carries
-the readouts of its blocks, as {func}`~pulserver.virtual.simulate` returns
-them, and the sound of the gradients it plays. At a speed, a span is released
-once the wall clock, running that many times as fast as the scan, has passed
-its end, so that a reconstruction receives the readouts at the rate a scanner
-acquires them; {func}`~pulserver.virtual.send_series` sends each readout as it is
-released.
+The virtual scanner can emulate real-time measurement and transfer.
+{class}`~pulserver.virtual.Scan` uses the Fourier engine with a scan
+clock equal to the sum of elapsed block durations. The engine is
+constructed at scan initialization. The simulator releases groups
+of whole blocks (spans) at least as long as the requested interval,
+including their readouts, as returned by
+{func}`~pulserver.virtual.simulate`, and their gradient sound.
+For a specified playback speed, a span is released when the wall clock,
+scaled by that speed, reaches the end of the span.
+{func}`~pulserver.virtual.send_series` then sends each available
+readout in order, at the simulated acquisition rate.
 
-The scan is simulated in a thread of its own, ahead of its release, a stretch
-at a time: a stretch lasts at least the length asked for and ends at the first
-block after which the samples acquired since the start of the scan pass a
-multiple of $2^{18}$, or at the end of the scan, so that each costs about one
-transform of the images. A stretch is released in spans, the last of which
-takes the stretch's tail shorter than the length asked for. The clock starts
-once the simulation will stay ahead of it to the end of the scan: each stretch
-is due on the clock at its start. A stretch's simulation time is estimated
-from the stretches simulated before it: per ADC sample for a stretch that
-acquires, since the transforms of its samples dominate it, and per second of
-scan time for one that does not, such as a train of dummy excitations, at the
-rate of the stretches that acquire until one that does not has been
-simulated. Where the simulation runs faster than the scan, the clock starts
-once the first stretch that acquires has been simulated; where it runs slower,
-as for a head received by many coils on a CPU, most of the scan is simulated
-before the clock starts and the rest while it runs. A stretch simulated after
-its start on the clock, where the estimate fell short, holds the clock there
-until it is, and the spans after it keep the scanner's pace.
+A simulation thread computes stretches ahead of release. Each stretch
+has at least the requested span duration, ending at the first whole
+block for which the cumulative number of acquired samples crosses
+a multiple of $2^{18}$, or at the end of the scan. Thus a stretch
+typically requires one Fourier transform of the images. It is
+released as several spans, the final span including any short
+remainder.
+
+The clock starts sufficiently late that the estimated simulation
+progress remains ahead of the acquisition clock throughout the scan.
+Each stretch is due for release beginning at its scheduled time.
+The simulator estimates its computation time from completed
+stretches, per ADC sample for acquisition stretches (dominated by
+Fourier encoding) or per unit scan duration for stretches without
+ADC events, such as dummy repetitions. The latter estimate uses
+the rate for acquisition stretches until a non-acquisition stretch
+has been simulated. If simulation is faster than scan playback,
+the clock starts after the first acquisition stretch has been
+computed. For a more expensive simulation, such as a multichannel
+head acquisition on a CPU, a larger fraction of the scan is
+computed before starting the clock. If a stretch misses its
+estimated deadline, the clock pauses until it is available and
+subsequent spans retain the specified playback speed.
 
 The sound is MATLAB Pulseq's, from `pypulseqpp.gradient_sound`: the gradients
 along the physical axes, the x axis on the left channel, the y axis on the

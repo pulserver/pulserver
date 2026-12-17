@@ -456,15 +456,14 @@
 <div class="viewcode-block" id="RigidMotion">
 <a class="viewcode-back" href="../../../generated/pulserver.virtual.RigidMotion.html#pulserver.virtual.RigidMotion">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">RigidMotion</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""A subject moving as a rigid body.</span>
+<span class="w">    </span><span class="sd">"""Rigid-body motion model in physical scanner coordinates.</span>
 
-<span class="sd">    At time ``t``, in s from the start of the scan, the point ``p`` of the subject</span>
-<span class="sd">    at rest lies at ``R(u) (p - centre) + centre + offset(u)``, with</span>
-<span class="sd">    ``u = t - start``, from ``start`` on, and at ``p`` before it; every vector</span>
-<span class="sd">    along the physical axes, in m. The pose is continuous at ``start`` where the</span>
-<span class="sd">    model is at rest at ``u = 0``, as :meth:`jumps` and the virtual scanner's</span>
-<span class="sd">    ``--nod``, ``--drift`` and ``--jumps`` options are. The receive coils stay</span>
-<span class="sd">    fixed in the physical frame while the subject moves.</span>
+<span class="sd">    At scan time ``t`` (s), a point ``p`` at rest is mapped to ``R(u) (p - centre) +</span>
+<span class="sd">    centre + offset(u)`` for ``u = t - start &gt;= 0``, and remains at ``p`` otherwise. All</span>
+<span class="sd">    vectors are expressed along the physical axes in metres. Motion is continuous at its</span>
+<span class="sd">    onset when the model starts at rest, as for :meth:`jumps` and the virtual scanner's</span>
+<span class="sd">    ``--nod``, ``--drift`` and ``--jumps`` modes. Receive coils remain fixed in physical</span>
+<span class="sd">    coordinates.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -485,11 +484,10 @@
 
 <span class="sd">    Notes</span>
 <span class="sd">    -----</span>
-<span class="sd">    - ``start='imaging'`` is the first imaging excitation of the sequence the</span>
-<span class="sd">      virtual scanner plays: the last excitation at or before the first readout of</span>
-<span class="sd">      the chain's last file that reads out, within that file, or that readout's</span>
-<span class="sd">      start where none precedes it. ``FourierPlayer`` takes it from the sequence's</span>
-<span class="sd">      timeline; :meth:`transform` refuses it.</span>
+<span class="sd">    - ``start='imaging'`` denotes the first imaging excitation: in the last subsequence</span>
+<span class="sd">      with a readout, use the last excitation at or before its first readout, or the</span>
+<span class="sd">      readout start if none exists. ``FourierPlayer`` resolves this time from the sequence</span>
+<span class="sd">      timeline; :meth:`transform` requires a resolved numerical start time.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
@@ -545,12 +543,12 @@
         <span class="n">centre</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">),</span>
         <span class="n">seed</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RigidMotion</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return a subject that holds still between sudden moves.</span>
+<span class="w">        </span><span class="sd">"""Return a piecewise-constant pose model with random rigid-body jumps.</span>
 
-<span class="sd">        The moves come at the times of a Poisson process of ``rate_hz`` over</span>
-<span class="sd">        ``duration_s``, so the pose is a Markov jump process. Each move adds</span>
-<span class="sd">        to the pose a translation and a rotation vector whose components are</span>
-<span class="sd">        normal, of standard deviations ``translation_m`` and ``rotation_rad``.</span>
+<span class="sd">        Jump times follow a Poisson process at rate ``rate_hz`` over ``duration_s``. The</span>
+<span class="sd">        resulting pose is a Markov jump process. Each jump adds a translation and a</span>
+<span class="sd">        rotation vector whose components follow normal distributions with standard</span>
+<span class="sd">        deviations ``translation_m`` and ``rotation_rad``, respectively.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -599,7 +597,7 @@
 <div class="viewcode-block" id="RigidMotion.transform">
 <a class="viewcode-back" href="../../../generated/pulserver.virtual.RigidMotion.transform.html#pulserver.virtual.RigidMotion.transform">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">transform</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">"""Return ``(R, shift)``, with which the point ``p`` at rest lies at ``R @ p + shift`` at ``t``.</span>
+<span class="w">        </span><span class="sd">"""Return the rigid transform ``(R, shift)`` mapping a stationary point ``p`` to ``R @ p + shift`` at time ``t``.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>

@@ -1,11 +1,12 @@
 # Calibration, noise and coil compression
 
-Prewhitening makes the channels' noise white, coil compression reduces their
-number, and sensitivity maps are estimated from calibration data. Each is
-expressed in a basis of the channels, and a quantity estimated in one basis
-does not describe data in another. bartorch computes all three;
-{func}`~pulserver.recon.coil_maps` returns stored maps only under the
-conditions of *Reuse*.
+Prewhitening decorrelates receiver noise, coil compression reduces the number
+of channels, and coil sensitivity maps are estimated from calibration data.
+All three operations depend on a particular receiver-channel basis. A quantity
+estimated in one basis is not generally applicable to data expressed in another.
+bartorch performs the numerical operations; {func}`~pulserver.recon.coil_maps`
+returns previously estimated sensitivity maps only if the conditions in *Reuse*
+are met.
 
 ## Signal model
 
@@ -40,57 +41,62 @@ $\hat\Psi = (K-1)^{-1}\sum_k \mathbf{n}_k\mathbf{n}_k^H$, and $W = L^{-1}$ for
 its Cholesky factorisation $\hat\Psi = LL^H$. Estimating $\hat\Psi$ takes more
 noise samples than channels.
 
-The variance of the noise in a sample is inversely proportional to the dwell
-time. A readout of dwell time $\tau$ is multiplied by $\sqrt{\tau/\tau_0}\,W$,
-$\tau_0$ being the dwell time of the noise readouts, and by $W$ alone where
-either dwell time is not stated. No other difference between the noise
-measurement and the readout is modelled.
+The noise variance per sample is inversely proportional to the dwell time.
+For a readout with dwell time $\tau$, prewhitening applies
+$\sqrt{\tau/\tau_0}\,W$, where $\tau_0$ is the dwell time of the noise
+readouts. If either dwell time is unspecified, only $W$ is applied. The model
+does not account for other differences between the noise and imaging
+readouts.
 
-{class}`~pulserver.recon.Prewhiten` takes $W$ from the first of these:
+The {class}`~pulserver.recon.Prewhiten` gadget determines $W$ using the
+following sources in order:
 
-1. the noise readouts that precede the first readout of any other kind in the
-   stream;
-2. the exam's `NOISE_COVARIANCE`, stored by a noise series, when its coil
-   labels are those of the header;
-3. none, in which case readouts pass unchanged and a warning is logged once,
-   or {class}`~pulserver.recon.MissingCalibration` is raised for
-   `required=True`.
+1. Noise readouts preceding the first non-noise readout in the stream.
+2. The exam's `NOISE_COVARIANCE` entry, stored by a dedicated noise
+   series, provided its coil labels match those in the header.
+3. No available estimate: readouts are passed through unchanged and a
+   warning is logged once. With `required=True`,
+   {class}`~pulserver.recon.MissingCalibration` is raised instead.
 
-Noise readouts after the first readout of another kind are consumed and not
-used. The gadget applies $W$ on arrival, so the imaging and the calibration
-readouts of every unit are whitened alike.
+Later noise readouts (following the first non-noise readout) are consumed
+without contributing to the estimate. The gadget applies prewhitening
+on arrival to both imaging and calibration readouts of every unit.
 
 ## Coil compression
 
-The basis $A$ is that of the channel covariance
-$\sum_k \mathbf{y}_k\mathbf{y}_k^H$ over calibration samples. Every
-readout or unit of a slice is projected onto the same basis, so the virtual
-channels of successive units of that slice are the same. The basis is
-computed on the host, and so is the projection, except of the readouts a
-`CompressChannels(n, batch=b)` holds after the basis: up to `b` of them are
-projected together on the reconstruction's device, one product per basis,
-onto the channels each would have alone (`projected_readouts`). The basis
-is estimated in one of two places:
+The compression matrix $A$ is obtained from the calibration-sample channel
+covariance $\sum_k \mathbf{y}_k\mathbf{y}_k^H$. All readouts or reconstruction
+units at a slice location use the same compression matrix, maintaining a
+consistent virtual-channel basis across units. The basis and projection are
+computed on the host. An exception is the batch mode
+`CompressChannels(n, batch=b)`: after the basis has been determined, up to
+`b` pending readouts are projected together on the reconstruction device,
+using one matrix product per basis. The batch projection is equivalent
+to projecting each readout individually (`projected_readouts`).
 
-- as the readouts arrive, by the gadget
-  {class}`~pulserver.recon.CompressChannels`, from the calibration readouts
-  (`REF` or `IMA`) of the first contrast that lead the scan. They are held
-  until the first readout that is not calibration, then placed, projected,
-  ahead of it; every later readout is projected as it arrives. A Cartesian
-  scan that opens with none gives the basis from its readouts up to the
-  k-space centre line, a non-Cartesian one from its first `leading`
-  readouts, as the `nufft` plugin's readouts all cross the k-space centre.
-  The buffers then hold $n$ channels, which is what lets the units of every echo of a
-  multi-echo volume be open together;
-- as a unit closes, by {class}`~pulserver.recon.CoilCompression`, one basis
-  per slice location, from the placed samples of the calibration k-space of
-  the first unit of that location, or of its imaging k-space where that unit
-  holds none. A slice far from the first one played is seen by other
-  channels, and a basis fitted to the first would drop them. This is the place
-  for a scan whose calibration lines are spread among its imaging lines, such
-  as an echo train. With `by_slice=False` the stream has one basis, the
-  first unit's: the bands of a multiband unit and the slices whose
-  maps unfold them have to share their virtual channels.
+The basis can be estimated at two stages:
+
+- On arrival, the gadget {class}`~pulserver.recon.CompressChannels` uses
+  leading calibration readouts (`REF` or `IMA`) of the first contrast.
+  It buffers these readouts until the first non-calibration readout, then
+  projects and emits the calibration readouts before it. Every subsequent
+  readout is projected on arrival. If a Cartesian scan has no leading
+  calibration, the basis is estimated from readouts up to the k-space
+  centre line; in a non-Cartesian scan, the first `leading` readouts are
+  used (as in the `nufft` plugin, whose readouts cross the centre of
+  k-space). Buffering then requires only $n$ channels, reducing the memory
+  required to keep units for every echo of a multi-echo volume open
+  simultaneously.
+- At unit closure, {class}`~pulserver.recon.CoilCompression` estimates
+  one matrix per slice location using gridded samples from the calibration
+  k-space of the first unit at that location, or its imaging k-space if
+  no calibration is available. The location-dependent basis may be
+  necessary because widely separated slices have different sensitivity
+  distributions across the receiver array. This method accommodates
+  calibration lines interleaved with imaging lines, as in an echo train.
+  When `by_slice=False`, all units use the basis of the first unit of
+  the stream; multiband reconstruction requires that the folded
+  data and the sensitivity maps used for unfolding share a basis.
 
 If the signal of the channels lies in a subspace of dimension at most $n$,
 compression discards none of it, and SENSE with compressed data and compressed
@@ -114,60 +120,68 @@ The calibration k-space of a unit is {attr}`ReconData.ref
 | Calibration unit | Readouts flagged `IS_PARALLEL_CALIBRATION` in a unit with no imaging readouts, as in an encoding space of their own | That unit, whose `data.data` is `None`; the imaging units of the same slice take the maps from the stream |
 | Calibration series | A series of its own | The reconstruction of that series, which stores the maps in the exam |
 
-The estimate receives the calibration k-space of a Cartesian encoding space on
-the host, zero-filled onto the whole grid of the space, the lines its readouts
-cover being at their grid positions, and returns maps on that grid. For a
-non-Cartesian space {func}`~pulserver.recon.coil_maps` raises `ValueError`.
+For Cartesian encoding spaces, the estimator receives the calibration
+k-space on the host, including zero-filled unsampled positions on the
+full encoding grid, and returns sensitivity maps on that grid.
+For non-Cartesian encoding spaces, {func}`~pulserver.recon.coil_maps`
+raises `ValueError`.
 
 ### Resolution
 
-{func}`~pulserver.recon.coil_maps` returns the maps of a unit from the first of
-these sources, the location being the unit's `slice` counter, and its `set`
-counter where that is not 0:
+For a reconstruction unit, {func}`~pulserver.recon.coil_maps` resolves
+the calibration source in the following order. The location is identified
+by the unit's `slice` counter, together with the `set` counter if it
+is nonzero:
 
-1. The unit's own calibration k-space, from which the maps are estimated and
-   stored for the slice, or for the slice and set, replacing any stored there.
-2. The maps stored in the stream for the slice and set, then for the slice.
-3. The exam's `COIL_SENSITIVITIES`, which holds one set of maps, stored by a
-   calibration series.
+1. The calibration k-space in the unit itself. The estimator computes the
+   maps and updates the stored maps for the corresponding slice or
+   slice-set pair.
+2. Maps stored in the stream for the slice-set pair, then for the slice.
+3. The exam's `COIL_SENSITIVITIES` entry containing one set of maps saved
+   by a calibration series.
 4. No source: {class}`~pulserver.recon.MissingCalibration` is raised, or
-   `None` returned for `required=False`.
+   `None` is returned for `required=False`.
 
-A sequence with calibration readouts of its own always uses them; a sequence
-designed without them takes the maps of the exam's calibration series. Maps
-reach the exam only from a reconstruction plugin that assigns
-`context.coil_sensitivities`; maps a series estimates from its own calibration
-readouts stay in that series.
+Units containing calibration readouts use their own calibration. A sequence
+without calibration readouts can use maps from the exam's calibration series.
+A reconstruction plugin explicitly publishes maps to the exam by assigning
+`context.coil_sensitivities`. Without that assignment, maps estimated in a
+series remain local to the series.
 
-The slice is the location because a calibration unit and the imaging units that
-use its maps may be in different encoding spaces. The set separates maps
-estimated from calibration readouts distorted as the images of their set are:
-a FLEET calibration ahead of an EPI reads its lines in both phase-encode
-polarities, set 0 forward and set 1 reversed, so each polarity of the EPI is
-unfolded by maps displaced as its own image is, and a calibration of set 0
-alone, such as a gradient echo, serves every set. A unit that needs maps before
-the unit that estimates them has closed finds none in the first three sources.
+The slice counter identifies location independently of encoding space,
+allowing imaging units to use maps computed in another encoding space.
+The set counter distinguishes calibration maps subject to the geometric
+distortions of the corresponding acquisition. For example, an EPI FLEET
+calibration may contain both phase-encoding polarities (set 0 forward,
+set 1 reversed); each polarity is then unfolded using maps with the
+corresponding displacement. Calibration in set 0 alone, such as a
+gradient echo, supplies maps for every set. An imaging unit that requires
+maps before a corresponding calibration unit closes cannot use the maps
+from that calibration unit.
 
 ### Phase pole
 
-`pics` and `pics_noncart` fit the maps with
-`apps.nlinv_maps(kspace, phase_pole=PHASE_POLE_STEP)` (`bart nlinv --phase-pole`)
-on the central `CALIBRATION_LINES` lines, or on the trajectory's samples within
-24 grid units of the centre, zero-filled to the image grid. After Gauss-Newton
-step `PHASE_POLE_STEP` of BART's eight, the phase poles the maps share are
-moved into the image and the remaining steps refine the maps around them.
-Without the correction, maps that share a phase pole go to zero there in every
-coil and the image has a dark spot at it.
+The `pics` and `pics_noncart` plugins estimate maps using
+`apps.nlinv_maps(kspace, phase_pole=PHASE_POLE_STEP)`
+(`bart nlinv --phase-pole`). Calibration consists of the central
+`CALIBRATION_LINES` lines or trajectory samples within 24 grid units of
+the centre, zero-filled to the image grid. Following Gauss–Newton step
+`PHASE_POLE_STEP` of BART's eight steps, common phase poles are moved
+from the sensitivity maps into the image. Subsequent steps refine the
+maps around these phase poles. Without correction, a phase pole common
+to all maps creates a location at which every sensitivity goes to zero,
+resulting in a dark spot in the image.
 
-BART refuses the detection on a grid with an axis shorter than a twentieth of
-its longest, rounded up, so a slab of 3 partitions or fewer on a matrix of 48 or
-more is fitted without the correction.
+Phase-pole detection in BART requires every grid dimension to be at least
+one twentieth of the largest dimension, rounded up. Thin slabs may not meet
+this requirement; in that case, the correction is omitted.
 
 ### Reuse
 
-Maps stored in the stream are returned only to a unit for which every field of
-the `CoilSensitivities` is equal to that of the unit.
-The fields are compared in this order, and the first that differs is reported.
+Maps stored in the stream are available only when all of the following
+`CoilSensitivities` fields match those of the target reconstruction unit.
+Fields are compared in order, and the diagnostic reports the first
+mismatch.
 
 | Field | Equal to |
 | --- | --- |
@@ -179,21 +193,21 @@ The fields are compared in this order, and the first that differs is reported.
 | `geometry.fov`, `geometry.matrix` | The field of view in m and the matrix of the reconstruction space of the unit's encoding space |
 | `geometry.grid`, `geometry.extent` | The shape of the voxel axes of the whole k-space of the unit's encoding space, and its size in mm |
 
-Maps of the exam, measured by another series, are returned to a unit with the
-same `coils`, `noise`, `frame_of_reference` and `table_position`. On another
-position, orientation, grid or extent they are resliced onto the unit's grid
-by `bartorch.tools.reslice`, which takes the transform between the grids
-from the two geometries, without registration, and interpolates the real and
-imaginary parts linearly. A unit whose grid reaches outside the calibration
-volume is refused, as is one whose geometry or that of the maps does not state
-the orientation. Maps with `basis` `None` are projected onto the basis of a
-compressed unit; maps of a compressed series serve only units compressed by the
-same basis.
+Maps acquired in another series and stored in the exam can be reused
+when `coils`, `noise`, `frame_of_reference` and `table_position` match.
+A different position, orientation, grid or extent is handled by
+`bartorch.tools.reslice`. It transforms between the two known acquisition
+geometries without registration and linearly interpolates the real and
+imaginary components. Reuse fails if the target grid extends beyond the
+calibration volume or if either geometry lacks orientation information.
+Maps with `basis` equal to `None` can be projected into a compressed
+unit's basis. Maps already compressed are suitable only for units using
+the same compression basis.
 
-`method` and `source`, the estimate and the `measurementID` of the series that
-measured the maps, are recorded and appear in a refusal; they are not compared.
-The comparison establishes that the maps and the unit share the listed
-quantities. It does not test the accuracy of the maps.
+The estimation `method` and `source` (the `measurementID` of the
+calibration series) are recorded and included in a diagnostic, but are
+not compared. These checks establish compatibility with the listed
+metadata; they do not establish the accuracy of the maps.
 
 Maps that are not returned are named, each source with why it was not used, in
 the message of {class}`~pulserver.recon.MissingCalibration`:
@@ -213,19 +227,21 @@ no coil sensitivities for slice 0; sources consulted:
 | Compression basis $A$ | {class}`~pulserver.recon.CompressChannels`, a gadget; {class}`~pulserver.recon.CoilCompression`, called from `recon` | `context.coil_compression` |
 | Maps $\mathbf{S}$ | {func}`~pulserver.recon.coil_maps`, called from `recon`; `CoilSensitivities` | `context.coil_maps` by slice; the exam key `COIL_SENSITIVITIES`, read and written as `context.coil_sensitivities` |
 
-The state in `context` belongs to one stream. What a series leaves to the next
-is what it stores in `context.exam` under the exam keys, which
-{doc}`../explanations/reconstruction` describes. A calibration series publishes its whitening
-with {meth}`Prewhiten.publish <pulserver.recon.Prewhiten.publish>` and its maps
-by assigning `context.coil_sensitivities`.
+The state in `context` is local to one stream. Data shared between series
+is stored explicitly in `context.exam` under the exam keys
+({doc}`../explanations/reconstruction`). A calibration series publishes
+its noise covariance with
+{meth}`Prewhiten.publish <pulserver.recon.Prewhiten.publish>` and its
+sensitivity maps by assigning `context.coil_sensitivities`.
 
-Whitening runs on arrival, in the `gadgets` of the plugin. Within `recon`, a
-unit is compressed before its maps are requested, because the maps record the
-basis in force when they are estimated. The whitening, the compression basis
-and the estimate are bartorch's (`tools.whiten`, `tools.cc` and `tools.ccapply`,
-and the estimate the plugin names, such as `apps.nlinv_maps`); the interfaces
-above hold their results, compare them and route them between units and series.
-The course lessons on reconstruction plugins show the calls.
+The `gadgets` apply prewhitening as readouts arrive. A completed unit
+must be compressed before estimating its maps in `recon`, since the maps'
+metadata describes the basis at the time of estimation. Numerical operations
+are provided by bartorch: `tools.whiten`, `tools.cc`,
+`tools.ccapply` and the estimator selected by the plugin, for example
+`apps.nlinv_maps`. Pulserver manages the resulting metadata and reuse
+between units and series. The course lessons on reconstruction plugins
+demonstrate the corresponding interfaces.
 
 ## See also
 

@@ -521,12 +521,11 @@
 <dl class="py function">
 <dt class="sig sig-object py" id="pulserver.virtual.send_series">
 <span class="sig-prename descclassname"><span class="pre">pulserver.virtual.</span></span><span class="sig-name descname"><span class="pre">send_series</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/virtual/_client.html#send_series"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.virtual.send_series" title="Link to this definition">#</a></dt>
-<dd><p>Send one series to the proxy at <code class="docutils literal notranslate"><span class="pre">address</span></code>; return what it sends back.</p>
-<p>The header carries the scan and the design identifier, the resonance
-frequency, the coil count and, with <code class="docutils literal notranslate"><span class="pre">exam</span></code>, the <code class="docutils literal notranslate"><span class="pre">ExamID</span></code>. Nothing else of
-the sequence is sent, as <a class="reference internal" href="../technical-reference/reconstruction-client.html"><span class="doc">Reconstruction client messages</span></a>
-specifies. The reply is the images, DICOM datasets and texts in the order they
-arrive.</p>
+<dd><p>Send one MRD series to the reconstruction proxy and return its outputs.</p>
+<p>The MRD header includes the scan and design identifiers, resonance frequency, channel
+count and optional <code class="docutils literal notranslate"><span class="pre">ExamID</span></code>. No other sequence information is sent;
+see <a class="reference internal" href="../technical-reference/reconstruction-client.html"><span class="doc">Reconstruction client messages</span></a>.
+Images, DICOM datasets and text are returned in arrival order.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -560,9 +559,9 @@ arrival order.</p>
 <code class="docutils literal notranslate"><span class="pre">rotation</span></code> from logical to physical axes, the identity by default.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">config</span></code>, when given, is the config text sent before the header, from which
 a proxy takes the reconstruction plugin.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">readouts</span></code> may be an iterator: the header is sent once its first readout is
-taken, and each readout once the next one is, so that the last carries its
-flag.</p></li>
+<li><p>If <code class="docutils literal notranslate"><span class="pre">readouts</span></code> is an iterator, send the header after obtaining the first readout
+and transmit each readout after obtaining the next. This allows identification and
+flagging of the final acquisition.</p></li>
 </ul>
 <p class="rubric">Examples</p>
 <p>With a proxy listening, here at port 9002:</p>
@@ -576,7 +575,7 @@ flag.</p></li>
 
 <section id="gallery-examples-using-send-series">
 <h2>Gallery examples using <code class="docutils literal notranslate"><span class="pre">send_series</span></code><a class="headerlink" href="#gallery-examples-using-send-series" title="Link to this heading">#</a></h2>
-<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an ISMRMRD (MRD) stream: a header followed by one acquisition per readout. Pulserver enriches this stream with information from the Pulseq sequence before it reaches your reconstruction plugin. In this lesson, you inspect the stream and learn how to group readouts into reconstruction units. Lesson 7 uses these units to reconstruct images."><img alt="" src="../_images/sphx_glr_06_reconstruction_plugin_thumb.png" />
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an MRD stream consisting of a header and one acquisition per readout. Pulserver enriches this stream using the Pulseq design before the reconstruction plugin receives it. This lesson examines the MRD metadata and the grouping of readouts into reconstruction units. Lesson 7 uses these units to reconstruct images."><img alt="" src="../_images/sphx_glr_06_reconstruction_plugin_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/06_reconstruction_plugin.html"><span class="doc">6. MRD data received by the recon</span></a></p>
   <div class="sphx-glr-thumbnail-title">6. MRD data received by the recon</div>
 </div></div></section>

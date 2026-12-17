@@ -528,31 +528,31 @@
 <a class="viewcode-back" href="../../../generated/pulserver.design.DesignPeriod.html#pulserver.design.DesignPeriod">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">DesignPeriod</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""A period of the design that a scanner may lengthen: the repetition time of a prescan the console does not set.</span>
+<span class="w">    </span><span class="sd">"""Design repetition period that the scanner may lengthen.</span>
 
-<span class="sd">    A plugin states it in :class:`~pulserver.design.Evaluation` ``periods``.</span>
-<span class="sd">    A scanner whose safety models find the subsequences at this period over</span>
-<span class="sd">    a limit asks a longer one back as the design limit</span>
-<span class="sd">    ``design_period_&lt;name&gt;_us``, which :func:`~pulserver.design.design_period`</span>
-<span class="sd">    reads from the design limits; the protocol's TR is never one. A period</span>
-<span class="sd">    asked back lengthens what is played, not ``period``.</span>
+<span class="sd">    A plugin lists periods such as a prescan TR (not the protocol TR) in</span>
+<span class="sd">    :class:`~pulserver.design.Evaluation`. If a scanner limit is exceeded</span>
+<span class="sd">    for the associated subsequences, the scanner can request a longer period</span>
+<span class="sd">    via ``design_period_&lt;name&gt;_us`` in the design limits.</span>
+<span class="sd">    :func:`~pulserver.design.design_period` retrieves that request. The</span>
+<span class="sd">    new duration affects sequence execution, not this object's ``period``.</span>
 
 <span class="sd">    Attributes</span>
 <span class="sd">    ----------</span>
 <span class="sd">    name</span>
-<span class="sd">        Letters, digits and underscores.</span>
+<span class="sd">        Period name containing letters, digits and underscores.</span>
 <span class="sd">    subsequences</span>
-<span class="sd">        The files of the generated chain that repeat at this period, numbered</span>
-<span class="sd">        from 0 in chain order, prescans first.</span>
+<span class="sd">        Zero-based indices of sequence-chain files using this period,</span>
+<span class="sd">        in chain order with prescans first.</span>
 <span class="sd">    period</span>
-<span class="sd">        The period in seconds the protocol prescribes, its shortest where it</span>
-<span class="sd">        prescribes none.</span>
+<span class="sd">        Prescribed period in seconds, or the shortest achievable period if</span>
+<span class="sd">        unspecified by the protocol.</span>
 
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
 <span class="sd">    ValueError</span>
-<span class="sd">        If the name is not a token, no subsequence is given, a subsequence is</span>
-<span class="sd">        negative or the period is not positive.</span>
+<span class="sd">        If the name contains invalid characters, the subsequence list is empty</span>
+<span class="sd">        or contains negative indices, or the period is not positive.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
@@ -684,12 +684,12 @@
 <div class="viewcode-block" id="format_listing">
 <a class="viewcode-back" href="../../../generated/pulserver.protocol.format_listing.html#pulserver.design.format_listing">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">format_listing</span><span class="p">(</span><span class="n">parameters</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="n">ProtocolKey</span><span class="p">,</span> <span class="n">Parameter</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Format a protocol with its schema, as the ``list`` design call replies it.</span>
+<span class="w">    </span><span class="sd">"""Serialize a protocol listing including its console schema.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    parameters : dict[str, ``Parameter``]</span>
-<span class="sd">        The entries in reply order.</span>
+<span class="sd">        Protocol entries in reply order.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
@@ -726,18 +726,18 @@
 <div class="viewcode-block" id="parse_listing">
 <a class="viewcode-back" href="../../../generated/pulserver.protocol.parse_listing.html#pulserver.design.parse_listing">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">parse_listing</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="n">ProtocolKey</span><span class="p">,</span> <span class="n">Parameter</span><span class="p">]:</span>
-<span class="w">    </span><span class="sa">r</span><span class="sd">"""Read a protocol with its schema from a listing block.</span>
+<span class="w">    </span><span class="sa">r</span><span class="sd">"""Parse a protocol listing including its console schema.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    text : str</span>
-<span class="sd">        A block as :func:`~pulserver.protocol.format_listing` writes it; lines may be commented</span>
-<span class="sd">        out with ``#``. A name outside the interpreter's table is kept as text.</span>
+<span class="sd">        A block from :func:`~pulserver.protocol.format_listing`; ``#``</span>
+<span class="sd">        comments are ignored and unknown parameter names retained as strings.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
 <span class="sd">    dict[str, ``Parameter``]</span>
-<span class="sd">        The entries in block order.</span>
+<span class="sd">        Protocol entries in block order.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
@@ -786,17 +786,17 @@
     <span class="n">values</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="n">ProtocolKey</span><span class="p">,</span> <span class="nb">float</span> <span class="o">|</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">bool</span> <span class="o">|</span> <span class="nb">str</span><span class="p">],</span>
     <span class="n">listing</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="n">ProtocolKey</span><span class="p">,</span> <span class="n">Parameter</span><span class="p">],</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Format a value block, as requests and replies carry it.</span>
+<span class="w">    </span><span class="sd">"""Serialize a protocol value block.</span>
 
-<span class="sd">    A stringlist travels as its option index, as the interpreter sends it.</span>
-<span class="sd">    Read-only entries are left out.</span>
+<span class="sd">    String-list values are represented by their option indices, matching the</span>
+<span class="sd">    interpreter's encoding. Read-only entries are omitted.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    values : dict[str, float | int | bool | str]</span>
-<span class="sd">        Values to send; each key must be in ``listing``.</span>
+<span class="sd">        Values to send; every key must occur in ``listing``.</span>
 <span class="sd">    listing : dict[str, ``Parameter``]</span>
-<span class="sd">        The schema that gives each value its kind and options.</span>
+<span class="sd">        Protocol schema specifying each entry's kind and options.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
@@ -850,33 +850,32 @@
     <span class="n">listing</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="n">ProtocolKey</span><span class="p">,</span> <span class="n">Parameter</span><span class="p">],</span>
     <span class="n">unlisted</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"refuse"</span><span class="p">,</span> <span class="s2">"skip"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"refuse"</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="n">ProtocolKey</span><span class="p">,</span> <span class="nb">float</span> <span class="o">|</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">bool</span> <span class="o">|</span> <span class="nb">str</span><span class="p">]:</span>
-<span class="w">    </span><span class="sa">r</span><span class="sd">"""Read a value block against the listing it was edited from.</span>
+<span class="w">    </span><span class="sa">r</span><span class="sd">"""Parse a value block using its protocol listing.</span>
 
-<span class="sd">    Lines for read-only entries are ignored, and with ``unlisted="skip"`` so</span>
-<span class="sd">    are lines naming a parameter the listing does not declare. A stringlist's</span>
-<span class="sd">    value is the option object the listing holds, which is a member of the</span>
-<span class="sd">    choices' enum where the listing comes from a scanner sequence.</span>
+<span class="sd">    Read-only entries are ignored. With ``unlisted="skip"``, unknown</span>
+<span class="sd">    parameters are also ignored. String-list entries resolve to the option</span>
+<span class="sd">    objects in the listing, including enum members for a sequence plugin</span>
+<span class="sd">    listing with enumeration-based choices.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    text : str</span>
-<span class="sd">        A block as :func:`~pulserver.protocol.format_values` writes it.</span>
+<span class="sd">        Value block from :func:`~pulserver.protocol.format_values`.</span>
 <span class="sd">    listing : dict[str, ``Parameter``]</span>
-<span class="sd">        The schema the values are read against.</span>
+<span class="sd">        Protocol schema used to parse the values.</span>
 <span class="sd">    unlisted : str, default="refuse"</span>
-<span class="sd">        ``"refuse"`` or ``"skip"``: what to do with a line naming a parameter ``listing`` does not declare.</span>
+<span class="sd">        ``"refuse"`` rejects and ``"skip"`` ignores unknown parameters.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
 <span class="sd">    dict[str, float | int | bool | str]</span>
-<span class="sd">        Values of the editable entries named in ``text``.</span>
+<span class="sd">        Values by editable protocol key present in the block.</span>
 
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
 <span class="sd">    ValueError</span>
-<span class="sd">        If a line names a parameter the listing does not declare and</span>
-<span class="sd">        ``unlisted`` is ``"refuse"``, or carries a value that parameter cannot</span>
-<span class="sd">        take, which the message names.</span>
+<span class="sd">        If an unknown parameter is present and ``unlisted="refuse"``,</span>
+<span class="sd">        or a parameter value is inadmissible. The message names the entry.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
@@ -949,45 +948,43 @@
     <span class="n">grad_layout</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
     <span class="n">tr_padding</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Format a ``validate`` reply: status line, info line, value block.</span>
+<span class="w">    </span><span class="sd">"""Serialize a protocol evaluation reply.</span>
 
-<span class="sd">    Whitespace in the info text, newlines included, is folded to single spaces.</span>
-<span class="sd">    A valid reply whose evaluation states a figure for display ends with a</span>
-<span class="sd">    ``[Display]`` block of ``Name: value`` lines, one per figure stated:</span>
-<span class="sd">    ``EchoSpacing`` and ``FrameTime`` in seconds, ``PixelBandwidth`` in Hz.</span>
+<span class="sd">    Whitespace in the status message is collapsed to single spaces. A valid</span>
+<span class="sd">    reply with display figures includes a trailing ``[Display]`` block, one</span>
+<span class="sd">    ``Name: value`` line per figure: ``EchoSpacing`` and ``FrameTime``</span>
+<span class="sd">    in seconds, ``PixelBandwidth`` in Hz.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    validation : ``Validation``</span>
-<span class="sd">        The reply to format.</span>
+<span class="sd">        Protocol evaluation result.</span>
 <span class="sd">    listing : dict[str, ``Parameter``]</span>
-<span class="sd">        The schema of ``validation.values``.</span>
+<span class="sd">        Protocol schema for ``validation.values``.</span>
 <span class="sd">    rf_layout : bool, default=False</span>
-<span class="sd">        Append the ``[RfLayout]`` block.</span>
+<span class="sd">        Append the ``[RfLayout]`` block if available.</span>
 <span class="sd">    listed_peak_hz : sequence of float, default=()</span>
-<span class="sd">        Peak RF amplitude in Hz the listing states per RF definition.</span>
+<span class="sd">        Peak RF amplitude in Hz per RF definition in the listing.</span>
 <span class="sd">    grad_layout : bool, default=False</span>
-<span class="sd">        Append the ``[GradLayout]`` block.</span>
+<span class="sd">        Append the ``[GradLayout]`` block if available.</span>
 <span class="sd">    tr_padding : bool or None, default=None</span>
-<span class="sd">        Whether the ``[Padding]`` block states TR padding; ``None`` omits the</span>
-<span class="sd">        block.</span>
+<span class="sd">        Whether ``[Padding]`` permits TR padding. ``None`` omits this block.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
 <span class="sd">    str</span>
-<span class="sd">        ``VALID &lt;duration in s&gt;`` or ``INVALID``, an ``INFO`` line and the</span>
-<span class="sd">        value block, then any optional blocks.</span>
+<span class="sd">        Status line (``VALID &lt;duration in s&gt;`` or ``INVALID``), ``INFO``</span>
+<span class="sd">        line, value block and optional blocks.</span>
 
 <span class="sd">    Notes</span>
 <span class="sd">    -----</span>
-<span class="sd">    Blocks a valid reply continues with, before ``[Display]``:</span>
+<span class="sd">    Before ``[Display]``, a valid reply includes:</span>
 
-<span class="sd">    - With ``rf_layout``, the ``[RfLayout]`` block of a reply that holds an RF</span>
-<span class="sd">      layout, as ``format_rf_layout`` formats it over ``listed_peak_hz``.</span>
-<span class="sd">    - With ``grad_layout``, the ``[GradLayout]`` block of a reply that holds a</span>
-<span class="sd">      gradient layout, as ``format_grad_layout`` formats it.</span>
-<span class="sd">    - With ``tr_padding`` not ``None``, the ``[Padding]`` block</span>
-<span class="sd">      (``format_tr_padding``), with the evaluation's periods.</span>
+<span class="sd">    - ``[RfLayout]`` when requested and available; RF amplitudes reference</span>
+<span class="sd">      ``listed_peak_hz``, as in ``format_rf_layout``.</span>
+<span class="sd">    - ``[GradLayout]`` when requested and available.</span>
+<span class="sd">    - ``[Padding]`` when ``tr_padding`` is not ``None``, including the</span>
+<span class="sd">      periods specified in the evaluation.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
@@ -1065,25 +1062,25 @@
 <div class="viewcode-block" id="parse_validation">
 <a class="viewcode-back" href="../../../generated/pulserver.protocol.parse_validation.html#pulserver.design.parse_validation">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">parse_validation</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">listing</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="n">ProtocolKey</span><span class="p">,</span> <span class="n">Parameter</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Validation</span><span class="p">:</span>
-<span class="w">    </span><span class="sa">r</span><span class="sd">"""Read a ``validate`` reply.</span>
+<span class="w">    </span><span class="sa">r</span><span class="sd">"""Parse a protocol evaluation reply.</span>
 
-<span class="sd">    The ``[RfLayout]``, ``[GradLayout]`` and ``[Padding]`` blocks are left</span>
-<span class="sd">    to ``parse_rf_layout``, ``parse_grad_layout`` and</span>
-<span class="sd">    ``parse_tr_padding``; the ``[Display]`` block is read into</span>
-<span class="sd">    ``Validation.display``.</span>
+<span class="sd">    Read display figures from ``[Display]`` into ``Validation.display``.</span>
+<span class="sd">    Parse the optional ``[RfLayout]``, ``[GradLayout]`` and ``[Padding]``</span>
+<span class="sd">    blocks separately using ``parse_rf_layout``, ``parse_grad_layout``</span>
+<span class="sd">    and ``parse_tr_padding``.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    text : str</span>
-<span class="sd">        A reply as :func:`~pulserver.protocol.format_validation` writes it.</span>
+<span class="sd">        Reply from :func:`~pulserver.protocol.format_validation`.</span>
 <span class="sd">    listing : dict[str, ``Parameter``]</span>
-<span class="sd">        The schema the value block is read against.</span>
+<span class="sd">        Protocol schema used to parse the value block.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
 <span class="sd">    ``Validation``</span>
-<span class="sd">        ``duration`` is ``None`` for ``VALID ?``; ``rf_layout``,</span>
-<span class="sd">        ``grad_layout`` and ``periods`` are not read.</span>
+<span class="sd">        Protocol evaluation; ``duration`` is ``None`` for ``VALID ?``.</span>
+<span class="sd">        RF and gradient layouts and design periods are omitted.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>

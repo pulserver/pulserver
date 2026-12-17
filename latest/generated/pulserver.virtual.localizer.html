@@ -521,12 +521,12 @@
 <dt class="sig sig-object py" id="pulserver.virtual.localizer">
 <span class="sig-prename descclassname"><span class="pre">pulserver.virtual.</span></span><span class="sig-name descname"><span class="pre">localizer</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/virtual/_localizer.html#localizer"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.virtual.localizer" title="Link to this definition">#</a></dt>
 <dd><p>Return the axial, coronal and sagittal images of a phantom’s proton density, as DICOM.</p>
-<p>Each image is the phantom’s proton density in a slab <code class="docutils literal notranslate"><span class="pre">thickness</span></code> thick
-through <code class="docutils literal notranslate"><span class="pre">centre</span></code>, sampled at the centres of <code class="docutils literal notranslate"><span class="pre">matrix</span></code> by <code class="docutils literal notranslate"><span class="pre">matrix</span></code> pixels
-over <code class="docutils literal notranslate"><span class="pre">fov</span></code> with pixel <code class="docutils literal notranslate"><span class="pre">matrix</span> <span class="pre">//</span> <span class="pre">2</span></code> on <code class="docutils literal notranslate"><span class="pre">centre</span></code>, where a reconstruction’s
-FFT puts it, as the phantom’s <code class="docutils literal notranslate"><span class="pre">proton_density</span></code> gives it: the ground truth,
-with no sequence played. The images carry the geometry of the reconstructed
-ones, so a console plans on them as it plans on a scanned localizer.</p>
+<p>Each image samples phantom proton density across a slab of width <code class="docutils literal notranslate"><span class="pre">thickness</span></code> through
+<code class="docutils literal notranslate"><span class="pre">centre</span></code>, on a <code class="docutils literal notranslate"><span class="pre">matrix</span></code> by <code class="docutils literal notranslate"><span class="pre">matrix</span></code> grid spanning <code class="docutils literal notranslate"><span class="pre">fov</span></code>. Pixel <code class="docutils literal notranslate"><span class="pre">matrix</span> <span class="pre">//</span> <span class="pre">2</span></code>
+is at <code class="docutils literal notranslate"><span class="pre">centre</span></code>, following the reconstruction FFT convention. No pulse sequence is
+simulated: the phantom’s <code class="docutils literal notranslate"><span class="pre">proton_density</span></code> provides the ground truth. The DICOM
+geometry is compatible with that of a reconstructed localizer for console
+prescription.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">

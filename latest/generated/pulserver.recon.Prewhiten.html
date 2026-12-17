@@ -523,36 +523,35 @@
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pulserver.recon.</span></span><span class="sig-name descname"><span class="pre">Prewhiten</span></span><a class="reference internal" href="../_modules/pulserver/recon/gadgets.html#Prewhiten"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.recon.Prewhiten" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="pulserver.recon.Gadget.html#pulserver.recon.Gadget" title="pulserver.recon.plugin.Gadget"><code class="xref py py-class docutils literal notranslate"><span class="pre">Gadget</span></code></a></p>
 <p>Whiten the channels of each readout with the stream’s noise measurement.</p>
-<p>Readouts flagged <code class="docutils literal notranslate"><span class="pre">IS_NOISE_MEASUREMENT</span></code> are collected and consumed: no unit
-receives them. At the first readout that is not noise, the whitening matrix
-<code class="docutils literal notranslate"><span class="pre">W</span></code> is computed from the collected samples (<a class="reference external" href="https://pulserver.github.io/bartorch/latest/generated/bartorch.tools.whiten.html#bartorch.tools.whiten" title="(in bartorch latest)"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.tools.whiten()</span></code></a>),
-stored in <code class="docutils literal notranslate"><span class="pre">context.noise</span></code> and applied from the left to every readout of the
-stream, that one included, so the noise of the whitened channels has unit
-covariance.</p>
+<p>Readouts flagged <code class="docutils literal notranslate"><span class="pre">IS_NOISE_MEASUREMENT</span></code> are collected and consumed before
+reconstruction. At the first non-noise readout, compute the whitening matrix <code class="docutils literal notranslate"><span class="pre">W</span></code>
+from the accumulated noise samples (<a class="reference external" href="https://pulserver.github.io/bartorch/latest/generated/bartorch.tools.whiten.html#bartorch.tools.whiten" title="(in bartorch latest)"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.tools.whiten()</span></code></a>), store it in
+<code class="docutils literal notranslate"><span class="pre">context.noise</span></code>, and left-multiply this and subsequent readouts by <code class="docutils literal notranslate"><span class="pre">W</span></code> to obtain
+unit channel noise covariance.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>required</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>default=False</em>) – Raise <a class="reference internal" href="pulserver.recon.MissingCalibration.html#pulserver.recon.MissingCalibration" title="pulserver.recon.MissingCalibration"><code class="xref py py-class docutils literal notranslate"><span class="pre">MissingCalibration</span></code></a>, not log a warning,
-when the first non-noise readout finds no <code class="docutils literal notranslate"><span class="pre">W</span></code>.</p>
+<dd class="field-odd"><p><strong>required</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>default=False</em>) – Raise <a class="reference internal" href="pulserver.recon.MissingCalibration.html#pulserver.recon.MissingCalibration" title="pulserver.recon.MissingCalibration"><code class="xref py py-class docutils literal notranslate"><span class="pre">MissingCalibration</span></code></a> instead of warning if whitening
+is unavailable for the first non-noise readout.</p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – From a call, if the collected noise has at most as many samples as
-    channels, or a readout does not have the channels of <code class="docutils literal notranslate"><span class="pre">W</span></code>.</p>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If noise samples do not outnumber channels, or a readout has a channel count
+    incompatible with <code class="docutils literal notranslate"><span class="pre">W</span></code>.</p>
 </dd>
 </dl>
 <p class="rubric">Notes</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">W</span> <span class="pre">Ψ</span> <span class="pre">W^H</span> <span class="pre">=</span> <span class="pre">I</span></code> for the channel covariance <code class="docutils literal notranslate"><span class="pre">Ψ</span></code> of the collected samples.</p></li>
-<li><p>A readout whose <code class="docutils literal notranslate"><span class="pre">sample_time_us</span></code> differs from that of the noise readouts is
-also multiplied by the square root of the ratio of the two, the noise
-variance of a sample being inversely proportional to its dwell time. Noise
-readouts after the first readout that is not noise are consumed and not
-used.</p></li>
-<li><p>Without noise readouts, <code class="docutils literal notranslate"><span class="pre">W</span></code> is the exam’s <code class="docutils literal notranslate"><span class="pre">NOISE_COVARIANCE</span></code>, which
-<a class="reference internal" href="pulserver.recon.Prewhiten.startup.html#pulserver.recon.Prewhiten.startup" title="pulserver.recon.Prewhiten.startup"><code class="xref py py-meth docutils literal notranslate"><span class="pre">startup()</span></code></a> loads when its coil labels are those of the header. With
-neither, readouts pass unchanged and a warning is logged once.</p></li>
-<li><p>A plugin that rejects noise readouts with <code class="docutils literal notranslate"><span class="pre">reject_flags</span></code> gives the gadget no
-noise to estimate from. Noise readouts of zeros, which a noiseless
-simulation plays, count as none.</p></li>
+<li><p>Correct for a difference between the imaging and calibration dwell times
+(<code class="docutils literal notranslate"><span class="pre">sample_time_us</span></code>) by multiplying by the square root of their ratio, since sample
+noise variance is inversely proportional to dwell time. Noise readouts after the
+first non-noise acquisition are discarded.</p></li>
+<li><p>If no noise measurement is available, use the exam’s <code class="docutils literal notranslate"><span class="pre">NOISE_COVARIANCE</span></code> loaded
+during <a class="reference internal" href="pulserver.recon.Prewhiten.startup.html#pulserver.recon.Prewhiten.startup" title="pulserver.recon.Prewhiten.startup"><code class="xref py py-meth docutils literal notranslate"><span class="pre">startup()</span></code></a> when coil labels match the header. With neither source
+available, pass readouts unchanged and issue a single warning (or raise if
+required).</p></li>
+<li><p>A plugin that rejects noise acquisitions via <code class="docutils literal notranslate"><span class="pre">reject_flags</span></code> cannot estimate noise
+covariance in this gadget. Zero-valued noise readouts from noiseless simulations
+also provide no calibration.</p></li>
 <li><p>Corresponds to Gadgetron’s <code class="docutils literal notranslate"><span class="pre">NoiseAdjustGadget</span></code>.</p></li>
 </ul>
 <p class="rubric">Examples</p>
@@ -597,13 +596,13 @@ simulation plays, count as none.</p></li>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.recon.Prewhiten.publish.html#pulserver.recon.Prewhiten.publish" title="pulserver.recon.Prewhiten.publish"><code class="xref py py-obj docutils literal notranslate"><span class="pre">publish</span></code></a></p></td>
-<td><p>Store the whitening of the stream as the exam's <code class="docutils literal notranslate"><span class="pre">NOISE_COVARIANCE</span></code>.</p></td>
+<td><p>Store the stream's prewhitening calibration as the exam's <code class="docutils literal notranslate"><span class="pre">NOISE_COVARIANCE</span></code>.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="pulserver.recon.Prewhiten.release.html#pulserver.recon.Prewhiten.release" title="pulserver.recon.Prewhiten.release"><code class="xref py py-obj docutils literal notranslate"><span class="pre">release</span></code></a></p></td>
-<td><p>Return the <code class="docutils literal notranslate"><span class="pre">(acquisition,</span> <span class="pre">readout)</span></code> pairs still held when the stream ends; the default holds none.</p></td>
+<td><p>Return buffered <code class="docutils literal notranslate"><span class="pre">(acquisition,</span> <span class="pre">readout)</span></code> pairs at the end of the stream; the default returns none.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.recon.Prewhiten.startup.html#pulserver.recon.Prewhiten.startup" title="pulserver.recon.Prewhiten.startup"><code class="xref py py-obj docutils literal notranslate"><span class="pre">startup</span></code></a></p></td>
-<td><p>Begin a stream; take the exam's stored noise covariance when its coil labels are those of the header.</p></td>
+<td><p>Initialize the stream using exam noise covariance if its coil labels match the MRD header.</p></td>
 </tr>
 </tbody>
 </table>

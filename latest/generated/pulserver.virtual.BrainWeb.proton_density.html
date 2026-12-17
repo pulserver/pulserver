@@ -520,9 +520,11 @@
 <dl class="py method">
 <dt class="sig sig-object py" id="pulserver.virtual.BrainWeb.proton_density">
 <span class="sig-prename descclassname"><span class="pre">BrainWeb.</span></span><span class="sig-name descname"><span class="pre">proton_density</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/virtual/_brainweb.html#BrainWeb.proton_density"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.virtual.BrainWeb.proton_density" title="Link to this definition">#</a></dt>
-<dd><p>Return the proton density of a slab <code class="docutils literal notranslate"><span class="pre">thickness</span></code> thick along <code class="docutils literal notranslate"><span class="pre">normal</span></code> at each of <code class="docutils literal notranslate"><span class="pre">(n,</span> <span class="pre">3)</span></code> physical points, in metres.</p>
-<p>The density is each tissue’s times the fraction of the nearest voxel it
-fills, averaged in 1 mm steps across the slab; zero outside the model.</p>
+<dd><p>Return slab-averaged proton density at <code class="docutils literal notranslate"><span class="pre">(n,</span> <span class="pre">3)</span></code> physical positions in metres.</p>
+<p>At each sample, tissue proton densities are weighted by their volume
+fractions in the nearest voxel. Samples at approximately 1 mm
+intervals along the slab normal are averaged across the thickness.
+Samples outside the model contribute zero.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">

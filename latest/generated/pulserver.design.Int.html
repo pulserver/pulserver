@@ -522,38 +522,38 @@
 <dt class="sig sig-object py" id="pulserver.design.Int">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pulserver.design.</span></span><span class="sig-name descname"><span class="pre">Int</span></span><a class="reference internal" href="../_modules/pulserver/design/_entries.html#Int"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.design.Int" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
-<p>An integer bound to an argument of the sequence function.</p>
-<p>The console shows a type-in field and the values in <code class="docutils literal notranslate"><span class="pre">options</span></code>. With
-<code class="docutils literal notranslate"><span class="pre">reload</span></code>, the entry is a plugin option: a user entry whose value is
-passed to <a class="reference internal" href="pulserver.design.SequencePlugin.protocol_entries.html#pulserver.design.SequencePlugin.protocol_entries" title="pulserver.design.SequencePlugin.protocol_entries"><code class="xref py py-meth docutils literal notranslate"><span class="pre">protocol_entries()</span></code></a> and
-kept in <code class="docutils literal notranslate"><span class="pre">SequencePlugin.options</span></code> under <code class="docutils literal notranslate"><span class="pre">argument</span></code>, binds no argument
-of the sequence function, and reloads the plugin when a request changes it.</p>
+<p>Integer protocol entry or sequence-plugin option.</p>
+<p>The console provides manual entry and up to five numeric choices. With
+<code class="docutils literal notranslate"><span class="pre">reload=True</span></code>, a user entry defines a plugin option rather than a
+sequence-function argument. The option value is passed to
+<a class="reference internal" href="pulserver.design.SequencePlugin.protocol_entries.html#pulserver.design.SequencePlugin.protocol_entries" title="pulserver.design.SequencePlugin.protocol_entries"><code class="xref py py-meth docutils literal notranslate"><span class="pre">protocol_entries()</span></code></a> and stored in
+<code class="docutils literal notranslate"><span class="pre">SequencePlugin.options</span></code> under <code class="docutils literal notranslate"><span class="pre">argument</span></code>. A request changing the
+value causes the plugin to reload.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>argument</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – Name of the sequence function argument it binds, or of the option.</p></li>
+<li><p><strong>argument</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – Name of the sequence-function argument or plugin option.</p></li>
 <li><p><strong>unit</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>default=&quot;&quot;</em>) – Unit of the value.</p></li>
 <li><p><strong>range_min</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>) – Limits and step.</p></li>
 <li><p><strong>range_max</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>) – Limits and step.</p></li>
 <li><p><strong>range_incr</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>) – Limits and step.</p></li>
-<li><p><strong>options</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><em>tuple</em></a><em> of </em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>, </em><em>default=</em><em>(</em><em>)</em>) – Up to five values the console offers.</p></li>
-<li><p><strong>default</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>, </em><em>optional</em>) – Value the protocol starts at; required where the entry binds an
-argument without <code class="docutils literal notranslate"><span class="pre">automatic</span></code>, and with <code class="docutils literal notranslate"><span class="pre">reload</span></code>.</p></li>
-<li><p><strong>automatic</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>, </em><em>optional</em>) – Wire value that selects the function’s own choice (<code class="docutils literal notranslate"><span class="pre">None</span></code>); the
-protocol starts at it where the argument’s default is <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></li>
-<li><p><strong>description</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – Name the console shows beside a user entry; required there and
-refused elsewhere.</p></li>
-<li><p><strong>reload</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>default=False</em>) – Whether the entry is a plugin option.</p></li>
+<li><p><strong>options</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><em>tuple</em></a><em> of </em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>, </em><em>default=</em><em>(</em><em>)</em>) – Up to five numeric choices.</p></li>
+<li><p><strong>default</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>, </em><em>optional</em>) – Initial value; required for a bound argument without <code class="docutils literal notranslate"><span class="pre">automatic</span></code>
+and for a plugin option.</p></li>
+<li><p><strong>automatic</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a><em>, </em><em>optional</em>) – Wire value converted to <code class="docutils literal notranslate"><span class="pre">None</span></code> in the sequence function; the initial
+protocol value if the argument default is <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></li>
+<li><p><strong>description</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>optional</em>) – Console label; required for a user entry and invalid otherwise.</p></li>
+<li><p><strong>reload</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>default=False</em>) – Whether the entry defines a sequence-plugin option.</p></li>
 </ul>
 </dd>
 </dl>
 <p class="rubric">Notes</p>
 <ul class="simple">
-<li><p>At <code class="docutils literal notranslate"><span class="pre">UIParam.NEX</span></code> with no argument it is the number of signal averages: the
-main sequence of the design is played that many times, written into its
-block table (<a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.expand_repeats.html#pypulseqpp.Sequence.expand_repeats" title="(in pypulseqpp latest)"><code class="xref py py-meth docutils literal notranslate"><span class="pre">pypulseqpp.Sequence.expand_repeats()</span></code></a>), each repetition
-past the first numbered by <code class="docutils literal notranslate"><span class="pre">AVG</span></code>; it travels as a float, as the
-interpreter’s NEX does, and holds a whole number.</p></li>
+<li><p>At <code class="docutils literal notranslate"><span class="pre">UIParam.NEX</span></code> without an argument, the entry specifies the number of
+signal averages. The block table of the main sequence is expanded with
+<a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.Sequence.expand_repeats.html#pypulseqpp.Sequence.expand_repeats" title="(in pypulseqpp latest)"><code class="xref py py-meth docutils literal notranslate"><span class="pre">pypulseqpp.Sequence.expand_repeats()</span></code></a>; <code class="docutils literal notranslate"><span class="pre">AVG</span></code> numbers each repetition
+after the first. The interpreter exchanges this integer-valued parameter
+as a float.</p></li>
 </ul>
 <p class="rubric">Examples</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">pypulseqpp</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pp</span>
@@ -576,10 +576,10 @@ interpreter’s NEX does, and holds a whole number.</p></li>
 </div><div class="sphx-glr-thumbcontainer" tooltip="The evaluation hook resolves the protocol and estimates scan time whenever the operator edits a parameter. It can reject a request before the full sequence is generated. This lesson builds an efficient evaluation of the 2D gradient-echo sequence, then compares it with the shipped plugin."><img alt="" src="../_images/sphx_glr_03_evaluate_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/03_evaluate.html"><span class="doc">3. Efficient evaluate()</span></a></p>
   <div class="sphx-glr-thumbnail-title">3. Efficient evaluate()</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="In lesson 3 evaluate() designed one TR of a gradient echo and counted the rest. In a 3D fast spin echo with variable refocusing angles, a TR contains an entire echo train. Optimizing the refocusing angles takes too long to repeat for every protocol edit."><img alt="" src="../_images/sphx_glr_05_fse_evaluate_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="Lesson 3 evaluated a gradient-echo protocol from a representative repetition. In 3D fast spin echo with variable refocusing angles, a repetition contains an entire echo train, and optimizing its refocusing angles for every protocol edit is computationally expensive."><img alt="" src="../_images/sphx_glr_05_fse_evaluate_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/05_fse_evaluate.html"><span class="doc">5. 3D FSE with an approximate evaluate()</span></a></p>
   <div class="sphx-glr-thumbnail-title">5. 3D FSE with an approximate evaluate()</div>
-</div></div><p class="rubric">Attributes</p>
+</div></div><p class="rubric">Other attributes</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.design.Int.argument.html#pulserver.design.Int.argument" title="pulserver.design.Int.argument"><code class="xref py py-obj docutils literal notranslate"><span class="pre">argument</span></code></a></p></td>

@@ -521,8 +521,8 @@
 <dt class="sig sig-object py" id="pulserver.mrd.AcquisitionBucket.trigger">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">AcquisitionBucket.</span></span><span class="sig-name descname"><span class="pre">trigger</span></span><a class="headerlink" href="#pulserver.mrd.AcquisitionBucket.trigger" title="Link to this definition">#</a></dt>
 <dd><p>Boundary flags of the last acquisition; no flags for an empty bucket.</p>
-<p>Classifying flags are excluded, so a trigger equal to one boundary means no
-larger unit ended with it.</p>
+<p>Classification flags are excluded. A trigger containing only one boundary flag
+indicates that no larger unit closed simultaneously.</p>
 </dd></dl>
 
 </section>

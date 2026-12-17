@@ -466,10 +466,10 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">AcquisitionFlag</span><span class="p">(</span><span class="n">Flag</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""ISMRMRD acquisition flags as bit masks, combinable with ``|``.</span>
 
-<span class="sd">    Members are named as the ``ismrmrd.ACQ_*`` constants without the prefix.</span>
-<span class="sd">    Values are masks, whereas the ``ismrmrd`` constants are 1-based bit</span>
-<span class="sd">    positions; :attr:`position` and :attr:`ismrmrd_name` give those back. The class does</span>
-<span class="sd">    not import ``ismrmrd``.</span>
+<span class="sd">    Member names correspond to the ``ismrmrd.ACQ_*`` constants without the prefix. Values</span>
+<span class="sd">    are bit masks rather than 1-based bit positions; :attr:`position` and</span>
+<span class="sd">    :attr:`ismrmrd_name` provide the corresponding position and constant name. The class</span>
+<span class="sd">    does not import ``ismrmrd``.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
@@ -541,7 +541,7 @@
 <a class="viewcode-back" href="../../../generated/pulserver.mrd.AcquisitionFlag.html#pulserver.mrd.AcquisitionFlag.from_acquisition">[docs]</a>
     <span class="nd">@classmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">from_acquisition</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">acquisition</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AcquisitionFlag</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return every flag the acquisition carries."""</span>
+<span class="w">        </span><span class="sd">"""Return all flags set on the acquisition."""</span>
         <span class="n">found</span> <span class="o">=</span> <span class="bp">cls</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">member</span> <span class="ow">in</span> <span class="bp">cls</span><span class="p">:</span>
             <span class="k">if</span> <span class="n">has_acquisition_flag</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">member</span><span class="o">.</span><span class="n">ismrmrd_name</span><span class="p">):</span>
@@ -595,7 +595,7 @@
 <a class="viewcode-back" href="../../../generated/pulserver.mrd.AcquisitionBucket.html#pulserver.mrd.AcquisitionBucket">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">AcquisitionBucket</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Acquisitions accumulated up to a boundary, split as Gadgetron splits them.</span>
+<span class="w">    </span><span class="sd">"""Acquisitions accumulated to a boundary and classified as in Gadgetron.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -611,8 +611,8 @@
 <span class="sd">    waveforms</span>
 <span class="sd">        Waveforms received with the stream.</span>
 <span class="sd">    acquisitions</span>
-<span class="sd">        Every acquisition in arrival order; the last one closed the bucket.</span>
-<span class="sd">        Empty: ``data``, then the ``ref`` entries not in ``data``.</span>
+<span class="sd">        Acquisitions in arrival order, ending at the bucket boundary. If empty: ``data``</span>
+<span class="sd">        followed by unique ``ref`` acquisitions.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
@@ -646,8 +646,8 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">trigger</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AcquisitionFlag</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Boundary flags of the last acquisition; no flags for an empty bucket.</span>
 
-<span class="sd">        Classifying flags are excluded, so a trigger equal to one boundary means no</span>
-<span class="sd">        larger unit ended with it.</span>
+<span class="sd">        Classification flags are excluded. A trigger containing only one boundary flag</span>
+<span class="sd">        indicates that no larger unit closed simultaneously.</span>
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">acquisitions</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">AcquisitionFlag</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
@@ -667,7 +667,7 @@
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AcquisitionBucket</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Build a bucket from arrays, without MRD objects.</span>
 
-<span class="sd">        The acquisitions carry no flags and act as their own headers.</span>
+<span class="sd">        The synthetic acquisitions have no flags and provide their own header fields.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -693,8 +693,8 @@
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
 <span class="sd">        AcquisitionBucket</span>
-<span class="sd">            ``data`` holds one acquisition per leading index of ``data``;</span>
-<span class="sd">            ``ref`` holds those of ``reference``.</span>
+<span class="sd">            One imaging acquisition per row of ``data``, and one calibration acquisition</span>
+<span class="sd">            per row of ``reference``.</span>
 
 <span class="sd">        Examples</span>
 <span class="sd">        --------</span>
@@ -739,8 +739,8 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">kspace</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">reference</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Stack ``data`` (or ``ref``) as ``(acquisitions, coils, samples)``.</span>
 
-<span class="sd">        Torch tensors stack with Torch. Readouts of unequal shape come back as a</span>
-<span class="sd">        tuple, and no acquisitions as an empty complex array.</span>
+<span class="sd">        Torch tensors are stacked using Torch. Readouts of unequal shape are returned as a</span>
+<span class="sd">        tuple; an empty bucket returns an empty complex array.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -769,8 +769,8 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">trajectory</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">reference</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Stack trajectories as :meth:`~pulserver.mrd.AcquisitionBucket.kspace` stacks data.</span>
 
-<span class="sd">        ``None`` when no acquisition carries one; a tuple holding ``None`` entries</span>
-<span class="sd">        when only some do.</span>
+<span class="sd">        Returns ``None`` if no acquisition has a trajectory, or a tuple containing</span>
+<span class="sd">        ``None`` for individual missing trajectories.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>

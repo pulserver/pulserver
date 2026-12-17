@@ -520,12 +520,14 @@
                   
   <section class="tex2jax_ignore mathjax_ignore" id="design-calls">
 <h1>Design calls<a class="headerlink" href="#design-calls" title="Link to this heading">#</a></h1>
-<p>The design calls a scanner interpreter makes, the design store, the text
-blocks the calls exchange and the playout model a cache is converted for.</p>
-<p>An interpreter host process lists, validates, generates and imports through
-the <code class="docutils literal notranslate"><span class="pre">pulserver</span> <span class="pre">design</span></code> command, or <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pulserver.host</span></code>, answered in its
-own process or in a warm server’s; the calls, their replies and the store are
-described in <a class="reference internal" href="../user-guide/running.html"><span class="doc">Command-line services</span></a>, and the identity of a design in
+<p>Interfaces for design calls from the scanner interpreter, persistent design
+storage, protocol communication and the scanner-specific execution model
+used in IR conversion.</p>
+<p>An interpreter host process submits <code class="docutils literal notranslate"><span class="pre">list</span></code>, <code class="docutils literal notranslate"><span class="pre">validate</span></code>, <code class="docutils literal notranslate"><span class="pre">generate</span></code> and
+<code class="docutils literal notranslate"><span class="pre">import</span></code> requests through the <code class="docutils literal notranslate"><span class="pre">pulserver</span> <span class="pre">design</span></code> command or
+<code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pulserver.host</span></code>. Design calls execute in the calling process or
+in a warm server’s child process. For command syntax, replies and storage, see
+<a class="reference internal" href="../user-guide/running.html"><span class="doc">Command-line services</span></a>; for design identity, see
 <a class="reference internal" href="../explanations/architecture.html"><span class="doc">Scan pipeline and design store</span></a>.</p>
 <section id="calls">
 <h2>Calls<a class="headerlink" href="#calls" title="Link to this heading">#</a></h2>
@@ -537,7 +539,7 @@ described in <a class="reference internal" href="../user-guide/running.html"><sp
 </thead>
 <tbody>
 <tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.host.answer_design_call.html#pulserver.host.answer_design_call" title="pulserver.host.answer_design_call"><code class="xref py py-obj docutils literal notranslate"><span class="pre">answer_design_call</span></code></a></p></td>
-<td><p>Answer one design call in the calling process: its exit status and reply.</p></td>
+<td><p>Execute one design call in the calling process and return its exit status and reply.</p></td>
 </tr>
 </tbody>
 </table>
@@ -553,10 +555,10 @@ described in <a class="reference internal" href="../user-guide/running.html"><sp
 </thead>
 <tbody>
 <tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.host.DesignStore.html#pulserver.host.DesignStore" title="pulserver.host.DesignStore"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DesignStore</span></code></a></p></td>
-<td><p>The designs of one scan, each in <code class="docutils literal notranslate"><span class="pre">&lt;root&gt;/&lt;scan&gt;/&lt;id&gt;/</span></code> and immutable once written.</p></td>
+<td><p>Immutable designs for a scan, stored in <code class="docutils literal notranslate"><span class="pre">&lt;root&gt;/&lt;scan&gt;/&lt;id&gt;/</span></code>.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.host.prune.html#pulserver.host.prune" title="pulserver.host.prune"><code class="xref py py-obj docutils literal notranslate"><span class="pre">prune</span></code></a></p></td>
-<td><p>Remove scan directories of a store root, least recently used first.</p></td>
+<td><p>Remove scan directories from a design store, least recently used first.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.host.design_id.html#pulserver.host.design_id" title="pulserver.host.design_id"><code class="xref py py-obj docutils literal notranslate"><span class="pre">design_id</span></code></a></p></td>
 <td><p>Identifier of a design: the first 18 hexadecimal digits of its identity.</p></td>
@@ -567,18 +569,20 @@ described in <a class="reference internal" href="../user-guide/running.html"><sp
 </section>
 <section id="wire-blocks">
 <h2>Wire blocks<a class="headerlink" href="#wire-blocks" title="Link to this heading">#</a></h2>
-<p>The text an interpreter exchanges with the design calls; a plugin needs none
-of these functions. A listing carries every entry with its schema, as the <code class="docutils literal notranslate"><span class="pre">list</span></code> design call replies
-it; a value block carries values only, as the <code class="docutils literal notranslate"><span class="pre">validate</span></code> and <code class="docutils literal notranslate"><span class="pre">generate</span></code> calls
-read and reply them. These functions are the only place where keys and values
-become text and text becomes them. The parsers return the key members for the
-names they read, and a value block parsed against a listing returns each
-string list as one of the listing’s options.</p>
-<p>The RF blocks follow a reply when the call asks for them: <code class="docutils literal notranslate"><span class="pre">[RfDefinitions]</span></code>
-after the listing and <code class="docutils literal notranslate"><span class="pre">[RfLayout]</span></code> after the value block of a valid
-validation, and so do the <code class="docutils literal notranslate"><span class="pre">[GradLayout]</span></code> and <code class="docutils literal notranslate"><span class="pre">[Padding]</span></code> blocks, after them. Their readers
-ignore every other block, and the readers of the listing and the value block
-ignore these.</p>
+<p>These functions serialize and parse the text blocks exchanged between the
+interpreter and Pulserver. They are not required for plugin development.
+The <code class="docutils literal notranslate"><span class="pre">list</span></code> reply contains a listing with the protocol entries and their
+schemas. The <code class="docutils literal notranslate"><span class="pre">validate</span></code> and <code class="docutils literal notranslate"><span class="pre">generate</span></code> calls accept value blocks, which
+contain only parameter values. A <code class="docutils literal notranslate"><span class="pre">validate</span></code> reply includes the resolved values.
+The corresponding parsers return enum
+members for recognised parameter keys. When a listing is supplied, the
+value-block parser maps string-list values to the options defined in the
+listing.</p>
+<p>When requested and supplied by the plugin’s evaluation, RF data appear
+in an <code class="docutils literal notranslate"><span class="pre">[RfDefinitions]</span></code> block after the listing or an <code class="docutils literal notranslate"><span class="pre">[RfLayout]</span></code> block
+after the resolved values of a successful <code class="docutils literal notranslate"><span class="pre">validate</span></code> call. The optional gradient and padding data follow as
+<code class="docutils literal notranslate"><span class="pre">[GradLayout]</span></code> and <code class="docutils literal notranslate"><span class="pre">[Padding]</span></code> blocks. Each parser operates on its own block
+and ignores unrelated blocks.</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
 <tr class="row-odd"><th class="head"><p>Object</p></th>
@@ -596,7 +600,7 @@ ignore these.</p>
 <td><p>Format a value block.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.protocol.parse_values.html#pulserver.protocol.parse_values" title="pulserver.protocol.parse_values"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parse_values</span></code></a></p></td>
-<td><p>Read a value block against the listing it was edited from.</p></td>
+<td><p>Parse a value block using its corresponding protocol listing.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.protocol.format_validation.html#pulserver.protocol.format_validation" title="pulserver.protocol.format_validation"><code class="xref py py-obj docutils literal notranslate"><span class="pre">format_validation</span></code></a></p></td>
 <td><p>Format a <code class="docutils literal notranslate"><span class="pre">VALIDATE</span></code> reply.</p></td>
@@ -610,9 +614,9 @@ ignore these.</p>
 </section>
 <section id="playout-model">
 <h2>Playout model<a class="headerlink" href="#playout-model" title="Link to this heading">#</a></h2>
-<p>How a vendor’s sequencer plays a cache: the timing, waveform memory and
-number format an interpreter states, and the playout it is checked against.
-A plugin needs none of these.</p>
+<p>Interfaces for the vendor-specific sequencer timing, waveform memory,
+numerical representation and simulated execution of the IR cache. These
+interfaces are not required for plugin development.</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
 <tr class="row-odd"><th class="head"><p>Object</p></th>
@@ -621,25 +625,25 @@ A plugin needs none of these.</p>
 </thead>
 <tbody>
 <tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.ir.plan_waves.html#pulserver.ir.plan_waves" title="pulserver.ir.plan_waves"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plan_waves</span></code></a></p></td>
-<td><p>Where a playout holds a cache’s waves in its waveform memory, all at once or a ring of slots per position, and whether it loads them in time: the layout the cache carries, or one for another budget.</p></td>
+<td><p>Return the waveform-memory allocation associated with a cache or calculate it for another budget, including resident or ring-buffer storage and waveform loading deadlines.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.ir.SequencerTiming.html#pulserver.ir.SequencerTiming" title="pulserver.ir.SequencerTiming"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SequencerTiming</span></code></a></p></td>
-<td><p>How a playout’s sequencer plays segments: the time between them, an active segment’s tail, the shortest wait a pure delay plays and its raster, and how early it ends a segment inside the silence the segment ends on.</p></td>
+<td><p>Sequencer timing parameters: inter-segment interval, active-segment tail, minimum duration and raster of pure delays, and early termination within a segment’s trailing silence.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.ir.WaveBudget.html#pulserver.ir.WaveBudget" title="pulserver.ir.WaveBudget"><code class="xref py py-obj docutils literal notranslate"><span class="pre">WaveBudget</span></code></a></p></td>
-<td><p>The waveform memory, gradient raster, load rate and slots per position a playout affords the waves, which a cache is converted for.</p></td>
+<td><p>Available waveform memory, gradient raster, waveform loading rate and number of slots per position used for cache conversion.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.ir.Grouping.html#pulserver.ir.Grouping" title="pulserver.ir.Grouping"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Grouping</span></code></a></p></td>
-<td><p>The rule by which a repetition’s blocks are grouped into virtual segments: where a boundary may fall, where it must, and which runs are split.</p></td>
+<td><p>Constraints on permissible and mandatory virtual-segment boundaries within a repetition, and on the identification of distinct virtual segments.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.ir.VendorProfile.html#pulserver.ir.VendorProfile" title="pulserver.ir.VendorProfile"><code class="xref py py-obj docutils literal notranslate"><span class="pre">VendorProfile</span></code></a></p></td>
-<td><p>What a cache holds its numbers as, for the machine that reads it: a sequencer that plays integers is given integers, already scaled, so it converts nothing while it plays.</p></td>
+<td><p>Numerical representation of cache data for the target sequencer, including pre-scaled integer values for sequencers that use integer representations.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.ir.read_vendor.html#pulserver.ir.read_vendor" title="pulserver.ir.read_vendor"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_vendor</span></code></a></p></td>
-<td><p>The profile and grouping a vendor file states, refusing a file that states anything else or leaves a field out.</p></td>
+<td><p>Read the profile and grouping from a vendor file; reject unknown or missing fields.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.ir.playout.html#pulserver.ir.playout" title="pulserver.ir.playout"><code class="xref py py-obj docutils literal notranslate"><span class="pre">playout</span></code></a></p></td>
-<td><p>Both stages of a segmented playout of a cache, the scan or its receive-gain prescan, recorded: what each position prepares, the registers of each block, what each wave reads from waveform memory and, on request, the waveforms each block plays.</p></td>
+<td><p>Record both stages of segmented execution of a scan or its receive-gain prescan: preparation at each position, block registers, waveform-memory accesses and, optionally, the executed block waveforms.</p></td>
 </tr>
 </tbody>
 </table>

@@ -521,8 +521,8 @@
 <dt class="sig sig-object py" id="pulserver.recon.ReconBuffer.select">
 <span class="sig-prename descclassname"><span class="pre">ReconBuffer.</span></span><span class="sig-name descname"><span class="pre">select</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/recon/_buffers.html#ReconBuffer.select"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.recon.ReconBuffer.select" title="Link to this definition">#</a></dt>
 <dd><p>Return the <code class="docutils literal notranslate"><span class="pre">(kspace,</span> <span class="pre">mask)</span></code> at one position along named axes.</p>
-<p>An axis this space does not vary is accepted at index 0, its only position,
-so <code class="docutils literal notranslate"><span class="pre">select(slice=i)</span></code> works whether or not the scan has slices.</p>
+<p>A singleton encoding axis accepts index 0 even when it is absent from the buffer.
+Thus <code class="docutils literal notranslate"><span class="pre">select(slice=0)</span></code> also works if no slice axis is allocated.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>**where</strong> – Index per axis, by the names in <a class="reference internal" href="pulserver.recon.ReconBuffer.axes.html#pulserver.recon.ReconBuffer.axes" title="pulserver.recon.ReconBuffer.axes"><code class="xref py py-attr docutils literal notranslate"><span class="pre">axes</span></code></a>; unnamed axes are kept

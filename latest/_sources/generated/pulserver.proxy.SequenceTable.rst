@@ -32,22 +32,3 @@
 
 
 
-.. rubric:: Attributes
-
-.. autosummary::
-   :toctree:
-   :nosignatures:
-
-   ~SequenceTable.diffusion
-   ~SequenceTable.fov_offset_m
-   ~SequenceTable.counters
-   ~SequenceTable.flags
-   ~SequenceTable.center_sample
-   ~SequenceTable.trajectory_dimensions
-   ~SequenceTable.sample_time_us
-   ~SequenceTable.encoding_space
-   ~SequenceTable.num_samples
-   ~SequenceTable.slice_offset_m
-   ~SequenceTable.spaces
-   ~SequenceTable.sequence_parameters
-   ~SequenceTable.recon_parameters

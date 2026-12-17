@@ -520,10 +520,10 @@
 <dl class="py method">
 <dt class="sig sig-object py" id="pulserver.recon.ExamImage.from_unit">
 <span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">ExamImage.</span></span><span class="sig-name descname"><span class="pre">from_unit</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/recon/_exam_image.html#ExamImage.from_unit"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.recon.ExamImage.from_unit" title="Link to this definition">#</a></dt>
-<dd><p>Return <code class="docutils literal notranslate"><span class="pre">data</span></code> with the geometry of the image <code class="docutils literal notranslate"><span class="pre">unit</span></code> reconstructs.</p>
-<p><code class="docutils literal notranslate"><span class="pre">data</span></code> lies on the unit’s reconstruction grid, <code class="docutils literal notranslate"><span class="pre">(...,</span> <span class="pre">[z,]</span> <span class="pre">y,</span> <span class="pre">x)</span></code>,
-as a <a class="reference internal" href="pulserver.recon.ReconResult.html#pulserver.recon.ReconResult" title="pulserver.recon.ReconResult"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReconResult</span></code></a> of the unit would; its
-geometry is the one the result’s image would carry.</p>
+<dd><p>Construct an image with the reconstruction geometry of <code class="docutils literal notranslate"><span class="pre">unit</span></code>.</p>
+<p>The input array has shape <code class="docutils literal notranslate"><span class="pre">(...,</span> <span class="pre">[z,]</span> <span class="pre">y,</span> <span class="pre">x)</span></code> on the unit’s reconstruction grid.
+Its geometry corresponds to a <a class="reference internal" href="pulserver.recon.ReconResult.html#pulserver.recon.ReconResult" title="pulserver.recon.ReconResult"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReconResult</span></code></a> produced from
+that unit.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
