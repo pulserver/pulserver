@@ -422,6 +422,38 @@ def test_t2star_masks_the_object_on_a_real_rss_of_the_echo_magnitudes(monkeypatc
     np.testing.assert_allclose(t2, 25.0)
 
 
+def test_fast_qsm_on_a_gpu_starts_after_the_solves_cached_memory_is_released(
+    monkeypatch,
+):
+    import sys
+    import types
+
+    import torch
+
+    events = []
+
+    def run(magnitude, phase, te, voxel, **kwargs):
+        events.append(("run", kwargs["device"]))
+        return SimpleNamespace(
+            maps={"chi": np.ones(magnitude.shape[1:], np.float32)}, info={}
+        )
+
+    fastqsm = types.SimpleNamespace(
+        pipeline=types.SimpleNamespace(run=run), swi=lambda echo, voxel: None
+    )
+    monkeypatch.setitem(sys.modules, "fastqsm", fastqsm)
+    monkeypatch.setattr(torch.cuda, "empty_cache", lambda: events.append("release"))
+    monkeypatch.setattr(qsm, "_t2star_ms", lambda m, p, te: np.zeros(m.shape[1:]))
+    echoes = np.ones((3, 8, 8, 8), np.complex64)
+    context, data = _maps_inputs(8, "phantom")
+    context.device = "cuda"
+    te = [0.004, 0.008, 0.012]
+
+    QsmRecon().maps(context, data, echoes, te)
+
+    assert events == ["release", ("run", "cuda")]
+
+
 def test_synthstrip_weights_in_the_site_library_come_before_the_environments(
     tmp_path, monkeypatch
 ):
