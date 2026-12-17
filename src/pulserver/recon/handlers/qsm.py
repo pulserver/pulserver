@@ -647,7 +647,7 @@ def _t2star_ms(magnitude: np.ndarray, phase: np.ndarray, te: list[float]) -> np.
     from fastqsm.lab.compartments import object_mask
     from fastqsm.lab.fieldfit import core_fit_field, echo_difference
 
-    rss = bt.rss(torch.from_numpy(magnitude.astype(np.float64)), 0).numpy()
+    rss = bt.rss(torch.from_numpy(magnitude.astype(np.float64)), 0).real.numpy()
     obj = torch.from_numpy(object_mask(rss))
     mag, pha = torch.from_numpy(magnitude), torch.from_numpy(phase)
     dphi = fastqsm.unwrap(echo_difference(mag[:2], pha[:2]), mag[0], obj)
