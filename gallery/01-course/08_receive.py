@@ -383,8 +383,7 @@ class ReuseMaps(recon.ReconPlugin):
         # This series has no calibration readouts of its own.
         maps = recon.coil_maps(context, data, estimate=None)
         print(f"Reused maps: {tuple(maps.shape)}")
-        assert tuple(maps.shape) == (2, 4, 8)
-        assert torch.all(maps == 1)
+        torch.testing.assert_close(maps, maps.new_ones((2, 4, 8)))
         # A real plugin would use the maps in its image reconstruction.
         return None
 
