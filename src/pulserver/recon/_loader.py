@@ -13,7 +13,7 @@ from .plugin import ReconPlugin
 
 
 def load_recon_plugin(path: Path | str) -> ReconPlugin:
-    """Import a plugin file and return the ``PLUGIN`` instance it defines.
+    """Import a reconstruction plugin file and return its module-level ``PLUGIN`` instance.
 
     The module is registered as ``pulserver_recon_<file stem>``; loading another
     file with the same stem replaces it.

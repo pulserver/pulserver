@@ -107,15 +107,15 @@ _FIRST_VOXEL_MM = {"x": -90.0, "y": -126.0, "z": -72.0}
 
 
 class BrainWeb:
-    """BrainWeb's normal brain, received by one coil or several.
+    """BrainWeb normal-brain phantom with one or more receive coils.
 
-    The fuzzy tissue model of BrainWeb's normal brain gives each 1 mm voxel the
-    fraction each tissue class fills. The brain lies head first and supine,
-    with the origin of its MNI coordinates, the anterior commissure, at the
-    isocentre: the physical x axis points to the subject's left, y posterior
-    and z superior. The coils are those of
-    :class:`~pulserver.virtual.Phantom`, fixed in the physical frame, also while a
-    :class:`~pulserver.virtual.RigidMotion` moves the head.
+    The BrainWeb fuzzy model specifies tissue volume fractions in 1 mm
+    isotropic voxels. Head-first supine placement aligns the MNI origin
+    (anterior commissure) with scanner isocentre, with physical x, y and z
+    pointing to the subject's left, posterior and superior, respectively.
+    The receive sensitivities are defined as in
+    :class:`~pulserver.virtual.Phantom` and remain fixed in the physical frame
+    during :class:`~pulserver.virtual.RigidMotion`.
 
     Parameters
     ----------
@@ -124,41 +124,42 @@ class BrainWeb:
     period : float, default=0.5
         Spatial period of the sensitivities, in metres.
     depth : float, default=0.5
-        Their modulation depth.
+        Modulation depth of the coil sensitivities.
     directory : Path | str, default=None
-        brainweb-dl's cache; ``BRAINWEB_DIR``, or ``~/.cache/brainweb``,
-        without one.
+        brainweb-dl cache directory; defaults to ``BRAINWEB_DIR`` if set,
+        otherwise ``~/.cache/brainweb``.
     susceptibility : bool, default=True
-        Whether the field the head's susceptibility adds acts on it.
+        Include susceptibility-induced off-resonance.
     t2_prime : Mapping[str, float], default=None
-        T2', in s, by tissue class, in place of the one :meth:`relaxation`
-        derives, at any field.
+        T2' overrides by tissue class (s), independent of field strength;
+        replace values calculated by :meth:`relaxation`.
     diffusion : Mapping[str, float], default=None
-        Isotropic diffusion coefficient, in m²/s, by tissue class, as
-        :attr:`DIFFUSION` gives them; a class without one does not diffuse.
+        Isotropic diffusion coefficients by tissue class (m²/s); see the preset
+        :attr:`DIFFUSION`. Unspecified classes have zero diffusion.
     fat_peaks : Sequence[tuple[float, float]], default=None
-        Fat's spectrum, ``(shift_ppm, fraction)`` per peak, the shift relative
-        to water, as :attr:`FAT_PEAKS`; None: one peak at pypulseqpp's fat shift.
+        Fat spectrum as ``(shift_ppm, fraction)`` pairs relative to water;
+        see :attr:`FAT_PEAKS`. None: single pypulseqpp fat resonance.
 
     Raises
     ------
     ValueError
-        If ``t2_prime`` or ``diffusion`` names a class BrainWeb lacks, or
-        ``fat_peaks`` has no positive fraction.
+        If ``t2_prime`` or ``diffusion`` specifies an unknown tissue class,
+        or the sum of the ``fat_peaks`` fractions is not positive.
 
     Notes
     -----
     - The tissue model is Collins et al., IEEE Trans Med Imaging 17:463, 1998;
       brainweb-dl downloads it on first use into its cache.
-    - Each tissue class relaxes with the T1, T2 and T2' :meth:`relaxation` gives it
-      at the field it is scanned at, from in vivo measurements across fields where
-      they exist and from the parameters BrainWeb's simulator gives it at 1.5 T
-      (Kwan et al., IEEE Trans Med Imaging 18:1085, 1999) elsewhere, and has the
-      proton density the simulator gives it.
-    - Fat precesses at pypulseqpp's fat shift, or at each peak of ``fat_peaks``,
-      and every voxel at the field :attr:`field_ppm` its head adds. With
-      ``fat_peaks``, each fat entry is split into one entry per peak holding that
-      fraction of its density, the fractions scaled to sum to one.
+    - :meth:`relaxation` determines T1, T2 and T2' at the specified field
+      strength using in vivo measurements at multiple field strengths where
+      available. Other values and proton densities are obtained from
+      BrainWeb's MR simulator at 1.5 T
+      (Kwan et al., IEEE Trans Med Imaging 18:1085, 1999).
+    - Fat precesses at pypulseqpp's fat chemical shift or at the spectral
+      peaks specified by ``fat_peaks``. When susceptibility is enabled,
+      :attr:`field_ppm` provides additional voxel-dependent off-resonance.
+      For a multi-peak spectrum, each peak contributes a separate entry;
+      proton density is apportioned by the fractions normalized to sum to one.
 
     Examples
     --------
@@ -229,12 +230,12 @@ class BrainWeb:
 
     @functools.cached_property
     def fractions(self) -> np.ndarray:
-        """The fraction of each voxel each tissue fills, ``(z, y, x, tissue)``, downloaded on first use.
+        """Tissue volume fractions, ``(z, y, x, tissue)``, downloaded on first access.
 
         Raises
         ------
         ValueError
-            If the model does not hold one fraction per tissue class.
+            If the model does not contain one fraction per tissue class.
         """
         import brainweb_dl
 
@@ -253,28 +254,29 @@ class BrainWeb:
 
     @functools.cached_property
     def field_ppm(self) -> np.ndarray:
-        """The field the head adds to B0 at each voxel, ``(z, y, x)``, in ppm of B0, as a first-order shim leaves it.
+        """Susceptibility-induced B0 field after first-order shimming, ``(z, y, x)``, in ppm of B0.
 
-        The head is water, and the background air where the head ends: at a
-        voxel mostly background and at its neighbours, each in proportion to
-        the fraction of it the background fills. The fuzzy model's small
-        background fractions inside the scalp and the skull are no air. The
-        field along B0, the physical z axis, is the susceptibility convolved
-        with the dipole kernel, the Lorentz sphere's third included (Marques
-        and Bowtell, Concepts Magn Reson B 25:65, 2005). The field steps
-        across the surface of the head, so a voxel the surface crosses, and
-        the voxel beneath it, take the field of the tissue deeper in, which
-        is the field their tissue is in. The constant and linear terms over
-        the voxels at least half head are then removed.
+        The model assigns water susceptibility to tissue, and air
+        susceptibility to the background fraction of voxels with a majority
+        background fraction and their immediate neighbours. Isolated
+        background fractions within the scalp and skull are treated as tissue.
+        The susceptibility distribution is convolved with the dipole kernel
+        along the physical z axis (B0), including the Lorentz-sphere term
+        (Marques and Bowtell, Concepts Magn Reson B 25:65, 2005).
+        To account for the field discontinuity at the air-tissue interface,
+        the field in interface and adjacent tissue voxels is estimated from
+        interior tissue voxels. Constant and linear field terms fitted to
+        voxels containing at least 50 % tissue are removed.
         """
         return _susceptibility_field(self.fractions[..., 0])
 
     def relaxation(self, field_t: float) -> dict[str, tuple[float, float, float]]:
         """Return the T1, T2 and T2', in s, of each tissue class at ``field_t`` T.
 
-        In vivo measurements across field strength are used where they exist,
-        BrainWeb's values at 1.5 T elsewhere. ``t2_prime`` overrides any class; T2' is
-        infinite for a class without T2 or T2*.
+        Field-dependent in vivo measurements are used where available;
+        other values are derived from BrainWeb's parameters at 1.5 T.
+        ``t2_prime`` overrides T2' by tissue class. T2' is infinite for
+        classes without valid T2 and T2* parameters.
 
         Parameters
         ----------
@@ -293,20 +295,24 @@ class BrainWeb:
 
         Notes
         -----
-        - T1 of white, grey, glial matter and connective tissue is Rooney et al.'s fit
-          (``T1_FITS``); of CSF and skin, ``CSF_T1`` at every field; of muscle and fat,
-          BrainWeb's at 1.5 T times ``(field_t / 1.5)**b`` (``T1_EXPONENTS``).
-        - T2 of the brain's tissue classes is Cox and Gowland's, interpolated linearly
-          in field between the fields they measured at and held at the nearer end
-          outside them (``T2_MEASURED``); of CSF, Daoust et al.'s, interpolated alike
-          (``CSF_T2_MEASURED``); of the other classes, BrainWeb's.
-        - T2' of the brain's tissue classes is the one their T2 and Peters et al.'s T2*
-          leave, ``1 / (1/T2* - 1/T2)``, with T2* interpolated as T2 is
-          (``T2_STAR_MEASURED``); CSF has no mesoscopic inhomogeneity, so its T2' is
-          infinite; of the other classes, the one BrainWeb's T2 and T2* leave at 1.5 T
-          times ``1.5 / field_t``, as the static dephasing regime makes R2'
-          proportional to the field (Yablonskiy and Haacke, Magn Reson Med 32:749,
-          1994).
+        - T1 for white matter, grey matter, glial matter and connective
+          tissue follows the fit of Rooney et al. (``T1_FITS``).
+          CSF and skin use the field-independent value ``CSF_T1``.
+          For muscle and fat, BrainWeb's value at 1.5 T is scaled by
+          ``(field_t / 1.5)**b`` (``T1_EXPONENTS``).
+        - T2 for brain tissues follows the measurements of Cox and Gowland
+          (``T2_MEASURED``) and for CSF, those of Daoust et al.
+          (``CSF_T2_MEASURED``). Values are linearly interpolated in field
+          strength and clamped to the nearest measured endpoint outside
+          the measured range. Other classes use BrainWeb's values.
+        - For brain tissue classes, T2' is computed as
+          ``1 / (1/T2* - 1/T2)``, with T2* interpolated and clamped as
+          for T2 using Peters et al.'s measurements (``T2_STAR_MEASURED``).
+          The CSF model has no mesoscopic field inhomogeneity and uses
+          infinite T2'. For other classes, T2' derived from the BrainWeb
+          values at 1.5 T is scaled by ``1.5 / field_t``, corresponding
+          to R2' proportional to field strength in the static-dephasing
+          regime (Yablonskiy and Haacke, Magn Reson Med 32:749, 1994).
 
         Examples
         --------
@@ -347,10 +353,12 @@ class BrainWeb:
     def proton_density(
         self, points: np.ndarray, *, normal: np.ndarray, thickness: float
     ) -> np.ndarray:
-        """Return the proton density of a slab ``thickness`` thick along ``normal`` at each of ``(n, 3)`` physical points, in metres.
+        """Return slab-averaged proton density at ``(n, 3)`` physical positions in metres.
 
-        The density is each tissue's times the fraction of the nearest voxel it
-        fills, averaged in 1 mm steps across the slab; zero outside the model.
+        At each sample, tissue proton densities are weighted by their volume
+        fractions in the nearest voxel. Samples at approximately 1 mm
+        intervals along the slab normal are averaged across the thickness.
+        Samples outside the model contribute zero.
 
         Parameters
         ----------
@@ -388,22 +396,22 @@ class BrainWeb:
         region: Callable[[np.ndarray, np.ndarray], np.ndarray] | None = None,
         coil: Coil | None = None,
     ) -> Tissue:
-        """Return the brain sampled for the Fourier engine: each tissue of each cube ``spacing`` wide, at the cube's centre.
+        """Return brain tissue sampled on cubes of width ``spacing`` for the Fourier engine.
 
-        A ``spacing`` of a whole number of millimetres averages the model's
-        voxels in cubes. A whole fraction of a millimetre (0.5 mm, 1/3 mm, ...)
-        splits each voxel into cubes that keep its tissue fractions, each
-        precessing at the field :attr:`field_ppm` interpolated (linearly,
-        :func:`bartorch.interpolate`) at its own centre: a field repeated over
-        a voxel's cubes would step every millimetre, and where an EPI stretches
-        the image the steps part into a comb along the phase encode.
+        Integer-millimetre spacing averages the original 1 mm voxels in cubes.
+        A spacing of 1 mm divided by an integer (0.5 mm, 1/3 mm, ...)
+        subdivides each original voxel into cubes with unchanged tissue
+        fractions. When susceptibility is enabled, :attr:`field_ppm` is
+        linearly interpolated at the cube centres (:func:`bartorch.interpolate`).
+        This avoids periodic intensity modulation along the phase-encoding
+        axis of distorted EPI due to artificial millimetre-scale field steps.
 
         Raises
         ------
         ValueError
-            If ``spacing`` is neither a whole number nor a whole fraction of a
-            millimetre, ``field_t`` is not given, or the brain has coils of
-            its own and ``coil`` is given.
+            If ``spacing`` is not an integer multiple or reciprocal-integer
+            fraction of 1 mm, ``field_t`` is unspecified, or a separate
+            ``coil`` is supplied for a phantom with multiple receive channels.
 
         Parameters
         ----------
@@ -417,12 +425,13 @@ class BrainWeb:
             ``region(positions, frequency_hz)`` returning an ``(n,)`` boolean
             mask of the entries to keep.
         coil : Coil, default=None
-            RF coil the tissue is transmitted and received by.
+            RF transmit/receive coil model.
 
         Returns
         -------
         ``Tissue``
-            One entry per tissue of each cube holding any.
+            One entry per tissue with nonzero proton density and volume fraction
+            in each cube (one per spectral peak for multi-peak fat).
 
         Examples
         --------

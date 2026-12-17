@@ -904,24 +904,23 @@ def identified_limits(limits: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def answer_design_call(name: str, **inputs: Any) -> tuple[int, str]:
-    """Answer one design call: exit status 0 and its reply, or 1 and an ``ERROR`` line.
+    """Process one design command and return its exit status and reply text.
 
-    ``name`` is ``list``, ``validate``, ``generate`` or ``import``, and
-    ``inputs`` the keyword arguments of ``list_protocol``,
-    ``validate``, ``generate`` or ``import_chain``. An exception a
-    plugin raises is an ``ERROR`` reply like any other.
+    The command-specific keyword arguments are passed to ``list_protocol``,
+    ``validate``, ``generate`` or ``import_chain``. Failure, including a
+    plugin exception, returns an ``ERROR`` line.
 
     Parameters
     ----------
     name : str
         ``list``, ``validate``, ``generate`` or ``import``.
     **inputs
-        Keyword arguments of the call named.
+        Keyword arguments of the requested command.
 
     Returns
     -------
     tuple of (int, str)
-        Exit status and the reply text.
+        Exit status (0 on success, 1 on error) and reply text.
 
     Examples
     --------

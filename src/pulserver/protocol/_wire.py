@@ -84,31 +84,31 @@ _PERIOD_NAME = re.compile(r"[A-Za-z0-9_]+")
 
 @dataclass(frozen=True)
 class DesignPeriod:
-    """A period of the design that a scanner may lengthen: the repetition time of a prescan the console does not set.
+    """Design repetition period that the scanner may lengthen.
 
-    A plugin states it in :class:`~pulserver.design.Evaluation` ``periods``.
-    A scanner whose safety models find the subsequences at this period over
-    a limit asks a longer one back as the design limit
-    ``design_period_<name>_us``, which :func:`~pulserver.design.design_period`
-    reads from the design limits; the protocol's TR is never one. A period
-    asked back lengthens what is played, not ``period``.
+    A plugin lists periods such as a prescan TR (not the protocol TR) in
+    :class:`~pulserver.design.Evaluation`. If a scanner limit is exceeded
+    for the associated subsequences, the scanner can request a longer period
+    via ``design_period_<name>_us`` in the design limits.
+    :func:`~pulserver.design.design_period` retrieves that request. The
+    new duration affects sequence execution, not this object's ``period``.
 
     Attributes
     ----------
     name
-        Letters, digits and underscores.
+        Period name containing letters, digits and underscores.
     subsequences
-        The files of the generated chain that repeat at this period, numbered
-        from 0 in chain order, prescans first.
+        Zero-based indices of sequence-chain files using this period,
+        in chain order with prescans first.
     period
-        The period in seconds the protocol prescribes, its shortest where it
-        prescribes none.
+        Prescribed period in seconds, or the shortest achievable period if
+        unspecified by the protocol.
 
     Raises
     ------
     ValueError
-        If the name is not a token, no subsequence is given, a subsequence is
-        negative or the period is not positive.
+        If the name contains invalid characters, the subsequence list is empty
+        or contains negative indices, or the period is not positive.
 
     Examples
     --------
@@ -237,12 +237,12 @@ def _block_lines(text: str) -> list[tuple[str, str]]:
 
 
 def format_listing(parameters: Mapping[ProtocolKey, Parameter]) -> str:
-    """Format a protocol with its schema, as the ``list`` design call replies it.
+    """Serialize a protocol listing including its console schema.
 
     Parameters
     ----------
     parameters : dict[str, ``Parameter``]
-        The entries in reply order.
+        Protocol entries in reply order.
 
     Returns
     -------
@@ -276,18 +276,18 @@ def format_listing(parameters: Mapping[ProtocolKey, Parameter]) -> str:
 
 
 def parse_listing(text: str) -> dict[ProtocolKey, Parameter]:
-    r"""Read a protocol with its schema from a listing block.
+    r"""Parse a protocol listing including its console schema.
 
     Parameters
     ----------
     text : str
-        A block as :func:`~pulserver.protocol.format_listing` writes it; lines may be commented
-        out with ``#``. A name outside the interpreter's table is kept as text.
+        A block from :func:`~pulserver.protocol.format_listing`; ``#``
+        comments are ignored and unknown parameter names retained as strings.
 
     Returns
     -------
     dict[str, ``Parameter``]
-        The entries in block order.
+        Protocol entries in block order.
 
     Examples
     --------
@@ -333,17 +333,17 @@ def format_values(
     values: Mapping[ProtocolKey, float | int | bool | str],
     listing: Mapping[ProtocolKey, Parameter],
 ) -> str:
-    """Format a value block, as requests and replies carry it.
+    """Serialize a protocol value block.
 
-    A stringlist travels as its option index, as the interpreter sends it.
-    Read-only entries are left out.
+    String-list values are represented by their option indices, matching the
+    interpreter's encoding. Read-only entries are omitted.
 
     Parameters
     ----------
     values : dict[str, float | int | bool | str]
-        Values to send; each key must be in ``listing``.
+        Values to send; every key must occur in ``listing``.
     listing : dict[str, ``Parameter``]
-        The schema that gives each value its kind and options.
+        Protocol schema specifying each entry's kind and options.
 
     Returns
     -------
@@ -394,33 +394,32 @@ def parse_values(
     listing: Mapping[ProtocolKey, Parameter],
     unlisted: Literal["refuse", "skip"] = "refuse",
 ) -> dict[ProtocolKey, float | int | bool | str]:
-    r"""Read a value block against the listing it was edited from.
+    r"""Parse a value block using its protocol listing.
 
-    Lines for read-only entries are ignored, and with ``unlisted="skip"`` so
-    are lines naming a parameter the listing does not declare. A stringlist's
-    value is the option object the listing holds, which is a member of the
-    choices' enum where the listing comes from a scanner sequence.
+    Read-only entries are ignored. With ``unlisted="skip"``, unknown
+    parameters are also ignored. String-list entries resolve to the option
+    objects in the listing, including enum members for a sequence plugin
+    listing with enumeration-based choices.
 
     Parameters
     ----------
     text : str
-        A block as :func:`~pulserver.protocol.format_values` writes it.
+        Value block from :func:`~pulserver.protocol.format_values`.
     listing : dict[str, ``Parameter``]
-        The schema the values are read against.
+        Protocol schema used to parse the values.
     unlisted : str, default="refuse"
-        ``"refuse"`` or ``"skip"``: what to do with a line naming a parameter ``listing`` does not declare.
+        ``"refuse"`` rejects and ``"skip"`` ignores unknown parameters.
 
     Returns
     -------
     dict[str, float | int | bool | str]
-        Values of the editable entries named in ``text``.
+        Values by editable protocol key present in the block.
 
     Raises
     ------
     ValueError
-        If a line names a parameter the listing does not declare and
-        ``unlisted`` is ``"refuse"``, or carries a value that parameter cannot
-        take, which the message names.
+        If an unknown parameter is present and ``unlisted="refuse"``,
+        or a parameter value is inadmissible. The message names the entry.
 
     Examples
     --------
@@ -490,45 +489,42 @@ def format_validation(
     grad_layout: bool = False,
     tr_padding: bool | None = None,
 ) -> str:
-    """Format a ``validate`` reply: status line, info line, value block.
+    """Serialize a protocol evaluation reply.
 
-    Whitespace in the info text, newlines included, is folded to single spaces.
-    A valid reply whose evaluation states a figure for display ends with a
-    ``[Display]`` block of ``Name: value`` lines, one per figure stated:
-    ``EchoSpacing`` and ``FrameTime`` in seconds, ``PixelBandwidth`` in Hz.
+    Whitespace in the status message is collapsed to single spaces. A valid
+    reply with display figures includes a trailing ``[Display]`` block, one
+    ``Name: value`` line per figure: ``EchoSpacing`` and ``FrameTime``
+    in seconds, ``PixelBandwidth`` in Hz.
 
     Parameters
     ----------
     validation : ``Validation``
-        The reply to format.
+        Protocol evaluation result.
     listing : dict[str, ``Parameter``]
-        The schema of ``validation.values``.
+        Protocol schema for ``validation.values``.
     rf_layout : bool, default=False
-        Append the ``[RfLayout]`` block.
+        Append the ``[RfLayout]`` block if available.
     listed_peak_hz : sequence of float, default=()
-        Peak RF amplitude in Hz the listing states per RF definition.
+        Peak RF amplitude in Hz per RF definition in the listing.
     grad_layout : bool, default=False
-        Append the ``[GradLayout]`` block.
+        Append the ``[GradLayout]`` block if available.
     tr_padding : bool or None, default=None
-        Whether the ``[Padding]`` block states TR padding; ``None`` omits the
-        block.
+        Whether ``[Padding]`` permits TR padding. ``None`` omits this block.
 
     Returns
     -------
     str
-        ``VALID <duration in s>`` or ``INVALID``, an ``INFO`` line and the
-        value block, then any optional blocks.
+        Status line (``VALID <duration in s>`` or ``INVALID``), ``INFO``
+        line, value block and optional blocks.
 
     Notes
     -----
-    Blocks a valid reply continues with, before ``[Display]``:
-
-    - With ``rf_layout``, the ``[RfLayout]`` block of a reply that holds an RF
-      layout, as ``format_rf_layout`` formats it over ``listed_peak_hz``.
-    - With ``grad_layout``, the ``[GradLayout]`` block of a reply that holds a
-      gradient layout, as ``format_grad_layout`` formats it.
-    - With ``tr_padding`` not ``None``, the ``[Padding]`` block
-      (``format_tr_padding``), with the evaluation's periods.
+    Before ``[Display]``, a valid reply includes:
+    - ``[RfLayout]`` when requested and available; RF amplitudes reference
+      ``listed_peak_hz``, as in ``format_rf_layout``.
+    - ``[GradLayout]`` when requested and available.
+    - ``[Padding]`` when ``tr_padding`` is not ``None``, including the
+      periods specified in the evaluation.
 
     Examples
     --------
@@ -603,25 +599,25 @@ def parse_display(text: str) -> Display:
 
 
 def parse_validation(text: str, listing: Mapping[ProtocolKey, Parameter]) -> Validation:
-    r"""Read a ``validate`` reply.
+    r"""Parse a protocol evaluation reply.
 
-    The ``[RfLayout]``, ``[GradLayout]`` and ``[Padding]`` blocks are left
-    to ``parse_rf_layout``, ``parse_grad_layout`` and
-    ``parse_tr_padding``; the ``[Display]`` block is read into
-    ``Validation.display``.
+    Read display figures from ``[Display]`` into ``Validation.display``.
+    Parse the optional ``[RfLayout]``, ``[GradLayout]`` and ``[Padding]``
+    blocks separately using ``parse_rf_layout``, ``parse_grad_layout``
+    and ``parse_tr_padding``.
 
     Parameters
     ----------
     text : str
-        A reply as :func:`~pulserver.protocol.format_validation` writes it.
+        Reply from :func:`~pulserver.protocol.format_validation`.
     listing : dict[str, ``Parameter``]
-        The schema the value block is read against.
+        Protocol schema used to parse the value block.
 
     Returns
     -------
     ``Validation``
-        ``duration`` is ``None`` for ``VALID ?``; ``rf_layout``,
-        ``grad_layout`` and ``periods`` are not read.
+        Protocol evaluation; ``duration`` is ``None`` for ``VALID ?``.
+        RF and gradient layouts and design periods are omitted.
 
     Examples
     --------

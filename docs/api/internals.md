@@ -12,7 +12,7 @@ specifications, see {doc}`../technical-reference/index`.
 | {doc}`validate` | `pulserver.validate` | Playout validation against a recording or the IR cache |
 | {doc}`proxy` | `pulserver.proxy` | Reconstruction proxy, design lookup and MRD enrichment |
 
-The C library an interpreter links is documented in its public headers,
+The interpreter-side C library API is documented in its public headers,
 [`src/c/include/pulseg/`](https://github.com/pulserver/pulserver/tree/main/src/c/include/pulseg),
 starting from `pulseg.h`.
 

@@ -19,67 +19,65 @@ if TYPE_CHECKING:
 def plan_waves(
     seq_path: Path | str, budget: WaveBudget | None = None, cache_ext: str = ".pseg"
 ) -> dict[str, Any]:
-    """Lay out the waves of the cache beside a sequence file in a playout's waveform memory.
+    """Determine a gradient waveform-memory layout for an IR cache.
 
-    With ``budget``, the layout is computed for it here, as :func:`convert`
-    computes the one a cache carries; without one, it is the layout the cache
-    carries. Every wave is held at once where that fits the budget's memory
-    on each gradient axis; otherwise each segment position that plays waves
-    holds a ring of ``slots`` slots, and the n-th instance of a segment in the
-    scan plays slot ``n % slots``.
+    With a supplied budget, compute the layout as in :func:`convert``.
+    Otherwise read the layout stored in the cache. A resident layout holds
+    all waveforms when the per-axis memory capacity permits. In a streamed
+    layout, each segment position containing waveforms has a ring buffer
+    of ``slots`` regions; the n-th segment instance uses slot
+    ``n % slots``.
 
     Parameters
     ----------
     seq_path : Path | str
-        The first file of the chain; the cache is the file beside it.
-    budget : WaveBudget, default=None
-        The waveform memory to lay the waves out for; None reads the layout
-        the cache carries.
+        First file of the chain; its adjacent file is the IR cache.
+    budget : pulserver.ir.WaveBudget, default=None
+        Target waveform-memory budget; ``None`` selects the stored layout.
     cache_ext : str, default='.pseg'
-        Extension of the cache, dot included.
+        IR cache extension including the dot.
 
     Returns
     -------
     dict[str, Any]
-        Layout of the waves; the keys are listed in Notes.
+        Waveform-memory layout, described in Notes.
 
     Raises
     ------
     ValueError
-        If the cache cannot be loaded, if neither layout fits, or if a
-        segment instance cannot be loaded in time.
+        If the cache cannot be loaded, neither layout fits, or loading
+        cannot be completed before a segment instance starts.
 
     Notes
     -----
-    Keys of the returned dict:
+    Returned fields:
 
-    - ``budget``: the budget it is laid out for, as :class:`WaveBudget`
-      fields;
-    - ``mode``: ``"none"``, ``"resident"`` or ``"streamed"``;
-    - ``samples``, ``resident_samples``, ``streamed_samples``: per axis,
-      what the mode holds, every wave at once, and the slots of every
-      position;
-    - ``waves``: per subsequence, the region of each wave, for a resident
-      layout;
-    - ``slots``: per segment, the ring of regions of each position, for a
-      streamed layout; ``samples`` is 0 where the position plays no wave;
-    - ``loading_checked``, ``least_spare_us``, ``tightest``: whether the
-      loading was checked; the least, over the instances after the first
-      up to the first whose loading ends after it starts, of how long
-      before its start its loading ends, on the scaled timeline, in µs;
-      and the subsequence and execution-stream position of the instance
-      it is found at.
+    - ``budget``: waveform-memory budget (fields of :class:`WaveBudget``).
+    - ``mode``: ``"none"``, ``"resident"`` or ``"streamed"``.
+    - ``samples``, ``resident_samples``, ``streamed_samples``: per-axis
+      sample capacity required by the selected layout, a resident layout,
+      and a streamed layout, respectively.
+    - ``waves``: memory region of each waveform by subsequence for a
+      resident layout.
+    - ``slots``: ring of regions for each segment position in a streamed
+      layout; ``samples`` is 0 for positions without combined waveforms.
+    - ``loading_checked``, ``least_spare_us``, ``tightest``: whether
+      loading-time verification was performed; minimum time remaining
+      between completion of loading and instance start on the scaled
+      timeline (µs); subsequence and execution-stream position of that
+      instance. The minimum considers instances after the first through
+      the first instance whose loading completes late.
 
-    A region holds ``samples`` samples on each axis it drives, from
-    ``offset`` in that axis's memory, -1 on another, sampled at the
-    centres of the raster intervals from ``start_us``, in µs from the
-    block's start, as ``sample_wave`` samples them.
+    A memory region contains ``samples`` points per driven axis. For each
+    axis, ``offset`` gives its memory location, or -1 if it is not driven.
+    Samples are taken at raster-interval centres beginning at ``start_us``
+    (µs from block start), using ``sample_wave``.
 
-    - With a load rate, the loading is checked on the playout's timeline scaled by
-      the headroom: the scan starts with its first instance's waves loaded, and
-      the waves of each later instance are loaded one instance after another, from
-      once the instance ``slots - 1`` before it has started, and have to be loaded
-      before it starts.
+    For nonzero loading rate, verify loading on the execution timeline
+    scaled by the budget headroom. The first instance is loaded before scan
+    start; subsequent instances load sequentially, starting no earlier than
+    the start of the instance ``slots - 1`` positions before them and
+    finishing before their own execution begins.
 
     Examples
     --------

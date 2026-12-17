@@ -1,10 +1,10 @@
-"""pypulseqpp's 2D multi-echo gradient echo bound to the scanner UI.
+"""Scanner sequence plugin for 2D multi-echo gradient echo, implemented in pypulseqpp.
 
-One shot, in play order: the slice-selective excitation; the read prephaser
-with the phase encode and slice rephaser; the echoes, each a readout followed
-by the read gradient to the next echo; the spoiler with the phase rewinder
-after the last echo; the wait to the next shot. The shots of the slices in a
-packet fill one TR.
+Each shot starts with slice-selective excitation, followed by the readout
+prephaser, phase-encoding gradient and slice rephaser. Readouts are separated
+by the readout gradient transitions to the next echo. The final echo is
+followed by the spoiler, phase rewinder and delay before the next shot.
+Shots for all slices in a packet occupy one TR.
 """
 
 import pypulseqpp as pp

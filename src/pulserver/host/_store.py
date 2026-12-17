@@ -90,33 +90,32 @@ def _umask() -> int:
 
 
 class DesignStore:
-    """The designs of one scan, each in ``<root>/<scan>/<id>/`` and immutable once written.
+    """Immutable design directories of one scan under ``<root>/<scan>/<id>/``.
 
-    A store root holds one directory per scan, named by whatever plays it; the
-    reconstruction finds a series' design from the scan and the identifier its
-    header carries. A design directory holds the Pulseq files of its chain, its IR
-    cache and ``MANIFEST``. A scan plays one design, so committing a design
-    removes the scan's others.
+    The store root contains one directory per scan. Reconstruction
+    identifies a series' design using the scan name and the design
+    identifier in the MRD header. Each design directory contains the
+    Pulseq sequence chain, IR cache and ``MANIFEST``. Committing one
+    design removes the other designs for that scan.
 
     Parameters
     ----------
     root : Path | str
-        Directory of scans; created when missing.
+        Directory of scan directories; created if absent.
     scan : str
-        Name of the scan's directory: one path component, not starting with
-        ``.``.
+        Scan directory name, a single path component not beginning with ``.``.
 
     Raises
     ------
     ValueError
-        If ``scan`` is not a directory name.
+        If the scan name is not a valid single directory name.
 
     Notes
     -----
-    - A design is written in a stage and renamed into place, so a reader sees a
-      design whole or not at all, and two processes writing one design leave one
-      directory.
-    - A design whose sequence sets ``EnablePmc`` is published with its scan's empty
+    - A design is written in a staging directory and published by renaming it;
+      readers observe only complete designs. Concurrent commits of the same
+      design retain one directory.
+    - A design setting ``EnablePmc`` is published with an empty motion-correction
       pose file, ``<root>/<scan>/motion.buf``.
 
     Examples
@@ -171,14 +170,14 @@ class DesignStore:
         return self.path / design
 
     def find(self, identity: str) -> str | None:
-        """Return the identifier of the stored design with this identity, or ``None``.
+        """Find a stored design by identity and return its identifier.
 
-        A design found is marked as used, for :meth:`prune`.
+        A successful lookup updates the design's last-use time for :func:`prune`.
 
         Parameters
         ----------
         identity : str
-            Identity of the design, as ``design_identity`` returns it.
+            SHA-256 design identity, from ``design_identity``.
 
         Returns
         -------
@@ -187,7 +186,7 @@ class DesignStore:
         Raises
         ------
         ValueError
-            If the directory of the identifier holds a design of another identity.
+            If the identifier's directory contains a different design identity.
 
         Examples
         --------
@@ -277,27 +276,26 @@ class DesignStore:
         return Path(tempfile.mkdtemp(prefix=".stage-", dir=self.path))
 
     def commit(self, identity: str, staged: Path, manifest: Mapping[str, Any]) -> str:
-        """Publish a staged directory as the design of ``identity``; return its identifier.
+        """Publish a staged design and return its identifier.
 
-        The manifest is written with the identity, the identifier and the
-        SHA-256 of every file of the stage. A design another process committed
-        first is kept and the stage discarded. The scan's other designs are
-        removed.
+        The manifest records the identity, identifier and SHA-256 digest of
+        each staged regular file. If another process has committed the same
+        design, discard the stage and retain that design directory. Remove
+        the scan's other designs.
 
         Parameters
         ----------
         identity : str
-            Identity of the design, as ``design_identity`` returns it.
+            SHA-256 design identity, from ``design_identity``.
         staged : Path
-            Directory from :meth:`stage`, holding the design's files.
+            Staging directory from :meth:`stage`, containing the design files.
         manifest : Mapping
-            Entries recorded in the manifest beside ``id``, ``identity`` and
-            ``files``.
+            Additional manifest entries besides ``id``, ``identity`` and ``files``.
 
         Returns
         -------
         str
-            The design identifier.
+            Design identifier.
 
         Examples
         --------
@@ -370,31 +368,31 @@ class DesignStore:
         return buffer.getvalue()
 
     def receive(self, bundle: bytes, design: str | None = None) -> str:
-        """Store a bundle :meth:`~pulserver.host.DesignStore.pack` made, after checking it; return its identifier.
+        """Verify and store a design bundle, returning its identifier.
 
-        The bundle's manifest must name a SHA-256 identity and the identifier
-        of that identity, which must be ``design`` when one is given; every
-        file must be one the manifest records, with the SHA-256 it records, and
-        a symbolic link must name a file of the bundle. Nothing is written
-        before these checks pass. A design already stored is kept.
+        The manifest must specify a SHA-256 identity and its corresponding
+        identifier, matching ``design`` if supplied. Every regular file must
+        be listed with its SHA-256 digest, and symbolic links must each reference
+        a file within the bundle. Storage occurs after verification; an existing
+        copy of the same design is retained.
 
         Parameters
         ----------
         bundle : bytes
-            Output of :meth:`~pulserver.host.DesignStore.pack`.
+            Bundle from :meth:`~pulserver.host.DesignStore.pack`.
         design : str, default=None
-            Identifier the bundle must hold.
+            Required design identifier, if specified.
 
         Returns
         -------
         str
-            The design identifier.
+            Design identifier.
 
         Raises
         ------
         ValueError
-            If the bundle is not a design :meth:`~pulserver.host.DesignStore.pack` makes, is not
-            ``design``, or a file differs from its manifest.
+            If the bundle is malformed, its identifier does not match the
+            expected design, or a file differs from its manifest.
 
         Examples
         --------
@@ -542,32 +540,30 @@ def prune(
     max_bytes: int | None = None,
     now: float | None = None,
 ) -> list[str]:
-    """Remove scan directories of a store root, least recently used first; return their names.
+    """Remove scan directories in least-recently-used order.
 
-    A scan is used when anything in its directory, or in a design of it, is
-    written, or a design of it is found again. Scans unused for longer than
-    ``max_age`` seconds are removed, then the least recently used until the
-    root holds at most ``max_bytes``. A scan used within the last day is kept
-    whatever the limits, since it may still be playing or reconstructing.
-    Stages older than an hour, left by a process that ended mid-design, are
-    removed as well.
+    Last use includes any write to a scan or its designs, or a successful
+    design lookup. Remove scans unused for longer than ``max_age`` and then
+    the least recently used scans until the root contains at most
+    ``max_bytes``. Scans used within the last day are retained regardless
+    of limits because acquisition or reconstruction may be active. Staging
+    directories older than one hour are also removed.
 
     Parameters
     ----------
     root : Path | str
-        Store root.
+        Design-store root.
     max_age : float, default=None
-        Longest time since last use, in s.
+        Maximum time since last use, in seconds.
     max_bytes : int, default=None
-        Largest total size of the root's scans, in bytes.
+        Maximum total size of scan directories, in bytes.
     now : float, default=None
-        Time in s since the epoch to measure use against; the current time
-        when None.
+        Reference time in seconds since the epoch; current time if omitted.
 
     Returns
     -------
     list of str
-        Names of the scans removed.
+        Names of removed scan directories.
 
     Examples
     --------

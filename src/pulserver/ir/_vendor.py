@@ -11,28 +11,28 @@ _FLAGS = {"true": True, "false": False}
 
 
 def read_vendor(path: Path | str) -> tuple[VendorProfile, Grouping]:
-    """Read a vendor file into the profile and grouping a conversion takes.
+    """Read a vendor profile and virtual-segment grouping specification.
 
-    The file holds a ``[Grouping]`` and a ``[VendorProfile]`` block, each closed
-    by its ``[... End]`` line, with one ``name: value`` line per field and every
-    field stated; blank lines and lines starting with ``#`` are skipped. A
-    grouping field is a number or ``true``/``false``; a profile field is a
-    ``Format`` name and the SI value of one integer step, ``0`` for a float.
+    The vendor file contains ``[Grouping]`` and ``[VendorProfile]`` blocks,
+    closed by their corresponding ``[... End]`` lines. Each field must
+    appear as one ``name: value`` line; blank and comment lines beginning
+    with ``#`` are ignored. Grouping fields are numeric or Boolean
+    (``true``/``false``). A profile field is a ``Format`` name followed by
+    its integer step in SI units (0 for a floating-point quantity).
 
     Parameters
     ----------
     path : Path | str
-        The vendor file.
+        Vendor file.
 
     Returns
     -------
-    tuple of (VendorProfile, Grouping)
+    tuple of (pulserver.ir.VendorProfile, pulserver.ir.Grouping)
 
     Raises
     ------
     ValueError
-        If the file states anything else, leaves a field out, or states one
-        twice: nothing falls back to a default.
+        If a field is invalid, missing, or duplicated; no defaults apply.
 
     Notes
     -----

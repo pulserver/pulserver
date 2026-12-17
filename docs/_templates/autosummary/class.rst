@@ -37,13 +37,14 @@
 {%- endfor %}
 {% endif %}
 
-{% if attributes %}
-.. rubric:: {{ _("Attributes") }}
+{% set remaining = remaining_attributes(module, objname, attributes) %}
+{% if remaining %}
+.. rubric:: {{ _("Other attributes") }}
 
 .. autosummary::
    :toctree:
    :nosignatures:
-{% for item in attributes %}
+{% for item in remaining %}
    ~{{ name }}.{{ item }}
 {%- endfor %}
 {% endif %}

@@ -9,29 +9,28 @@ from ..host import _memo
 
 
 def memoized(kind: str, key: str, compute: Callable[[], Any]) -> Any:
-    """Return ``compute()``, kept for the later calls of a warm design server under ``kind`` and ``key``.
+    """Reuse a computed value across calls to the current warm design server.
 
-    A warm design server answers each call in a child process that ends with
-    it; a value kept here is read back by every later call of that server,
-    and by none after it stops. Outside a server, ``compute`` runs on every
-    call. ``key`` names everything the value depends on, the design limits
-    among them, and ``kind`` keeps one plugin's entries apart from
-    another's.
+    Each server call executes in a separate child process. The cached value
+    persists across calls within that server's lifetime. Outside a warm
+    server, every invocation runs ``compute``. The key must include all
+    dependencies, including design limits; ``kind`` separates the entries
+    of different plugins.
 
     Parameters
     ----------
     kind : str
-        The kind of entry, one per quantity a plugin keeps.
+        Cache namespace for the quantity.
     key : str
-        What the value depends on.
+        Identifier including all dependencies of the computed value.
     compute : callable
-        Returns the value, which JSON holds: a value read back is the
-        JSON round trip of the one computed, tuples as lists.
+        Returns a JSON-serializable value; cached values follow JSON
+        round-trip semantics (e.g. tuples become lists).
 
     Returns
     -------
     object
-        The value kept under ``key``, else that of ``compute()``.
+        Cached value if present, otherwise the result of ``compute()``.
 
     Examples
     --------

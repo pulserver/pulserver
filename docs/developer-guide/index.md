@@ -25,15 +25,20 @@ python -m pip install -e '.[dev,doc]'
 pre-commit install
 ```
 
-The install compiles `pulserver._ext` from `src/cpp/` and `src/c/` and needs a C compiler, a C++17 compiler, CMake and the Python development headers. Windows wheels run sequence design only; the design server and the reconstruction runtime need Linux. The extension is not rebuilt on import: install again after changing `src/cpp/` or `src/c/`, or after switching to a branch that does.
+Installation compiles `pulserver._ext` from `src/cpp/` and `src/c/`.
+It requires a C compiler, a C++17 compiler, CMake and the Python development
+headers. Windows wheels support sequence design only; the design server and
+reconstruction runtime require Linux. Reinstall after modifying the native
+sources in `src/cpp/` or `src/c/`, or switching to a branch with changes to
+these sources. Python imports do not rebuild the extension.
 
 ## Repo structure
 
 **src/pulserver/design**
-: `SequencePlugin`, the protocol-bound sequence functions and their evaluation. Sequence construction itself belongs to pypulseqpp.
+: `SequencePlugin`, protocol bindings for sequence functions and protocol evaluation. Sequence construction is provided by pypulseqpp.
 
 **src/pulserver/protocol**
-: Protocol parameters and the text blocks that carry them to the interpreter.
+: Protocol parameter definitions and serialization of the text blocks exchanged with the interpreter.
 
 **src/pulserver/host**
 : The design calls, the `pulserver design` command, its warm server and the design store.
@@ -45,13 +50,13 @@ The install compiles `pulserver._ext` from `src/cpp/` and `src/c/` and needs a C
 : Reconstruction proxy: design lookup, MRD enrichment, workers and queue.
 
 **src/pulserver/recon**
-: Reconstruction plugin contract and the runtime that drives it over MRD. Numerical routines belong to bartorch.
+: Reconstruction plugin interface and the MRD reconstruction runtime. Numerical reconstruction routines are provided by bartorch.
 
 **src/pulserver/mrd**
 : MRD acquisitions, header entries, images and readout tables.
 
 **src/pulserver/validate**
-: Checking a sequence against a recording of a machine playing it, or against its own cache.
+: Comparison of a Pulseq sequence with a recording of scanner playout or its IR cache.
 
 **src/pulserver/virtual**
 : The virtual scanner: console, scan clock, phantom, Fourier engine and raw-data client.
@@ -63,13 +68,13 @@ The install compiles `pulserver._ext` from `src/cpp/` and `src/c/` and needs a C
 : The shipped sequence and reconstruction plugins; they call the public API only.
 
 **src/cpp**
-: The extension `pulserver._ext`: the IR passes in `ir/` and the Fourier engine's timeline in `fourier/`. Runs on the host only.
+: Sources of the host-side extension `pulserver._ext`: IR conversion in `ir/` and the Fourier engine's timeline in `fourier/`.
 
 **src/c**
-: The C89 library a scanner links: cache reader and writer, accessors, protocol. It calls nothing in `src/cpp/`.
+: C89 library linked by the scanner: cache reader and writer, accessors and protocol interface. It has no dependency on `src/cpp/`.
 
 **tests**
-: Tests run by pytest, in the layout of `src/`. `plugins/` and `recon_plugins/` hold the plugin files the services load.
+: Pytest suite corresponding to the structure of `src/`. Test plugin files are in `plugins/` and `recon_plugins/`.
 
 **gallery**
 : Course and Tours, one directory per section, executed when the documentation is built.
@@ -82,26 +87,30 @@ The install compiles `pulserver._ext` from `src/cpp/` and `src/c/` and needs a C
 
 ## Linting
 
-We use Ruff to format and lint, with the version pinned in `pyproject.toml`.
+Ruff formats and lints the Python sources using the version pinned in `pyproject.toml`.
 
 ```bash
 bash scripts/format_and_lint.sh
 bash scripts/format_and_lint.sh --check
 ```
 
-The first command rewrites files in place; the second only verifies. The pre-commit hook runs the same script on commit, and `pre-commit run --all-files` runs it on the whole tree before a pull request is requested for review. `src/c/` is ANSI C (C89), compiled with `-std=c90 -pedantic-errors`.
+The first command formats the files in place; `--check` verifies formatting
+and linting without modifying them. The pre-commit hook runs the same script
+on commit. Run `pre-commit run --all-files` before requesting review of a
+pull request. The ANSI C (C89) sources in `src/c/` are compiled with
+`-std=c90 -pedantic-errors`.
 
 ## Naming convention
 
-We follow PEP 8. A file holding one class carries its name. Names say what an object does on its own. Scanner, protocol, Pulseq and MRD terms, units and frames follow {doc}`terminology`. Comments and docstrings describe the code as it is, never its history.
+Python naming follows PEP 8. A module defining a single class is named after the class. Names should identify an object's purpose without additional context. Scanner, protocol, Pulseq and MRD terms, units and frames follow {doc}`terminology`. Comments and docstrings describe the code as it is, never its history.
 
 ## Docstrings
 
-Docstrings are NumPy style, with Parameters, Returns and an Examples snippet on every public object; `tests/test_docstrings.py` enforces it and runs the examples. A docstring states units, frames, composition order and return conventions, and nothing the signature already says.
+Public API docstrings follow the NumPy style with Parameters, Returns and Examples sections as applicable. `tests/test_docstrings.py` checks the required sections and executes the examples. Document units, coordinate frames, composition order and return conventions when relevant without repeating information already specified by the signature.
 
 ## Testing
 
-Tests are pytest functions and fixtures, never `unittest.TestCase`, and a test name states the invariant it protects.
+Write tests as pytest functions and fixtures, not `unittest.TestCase` subclasses. Test names should identify the invariants under test.
 
 ```bash
 pytest -q
@@ -122,7 +131,9 @@ Numerical code that runs on CPU and CUDA is parametrised over both with the `dev
 bash scripts/build_docs.sh
 ```
 
-The script builds the HTML into `docs/build/html`, executes every gallery script, and fails on a Sphinx warning. Check how your additions render before requesting a review. For a fast build without gallery execution:
+The script executes every gallery example, builds HTML in `docs/build/html`
+and treats Sphinx warnings as errors. Inspect the rendered changes before
+requesting review. For a fast build without running the gallery:
 
 ```bash
 python -m sphinx -n -W --keep-going -D plot_gallery=0 docs docs/build/html
@@ -130,7 +141,11 @@ python -m sphinx -n -W --keep-going -D plot_gallery=0 docs docs/build/html
 
 ## Adding new Examples
 
-Examples are `.py` files with `# %%` cells in `gallery/`, one directory per section listed in `GALLERY_SECTIONS` in `docs/conf.py`. Every script runs at build time, so it needs data that is generated or hosted publicly; no data files go in commits. The landing page under `docs/examples/` lists each example.
+Write examples as `.py` files with `# %%` cells in `gallery/`.
+Use the section directories listed in `GALLERY_SECTIONS` in `docs/conf.py`.
+Every script executes during the documentation build, so generate data
+within the example or use publicly hosted data. Do not commit data files.
+List each example on its landing page under `docs/examples/`.
 
 ## Pull requests
 
@@ -138,14 +153,14 @@ Examples are `.py` files with `# %%` cells in `gallery/`, one directory per sect
 2. Add `https://github.com/pulserver/pulserver.git` as the `upstream` remote.
 3. Create a focused branch from the current `main`.
 4. Implement the change with a test, then run linting, the tests and the documentation build.
-5. Commit and push the branch to your fork.
-6. Open a pull request against `main`; the description states what changed, why, the validation commands with their results and the documentation impact.
+5. Commit and push the branch to the fork.
+6. Open a pull request against `main`; the description states the changes, their purpose, validation commands and results, and documentation impact.
 
 Issues, discussions and pull requests follow the [code of conduct](https://github.com/pulserver/pulserver/blob/main/CODE_OF_CONDUCT.md). CI is described in {doc}`continuous-integration`.
 
 ## Release strategy
 
-Versions come from Git tags (`vX.Y.Z`) through `setuptools_scm`. Releases are cut at regular intervals. A tag builds the wheels and the source distribution, publishes them to PyPI and creates the GitHub release.
+Versions are derived from Git tags (`vX.Y.Z`) using `setuptools_scm`. Releases occur at regular intervals. A release tag triggers a workflow that builds the wheels and source distribution, publishes them to PyPI and creates the GitHub release.
 
 ## Compatibility
 

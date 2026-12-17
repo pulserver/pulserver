@@ -1,14 +1,14 @@
 # Design store and interfaces
 
-The files a design call leaves on disk, and the representations the two
-services and the interpreter exchange. The identity of a design is described in
-{doc}`../explanations/architecture`.
+This page specifies the design store layout and the data exchanged between the
+design service, reconstruction proxy and scanner interpreter. The identity of a
+design is described in {doc}`../explanations/architecture`.
 
 ## Design store
 
 ```text
 designs/
-  29258/                  one scan, named by whatever plays it
+  29258/                  one scan, with a client-assigned name
     3f9c0a1b2c3d4e5f60/   the scan's design
       sequence.seq        first file of the NextSequence chain, binary Pulseq
       sequence_main.seq   the remaining files, when there are prescans
@@ -22,8 +22,8 @@ designs/
     motion.csv, .png      the poses published to it, as a table and a plot
 ```
 
-The proxy reads the design the MRD header names from `<store>/<scan>/<id>/`;
-reuse and the design of record are described in
+The reconstruction proxy uses the identifiers in the MRD header to locate the
+design in `<store>/<scan>/<id>/`. For design reuse and the design of record, see
 {doc}`../explanations/architecture`.
 
 ## Interfaces
@@ -35,6 +35,6 @@ reuse and the design of record are described in
 | IR cache (`.pseg`) | {func}`pulserver.ir.convert` | The interpreter, through the C library in `src/c/` |
 | MRD stream | Reconstruction client; the proxy, when forwarding | The proxy and its workers |
 
-Orchestration is Python, the IR passes are C++ (`src/cpp/ir/`) and the library
-the interpreter links is C89 (`src/c/`), for the vendor toolchains
-({ref}`c89-reader`).
+Pulserver implements orchestration in Python and IR conversion in C++
+(`src/cpp/ir/`). The interpreter links against the C89 library (`src/c/`) for
+compatibility with vendor toolchains ({ref}`c89-reader`).

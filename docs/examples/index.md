@@ -1,10 +1,11 @@
 # Examples
 
-Every figure and number is computed by the code on its page.
+The executable examples compute their figures and numerical results during the documentation build.
 
 ## Course
 
-The shortest path from a protocol to a reconstructed image, read in order.
+The lessons develop the sequence and reconstruction plugin interfaces in
+order, from protocol prescription to image reconstruction.
 
 | Lesson | Contents |
 | --- | --- |
@@ -19,12 +20,12 @@ The shortest path from a protocol to a reconstructed image, read in order.
 
 ## Tours
 
-Standalone examples beyond the Course; each names the lessons it assumes.
+Standalone examples beyond the Course. Each identifies its prerequisite lessons.
 
 | Tour | Contents |
 | --- | --- |
-| {doc}`/generated/gallery/02-tours/01_evaluation_tools` | The evaluation tools on a 3D gradient echo, checked against the design of the whole scan |
-| {doc}`/generated/gallery/02-tours/02_waveform_memory` | A 2D spiral scan converted for a waveform memory and sequencer: resident and streamed waves, loading in time, slots read by the playout, sequencer gaps |
+| {doc}`/generated/gallery/02-tours/01_evaluation_tools` | Protocol evaluation for a 3D gradient-echo sequence, compared with the full sequence design |
+| {doc}`/generated/gallery/02-tours/02_waveform_memory` | Conversion of a 2D spiral scan under waveform memory and sequencer constraints: resident and streamed waveforms, loading times, memory slots and inter-segment gaps |
 
 ```{toctree}
 :hidden:

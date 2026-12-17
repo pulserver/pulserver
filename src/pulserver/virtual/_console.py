@@ -89,20 +89,19 @@ def image_version(
 
 
 class Console:
-    r"""What a scanner console asks of pulserver, answered in this process.
+    r"""In-process virtual scanner console for design, acquisition and reconstruction.
 
-    A console lists a plugin's protocol, validates and generates designs with the
-    text blocks the interpreter sends, starts an exam on a subject with one of the
-    virtual scanner's coils, and scans a stored design on it. Images return as
-    DICOM from the reconstruction proxy at ``recon``, or from the plugins of
-    ``recon_plugins`` run in this process as the proxy runs them; with neither, a
-    scan returns no images.
+    List protocol entries and validate or generate designs using the interpreter's text
+    blocks, start an exam with a specified subject and coil, and acquire a stored design.
+    DICOM images are returned by the reconstruction proxy (``recon``) or local
+    reconstruction plugins (``recon_plugins``). No images are returned if neither is
+    configured.
 
     Parameters
     ----------
     plugins : ``PluginPath``
-        Directories of the scanner-sequence plugins, in search order: a name
-        is the plugin of the first directory holding ``<name>.py``.
+        Scanner-sequence plugin directories, in search order; use the first matching
+        ``<name>.py``.
     limits : str
         Text of the ``[Limits]`` block every design is made under; its ``B0``
         is the virtual magnet's field.
@@ -124,15 +123,15 @@ class Console:
         Directory of the coils' field maps ``<coil>.npz`` and VOPs
         ``<coil>_vops.npz``; None: the coils are :data:`~pulserver.virtual.COILS`.
     speed : float, default=None
-        Scan time elapsed per wall-clock second once the scan's simulation is
-        far enough ahead of its clock; as fast as it is simulated without it.
+        Scan seconds per wall-clock second when simulation is ahead of the scan clock;
+        ``None`` runs as fast as possible.
     device : str, default=None
         Device a scan is simulated on, as
         ``FourierPlayer`` takes it.
     motion : RigidMotion, default=None
-        How the subject moves during every scan, from each scan's start.
+        Subject motion model, relative to each scan's start time.
     girf : Girf, default=None
-        The impulse response every scan's gradients play through.
+        Gradient impulse response function applied to each scan.
     noise : float, default=None
         Standard deviation of the thermal receive noise of a channel, in the
         units of the readouts; None: noiseless readouts.
@@ -229,11 +228,11 @@ class Console:
         self._exams = 0
 
     def design(self, call: str, plugin: str | None = None, block: str = "") -> dict:
-        r"""Answer a design call; the id of a generated or imported design is ``design``.
+        r"""Execute a design call and return its response.
 
-        A generated or imported design is stored as the design of a new scan,
-        named in the reply as ``scan`` and found again by :meth:`scan` from the
-        design, and scans the store has not used for a day are removed.
+        Generated and imported designs are stored under a new scan directory, identified
+        in the ``scan`` response field. :meth:`scan` retrieves them by design identifier.
+        Scans unused for one day are removed from the store.
 
         Parameters
         ----------
@@ -297,7 +296,7 @@ class Console:
         return answered
 
     def plugin_names(self) -> list[str]:
-        r"""Return the names of the plugins a console can list.
+        r"""Return the available scanner-sequence plugin names.
 
         Returns
         -------
@@ -317,11 +316,11 @@ class Console:
         return names(self.plugins)
 
     def recon_names(self) -> list[str]:
-        r"""Return the names of the reconstruction plugins a scan can name.
+        r"""Return available reconstruction plugin names.
 
-        The shipped ones and those of ``recon_plugins``. A console that
-        reconstructs through a proxy lists the shipped ones only; a name the
-        proxy holds is used all the same.
+        List shipped plugins and those in ``recon_plugins``. When using a remote proxy,
+        only shipped plugins are listed, but additional plugins available to that proxy
+        may be selected.
 
         Returns
         -------
@@ -341,7 +340,7 @@ class Console:
         return recon_names(() if self.local is None else self.local.plugins)
 
     def coils(self) -> list[dict[str, Any]]:
-        r"""Return each coil an exam can be started with.
+        r"""Return the available coil configurations for an exam.
 
         Each entry holds the coil's ``name`` and its ``transmit`` and ``receive``
         channel counts.
@@ -373,9 +372,9 @@ class Console:
     def start_exam(self, subject: str, coil: str | None = None) -> list[bytes]:
         r"""Start an exam on a subject, in a coil; return its three-plane localizer as DICOM files.
 
-        ``brainweb`` names BrainWeb's normal brain, and so does every subject
-        of a console with field maps; any other subject, the vials. Without
-        ``coil``, the exam keeps the coil it had.
+        Use BrainWeb's normal brain for subject ``brainweb`` or whenever field maps are
+        configured. Other subjects use the vial phantom. If ``coil`` is omitted, retain
+        the current coil.
 
         Parameters
         ----------
@@ -435,11 +434,10 @@ class Console:
     ) -> int:
         r"""Scan a stored design on the exam's phantom; return the status of the reconstruction.
 
-        The Fourier engine simulates the scan on the phantom's tissue, sampled at
-        ``spacing`` once per exam, where the excitation pulses excite it. The status
-        is 1 when a text reports a refused or failed series, or when the scan is
-        cancelled. ``recon`` names the reconstruction plugin; a console that
-        reconstructs nothing ignores it.
+        Simulate the acquisition with the Fourier engine using phantom tissue sampled once
+        per exam at ``spacing`` and the sequence's excitation. Return status 1 for a
+        rejected or failed reconstruction or canceled scan. Select the reconstruction
+        plugin with ``recon``, ignored if reconstruction is disabled.
 
         Raises
         ------
@@ -759,14 +757,13 @@ class Console:
         reply: Callable[[dict], None],
         cancelled: Callable[[], bool] = lambda: False,
     ) -> None:
-        r"""Answer one request of a console, handing ``reply`` each message of the answer.
+        r"""Process one console request and pass each response message to ``reply``.
 
-        ``request`` carries its ``call`` and that call's fields, and the
-        messages are those ``pulserver console`` sends over its WebSocket,
-        without the request's ``id``: one for each call, except that a scan
-        sends its clock, images and texts before ``{"done": status}``. A call
-        that fails, or is not one of the console's, is answered with
-        ``{"error": text}``. A scan stops once ``cancelled`` returns true.
+        The request contains its ``call`` and call-specific fields. Responses match the
+        ``pulserver console`` WebSocket messages, excluding the request ID. Each call
+        returns one response except a scan, which emits clock, image and text messages
+        before ``{"done": status}``. An unknown or failed call returns ``{"error":
+        text}``. A scan stops if ``cancelled`` returns true.
 
         Parameters
         ----------

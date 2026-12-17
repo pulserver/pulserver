@@ -10,15 +10,14 @@ import numpy as np
 
 
 class PhysiologicalField:
-    """A field offset common to the whole object, a sum of sinusoids of time.
+    """Spatially uniform, time-varying field offset represented by a sum of sinusoids.
 
-    At time ``t``, in s from the start of the scan, the field is
-    ``sum_k a_k sin(2 pi t / T_k + phi_k)`` Hz. Each readout precesses by the
-    offset at its excitation from that excitation's time on, so the image of
-    a shot moves along its phase encode as a field moves it; changes during
-    an echo train are neglected. The phase is applied to the whole readout,
-    so a pathway carried from an earlier excitation takes the latest
-    excitation's phase only, which a spoiled scan barely sees.
+    At scan time ``t`` (s), the frequency offset is ``sum_k a_k sin(2 pi t / T_k +
+    phi_k)`` Hz. Each readout uses the offset at its excitation and accumulates phase from
+    that time, approximating shot-dependent off-resonance shifts along phase encoding.
+    Variation within an echo train is neglected. The phase is applied to the entire
+    readout: surviving pathways from earlier excitations use only the most recent
+    excitation's phase, an approximation most appropriate for spoiled sequences.
 
     Parameters
     ----------

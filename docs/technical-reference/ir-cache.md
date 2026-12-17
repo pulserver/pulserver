@@ -1,46 +1,49 @@
 # IR cache
 
-Implementation of the scanner representation
-({doc}`../explanations/scanner-representation`). The C headers an
-interpreter includes are in
+This page specifies the conversion, segmentation, playout and binary
+format of the scanner representation
+({doc}`../explanations/scanner-representation`). The interpreter's C
+headers are in
 [`src/c/include/pulseg/`](https://github.com/pulserver/pulserver/tree/main/src/c/include/pulseg).
 
 ## Prescription
 
-A pypulseqpp sequence is written in the logical frame, about the
-isocentre. The prescribed field-of-view offset $\mathbf{d}$ reaches the host in
-the `fov_offset_x`, `fov_offset_y` and `fov_offset_z` entries of the protocol,
-in mm along the logical readout, phase-encoding and slice axes, and
-`prescribe` applies it to every file of the chain before
-the passes run. No gradient is changed:
+A pypulseqpp sequence is designed in logical coordinates about the
+isocentre. The protocol entries `fov_offset_x`, `fov_offset_y` and
+`fov_offset_z` specify the field-of-view offset $\mathbf{d}$ in mm
+along the logical readout, phase-encoding and slice axes, respectively.
+The host applies this offset to each Pulseq file with `prescribe`
+before IR conversion, without modifying gradient waveforms.
 
-- an RF pulse played under a gradient $G$ along an axis of the offset receives
-  the frequency offset $G d$, with $G$ in Hz/m, and a phase offset; where the
-  gradient varies during the pulse, the remaining phase is added as a phase
-  shape;
-- a readout receives the frequency and phase offsets, and where the gradient
-  varies during it a phase modulation, so that the phase of each sample
-  relative to its excitation is $2\pi\,\mathbf{d}\cdot\mathbf{k}(t)$, with
-  $\mathbf{k}$ the k-space location of the sample in 1/m;
-- blocks labelled `NOPOS` keep the phases they were designed with.
+- For an RF pulse in the presence of a constant gradient $G$ along an
+  offset axis, prescription applies the frequency offset $Gd$ and a
+  phase offset, with $G$ in Hz/m and $d$ in m. For a varying gradient,
+  the remaining phase is included in the RF phase shape.
+- For an ADC event, frequency and phase offsets and (for a varying
+  gradient) phase modulation are specified such that the phase of
+  each sample relative to its excitation is
+  $2\pi\,\mathbf{d}\cdot\mathbf{k}(t)$, with $\mathbf{k}$ in 1/m.
+- Blocks labelled `NOPOS` retain their original phases.
 
-For a block that carries a rotation extension, the offsets follow the
-gradients it plays, its rotation included.
+For blocks with a rotation extension, prescription computes the offsets
+from the actual rotated gradients. The IR cache stores the frequency and
+phase offsets of each readout, evaluated at the centre of its sampling
+window, but no phase-modulation waveform. The scanner demodulates using
+the offsets alone; the reconstruction proxy applies the residual phase
+relative to the window centre from the readout's k-space trajectory and
+the design offset ({doc}`../explanations/raw-data`). If the MRD header
+specifies a different object position (`fov_offset_mm`), for example after
+prospective motion correction, the proxy also applies the phase
+$2\pi\,\Delta\mathbf{d}\cdot\mathbf{k}(t)$ corresponding to the change
+in offset. No new cache is required, and the reconstructed object at
+that position is centred in the field of view.
 
-The cache carries each readout's frequency and phase offsets, taken at the
-middle of its sampling window, and no phase modulation: the scanner
-demodulates by the offsets alone. The reconstruction proxy applies the rest
-about the window centre, from the readout's k-space and the offset the design
-was converted at ({doc}`../explanations/raw-data`). Where the MRD header states the
-object at another position (`fov_offset_mm`), such as one a motion correction
-updates, the proxy also applies $2\pi\,\Delta\mathbf{d}\cdot\mathbf{k}(t)$
-for the difference, which needs no new cache. The reconstruction then
-receives the object at the stated position at the centre of its field of view.
-A chain whose stored modulation does not hold one phase per ADC sample is
-refused. The rotation of the prescription is not applied to the cache: the
-scanner plays it through its rotation matrix, composed after each block's own
-rotation. A cache is converted at one offset, so two offsets give two caches
-and two designs ({doc}`../explanations/architecture`).
+Conversion rejects a chain whose stored phase-modulation waveform
+does not define one phase value per ADC sample. The cache does not include
+the prescribed orientation: scanner execution composes the prescription
+rotation matrix after the block's own rotation. Conversion does depend
+on the prescribed field-of-view offset; different offsets give distinct
+caches and design identifiers ({doc}`../explanations/architecture`).
 
 ## Conversion passes
 
@@ -56,57 +59,74 @@ and two designs ({doc}`../explanations/architecture`).
 
 ### Segmentation rules
 
-The scan is segmented under the limits and rasters of the scanner
-(`pypulseqpp.Opts`). A segment boundary may fall where every gradient is
-within the grouping's tolerance of zero, judged by the first and last values
-each arbitrary gradient's library row stores for the event's edges; a
-trapezoid starts and ends at zero. Within the repetition, a boundary falls at
-the last such join between a readout and the next RF pulse, and nowhere else
-but where the `NOROT` or `PMC` label changes (`find_segments_on_exec_stream`,
-`src/cpp/ir/structure.cpp`); a readout is any block whose definition
-acquires. The sections pypulseqpp's `Sequence.pack_sections` reads from the
-`PACK_START` and `PACK_END` labels reach the pass as each block's section
-(`pulseq_file::block_pack_section`): a section is cut at its start and at its
-end, each refused unless every gradient is at rest there
-(`PULSEG_ERR_SEG_PACK_GRADIENT`), and nowhere inside, where a `NOROT` or `PMC`
-change is refused (`PULSEG_ERR_SEG_PACK_ROTATION`); the blocks after a
-section are cut as from the repetition's start. The segments of the first repetitions are tiled over the
-stream only with a period the sections repeat with, without one straddling a
-multiple of it (`packed_sections_tile`); otherwise the whole stream is
-segmented at once. The pure delays are then separated: under a sequencer
-timing, every pure-delay block at least `pulseg_wait_segment_us` long, and
-every one that waits for an input trigger, becomes a one-block segment
-wherever it falls (`split_waits_scan`); without one, the pure delays at the
-edges of each segment do (`strip_pure_delays_scan`). A packed section's pure
-delays stay in it (`grouped_segments`). A segmentation that starts an
-instance inside a section or runs one across a section's start or end, as a
-navigator split can, is refused (`check_packed_cuts`,
-`PULSEG_ERR_SEG_PACK_CUT`). Every pure delay of a file deduplicates onto one
-base block, of the length of the first; each pure-delay position of a virtual
-segment of several blocks is then pointed at a pure-delay base block of the
-length its first instance waits there, one of that length reused or else
-appended (`define_pure_delay_lengths`), since a playout times a segment's
-blocks, and counts its quiet tail, from their base blocks. A position whose
-adjustable instances wait other lengths is a dynamic delay
-(`is_variable_delay`), whose length a playout sets per instance. Under the
-timing the collection is then walked as
-the scan plays it (`pulseg_check_segment_joins`): every active instance's gap
-must fall in its quiet tail or in the wait after it, the quiet tail of an
-instance that ends on shorter dynamic delays than its definition's being the
-shorter one; a section's end is such a join. Every active instance, a
-prescan-only subsequence's too, must also end its blocks no earlier than its
-digital outputs end plus `trigger_tail_us`, the instance's own shorter delays
-counted (`PULSEG_ERR_SEG_OUTPUT_PAST_END`). `pulseg_wait_segment_us` is the
-shortest wait segment of the sequencer's timing ({ref}`segment-timing`). A virtual segment is prepared from the RF
-and gradient definitions of the blocks of one repetition; a block instance
-sets only their amplitudes, frequency and phase offsets and gradient shape,
-or, where the blocks carry a rotation, the rotated wave it plays. Every
-repetition that plays a virtual segment therefore plays the same RF and
-gradient definitions at each position, and the same ADC definition wherever it acquires. A repetition that plays other
-definitions, such as a pulse of its own per shot in a repetition pypulseqpp
-finds by block duration and the channels played, or that digitises with other
-ADC events, plays a virtual segment of its own; a virtual segment with more
-than 64 such variants of either kind is refused.
+Segmentation uses the scanner's limits and time rasters
+(`pypulseqpp.Opts`). A boundary is allowed where all gradient
+amplitudes are within the grouping tolerance of zero. For arbitrary
+gradients the boundary gradient values are taken from the event's
+first and last values in the library; trapezoids start and end at zero.
+Within a repetition, the segmentation pass selects the last admissible
+block junction between a readout and the next RF pulse, and boundaries
+where the `NOROT` or `PMC` label changes
+(`find_segments_on_exec_stream`, `src/cpp/ir/structure.cpp`).
+Here a readout is a block containing an ADC event.
+
+The packed sections determined by pypulseqpp's `Sequence.pack_sections`
+from the `PACK_START` and `PACK_END` labels are supplied as a per-block
+section identifier (`pulseq_file::block_pack_section`). A packed
+section must start and end at zero-gradient boundaries
+(`PULSEG_ERR_SEG_PACK_GRADIENT`) and cannot be subdivided. A change
+in `NOROT` or `PMC` inside a packed section is rejected
+(`PULSEG_ERR_SEG_PACK_ROTATION`). Segmentation after a section uses the
+same rule as at the beginning of a repetition. The virtual segments
+calculated for the first repetitions can be tiled over the stream only
+if the packed sections repeat with the same period and do not straddle
+a period boundary (`packed_sections_tile`). Otherwise, the entire
+stream is segmented directly.
+
+Pure delays are then separated from active segments. When sequencer
+timing is specified, each pure-delay block at least
+`pulseg_wait_segment_us` long and each block waiting for an input trigger
+become one-block segments (`split_waits_scan`). Without that timing,
+pure delays at segment edges become one-block segments
+(`strip_pure_delays_scan`). Delays within a packed section remain in
+that section (`grouped_segments`). Any segmentation that starts a
+segment instance within a packed section or crosses one of its boundaries,
+as may occur when splitting navigators, is rejected (`check_packed_cuts`,
+`PULSEG_ERR_SEG_PACK_CUT`).
+
+In event deduplication, all pure-delay blocks of a file initially share
+the base block of the first delay. `define_pure_delay_lengths` then
+assigns each delay position of a multiblock virtual segment a pure-delay
+base block whose duration matches the corresponding position of the
+first instance. It reuses any base block with that duration or appends
+one as needed. This is required because the playout calculates each
+segment's block timing and quiet tail from its base blocks. A position
+whose adjustable instances have distinct durations is a dynamic delay
+(`is_variable_delay`); the playout specifies its duration for every
+instance.
+
+With sequencer timing, `pulseg_check_segment_joins` traverses the
+execution stream and checks that every active instance's gap is
+accommodated by its quiet tail or the subsequent wait. When shorter
+dynamic delays occur at the end of an instance, the quiet tail is
+calculated using the actual (shorter) timing. A packed-section end is
+also a join subject to this check. Every active instance, including
+those of prescan-only subsequences, must end no earlier than the end of
+any digital output plus `trigger_tail_us`, accounting for its own
+shorter delays (`PULSEG_ERR_SEG_OUTPUT_PAST_END`).
+`pulseg_wait_segment_us` gives the shortest permissible wait segment
+under the sequencer timing ({ref}`segment-timing`).
+
+A virtual segment is prepared from the RF and gradient definitions of
+the blocks of one repetition. Its block instances supply amplitudes,
+frequency and phase offsets, gradient shape and (for rotated gradient
+blocks) the corresponding wave. Repetitions sharing a virtual segment
+therefore use the same RF and gradient definitions at each position,
+and the same ADC definition wherever acquisition occurs. Repetitions
+with different definitions (e.g. shot-dependent RF pulses in a
+period detected by pypulseqpp from block duration and active channels)
+or different ADC events use distinct segment variants. More than 64
+variants of either kind for a virtual segment are rejected.
 
 The grouping admits these boundaries beyond the rules above:
 
@@ -135,42 +155,49 @@ scanner sets that wait per instance.
 (segment-timing)=
 ### Segment timing
 
-A scanner's sequencer takes a gap after every segment instance, waits
-included, and plays an active one a short tail past its blocks
-({class}`~pulserver.ir.SequencerTiming`). Converted under that timing, a scan
-plays the time its file states, or the conversion is refused.
+The scanner sequencer requires a gap after each segment instance,
+including waits, and continues an active segment for a specified tail
+after its blocks ({class}`~pulserver.ir.SequencerTiming`). The
+conversion accommodates these intervals within the specified block
+timings; otherwise, it rejects the sequence.
 
-The sequencer ends an active instance early inside its **quiet tail**, the
-silence from its last event to its end. An RF pulse counts until the time the
-playout keeps busy after it, a readout likewise after its last sample, a
-digital output likewise after it ends, a gradient until it returns to zero. A
-digital output's busy time must end within its segment, or the conversion is
-refused naming the output's block.
+An active instance is terminated early during its **quiet tail**, the
+event-free interval between its last event and the end of its segment.
+The required quiet tail is measured from the end of the last RF pulse,
+ADC event or digital output plus its respective busy time, or from the
+return of the gradient to zero. A digital output whose busy interval
+extends beyond the segment causes a conversion failure with its
+Pulseq block index identified.
 
-A segment that ends on at least the gap, the tail and the sequencer's margin
-of quiet tail gives the gap back itself. Otherwise the pure delay after it
-gives back the rest together with its own gap, and still waits the
-sequencer's least wait. A pure delay is a wait of its own only where it is
-long enough to do so whatever ends before it, the least wait plus two gaps and
-a tail ({attr}`~pulserver.ir.SequencerTiming.shortest_wait_segment_us`); without
-a sequencer timing, every pure delay at a segment's edge is a wait of its
-own. A delay that waits for a trigger keeps its time, which is the trigger's.
+A segment can accommodate the gap internally if its quiet tail is at
+least the sum of the gap, the tail and the required quiet-time margin.
+Otherwise, the following pure delay must accommodate the remaining gap
+and its own gap, while retaining at least the sequencer's minimum
+wait. To support this in every case, a pure delay is converted to an
+independent wait only if it lasts at least the minimum wait plus two gaps
+and a tail
+({attr}`~pulserver.ir.SequencerTiming.shortest_wait_segment_us`).
+In the absence of sequencer timing, all pure delays at segment edges
+are independent waits. A wait for an input trigger retains its time,
+which is determined by the trigger.
 
-A segment followed at once by the next with too little silence at its end is
-refused, naming the segment, the file block it ends on, what its silence
-counts from and how much is missing. Such a train plays as one segment where
-its joins are under a gradient or it is a packed section, or each segment ends
-on enough silence, as every design made under the sequencer's limits does at
-the end of each repetition, its shortest TR included. The end of a packed
-section is a boundary like any other: the section, with a shorter pure delay
-after it as its quiet tail, ends on enough silence, or the wait after it gives
-the gap back. `played_time` walks the scan the same way.
+If adjacent segments provide insufficient event-free time at the join,
+conversion fails and reports the segment, its final Pulseq block,
+the event from which quiet time was calculated and the missing interval.
+A train without sufficient time at the internal joins may form a single
+segment if the internal junctions occur with nonzero gradients or
+if the train is marked as a packed section. Otherwise, each repetition
+must reserve the required interval (included in the designed minimum TR
+when using the sequencer limits). The end of a packed section is an
+ordinary join: it must include enough quiet time, possibly from a short
+pure delay, or be followed by a sufficiently long wait.
+`played_time` computes execution time using the same rules.
 
 ### Vendor configuration
 
-The grouping and the number formats the cache is written in belong to the
-interpreter. It states them in a vendor file and names it with `ir_vendor_file`
-in the limits it sends:
+The interpreter specifies the grouping rules and cache numeric
+representation in a vendor file referenced by `ir_vendor_file` in
+its limits:
 
 ```text
 [Grouping]
@@ -186,81 +213,92 @@ grad_sample: float32 0
 [VendorProfile End]
 ```
 
-A sequencer that can start a segment under a gradient states a large
-`boundary_gradient_hz_per_m`; one that inserts switching time at every
-boundary sets `split_edge_delays: false` to keep segments few. The
-`[VendorProfile]` block gives each waveform and amplitude as a float or as an
-integer with its step, so a sequencer that plays integers converts nothing
-while it plays. The `ir_wave_` limits state the waveform memory the waves are
-laid out for ({class}`~pulserver.ir.WaveBudget`) and the `segment_` limits the
-sequencer's timing. Every field must be stated, and
-{func}`~pulserver.ir.read_vendor` refuses a file that leaves one out.
+A sequencer capable of starting a segment with nonzero gradients can
+increase `boundary_gradient_hz_per_m`. A sequencer with switching
+overhead at each boundary may disable `split_edge_delays` to reduce
+the number of segments. The `[VendorProfile]` block defines the
+numeric representation of each waveform and amplitude: float or
+integer with a quantization step. An integer representation avoids
+numeric conversion during playout. The `ir_wave_` limits specify the
+waveform memory layout budget ({class}`~pulserver.ir.WaveBudget`),
+and the `segment_` limits specify sequencer timing. Every field in
+the vendor file is required; {func}`~pulserver.ir.read_vendor`
+rejects omissions.
 
 ### Rasters
 
-The cache is laid out on the scanner's rasters, whatever the file's. Before
-the libraries reach the conversion (`conversion_payload`,
-`src/pulserver/ir/_source.py`), each file raster is checked to be a whole
-multiple or a whole fraction of the scanner's, and every time that places an
-event or ends a block, which no resampling can move, to lie on the scanner's
-raster: an event's delay, a trapezoid's rise, flat and fall times, the corners
-of an extended trapezoid and of an RF pulse given at time points, the span of
-an arbitrary gradient or a sampled RF pulse (for one whose time shape states
-its dwell, up to its last point rounded up onto the file's raster, as
-pypulseqpp counts it), a block's duration and a trigger's delay and duration;
-the first of each kind is refused naming its block. An RF time shape that
-places one point at the centre of each dwell interval from the pulse's start
-states a sampled pulse; any other gives corners joined by straight lines.
+IR conversion uses the scanner's time rasters, independently of the
+rasters in the source Pulseq file. Before constructing the conversion
+payload (`conversion_payload`, `src/pulserver/ir/_source.py`), the
+host verifies that each file raster is an integer multiple or fraction
+of the scanner raster. Event and block timing, which cannot change
+during waveform resampling, must also be on the corresponding scanner
+rasters: event delays; trapezoid rise, flat and fall times; corner times
+of extended trapezoids and time-shaped RF pulses; spans of arbitrary
+gradients and sampled RF pulses (for a sampled RF time shape, the last
+point rounded up to the file raster as in pypulseqpp); block durations;
+and trigger delays and durations. For each kind of violation, the first
+offending block is reported. An RF time shape containing one point at
+each dwell-interval centre from the pulse start represents a sampled
+pulse. Other RF time shapes specify corners joined by straight lines.
 
-Every sampled RF pulse off the scanner's RF raster, by the file's raster or by
-its time shape's dwell, is then evaluated at the centres of the scanner's
-raster intervals on its complex samples joined by straight lines, each pTx
-channel over the shared time base; every arbitrary gradient off the scanner's
-gradient raster on its raster-centre samples joined by straight lines from its
-first value at its start to its last at its end, the line pypulseqpp's
-gradient models integrate. An RF pulse given at time points and an extended
-trapezoid keep their corners, counted in the scanner's rasters: a reader gets
-the pulse's corners from `pulseg_get_rf_time_us`, with the block's
-`rf_uniform_raster` 0, and a pTx pulse's time shape repeats them per channel.
-Each row keeps the design's amplitude, which bounds the resampled samples, and
-the payload states the scanner's rasters, which the cache stores. A wave
-starts at its first event's start rounded up onto the playout's raster, as a
-gradient that is not a wave is placed (`pulseg__wave_cover`); after the checks
-above both are on it.
+Sampled RF pulses with sample times off the scanner RF raster are
+resampled by linear interpolation of their complex amplitudes at
+scanner raster interval centres, using a common time base for all
+pTx channels. Arbitrary sampled gradient waveforms are interpolated
+linearly between raster-centre samples, extending from their first
+value at the start to their last value at the end, following the
+pypulseqpp gradient model. Time-shaped RF events and extended
+trapezoids retain their original corner times expressed on the scanner
+rasters. RF corner times are available through
+`pulseg_get_rf_time_us` with `rf_uniform_raster` set to 0; a pTx
+pulse repeats the time shape for each channel.
+
+Each library row retains the amplitude of the original event, which
+bounds the resampled samples. The payload supplies the scanner rasters
+stored in the cache. A wave starts at the start of its first event rounded
+up onto the scanner raster, consistently with the placement of non-wave
+gradient events (`pulseg__wave_cover`). After timing checks, both event
+starts already lie on that raster.
 
 ### RF statistics
 
-The spectral statistics are measured by pypulseqpp's
-`calc_rf_bandwidth` when the chain is read, with the Pulseq recipe of the width
-at half the spectral peak; a band is a run of the spectrum above 30 % of its
-peak, and its offset is measured from the carrier. A dynamic pTx pulse holds
-its channels one after another over one time base. Its channel count is
-pypulseqpp's `Sequence.rf_channels`: the number of samples at its first sample
-time, when the times are that many identical copies. Its flip angle is
-pypulseqpp's `Sequence.rf_flip_angles`, the channels' integrals summed
-coherently, the flip where every channel has unit, in-phase sensitivity; the
-envelope for the power statistics is the root sum of squares of the channels.
-The energy is held as the integral of the squared envelope scaled to unit
-peak, in seconds: pypulseqpp's `calc_rf_power` energy, the integral of
-$|b_1|^2$, over its peak power, both summed over the channels.
+The pypulseqpp function `calc_rf_bandwidth` calculates spectral statistics
+when the chain is read. It uses the Pulseq convention of the spectral
+full width at half maximum; a band is a continuous region exceeding
+30 % of the spectral peak, with offset measured relative to the carrier.
+Dynamic pTx pulses use consecutive channel waveforms on a common time
+base. pypulseqpp's `Sequence.rf_channels` determines the number of
+channels from the number of samples at the first time point, when the
+time vector consists of identical repeated channel vectors.
+`Sequence.rf_flip_angles` computes the flip angle by coherently summing
+the channel integrals (unit, in-phase transmit sensitivity).
+The root sum of squares of the channel waveforms defines the envelope
+for the power statistics. The cache stores the energy of the envelope
+normalized to unit peak amplitude, in seconds: the integral of
+$|b_1|^2$ divided by its peak power, with both quantities summed over
+channels (`calc_rf_power`).
 
 ### Offsets, labels and rotations
 
-A pulse a file leaves unlabelled takes the use pypulseqpp detects for it when
-the chain is read. RF and ADC frequency and phase offsets are stored absolute:
-the ppm offsets are resolved on the host, at the gamma and B0 of the call's
-limits, by pypulseqpp's `SequenceLibraries.absolute_offsets`. The labels
-and flags in force at each block, with `PMC` in force from the first, are
-pypulseqpp's `Sequence.evaluate_labels`, and the blocks that set `TRID` are
-those `Sequence.label_blocks` lists; the rotation and RF shim a block
-plays are `Sequence.block_rotations` and `Sequence.block_shims`. A segment
-position records whether the scanner may move its excitation at run time by a
-carrier offset alone: every instance plays its RF pulse under one gradient,
-steady from the pulse's first sample to its last as
-`Sequence.rf_gradients` finds it, in a block without a rotation.
-`label_column_map` selects the three labels the
-interpreter records per readout, as indices in the order SLC, PHS, REP, AVG,
-SEG, SET, ECO, PAR, LIN, ACQ.
+For an RF event without an explicit use, conversion uses the value
+inferred by pypulseqpp when the chain is read. RF and ADC frequency and
+phase offsets are stored in absolute units, with the ppm terms resolved
+at the gamma and B0 specified by the interpreter's limits
+(`SequenceLibraries.absolute_offsets`). `Sequence.evaluate_labels`
+provides the labels and flags active at each block, with `PMC` active
+from the start. `Sequence.label_blocks` identifies blocks setting
+`TRID`, and `Sequence.block_rotations` and `Sequence.block_shims`
+provide block rotations and RF shims.
+
+A segment position records whether its RF excitation can be translated
+during scanner execution using only a carrier-frequency offset. This
+is possible if every instance uses an RF pulse under a constant
+gradient throughout the pulse samples, identified by
+`Sequence.rf_gradients`, in an unrotated block.
+`label_column_map` selects three labels for the interpreter to record
+per acquisition, using indices in the order SLC, PHS, REP, AVG, SEG,
+SET, ECO, PAR, LIN, ACQ.
 
 ## Checks
 
@@ -269,14 +307,17 @@ The checks of {func}`~pulserver.ir.check_limits` are introduced in
 
 ### Mechanical resonance
 
-A gradient train is read on the physical axis it plays on, over a window of
-`RESONANCE_WINDOW` (20 ms): a train shorter than the window drives a band
-less. A band whose table states no amplitude is held to `RESONANCE_FLOOR`
-(8 mT/m). A stated amplitude is read as an echo-spacing lockout reads it: the
-band is refused when it holds a line above 6 mT/m while the axis's gradient
-exceeds the amplitude. A window that exceeds a band is read again over 80 ms;
-a steady line that then lies outside the band, at 80 % of its amplitude or
-more, is leakage through the short window and is not refused.
+The mechanical-resonance check evaluates the gradient on each physical
+axis using a time window of `RESONANCE_WINDOW` (20 ms). For shorter
+trains, the excitation of the band is reduced. If a band specification
+omits an amplitude threshold, the check uses `RESONANCE_FLOOR` (8 mT/m).
+Otherwise a violation requires both a spectral line in the band above
+6 mT/m and an axis gradient amplitude exceeding the specified threshold,
+consistent with an echo-spacing lockout. When the 20 ms window exceeds
+the band threshold, the spectrum is reevaluated over 80 ms. A steady
+spectral line outside the band with at least 80 % of the amplitude
+is classified as short-window spectral leakage rather than as a band
+violation.
 
 ### Nerve response
 
@@ -289,15 +330,15 @@ lower slew rate from the response it measured.
 
 ## Waves
 
-A playout prepares the gradient events of each segment position once, before
-the scan, and each segment instance sets only their amplitudes. Two kinds of
-position cannot be played that way. A rotation extension turns a block's
-gradients within the logical frame, so the waveform each axis plays combines
-the block's three gradient events. And where the instances of a position play
-a gradient definition or shape other than the one its events are prepared
-with, as the interleaves of a spiral drawn as distinct shapes do, no amplitude
-makes the prepared event play them. At both, a block plays one waveform per
-axis from waveform memory: a wave. Logical axis $o$ plays
+During preparation, the playout initializes the gradient events at each
+segment position. At execution, segment instances normally need only
+specify event amplitudes. Exceptions occur when a block rotation mixes
+gradients across logical axes, or when instances at the same position use
+distinct gradient definitions or shapes (e.g. spiral interleaves with
+different shapes). In these cases each affected block uses one waveform
+per gradient axis from waveform memory, termed a *wave*.
+
+Logical axis $o$ plays
 
 $$
 g_o(t) = \sum_d c_{od}\, w_d(t), \qquad c_{od} = R_{od}\, a_d,
@@ -365,31 +406,28 @@ time, is refused at conversion.
 
 ## Playout stages
 
-The C library runs both stages of a playout over a backend the playout
-provides (`pulseg_playout_prepare` and `pulseg_playout_scan`, in
-`pulseg_playout.h`). The order of the calls and the values they carry are the
-library's, so every playout built on it plays a chain alike; what each call
-does to the hardware is the backend's.
+The C library implements two playout stages using a scanner-supplied
+backend (`pulseg_playout_prepare` and `pulseg_playout_scan` in
+`pulseg_playout.h`). The library specifies the call sequence and
+arguments, and the backend implements the corresponding hardware
+operations.
 
-The first stage needs the definitions and the layout of the waves alone. It
-reserves the memory the layout gives the waves, hands the backend each segment
-and each of its positions, with the span that position's waves cover and,
-where they are streamed, its ring of slots, and loads the waves a resident
-layout holds.
+The preparation stage uses the event definitions and waveform layout.
+It reserves waveform memory, passes the backend each segment definition
+and position with its waveform span (and ring of slots for streaming),
+and loads the waves in a resident layout.
 
-The second stage walks the execution stream one segment instance at a time.
-It sets the instance's rotation, the prescription's or none under `NOROT`, and
-whether it waits for a physiological trigger, and on which input
-(`pulseg_get_instance_trigger_channel`, which a playout that walks the stream
-itself calls at each instance's first block). Both follow the instance's own
-blocks: a virtual segment is shared by instances that differ in either, a
-trigger delay and a plain delay for one, so the definition cannot say. For
-each block it loads the
-block's wave into the slot the instance plays where the waves are streamed,
-and sets the block's registers: the RF amplitude, phase and frequency offsets
-and shim, the gradient amplitudes or the wave and its amplitudes, the ADC
-frequency and phase offsets, and the digital output. Then it starts the
-instance.
+The execution stage traverses the execution stream in segment-instance
+order. For each instance it sets the prescription rotation (or no
+prescription rotation under `NOROT`) and the physiological input trigger,
+if any (`pulseg_get_instance_trigger_channel` identifies it from the
+first block). Both properties depend on the block instances, not only
+the virtual segment definition: a segment definition can represent a
+trigger delay as well as a non-triggered delay. For each block, the
+playout loads streamed waveforms into the selected slot and sets the
+RF amplitude, frequency and phase offsets and shim; gradient amplitudes
+or selected wave and amplitudes; ADC frequency and phase offsets; and
+digital output. It then starts the segment instance.
 
 The receive-gain calibration prescan plays one subsequence from its start to
 the segment instance that completes the readouts its sequence declares
@@ -556,50 +594,51 @@ pulse. The span is costed over its own duration.
 
 ## Cache file
 
-The cache has the name of the first sequence file with its extension replaced,
-`.pseg` by default. It is divided into sections that a consumer loads
-independently. The pulse-generation stage of a playout reads the
-definitions, their waveforms, the waves and their layout, and the gradients of
-each subsequence's stretches; the scan loop also reads
-the per-block instances, the rotations and the execution stream, whose size
-scales with the scan length. Integer and float fields are 4 bytes. The byte
-order is recorded in the file, and a reader on a machine of the other byte order swaps on load. A
-cache whose format version differs from the reader's is rejected rather than
-read in part. The version's revision is raised whenever the conversion changes
-what a cache holds, whether or not the layout changes, so a cache an earlier
-build converted is refused rather than played with the values that build
-computed. A design store identifies every design, an imported chain included,
-by the versions and Python files of pypulseqpp and pulserver
-({doc}`../explanations/architecture`), so the host converts a design again
-under a new release instead of serving the cache it stored under the last.
+The IR cache uses the name of the first Pulseq file with the extension
+replaced (by default `.pseg`). The file contains independently loaded
+sections. The preparation stage reads event definitions and waveforms,
+waves and their layout, and gradient stretches of each subsequence.
+The scan loop additionally accesses per-block instances, rotations
+and the execution stream; these sections grow with scan length.
+Integer and floating-point fields are 4 bytes, and the file stores
+its byte order so readers can swap the bytes as required.
 
-A cache may be tagged with a vendor code (`PULSEG_VENDOR_*`), which selects the
-reader built for that vendor. {func}`~pulserver.ir.segmentation` reports the
-subsequences, segments and readouts of a sequence, computed from the chain or
-loaded from a vendor-neutral cache.
+A reader rejects an incompatible format version rather than loading it
+partially. The revision is increased whenever conversion changes the
+cache contents, even if the binary layout is unchanged. This prevents
+scanner execution of caches containing values calculated by an
+incompatible conversion implementation. The design identity incorporates
+the pulserver and pypulseqpp package versions and Python file contents,
+including for imported chains ({doc}`../explanations/architecture`),
+so changed implementations trigger conversion rather than reuse of the
+stored cache.
+
+A cache can also have a vendor tag (`PULSEG_VENDOR_*`) selecting the
+corresponding vendor-specific reader. {func}`~pulserver.ir.segmentation`
+reports subsequences, segments and readouts computed from a Pulseq
+chain or loaded from a vendor-neutral cache.
 
 ## Host playback (`ir.played_blocks`)
 
-{func}`~pulserver.ir.played_blocks` loads a cache with the C library and walks its
-execution stream with the cursor, resolving each block by its own instance:
-its duration, the RF and ADC frequency and phase offsets, the RF use, the ADC
-window, the gradient amplitudes and the wave, and, on request, the RF and
-gradient waveforms each instance plays. With it the cache is compared with the
-file it was converted from, without a scanner: the test suite holds every
-played block of each fixture to the block its file designs, every wave to the
-block's gradients turned by its rotation, and the trajectory the waveforms
-trace to the one the file designs ({doc}`virtual-scanner`). It also holds the
-waveforms {func}`~pulserver.ir.playout` records through both stages of a
-playout to the cursor's, bit for bit.
+The function {func}`~pulserver.ir.played_blocks` loads the IR cache
+through the C library and traverses its execution stream with a cursor.
+For each block instance it resolves the duration; RF and ADC frequency
+and phase offsets; RF use; ADC window; gradient amplitudes and wave;
+and, optionally, the RF and gradient waveforms. This permits comparison
+with the Pulseq file without access to the scanner. Tests compare
+every resolved block of each fixture with its source block, compare
+waves with the corresponding rotated gradients and compare the
+resulting trajectories ({doc}`virtual-scanner`). The waveform
+records produced by {func}`~pulserver.ir.playout` through preparation
+and execution also match those obtained using the cursor, bit for bit.
 
 (c89-reader)=
 ## C89 reader and C++ passes
 
-The IR is built by C++ passes in `src/cpp/ir/`, which run only on the host:
-the segmentation, the waves, their layout in a playout's waveform memory and
-each subsequence's stretches. The cache reader and writer, the
-accessors a playout uses to walk the loaded collection, and the two stages of a
-playout are compiled into the interpreter, whose vendor toolchains accept ANSI
-C. They are therefore C89, in `src/c/`, and call nothing in `src/cpp/`. The
-test suite compiles `src/c/` as a scanner build does, 32-bit and vendor-tagged, and reads
-back a cache written on the host.
+The host-only C++ passes in `src/cpp/ir/` perform segmentation, wave
+construction, waveform memory planning and gradient stretch selection.
+The scanner interpreter links the cache reader and writer, accessors for the
+loaded collection and the two playout stages. These are implemented in
+C89 in `src/c/` for vendor toolchain compatibility, with no dependencies
+on `src/cpp/`. The test suite reproduces the scanner build conditions
+(32-bit and vendor-tagged) and reads caches written by the host.

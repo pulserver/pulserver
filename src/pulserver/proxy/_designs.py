@@ -38,7 +38,7 @@ _KEPT = 8
 
 @dataclass(frozen=True)
 class Design:
-    """A stored design, as the reconstruction side reads it.
+    """Stored design metadata and acquisition information for reconstruction.
 
     Attributes
     ----------
@@ -47,8 +47,8 @@ class Design:
     table
         The readouts of the design's sequence chain, in play order.
     prospective_motion
-        Whether the scan asks for motion correction while it plays, which
-        sends its series to the one reconstruction that may publish a pose.
+        Whether prospective motion correction is enabled, routing the series to a
+        reconstruction permitted to publish poses.
 
     Examples
     --------
@@ -75,8 +75,7 @@ class Design:
     def sequence_waveforms(self) -> list[Any]:
         """The ISMRMRD waveforms describing the chain to a simulation.
 
-        See ``waveforms``. Built on first use and
-        kept with the design.
+        See ``waveforms``. Computed lazily and cached with the design.
         """
         return waveforms(
             [

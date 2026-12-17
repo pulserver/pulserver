@@ -1,55 +1,60 @@
 # Reconstruction proxy implementation
 
-Reconstruction units, their buffers and images, and the scheduling and
-enrichment of each series by the proxy
-({doc}`../explanations/reconstruction`).
+This page specifies the reconstruction proxy's buffering and reconstruction
+units, image formation, worker scheduling and MRD enrichment. The conceptual
+model is introduced in {doc}`../explanations/reconstruction`.
 
 (reconstruction-units)=
 ## Reconstruction units
 
-A reconstruction takes the readouts of one image, or of several images
-reconstructed together, such as the echoes of a slice. The stream states where
-those readouts end only through the encoding counters and flags that
-enrichment supplies. A *reconstruction unit* is the set of readouts of one
-branch and one encoding space that share their slice, contrast, cardiac phase,
-repetition, set and average counters; a branch is a kind of readout a plugin
-reconstructs separately, such as `imaging` or `navigator`. The `segment` and
-user counters name positions within a readout train and do not separate units.
-A plugin names in its `axes` the counters it takes as axes of the unit's
-k-space instead, such as the echoes of a multi-echo acquisition, and these do
-not separate units either.
+A reconstruction processes the readouts of one image or a set of jointly
+reconstructed images, such as the echoes of a slice. The encoding counters
+and flags assigned during enrichment identify the readouts belonging to
+each set. A *reconstruction unit* consists of readouts from one branch
+and encoding space with identical slice, contrast, cardiac phase,
+repetition, set and average counters. A branch is a category of readouts
+that a plugin reconstructs separately, such as `imaging` or `navigator`.
+The `segment` and user counters identify positions within a readout train
+and do not separate units. Likewise, counters specified by the plugin's
+`axes` parameter form axes of the k-space array within a unit rather
+than separating units, for example the echoes of a multi-echo acquisition.
 
-A unit allocates its imaging k-space when its first imaging readout arrives,
-from the encoding space the header gives it, and places each readout as
-described under {ref}`reconstruction-placement`. The flags of a readout select
-its buffer as Gadgetron's acquisition bucket divides readouts: parallel-imaging
-calibration readouts are placed in `ref`, readouts flagged as calibration and
-imaging in `ref` and `data`, phase-correction readouts in neither, and any
-other readout in `data`. The calibration k-space is allocated when the unit
-closes, over the lines its readouts cover.
+The runtime allocates a unit's imaging buffer on receipt of its first
+imaging readout, using its encoding space in the MRD header. Subsequent
+readouts are placed as described under {ref}`reconstruction-placement`.
+The acquisition flags select the buffer according to the Gadgetron acquisition
+bucket convention: parallel-imaging calibration readouts are placed in
+`ref`, readouts flagged as both calibration and imaging in `ref` and
+`data`, phase-correction readouts in neither, and other readouts in
+`data`. Allocation of the calibration k-space buffer is deferred until
+the unit closes, when the acquired line extent is known.
 
-A unit closes when the flag its branch declares has arrived at every position
-along its axes. Enrichment sets the last-in flag of a counter within each
-combination of the encoding space and the other image-selecting counters, so
-`LAST_IN_SLICE` arrives once per echo or average of a slice, and a plugin with
-those counters as axes waits for all of them. Readouts of different units may
-be interleaved: slices acquired line by line each close at their own flagged
-readout.
+A unit closes after an acquisition with the end flag declared for its
+branch has arrived at every index along the plugin's declared axes.
+Enrichment sets a last-in flag for a counter within each combination of
+encoding space and other image-selecting counters. Thus
+`LAST_IN_SLICE` occurs once per echo or average of a slice, and a plugin
+declaring those counters as axes waits for all of them. Readouts from
+distinct units may be interleaved, for example in sequential-line
+acquisitions of several slices: each slice closes upon receipt of its
+own final readout.
 
-A closed unit leaves the plugin before its reconstruction runs, and nothing in
-the runtime holds it afterwards, so the memory a series holds is that of the
-units open at once, not that of the series. A unit still open at the last
-readout of the measurement or at the end of the stream is reconstructed then,
-under its own branch, in the order the units opened.
+Before calling the reconstruction hook, the runtime removes the closed
+unit from the plugin's active buffers and releases it after reconstruction.
+Buffer memory therefore scales with the number of simultaneously open units,
+not the total series size. Units still open at the final acquisition or
+end of the stream are reconstructed in opening order, using their respective
+branches.
 
-A plugin with `recon_in_worker` set reconstructs closed units in one worker
-thread of its own, in the order they closed, while `receive` goes on placing
-readouts. Each `receive` returns the outputs of the units the worker has
-finished, oldest first; `flush` waits for the rest before `finish`. Up to
-`RECON_BACKLOG` closed units, the one being reconstructed included, wait for
-the worker, and the series holds their k-space as well as that of the open
-units. The output pairs keep the unit that produced them, so the runtime
-builds image headers from it as for a unit reconstructed inline.
+With `recon_in_worker` enabled, a dedicated worker thread reconstructs
+closed units in closure order while `receive` continues placing readouts.
+Each `receive` returns the outputs of the finished units, oldest first;
+`flush` waits for outstanding units before calling `finish`. The
+number of outstanding closed units, including the unit currently
+undergoing reconstruction, is bounded by `RECON_BACKLOG`. Memory includes
+the k-space buffers of outstanding and open units. Reconstruction outputs
+are paired with their source units, so image headers use the corresponding
+unit geometry as in inline reconstruction.
 
 ## Images
 
@@ -59,48 +64,52 @@ of the array the plugin returned.
 
 ### Header
 
-The field of view is that of the reconstruction space of the unit's encoding
-space, `(x, y, z)` in mm, so the images of a unit in the second encoding space
-carry the second space's field of view. The matrix is the shape of the returned
-array, which is {attr}`~pulserver.recon.ReconBuffer.image_shape`, the
-reconstruction matrix of the unit's space, for a plugin that uses it.
+The MRD image field of view is that of the reconstruction space
+corresponding to the unit's encoding space, in `(x, y, z)` order and mm.
+For example, images reconstructed from the second encoding space use the
+field of view from that encoding space. The image matrix is the shape of the
+array returned by the plugin, corresponding to
+{attr}`~pulserver.recon.ReconBuffer.image_shape` when the plugin uses
+the reconstruction matrix of the encoding space.
 
-The position, the orientation (`read_dir`, `phase_dir`, `slice_dir`), the
-patient table position, the physiology time stamps and the user fields are those
-of the unit's *reference acquisition*, the imaging acquisition placed nearest the
-k-space centre, as Gadgetron selects it for an image header. The centre lies at
-`extent // 2` along the phase-encoding axis and, where the encoded space has more
-than one partition, the partition axis, as described under
-{ref}`reconstruction-placement`; nearness is the Euclidean distance from it in
-grid positions. Of acquisitions at the same distance, the first placed is the
-reference. The acquisition time stamp of the image is the earliest of the unit's
-imaging acquisitions.
+Position, orientation (`read_dir`, `phase_dir`, `slice_dir`),
+patient table position, physiology time stamps and user fields are copied
+from the unit's *reference acquisition*. Following Gadgetron's convention,
+this is the imaging acquisition closest to the k-space centre. The centre
+index is `extent // 2` along the phase-encoding axis and, for encoded
+spaces with more than one partition, along the partition axis
+({ref}`reconstruction-placement`). The reference acquisition is selected
+using Euclidean distance in grid positions, with the first placed
+acquisition selected in case of a tie. The image acquisition time stamp
+is the earliest time stamp among imaging acquisitions of the unit.
 
-A plugin reads the reference acquisition as
-{attr}`~pulserver.recon.ReconBuffer.reference`, and takes the geometry from
-another acquisition by passing it as `ReconResult.reference`.
+The plugin can obtain the reference acquisition from
+{attr}`~pulserver.recon.ReconBuffer.reference` or override it by
+specifying a reference acquisition in `ReconResult.reference`.
 
 ### Values
 
-The MRD image holds the values the plugin returned: `float32` for real
-floating-point data, `complex64` for complex data, wider types being converted
-to these, and integer data in its own type. No scale or normalisation is
-applied, so the ratios between the images of a series, such as the decay across
-the echoes of a multi-echo acquisition or the ratios between frames, are those
-of the reconstruction. The units are the reconstruction's own.
+MRD image values are stored as returned by the plugin, except for numerical
+type conversion to `float32` for real floating-point data and
+`complex64` for complex data. Integer data retain their type. No
+normalization or intensity scaling is applied: intensity ratios between
+images of a series (for example between echoes or frames) are preserved
+in the units of the reconstruction.
 
-A `(z, y, x)` result becomes one image per partition. Each image states the
-smallest and largest finite value of the result, of its magnitude where it is
-complex, in the meta attributes `ArrayMinimum` and `ArrayMaximum`.
+A `(z, y, x)` result produces one MRD image per partition. The meta
+attributes `ArrayMinimum` and `ArrayMaximum` of each image record the
+minimum and maximum finite values of the original result, or of its
+magnitude for complex data.
 
 (dicom-pixel-values)=
 ### DICOM pixel values
 
-A DICOM dataset stores integer pixels, made when a result with `dicom=True` is
-converted from the image the plugin returned. The dataset's rescale maps them
-to the values of the image, `value = stored × RescaleSlope + RescaleIntercept`,
-with one mapping per DICOM series, a series being the images that share
-`image_series_index`.
+For `dicom=True`, the runtime converts the result to integer pixel
+data. DICOM rescale attributes define the mapping from stored pixels to
+the returned image values:
+`value = stored × RescaleSlope + RescaleIntercept`. A common mapping is
+used for images of the same DICOM series (images sharing an
+`image_series_index`), unless explicitly overridden.
 
 - An integer image is stored as it is. Its dataset carries a rescale only when
   the attributes of the result state one.
@@ -153,70 +162,70 @@ Each `series_index` is a DICOM series of its own. The first to arrive takes the 
 The readouts of a Cartesian encoding space are placed as Gadgetron's
 acquisition bucket places them.
 
-Along the readout axis, a readout is placed by its echo. The samples from
-`discard_pre` to `number_of_samples - discard_post` are copied so that the
-sample at `center_sample` lies at sample `N // 2` of the buffer, `N` being the
-number of samples of the buffer along the readout. `N` is the number of samples
-of the unit's first readout when that is a full echo centred in its samples
-(`center_sample == number_of_samples // 2`), and otherwise the matrix size of
-the encoded space along the readout. Readouts that sample different parts of
-the echo, such as a partial echo and a full one, are aligned by it, and the
-samples a gadget added to complete an echo, which the gadget declares as
-discarded, are not placed. `ReconBuffer.readout` is the first and last sample
-placed. A readout whose placed samples fall outside the buffer is an error.
+Along the readout axis, the buffer aligns samples by their echo centre.
+Samples with indices from `discard_pre` to
+`number_of_samples - discard_post` are copied so that `center_sample`
+corresponds to buffer index `N // 2`. Here `N` is the buffer length
+along the readout axis. For a full first echo
+(`center_sample == number_of_samples // 2`), `N` is its sample count;
+otherwise, `N` is the encoded readout matrix size. This aligns readouts
+with different sampled fractions of an echo. Samples added by a gadget
+to complete the echo and marked as discarded are excluded from placement.
+`ReconBuffer.readout` identifies the first and last placed samples.
+An acquisition is rejected if its placed samples exceed the buffer bounds.
 
-Along the phase-encoding and partition axes, a counter is placed at
-`counter - center + extent // 2`, with `extent` the matrix size of the encoded
-space along the axis and `center` the centre of the counter's encoding limit.
-The k-space centre lies at `extent // 2` whichever counter the sequence gives
-it, so undersampled, partial-Fourier and offset-numbered acquisitions are
-placed on one grid. The partition axis is shifted only when the encoded space
-has more than one partition. A counter that falls outside the grid once placed
-is an error. The calibration buffer is placed by the same rule and holds the
-lines its readouts cover; its `origin` is the position of its first line on the
-grid of the imaging buffer.
+Along the phase-encoding and partition axes, each counter is mapped to
+`counter - center + extent // 2`, where `extent` is the encoded
+matrix size along the axis and `center` is the centre of its encoding
+limit. This places the k-space centre at index `extent // 2`,
+independently of vendor counter numbering, for undersampled, partial
+Fourier and offset-numbered acquisitions. The partition axis is shifted
+only when the encoded space contains more than one partition. Counters
+mapped outside the grid cause an error. Calibration buffers use the same
+placement rule and are sized to the acquired line extent; their `origin`
+identifies the first calibration line on the imaging grid.
 
-A space with a trajectory has no echo or centre line to place by. Its readouts
-are aligned to the end of the readout axis, its counters are the positions of
-its views, and the k-space location of each sample is the trajectory the buffer
-holds.
+In a non-Cartesian encoding space, readouts are aligned to the end of the
+readout axis. The encoding counters identify views, and the trajectory
+stored by the buffer defines the k-space position of every sample.
 
-Two gadgets bring a Cartesian readout to the form the buffer places.
-{class}`~pulserver.recon.ZeroFillAsymmetricEcho` zero-fills a partial echo to the full
-echo that is symmetric about its `center_sample` and declares the zeros as
-discarded. {class}`~pulserver.recon.RemoveReadoutOversampling` crops a full
-echo to the readout field of view of the reconstruction, the ratio of the
-encoded to the reconstructed field of view being the oversampling. A gadget
-states the echo of the readout it returns by assigning `center_sample`,
-`discard_pre` and `discard_post` of the acquisition it is given. That is a copy
-of the acquisition: neither the stream's acquisition nor
-`ReconData.acquisitions` changes.
+Two gadgets prepare Cartesian readouts for placement:
+{class}`~pulserver.recon.ZeroFillAsymmetricEcho` zero-fills a partial
+echo to a full echo symmetric about `center_sample` and marks the
+appended zeros as discarded;
+{class}`~pulserver.recon.RemoveReadoutOversampling` crops a full echo
+to the reconstruction readout field of view. The oversampling factor is
+the ratio of encoded to reconstructed readout field of view. A gadget
+specifies the echo geometry of its output by modifying the acquisition's
+`center_sample`, `discard_pre` and `discard_post`. The acquisition
+provided to the gadget is a copy; neither the original stream record
+nor `ReconData.acquisitions` is modified.
 
 ## Workers
 
-Each series is reconstructed in its own worker process, with the reconstruction
-plugin the client's configuration names. The design names none, so the choice is
-independent of the scanner sequence the series was played from, and one design
-can be reconstructed by different plugins. A worker reconstructs one series and
-exits, which releases the host and GPU memory the reconstruction allocated.
-Importing a reconstruction engine takes seconds, so the proxy keeps spare
-worker processes that have already imported it.
+The proxy assigns each series to a worker process using the
+reconstruction plugin named in the client's configuration. Plugin choice
+is independent of the stored design; different plugins can reconstruct
+data from the same scanner sequence. The worker exits after processing
+one series, releasing the host and GPU allocations. To reduce the overhead
+of importing the reconstruction engine, which takes seconds, the proxy
+maintains spare processes that have already imported it.
 
-The series of one exam share a directory on the reconstruction computer. What
-a series stores in its exam cache is written there, and a later series of the
-exam reads it back, such as a coil calibration it need not compute again. The
-exam is the one the header names, and the directory is the host's rather than
-one proxy's: a reconstruction computer runs one proxy per acquisition, so the
-series of an exam are reconstructed by different processes. It is deleted once
-no series of that exam is being reconstructed anywhere on the host.
+The series of one exam share a host-local exam cache directory. This
+persistent cache allows one reconstruction to store calibration data
+or other artifacts for subsequent series of the exam. The exam identifier
+is taken from the MRD header. Sharing is host-wide rather than proxy-local,
+since a reconstruction computer may run separate proxies for several
+acquisitions. The directory is deleted when no series of the exam is
+undergoing reconstruction on the host.
 
-The context names three maps shared by the series of an exam, which a hook
-reaches as attributes: `b0_map` is off-resonance in Hz, `b1_map` the
-transmit field as a fraction of what was asked for, and `coil_sensitivities`
-the receive sensitivity of each coil, a
-`CoilSensitivities`. A calibration hook assigns what it
-measured and a later hook reads it, with `None` meaning no series of the exam
-has measured it yet.
+The common map attributes of the reconstruction context are `b0_map`
+(off-resonance in Hz), `b1_map` (transmit field as a fraction of the
+prescribed value) and `coil_sensitivities` (receive sensitivity of each
+coil, represented by `CoilSensitivities`). A calibration hook publishes
+the measured map by assigning the corresponding attribute and a later
+hook reads the map from the context. `None` indicates that the map is
+unavailable in the exam cache.
 
 ```python
 def recon(self, context, branch, data):
@@ -236,59 +245,64 @@ on a prescription with {meth}`ExamImage.resample
 resliced the same way by {func}`~pulserver.recon.coil_maps`, as
 {doc}`calibration` states.
 
-No other attribute name is accepted, so a misspelt name raises instead of
-storing a map under a key no series reads. An artifact a
-plugin carries for itself goes in `context.exam` under a key of its own, as
-`NOISE_COVARIANCE` does for the whitening of a noise
-series.
+The context accepts only these shared-map attribute names;
+unrecognized names raise an error instead of creating unused cache entries.
+Other plugin-specific artifacts should be stored in `context.exam`
+under dedicated keys, for example `NOISE_COVARIANCE` for a noise
+calibration.
 
-The number of series reconstructed concurrently is bounded by a number of
-slots, derived from the available memory unless it is specified. On a host with
-GPUs, which the proxy finds from `CUDA_VISIBLE_DEVICES` or `nvidia-smi`, each
-slot holds one of them, one series per GPU unless more are allowed, and the
-reconstruction finds its GPU in `context.device`. The GPUs are held only where
-bartorch can run on them, which a child process asks bartorch once, so the
-proxy imports no GPU library; where it cannot, as with bartorch installed
-without `bartorch[cu12]`, the proxy logs why and every slot is on the host. A
-worker is an ordinary process, so a reconstruction may start processes of its
-own. A series' budget
-is the k-space its buffers hold at once, sized from its header
-(channels, after
-the six virtual channels of `pics`, times contrasts, averages and slices, times
-the encoded phase encodes and partitions and the reconstructed readout, times
-8 bytes), and at least
-the default budget, 48 GiB. A series
-whose buffers the host's physical memory cannot hold even alone is not
-reconstructed: its stream is read to its end, so `--save-data` keeps it for an
-offline reconstruction, and the client is told why. A series that
-arrives when every slot is occupied, or when another series runs and the
-available memory is short of its budget, is written to disk,
-enriched, as it arrives, and replayed to a worker once a slot is released and
-the memory holds it; a series arriving while none runs always starts. The client remains
-connected meanwhile, and the images are returned through its connection.
+The number of simultaneous reconstructions is constrained by a number
+of slots, determined from available memory unless explicitly configured.
+The proxy identifies GPUs from `CUDA_VISIBLE_DEVICES` or `nvidia-smi`
+and assigns one GPU per slot, with one series per GPU unless configured
+otherwise. The worker's GPU is available as `context.device`. GPU slots
+are used only if bartorch can execute on the device, as verified once in
+a separate child process to avoid importing GPU libraries in the proxy.
+If GPU execution is unavailable (for example a bartorch installation
+without `bartorch[cu12]`), the proxy logs the reason and uses host slots
+instead. Workers are ordinary processes and may launch child processes
+of their own.
 
-Images, DICOM datasets and text produced by the worker are relayed to the
-client as they are produced once the client's stream has ended whole, with its
-`CLOSE` or a last acquisition flagged `LAST_IN_MEASUREMENT`; what the worker
-produces before, such as a unit that closes on the last readout, is held until
-then. A stream that ends otherwise is refused and the held output dropped, so a
-scan the scanner stopped after its last readout returns nothing. A worker that
-stops reading, as one whose plugin failed, has the rest of the stream read and
-dropped, so what it said reaches the client of a whole stream. A worker that
-stops once it holds the acquisition flagged `LAST_IN_MEASUREMENT` lost nothing:
-a physiological waveform trailing the last readout is dropped, and the series
-stands. Closing either
-connection closes the other. Once the client's stream ends, the proxy waits for
-the worker to close however long the reconstruction takes, unless it was
-started with a reconstruction timeout, past which the worker is terminated and
-the client told so.
+The memory budget for a series is estimated from the k-space that may be
+buffered at once using the dimensions in the MRD header: receiver channels
+(six virtual channels for `pics`) times contrasts, averages, slices,
+encoded phase-encoding lines, encoded partitions and reconstructed readout
+samples, multiplied by 8 bytes per sample. The budget is at least the
+default of 48 GiB. If the estimated buffers exceed total physical memory,
+the proxy rejects the series, reads the remainder of the stream and reports
+the reason to the client. With `--save-data`, the data are available for
+offline reconstruction. If all slots are occupied, or if another series
+is running and the available memory is insufficient for the budget,
+the incoming series is enriched and written to disk, then replayed to a
+worker when both a slot and sufficient memory become available. A series
+within physical memory that arrives when no other series is running
+starts immediately. The client connection remains open until the
+corresponding results can be sent.
+
+The proxy forwards images, DICOM datasets and text messages from the worker
+as they are produced once the client stream has completed successfully
+(with a `CLOSE` or a last acquisition flagged `LAST_IN_MEASUREMENT`).
+Earlier outputs, including those from a unit ending on the last readout,
+are buffered until completion is established. For a prematurely terminated
+stream, the series is rejected and all buffered outputs discarded; for
+example, a scan stopped without either completion marker after the last
+readout returns no images. If a worker stops reading (for example
+following a plugin error), the proxy reads and discards the remaining
+stream so that its diagnostic can reach the client after the stream ends.
+When a worker stops reading after receiving a final acquisition flagged
+`LAST_IN_MEASUREMENT`, the series remains valid; a trailing physiological
+waveform is discarded. Closing either connection closes the other.
+After the client completes the stream, the proxy waits for the worker
+without a time limit unless configured with a reconstruction timeout;
+on expiry the worker is terminated and the reason returned to the client.
 
 ## Enrichment
 
-The header names the design the series was acquired with
-({doc}`../explanations/architecture`). The proxy reads that design's sequence chain and tabulates
-its readouts in play order ({class}`~pulserver.proxy.SequenceTable`). The table
-is applied to the stream as follows.
+The MRD header identifies the design used for acquisition
+({doc}`../explanations/architecture`). The proxy loads its sequence
+chain and constructs a {class}`~pulserver.proxy.SequenceTable` containing
+readouts in execution order. It enriches the header and acquisition stream
+using this table.
 
 - The header receives one encoding space for the imaging readouts of each
   subsequence, and one for its navigator readouts when it has any. The

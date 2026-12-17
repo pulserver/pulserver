@@ -28,8 +28,8 @@ __all__ = [
 def user_parameter(metadata: Any, name: str, default: Any = None) -> Any:
     """Return an MRD header user parameter by name, or ``default`` when absent.
 
-    The long, double, string and base64 collections are searched in that order;
-    the value is returned as the XML binding typed it.
+    The long, double, string and base64 collections are searched in that order. The
+    returned value retains its XML binding type.
 
     Parameters
     ----------
@@ -38,7 +38,7 @@ def user_parameter(metadata: Any, name: str, default: Any = None) -> Any:
     name : str
         Parameter name.
     default : Any, default=None
-        Returned when no collection holds ``name``.
+        Value returned when no collection contains ``name``.
 
     Returns
     -------
@@ -87,7 +87,7 @@ DIFFUSION_TABLE = "diffusion_table"
 
 
 def diffusion_table(metadata: Any) -> tuple[np.ndarray, np.ndarray] | None:
-    r"""Return the diffusion table an MRD header states, or None when it states none.
+    r"""Return the MRD header diffusion table, or None if absent.
 
     Row ``i`` is the volume whose ``repetition`` counter is ``i``.
 
@@ -173,7 +173,7 @@ def acquisition_label(acquisition: Any, name: str, default: Any = None) -> Any:
 
 
 def has_acquisition_flag(acquisition: Any, flag: int | str) -> bool:
-    """Return whether an acquisition carries one flag.
+    """Return whether a flag is set on an acquisition.
 
     Parameters
     ----------

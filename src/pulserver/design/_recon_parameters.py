@@ -10,24 +10,24 @@ RECON_PARAMETERS = "ReconParameters"
 
 
 def set_recon_parameters(sequence: Any, **values: int | float | str) -> None:
-    """State values for the reconstruction as definitions of ``sequence``.
+    """Set reconstruction parameters in Pulseq sequence definitions.
 
-    Each value becomes the definition of its name, and the name is added to the
-    ``ReconParameters`` definition. The proxy writes each listed definition
-    into the MRD header as a ``userParameterString`` of the same name, which
-    a reconstruction reads with :func:`pulserver.mrd.user_parameter`.
+    Each name and value becomes a Pulseq definition, and the name is added
+    to the ``ReconParameters`` definition. The proxy propagates each listed
+    definition into the MRD header as a ``userParameterString``, accessible
+    to reconstruction plugins via :func:`pulserver.mrd.user_parameter`.
 
     Parameters
     ----------
     sequence : pypulseqpp.Sequence
-        The sequence the scan plays.
+        Sequence used for acquisition.
     **values : int, float or str
-        The values, by name; a name is a Pulseq definition key, with no spaces.
+        Values by Pulseq definition key; names cannot contain spaces.
 
     Raises
     ------
     ValueError
-        If a name contains white space.
+        If a name contains whitespace.
 
     Examples
     --------

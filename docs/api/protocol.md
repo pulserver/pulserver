@@ -10,23 +10,23 @@ The Course lesson {doc}`Sequence plugin hooks </generated/gallery/01-course/02_t
 
 ## Parameter names
 
-Each parameter name is a member of a `StrEnum`, so it compares and hashes as its wire name. The keys remain enum members until a wire block formats them.
+Parameter keys are `StrEnum` members, with the equality and hashing behaviour of their string representations in the wire format. Pulserver retains the enum members internally and serializes them when formatting wire blocks.
 
 | Object | Description |
 | --- | --- |
-| {obj}`~pulserver.protocol.UIParam` | Collects the keys of every UI control, and returns the keys of the six explicit saturation bands, `exsat1` to `exsat6`. |
-| {obj}`~pulserver.protocol.UserKey` | Keys of the float user entries, `user0_value` to `user45_value`. |
-| {obj}`~pulserver.protocol.ConfigKey` | Keys the sequence declares to the interpreter rather than shows. |
+| {obj}`~pulserver.protocol.UIParam` | Console control keys, including access to the keys of the six explicit saturation bands, `exsat1` to `exsat6`. |
+| {obj}`~pulserver.protocol.UserKey` | Custom numeric user-entry keys, `user0_value` to `user45_value`. |
+| {obj}`~pulserver.protocol.ConfigKey` | Configuration keys communicated to the interpreter but not displayed as console controls. |
 
 ## Console options
 
 | Object | Description |
 | --- | --- |
-| {obj}`~pulserver.protocol.SequenceType` | Options of `sequence_type`. |
-| {obj}`~pulserver.protocol.ImagingMode` | Options of `imaging_mode`. |
-| {obj}`~pulserver.protocol.PreparationType` | Options of `preparation_type`. |
-| {obj}`~pulserver.protocol.TriggerType` | Options of `trigger_type`: Pulseq trigger channel names. |
-| {obj}`~pulserver.protocol.Excitation` | Options of `excitation`: the excitations pypulseqpp's sequences take. |
+| {obj}`~pulserver.protocol.SequenceType` | Sequence type choices (`sequence_type`). |
+| {obj}`~pulserver.protocol.ImagingMode` | Imaging mode choices (`imaging_mode`). |
+| {obj}`~pulserver.protocol.PreparationType` | Preparation type choices (`preparation_type`). |
+| {obj}`~pulserver.protocol.TriggerType` | Trigger type choices (`trigger_type`), corresponding to Pulseq trigger channel names. |
+| {obj}`~pulserver.protocol.Excitation` | Excitation choices (`excitation`) accepted by pypulseqpp sequence functions. |
 
 ## Timing presets
 

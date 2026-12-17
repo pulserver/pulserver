@@ -1,9 +1,9 @@
-"""pypulseqpp's 2D spiral gradient echo bound to the scanner UI.
+"""Scanner sequence plugin for 2D spiral gradient echo, implemented in pypulseqpp.
 
-One shot, in play order: the slice-selective excitation; the spiral
-interleaf with its rewinder; the slice spoiler; the wait to the next shot. Each
-interleaf is its own waveform, built before the loop. The shots of the slices
-in a packet fill one TR.
+Each shot comprises slice-selective excitation, the spiral interleaf and its
+rewinder, the slice spoiler and the delay before the next shot. Each interleaf
+has its own waveform, constructed before the loop. Shots for all slices in a
+packet occupy one TR.
 """
 
 import pypulseqpp as pp

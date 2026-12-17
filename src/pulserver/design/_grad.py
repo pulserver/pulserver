@@ -1,4 +1,4 @@
-"""The gradients an evaluation plays, from which a scanner estimates their heating before the design."""
+"""Representative gradient waveforms for scanner heating estimates."""
 
 from __future__ import annotations
 
@@ -102,38 +102,40 @@ def _heaviest(sequence: pp.Sequence) -> GradShape:
 
 @dataclass(frozen=True)
 class GradRepetition:
-    """A subsequence's heaviest repetition and the period it repeats at.
+    """Representative gradient repetition and period of one subsequence.
 
-    A period plays ``groups`` alike groups, each ``copies`` copies of ``shape``
-    back to back and then no gradient until its share of the period ends, such
-    as the shots of a volume each closed by its own wait. A scanner costs one
-    group over ``period / groups``, as if it played without end.
+    The period comprises ``groups`` identical groups, each containing
+    ``copies`` consecutive repetitions and a gradient-free delay in the
+    remaining interval. For example, each shot of a volume can end with its
+    own delay. The scanner evaluates heating for one group repeated at the
+    interval ``period / groups``.
 
     Attributes
     ----------
     name
-        The subsequence: letters, digits and underscores.
+        Subsequence name containing letters, digits and underscores.
     shape
-        The repetition's gradients.
+        Gradient waveforms of the highest-energy repetition.
     period
-        The period in seconds, at least the copies' duration.
+        Period in seconds, at least the combined duration of all groups.
     copies
-        The repetitions one group plays, all costed as ``shape``.
+        Repetitions per group; each uses ``shape`` for heating estimates.
     groups
-        The groups one period plays.
+        Groups per period.
 
     Raises
     ------
     ValueError
-        If the name is not a token, ``copies`` or ``groups`` is below one, or
-        the period is shorter than the copies of every group.
+        If the name contains invalid characters, the number of copies or
+        groups is not a positive integer, or the period cannot accommodate
+        all repetitions.
 
     Notes
     -----
-    - The period of the repetition named ``main`` is the protocol's TR, which a
-      scanner can raise where it does not fit.
-    - Any other period is the design's own, such as a prescan's, which the
-      design limits it is made under set.
+    - The period named ``main`` is the protocol TR. The scanner can increase
+      the TR when required.
+    - Other periods, such as a prescan period, follow the applicable design
+      limits.
 
     Examples
     --------
@@ -187,34 +189,33 @@ class GradRepetition:
         groups: int = 1,
         duration: float | None = None,
     ) -> GradRepetition | None:
-        """Return the heaviest repetition of ``sequence`` (``GradShape.heaviest``), ``groups`` groups of ``copies`` a period.
+        """Return a representative highest-energy gradient repetition.
 
-        A repetition that lasts up to one block raster more than its share of
-        the period, the rounding of the delay closing it, is costed over its
-        share where no gradient plays in that excess. On ``None``,
-        :meth:`GradLayout.from_repetitions` leaves the repetition out and the
-        check of the stored design costs its heating.
+        The period contains ``groups`` groups of ``copies`` repetitions each.
+        If the repetition exceeds its share of the period by at most one block
+        raster and no gradient extends into the excess interval, the duration is
+        shortened to that share. :meth:`GradLayout.from_repetitions` omits
+        ``None`` results; the stored design is then used for heating estimates.
 
         Parameters
         ----------
         sequence : pypulseqpp.Sequence
-            A designed sequence holding the repetition.
+            Designed sequence containing the representative repetition.
         name : str
-            The subsequence: ``"main"`` for the main sequence, whose period is
-            the protocol's TR.
+            Subsequence name; ``"main"`` uses the protocol TR as its period.
         period : float, default=None
-            The period in seconds; the copies' duration where omitted.
+            Period in seconds; defaults to the total duration of all repetitions.
         copies, groups : int, default=1
-            The repetitions one group plays and the groups one period plays.
+            Repetitions per group and groups per period.
         duration : float, default=None
-            The repetition's shortest duration in seconds, where ``sequence``
-            plays it longer and no gradient plays past it.
+            Shortest repetition duration in seconds, if no gradient extends
+            beyond it.
 
         Returns
         -------
-        GradRepetition or None
-            ``None`` (logged) where ``sequence`` cannot be segmented or the
-            period cannot hold the copies.
+        pulserver.design.GradRepetition or None
+            Representative repetition, or ``None`` (logged) if segmentation
+            fails or all repetitions do not fit within the period.
 
         Examples
         --------
@@ -272,12 +273,13 @@ def _shortened(shape: GradShape, duration: float) -> GradShape:
 
 @dataclass(frozen=True)
 class GradLayout:
-    """The gradients of a protocol a scanner estimates their heating from: one period per subsequence it costs.
+    """Gradient waveform layout for estimating scanner heating.
 
     Attributes
     ----------
     repetitions
-        One per subsequence, by distinct name, in chain order.
+        One representative repetition per subsequence, with distinct names,
+        in sequence-chain order.
 
     Raises
     ------
@@ -316,18 +318,17 @@ class GradLayout:
     def from_repetitions(
         cls, repetitions: Sequence[GradRepetition | None]
     ) -> GradLayout | tuple[()]:
-        """Return the layout of the repetitions given, ``None`` left out; empty where none is given.
+        """Construct a gradient layout, omitting unavailable repetitions.
 
         Parameters
         ----------
-        repetitions : sequence of GradRepetition or None
+        repetitions : sequence of pulserver.design.GradRepetition or None
             Typically the results of :meth:`GradRepetition.from_sequence`, in chain order.
 
         Returns
         -------
-        GradLayout or tuple
-            ``()``, the layout that states no estimate, where every item is
-            ``None`` or none is given.
+        pulserver.design.GradLayout or tuple
+            Gradient layout, or ``()`` if no repetition is available.
 
         Examples
         --------
@@ -347,23 +348,22 @@ class GradLayout:
         copies: int = 1,
         groups: int = 1,
     ) -> GradLayout | tuple[()]:
-        """Return the layout of a protocol whose only costed subsequence is the main sequence.
+        """Construct a gradient layout for the main sequence alone.
 
         Parameters
         ----------
         sequence : pypulseqpp.Sequence
-            A designed sequence holding the heaviest repetition of the main
-            sequence.
+            Designed sequence containing the highest-energy repetition.
         tr : float, default=None
-            The protocol's TR in seconds; the copies' duration where omitted.
+            Protocol TR in seconds; defaults to the combined repetition duration.
         copies, groups : int, default=1
-            The repetitions one group plays and the groups one TR plays.
+            Repetitions per group and groups per TR.
 
         Returns
         -------
-        GradLayout or tuple
-            ``()`` where ``sequence`` cannot be segmented or the TR cannot hold
-            the copies, as :meth:`GradRepetition.from_sequence` states.
+        pulserver.design.GradLayout or tuple
+            ``()`` if segmentation fails or the TR cannot accommodate the
+            repetitions; see :meth:`GradRepetition.from_sequence`.
 
         Examples
         --------

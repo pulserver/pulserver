@@ -1,9 +1,9 @@
-"""pypulseqpp's 2D radial spin echo bound to the scanner UI.
+"""Scanner sequence plugin for 2D radial spin echo, implemented in pypulseqpp.
 
-One shot, in play order: the slice-selective excitation; the slice
-rephaser; the slice-selective refocusing pulse; the wait to the echo; the
-spoke; the wait to the next shot. Each spoke is its own waveform, built before
-the loop. The shots of the slices in a packet fill one TR.
+Each shot comprises slice-selective excitation, slice rephasing,
+slice-selective refocusing, the delay before the echo, a radial spoke and the
+delay before the next shot. Each spoke has its own waveform, constructed
+before the loop. Shots for all slices in a packet occupy one TR.
 """
 
 import math

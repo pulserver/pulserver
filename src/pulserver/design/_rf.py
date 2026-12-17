@@ -11,23 +11,23 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True)
 class RfLayout:
-    """The RF definitions a plugin plays and the instances of one TR.
+    """RF definitions and instances within one TR.
 
-    An instance plays the RF amplitude ``amplitude * peak_hz * waveform`` of its
-    definition, as :meth:`pypulseqpp.Sequence.rf_instances` states.
+    Each RF instance scales its definition's waveform by
+    ``amplitude * peak_hz``, as defined by :meth:`pypulseqpp.Sequence.rf_instances`.
 
     Attributes
     ----------
     instances
-        The definitions, numbered by first play, and the instances of one TR in
-        play order.
+        RF definitions numbered by first occurrence, and ordered instances
+        within one TR.
     period
-        The TR in seconds.
+        TR in seconds.
 
     Raises
     ------
     ValueError
-        If ``period`` is not positive.
+        If the period is not positive.
 
     Examples
     --------
@@ -65,33 +65,32 @@ class RfLayout:
         copies: int = 1,
         banded: bool = False,
     ) -> RfLayout:
-        """Return the layout of the RF of one TR of ``sequence``.
+        """Construct an RF layout from one TR of a sequence.
 
-        The TR holds the pulses whose centre lies within one ``TR`` definition
-        of ``sequence`` from ``start``, or every pulse where the sequence
-        states no ``TR``, played ``copies`` times over in play order.
-        Definitions are numbered by first play in the TR.
+        Select RF pulses whose centres lie in a window of length ``TR`` from
+        ``start``, or all pulses if the sequence lacks a ``TR`` definition.
+        Repeat these pulses ``copies`` times in acquisition order. Definition
+        numbers follow first occurrence in the TR.
 
         Parameters
         ----------
         sequence : pypulseqpp.Sequence
-            The designed sequence that holds the TR: one TR, or more.
+            Designed sequence containing at least one TR.
         period : float, default=None
-            The period in seconds. The ``TR`` definition where omitted, else
-            the duration of ``sequence``.
+            Period in seconds; defaults to the ``TR`` definition or, if absent,
+            the duration of the sequence.
         start : float, default=0.0
-            Where the TR begins in ``sequence``, in seconds.
+            Beginning of the TR in the sequence, in seconds.
         copies : int, default=1
-            How many times one period plays the TR, such as the slices of a
-            packet.
+            TR repetitions per period, e.g. slices in one packet.
         banded : bool, default=False
-            Number saturation-pulse definitions after the others, so placing
-            or removing a band keeps the other numbers as listed.
+            Number saturation-pulse definitions last, preserving other numbers
+            when saturation bands are added or removed.
 
         Returns
         -------
-        RfLayout
-            The pulses of one TR, played ``copies`` times over, and the period.
+        pulserver.design.RfLayout
+            RF instances repeated ``copies`` times, and the period.
 
         Examples
         --------

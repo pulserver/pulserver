@@ -1,17 +1,18 @@
 # Running the virtual scanner
 
-The virtual scanner plays a stored design on a phantom and sends the series
-to a reconstruction proxy, as a scanner does
-({doc}`../explanations/virtual-scanner`). It tests a sequence plugin and a
-recon plugin together; the Python interface is in the
-{ref}`course <offline-reconstruction>`. A browser build of its console runs at
-<https://pulserver.github.io/MaRGE/>.
+The virtual scanner simulates acquisition from a phantom using a stored
+design and sends the resulting MRD series to a reconstruction proxy, using the
+same interfaces as a physical scanner ({doc}`../explanations/virtual-scanner`).
+This workflow allows a sequence plugin and a reconstruction plugin to be
+tested together without scanner hardware. The
+{ref}`course <offline-reconstruction>` uses the Python interface.
+A browser-based console is available at <https://pulserver.github.io/MaRGE/>.
 
 ## Command-line scans
 
-`pulserver scan` imports a sequence file or generates a design, plays it on
-a phantom, and writes the series to an ISMRMRD file, streams it to a proxy, or
-both:
+`pulserver scan` imports a sequence file or generates a design and uses it
+to simulate acquisition from a phantom. The resulting series can be saved
+in an ISMRMRD file, sent to a reconstruction proxy or both:
 
 ```bash
 pulserver scan --seq sequence.seq --limits system.txt \
@@ -21,12 +22,13 @@ pulserver scan --plugins sequences --plugin gre2d --protocol protocol.txt \
   --limits system.txt --store designs --recon 127.0.0.1:9002 --output images
 ```
 
-The design call's reply goes to standard output, the scan clock to standard
-error.
+The command writes the design call's reply to standard output and reports
+the scan clock on standard error.
 
-- `--limits`: the `[Limits]` block ({ref}`scanner-limits`); chemical shifts
-  are resolved at its `B0`. `--protocol`: a protocol block; the plugin's
-  defaults otherwise. Without `--store`, the design goes to a temporary
+- `--limits`: file containing the `[Limits]` block ({ref}`scanner-limits`).
+  Chemical shifts are evaluated at its magnetic field strength `B0`.
+  `--protocol` specifies a protocol block; the plugin defaults apply if
+  omitted. If `--store` is omitted, the design is stored in a temporary
   directory.
 - `--orientation`: the physical direction of each logical axis:
 
@@ -36,13 +38,16 @@ error.
   | `coronal` | +x | +z | −y |
   | `sagittal` | +y | +z | +x |
 
-  `--rotation` gives another, nine elements row by row; `--center` the
-  field-of-view centre in mm on the physical axes. Both replace the protocol's
+  For arbitrary orientations, set `--rotation` to the nine elements of the
+  rotation matrix in row-major order. Set `--center` to the field-of-view
+  centre in mm along the physical axes. These options override the protocol's
   field-of-view entries.
-- `--no-swap-phase-freq` turns the phase/frequency swap off (on by default):
-  readout and phase directions exchange, so an axial scan reads along +y.
-- `--phantom`: a JSON file of {class}`~pulserver.virtual.Ellipse` fields, in
-  their units:
+- The phase/frequency swap is enabled by default, corresponding to the
+  orientations in the table. `--no-swap-phase-freq` exchanges the readout and
+  phase-encoding axes and recomputes the slice axis to preserve a right-handed
+  frame. For example, an axial scan then has its readout along +y.
+- `--phantom`: JSON file specifying {class}`~pulserver.virtual.Ellipse`
+  parameters in their documented units:
 
   ```json
   {"ellipses": [
@@ -51,69 +56,87 @@ error.
   ]}
   ```
 
-  `--phantom brainweb` scans BrainWeb's normal brain
-  ({class}`~pulserver.virtual.BrainWeb`), downloaded on first use, with
-  diffusing grey matter, white matter and CSF; its `--spacing` is a whole
-  number of mm or a whole fraction of one. The default phantom is seven water
-  vials around one of fat, T1 0.3 s to 2.0 s, T2 0.04 s to 0.3 s.
-- `--spacing`: tissue sampling in mm; 1 by default. `--coils` sets the
-  phantom's own receive coils; `--coil` uses a scanner coil, `body`,
-  `body/head48` or `head8/head32` (`transmit/receive`; 48 and 32 loops on a
-  head helmet).
-- `--nod DEGREES PERIOD` rotates the subject sinusoidally about physical x,
-  `--drift X Y Z` translates it in mm/min, `--jumps RATE MM DEGREES` moves it
-  at random `RATE` times a second; coils stay in place.
-  `--girf DELAY_US TIME_CONSTANT_US` adds a delay and a first-order low pass.
-  The console takes the same options.
-- `--recon` streams to a proxy, which needs the design: share `--store` or
-  `--push` to its intake. Images go to `images.h5` in `--output`, DICOM to
-  their own files; a `pulserver:` text exits 1. `--reconstruction` names the
-  recon plugin; by default a shipped `--plugin` uses its paired reconstruction
-  ({ref}`shipped-sequences`), and anything else needs it.
-- `--speed`: playback speed relative to a scanner, once the simulation is far
-  enough ahead; as fast as simulated by default.
-- `--device`: torch device, such as `cpu` or `cuda`. An unusable CUDA device
-  is refused before the design call, naming the package to install.
+  Set `--phantom brainweb` to simulate BrainWeb's normal brain
+  ({class}`~pulserver.virtual.BrainWeb`), downloaded on first use. Its
+  tissue model includes diffusion in grey matter, white matter and CSF.
+  For this phantom, `--spacing` must be an integer number of mm or the
+  reciprocal of an integer in mm. The default phantom comprises seven water
+  vials surrounding a fat vial, with T1 from 0.3 s to 2.0 s and T2 from
+  0.04 s to 0.3 s.
+- `--spacing`: tissue sampling interval in mm; 1 by default. `--coils`
+  specifies the phantom's receive coils. Alternatively, `--coil` selects
+  a scanner coil configuration: `body`, `body/head48` or `head8/head32`
+  (`transmit/receive`; the head arrays have 48 and 32 loops).
+- `--nod DEGREES PERIOD` specifies sinusoidal rotation about the physical
+  x axis, with amplitude in degrees and period in s. `--drift X Y Z`
+  specifies translational velocity along the physical axes in mm/min.
+  `--jumps RATE MM DEGREES` specifies random rigid-motion events with mean
+  rate `RATE` per s and per-axis translation and rotation-vector component
+  standard deviations `MM` (mm) and `DEGREES` (degrees). The coils remain stationary. `--girf DELAY_US TIME_CONSTANT_US`
+  applies a gradient delay and first-order low-pass response.
+  The console supports the same options.
+- `--recon`: stream acquisitions to a reconstruction proxy. Provide the
+  proxy with the design through a shared `--store` or by setting `--push`
+  to its design intake. Images are written to `images.h5` in `--output`
+  and DICOM images to individual files. A text error beginning with
+  `pulserver:` causes the command to exit with status 1. Use
+  `--reconstruction` to select the reconstruction plugin. Shipped sequence
+  plugins have a default reconstruction plugin ({ref}`shipped-sequences`);
+  for other sequences, this option is required.
+- `--speed`: simulated acquisition rate relative to real time, applied once
+  sufficient data have been simulated; by default acquisition proceeds at
+  the simulation rate.
+- `--device`: PyTorch device, such as `cpu` or `cuda`. If the requested
+  CUDA device is unavailable, the command fails before sequence design and
+  identifies the required package.
 
 ## Console server
 
-`pulserver console` serves a scanner console over a WebSocket: design calls,
-exams on a subject, and scans played on the subject's phantom:
+`pulserver console` exposes the virtual scanner through a WebSocket. A
+connected console can perform design calls, create exams and simulate
+acquisitions from the subject's phantom:
 
 ```bash
 pulserver console --plugins sequences --limits system.txt --store designs \
   --recon 127.0.0.1:9002 --port 8765
 ```
 
-`--plugins` and `--recon-plugins` repeat; the first directory holding a
-plugin wins. `--recon-plugins DIR` instead of `--recon` reconstructs in the
-console's process, without a proxy ({class}`~pulserver.proxy.LocalReconstruction`).
-`--push` names a design intake. `--origin`, repeatable, restricts the browser
-origins served; all by default.
+`--plugins` and `--recon-plugins` may be specified multiple times. The
+first directory containing the requested plugin takes precedence. Specify
+`--recon-plugins DIR` instead of `--recon` to run reconstruction in the console
+process without a separate proxy
+({class}`~pulserver.proxy.LocalReconstruction`). `--push` specifies a design
+intake. Repeat `--origin` to specify the allowed browser origins; by default
+all origins are accepted.
 
-`--fields DIR` takes the coils from mariepy field maps for BrainWeb's head:
-`<coil>.npz` for `body`, `head8`, `head32` and `head48`, `<coil>_vops.npz` for
-the two transmit coils. Every exam is then on BrainWeb, and every design is
-made under the VOPs of its transmit coil. Maps solved at another Larmor
-frequency than `B0` gives are refused.
+Set `--fields DIR` to use mariepy coil field maps for BrainWeb's head:
+`<coil>.npz` for `body`, `head8`, `head32` and `head48`, and
+`<coil>_vops.npz` for the two transmit coils. With these field maps, all exams
+use BrainWeb and sequence design uses the VOPs of the selected transmit coil.
+The console rejects maps computed at a Larmor frequency inconsistent with
+the specified `B0`.
 
 `--spacing` and `--device` act as for `pulserver scan`.
 
 ### Docker image
 
-The Docker image runs a console with BrainWeb and its field maps
-(`--fields=/console/fields`), reconstructing in process, at scanner speed. It
-serves `https://pulserver.github.io`, `http://localhost:8000` and
-`http://127.0.0.1:8000` on port 8765:
+The Docker image runs the virtual scanner console with BrainWeb and its
+field maps (`--fields=/console/fields`). By default acquisition proceeds in
+real time and reconstruction runs in the console process. The WebSocket
+listens on port 8765 and accepts connections from
+`https://pulserver.github.io`, `http://localhost:8000` and
+`http://127.0.0.1:8000`:
 
 ```bash
 docker run -d --restart unless-stopped --name pulserver \
   -p 127.0.0.1:8765:8765 ghcr.io/pulserver/pulserver
 ```
 
-Options after the image name are added to the console's; single-valued ones
-override, and `--plugins`, `--recon-plugins` and `--origin` add. Another
-`pulserver` command runs in place of the console. Sampling at 2 mm:
+Arguments after the image name are appended to the console command.
+Single-valued options override the image defaults, whereas `--plugins`,
+`--recon-plugins` and `--origin` extend the default lists. To invoke another
+`pulserver` command, specify it instead of the console options. For example,
+to set the tissue sampling interval to 2 mm:
 
 ```bash
 docker run -d --restart unless-stopped --name pulserver \
@@ -121,11 +144,12 @@ docker run -d --restart unless-stopped --name pulserver \
   --spacing 2
 ```
 
-It offers the {ref}`shipped-sequences` and their reconstructions.
-Directories mounted at `/console/user/plugins` and `/console/user/recon` add
-plugins, searched first, so a file there replaces a shipped one of the same
-name. Symbolic links must resolve inside the container. Changes apply from the
-next call:
+The image includes the {ref}`shipped-sequences` and their reconstruction
+plugins. Mount custom sequence and reconstruction plugin directories at
+`/console/user/plugins` and `/console/user/recon`. These directories take
+precedence over shipped plugins of the same name. Symbolic links must
+resolve to paths inside the container. Updated plugin files take effect at
+the next call:
 
 ```bash
 docker run -d --restart unless-stopped --name pulserver \
@@ -137,26 +161,29 @@ docker run -d --restart unless-stopped --name pulserver \
 
 ### Console messages
 
-A client sends JSON requests with `call` and `id`
-({doc}`../technical-reference/virtual-scanner`).
-{meth}`Console.answer <pulserver.virtual.Console.answer>` answers one in
-process, without a WebSocket.
+Clients send JSON requests containing `call` and `id`
+({doc}`../technical-reference/virtual-scanner`). Use
+{meth}`Console.answer <pulserver.virtual.Console.answer>` to process a request
+directly in Python, without a WebSocket connection.
 
 ### Subjects and coils
 
-A subject named `brainweb`, or any subject with field maps, is BrainWeb;
-others are the vials. An exam uses the coil it names, `--coil` by default. All
-scans of an exam start from equilibrium on one tissue. The localizer is drawn
-from the proton density, so an exam can be planned before any scan.
+A subject named `brainweb`, or any subject with field maps, uses the BrainWeb
+phantom. Other subjects use the vial phantom. The exam specifies its coil
+configuration, defaulting to `--coil`. Every scan in an exam starts at
+equilibrium and uses the same underlying phantom tissue model. The localizer
+is generated from proton density, allowing prescription before acquisition.
 
 ### MaRGE
 
-MaRGE becomes such a console when `MARGE_PULSERVER` holds the address, here
-`ws://127.0.0.1:8765`: its sequences are the plugins, its subject the phantom,
-its RF coil the coil. Its browser build
-([pulserver/MaRGE](https://github.com/pulserver/MaRGE), published at
-<https://pulserver.github.io/MaRGE/>) connects with
-`?console=ws://127.0.0.1:8765` and plays each scan's sound.
+To connect MaRGE to the virtual scanner, set `MARGE_PULSERVER` to the
+WebSocket address (for example, `ws://127.0.0.1:8765`). Its available sequences,
+subject and RF coil are determined by the configured plugins, phantom and
+coil configuration.
+
+The browser build ([pulserver/MaRGE](https://github.com/pulserver/MaRGE),
+published at <https://pulserver.github.io/MaRGE/>) connects using the query
+parameter `?console=ws://127.0.0.1:8765` and reproduces the simulated scan sound.
 
 ## See also
 

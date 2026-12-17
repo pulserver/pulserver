@@ -19,24 +19,25 @@ _POSITION_MM, _THICKNESS_MM = 150.0, 40.0
 
 
 def saturation_band_entries(count: int) -> dict[ProtocolKey, Entry]:
-    """Return the protocol entries of ``count`` explicit saturation bands, none of them on.
+    """Return protocol entries for explicit saturation bands, initially disabled.
 
-    ``exsat_mask`` has bit ``n - 1`` set for each band ``n`` the operator
-    places on the console's graphic Rx. Each band has its normal along the
-    physical axes, its centre's distance from the isocentre along it and its
-    thickness, in mm on the console. A band starts outside a head's field of
-    view, so one the operator has not placed saturates nothing imaged.
-    :func:`saturation_band_arguments` turns the values into a sequence function's.
+    In the console's graphical prescription, bit ``n - 1`` of
+    ``exsat_mask`` enables band ``n``. Each band is defined by a normal
+    in the physical frame, centre position relative to isocentre along the
+    normal and thickness (position and thickness in mm at the console). The
+    default position is outside a typical head FOV.
+    :func:`saturation_band_arguments` converts these entries to
+    sequence-function arguments.
 
     Parameters
     ----------
     count : int
-        Bands offered, 1 to 6.
+        Number of available bands, 1 to 6.
 
     Returns
     -------
     dict
-        Entry by protocol key, to be merged into a plugin's ``protocol``.
+        Entry definitions by protocol key, for inclusion in the plugin protocol.
 
     Examples
     --------
@@ -85,37 +86,37 @@ def saturation_band_entries(count: int) -> dict[ProtocolKey, Entry]:
 
 
 def saturation_band_arguments(args: Mapping[str, Any], count: int) -> dict[str, Any]:
-    """Return ``args`` with the console's bands as the ``sat<n>_*`` arguments a sequence function plays.
+    """Convert console saturation-band arguments to sequence-function arguments.
 
-    The console's ``exsat_mask`` and ``exsat<n>_normal_<axis>``,
-    ``exsat<n>_loc`` and ``exsat<n>_thickness`` (:func:`saturation_band_entries`)
-    are replaced by ``sat<n>_normal_<axis>``, ``sat<n>_position`` and
-    ``sat<n>_thickness``. A band is in the physical frame, as the console
-    prescribes it: its normal along the physical axes, its position from the
-    isocentre and its thickness, in metres. A band the mask leaves off is passed
-    at zero thickness, which the sequence function leaves out.
+    Replace the console mask and ``exsat<n>_normal_<axis>``,
+    ``exsat<n>_loc`` and ``exsat<n>_thickness`` entries (from
+    :func:`saturation_band_entries``) with ``sat<n>_normal_<axis>``,
+    ``sat<n>_position`` and ``sat<n>_thickness``. Normals are expressed in
+    the physical frame; position and thickness are in metres. Disabled
+    bands receive zero thickness and are omitted by the sequence function.
 
     Parameters
     ----------
     args : mapping
-        The protocol's arguments, holding the entries of ``count`` bands.
+        Protocol arguments containing the entries for all available bands.
     count : int
-        Bands the plugin offers.
+        Number of bands provided by the plugin.
 
     Returns
     -------
     dict
-        ``args`` with the console's band entries replaced.
+        Arguments with the saturation-band entries replaced.
 
     Raises
     ------
     ValueError
-        If the mask sets a band past ``count``.
+        If the mask enables a band beyond ``count``.
 
     Notes
     -----
-    - The normal is turned to point up its largest component, so the position keeps
-      its side whichever way the console's normal points.
+    - The normal is oriented so its component of largest absolute magnitude is
+      positive; the band's position therefore retains its side of isocentre
+      regardless of the console's normal orientation.
 
     Examples
     --------

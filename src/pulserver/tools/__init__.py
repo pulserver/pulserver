@@ -1,4 +1,4 @@
-"""Measures a sequence plugin's evaluation reads off one designed repetition, and the saturation bands a console prescribes."""
+"""Sequence-evaluation utilities and explicit saturation-band prescription."""
 
 from ._bands import design_clear_of_forbidden_bands
 from ._evaluation import (

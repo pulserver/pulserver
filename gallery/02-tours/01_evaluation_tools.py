@@ -3,9 +3,10 @@
 Evaluation tools on a 3D gradient echo
 ==========================================
 
-This tour writes the ``evaluate()`` of a 3D gradient echo with
-:doc:`pulserver.tools </api/tools>` and the layouts of :doc:`pulserver.design </api/design>`, and checks
-each value against the whole scan.
+This tour implements protocol evaluation for a 3D gradient echo with
+:doc:`pulserver.tools </api/tools>` and the RF and gradient layouts of
+:doc:`pulserver.design </api/design>`. The evaluated quantities are
+compared with the complete scan.
 
 **Learning objectives**
 
@@ -16,9 +17,9 @@ each value against the whole scan.
 
 **Prerequisites:** lessons 2 and 3 of the :doc:`course </examples/course>`.
 
-The sequence is pypulseqpp's ``gre3d``, one view per TR. ``evaluate()``
-designs the centre and edge views of both encoding axes; the timings and
-layouts follow from them, the scan time from a count.
+The pypulseqpp ``gre3d`` sequence acquires one view per TR. The evaluation
+samples the centre and outermost views of both encoding axes to determine
+timing and layouts; scan time is calculated from the view count.
 """
 
 # sphinx_gallery_start_ignore
@@ -59,10 +60,10 @@ args = {
 # Edge views
 # ----------
 #
-# The sequence samples only the centre and outermost lines of each encoding
-# axis where ``ry`` is half the matrix, with no calibration lines and no partial
-# Fourier. The design plays a few TRs with every timing and the largest
-# encodes.
+# The representative sequence samples only the central and outermost
+# lines of each encoding axis, using an undersampling factor of half the
+# corresponding matrix size, without calibration lines or partial Fourier.
+# These TRs include the sequence timing and maximum encoding gradient amplitudes.
 one = dict(args)
 one["n_dummy"] = 0
 one["ry"] = max(1, args["n_y"] // 2)
@@ -84,11 +85,13 @@ print(f"whole scan: {len(full.block_events)} blocks")
 # Achieved values
 # ---------------
 #
-# TE and TR are the ``TE`` and ``TR`` definitions of the design. The receiver
-# bandwidth is :func:`~pulserver.tools.readout_bandwidth`, the inverse of the
-# dwell time of the first ADC event, and :func:`~pulserver.tools.pixel_bandwidth`
-# the inverse of its window. The slice thickness of a 3D sequence is the ``z``
-# of its ``FOV`` over the ``z`` of its ``Matrix``. All hold for every TR.
+# TE and TR are recorded in the corresponding definitions of the design.
+# The receiver bandwidth (:func:`~pulserver.tools.readout_bandwidth`) is
+# the inverse of the dwell time of the first ADC event. The pixel bandwidth
+# (:func:`~pulserver.tools.pixel_bandwidth`) is the inverse of that
+# event's acquisition window. The reconstructed slice thickness in 3D
+# encoding is the z component of ``FOV`` divided by the z component of
+# ``Matrix``. These values are common to all TRs.
 from pulserver.tools import pixel_bandwidth, readout_bandwidth
 
 for name, seq in (("edge views", edges), ("whole scan", full)):
@@ -105,8 +108,9 @@ for name, seq in (("edge views", edges), ("whole scan", full)):
 # RF layout
 # ---------
 #
-# :meth:`RfLayout.from_sequence <pulserver.design.RfLayout.from_sequence>` takes the pulses of the
-# first TR. Every TR plays the same pulse, so this is the scan's layout.
+# The :meth:`RfLayout.from_sequence <pulserver.design.RfLayout.from_sequence>`
+# method extracts the RF instances from the first TR. In this example,
+# all repetitions use the same RF pulse, so this layout represents the scan.
 from pulserver.design import RfLayout
 
 for name, seq in (("edge views", edges), ("whole scan", full)):
@@ -120,9 +124,10 @@ for name, seq in (("edge views", edges), ("whole scan", full)):
 # Gradient layout
 # ---------------
 #
-# :meth:`GradRepetition.from_sequence <pulserver.design.GradRepetition.from_sequence>` picks the
-# repetition of most gradient energy. The edge views play the largest
-# encodes, so the edge design finds the scan's heaviest TR.
+# The :meth:`GradRepetition.from_sequence <pulserver.design.GradRepetition.from_sequence>`
+# method selects the repetition with the highest gradient energy. The
+# outermost views have the maximum encoding gradient amplitudes and identify
+# the highest-gradient-energy TR in this sequence.
 from pulserver.design import GradRepetition
 
 tr = edges.definitions["TR"][0]
@@ -160,9 +165,10 @@ plt.show()
 # Scan time
 # ---------
 #
-# Dummies, then one TR per view. :func:`~pulserver.tools.dummy_count` gives the
-# dummy count at this TR and flip angle; the view count comes from
-# pypulseqpp's sampling function, as in ``gre3d``.
+# Scan duration includes the dummy repetitions and one TR per acquired view.
+# :func:`~pulserver.tools.dummy_count` determines the number of dummy
+# repetitions at the prescribed TR and flip angle. The view count follows
+# from the same pypulseqpp sampling function used by ``gre3d``.
 from pulserver.tools import dummy_count
 
 calibrating, imaging = pp.count_cartesian_plane_sampling(

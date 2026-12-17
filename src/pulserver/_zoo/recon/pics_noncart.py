@@ -1,3 +1,8 @@
-"""Coil maps by nonlinear inversion (``bart nlinv --phase-pole 6 -t``), then a wavelet-regularised non-Cartesian ``pics`` solve (``bart pics -t``), one image per slice and loop position."""
+"""Reconstruct non-Cartesian data with wavelet-regularized PICS.
+
+Estimate coil sensitivities by nonlinear inversion and reconstruct with
+bartorch (corresponding BART commands: ``bart nlinv --phase-pole 6 -t`` and ``bart pics -t``).
+Return one image per slice and loop position.
+"""
 
 from pulserver.recon.handlers.pics_noncart import PLUGIN  # noqa: F401

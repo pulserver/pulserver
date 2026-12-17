@@ -42,56 +42,55 @@ def validate(
     cache_ext: str = ".pseg",
     system: Any = None,
 ) -> Comparison:
-    """Check that a sequence plays as it was written.
+    """Compare sequence waveforms with a machine recording or an IR cache.
 
-    Reads the gradients the sequence asks for, and compares them against a
-    second rendering: a recording of a machine playing it, where one is given
-    or can be made, and otherwise the waveforms its own cache holds.
-
-    ``Comparison.reference`` says which was compared. A recording
-    establishes that the machine plays the sequence. The cache establishes only
-    that the conversion kept it: a conversion and a playout that are wrong in
-    the same way agree.
+    A recording tests agreement between the prescribed waveforms and the
+    machine's execution. If no vendor is specified, the reference is the
+    IR cache, which tests conversion agreement but cannot establish
+    hardware execution agreement. ``Comparison.reference`` identifies
+    the reference used.
 
     Parameters
     ----------
     seq_path : Path | str
-        The sequence file.
+        Sequence file.
     vendor : str, default=None
-        Which machine ``played`` came from, one of ``VENDORS``. ``None``
+        Machine type of the recording (one of ``VENDORS``). ``None``
         compares against the cache and ignores ``played``.
     played : Path | str, default=None
-        A recording to compare against. Absent, and with a vendor named, one is
-        asked for from that vendor's tooling if it is installed here.
+        Machine recording; if omitted with a vendor specified, request one
+        using that vendor's installed tooling.
     dead_time_us : float, default=0.0
-        What a recording's times run ahead of the sequence's by, on every
-        channel, in µs.
+        Time advance of the recording relative to the sequence on all
+        channels, in µs.
     rf_wait_us : float, default=0.0
-        What the transmit channels run ahead by on top of ``dead_time_us``, in
-        µs; transmit and gradients are recorded on separate timelines.
+        Additional time advance of the transmit channels, in µs; RF and
+        gradients are recorded on separate timelines.
     tolerance_mt_per_m : float, default=None
-        Largest gradient difference counted as agreement, in mT/m; None:
-        three raster steps of ``system``'s slew rate if given, else 0.05.
+        Maximum gradient difference for agreement, in mT/m. ``None``: three
+        raster steps at the system slew-rate limit if given, otherwise 0.05.
     rf_tolerance_percent : float, default=1.0
-        The largest transmit difference, as a percentage of the peak.
+        Maximum RF magnitude difference as a percentage of the peak, and
+        maximum phase difference as the same percentage of π radians.
     cache_ext : str, default='.pseg'
-        Extension of the cache read when comparing against it.
+        Extension of the reference IR cache.
     system : pypulseqpp.Opts, default=None
-        ``pypulseqpp.Opts`` the cache is converted under when none exists;
-        default ``pypulseqpp.Opts()``.
+        System limits for conversion if the cache is absent; defaults to
+        ``pypulseqpp.Opts()``.
 
     Returns
     -------
     ``Comparison``
+        Channel-by-channel waveform agreement and the reference used.
 
     Raises
     ------
     ValueError
-        If ``vendor`` is not one this knows.
+        If the vendor is unsupported.
     NotImplementedError
-        If ``vendor`` is known but nothing here reads its recordings.
+        If the vendor is known but its recording format is not supported.
     FileNotFoundError
-        If no recording is given and none can be made.
+        If a recording is required but cannot be obtained.
 
     Examples
     --------

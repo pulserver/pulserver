@@ -1,4 +1,4 @@
-"""Reconstruction plugin contract and the runtime that drives it over MRD streams."""
+"""Reconstruction plugin interfaces and MRD stream processing."""
 
 from ._calibration import CoilCompression, MissingCalibration, coil_maps
 from ._correct import Corrections

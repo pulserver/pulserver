@@ -18,29 +18,33 @@ The Course lessons {doc}`Sequence plugin hooks </generated/gallery/01-course/02_
 
 ## UI entries
 
-Each entry defines a console parameter and the sequence argument it controls.
-Numeric parameters can provide up to five preset values in addition to manual entry. Custom numeric parameters (`UserKey`) use `Float` or `Int`; their descriptions provide the console labels. At
-`TE`, `TE2`, `TR`, `Trecovery` and `prep_time` the wire carries integer
-microseconds and the argument is in seconds. A `StrEnum` member in place of an
-entry is a setting the sequence fixes, such as
-`UIParam.IMAGING_MODE: ImagingMode.THREE_D`; an `int` is a value the interpreter
-reads once and never shows, such as `ConfigKey.ENABLE_SAR_BURST_MODE: 1`.
+Each entry defines a console parameter and its corresponding sequence
+function argument. Numeric parameters support up to five preset values in
+addition to manual entry. Custom numeric parameters (`UserKey`) use `Float` or
+`Int`; the entry descriptions serve as console labels.
+
+The wire format represents `TE`, `TE2`, `TR`, `Trecovery` and `prep_time` as
+integer microseconds; the corresponding sequence function arguments are in
+seconds. A `StrEnum` member specifies a fixed setting, such as
+`UIParam.IMAGING_MODE: ImagingMode.THREE_D`. An integer such as
+`ConfigKey.ENABLE_SAR_BURST_MODE: 1` specifies a configuration parameter that
+the interpreter reads once and does not display.
 
 | Object | Description |
 | --- | --- |
-| {obj}`~pulserver.design.Float` | Number, scaled from the console unit; at a time key, also presets such as the minimum TE. |
-| {obj}`~pulserver.design.Int` | Integer; at `NEX` with no argument, the number of signal averages; with `reload`, a plugin option. |
-| {obj}`~pulserver.design.Choice` | Console setting among the members of a `StrEnum`, such as the excitation; the argument receives the member. |
-| {obj}`~pulserver.design.Flag` | On/off setting; the argument receives a `bool`. |
+| {obj}`~pulserver.design.Float` | Numeric parameter with unit conversion and, for timing entries, support for presets such as minimum TE. |
+| {obj}`~pulserver.design.Int` | Integer parameter; defines the number of signal averages when used for `NEX` without a bound argument, or a plugin option with `reload=True`. |
+| {obj}`~pulserver.design.Choice` | Console choice among `StrEnum` members (e.g. excitation type); passes the selected member to the sequence function. |
+| {obj}`~pulserver.design.Flag` | Boolean console parameter passed to the sequence function as a `bool`. |
 
 The available console parameters and timing presets are listed in {doc}`protocol`.
 
 ## Options
 
-An option is a user entry declared with `reload=True`: a design call loads the
-plugin at the options its request states, and
-{meth}`~pulserver.design.SequencePlugin.protocol_entries` returns the entries
-the plugin lists with them ({ref}`plugin-options`).
+An option is a user entry declared with `reload=True`. Pulserver configures
+the plugin using the option values specified in the design request.
+{meth}`~pulserver.design.SequencePlugin.protocol_entries` returns the protocol
+entries available under that configuration ({ref}`plugin-options`).
 
 ## Evaluation and timing
 
@@ -73,12 +77,12 @@ For each applicable subsequence, the gradient layout specifies the highest-energ
 
 | Object | Description |
 | --- | --- |
-| {obj}`~pulserver.design.load_exam` | Open the cache of the current exam, given to a design hook as `exam`. |
+| {obj}`~pulserver.design.load_exam` | Open the current exam cache using the `exam` argument of a design hook. |
 
 ## Recon parameters
 
-Values a sequence states for its reconstruction, which the proxy copies into
-the MRD header.
+Sequence-specific reconstruction parameters, transferred by the proxy to the
+MRD header.
 
 | Object | Description |
 | --- | --- |

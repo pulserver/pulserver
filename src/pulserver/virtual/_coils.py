@@ -69,15 +69,14 @@ class _Grid(NamedTuple):
 
 @dataclass(frozen=True)
 class Coil:
-    """The transmit and receive RF coils of an exam, fixed in the physical frame.
+    """Transmit and receive RF coil models fixed in the physical frame.
 
-    ``name`` is ``transmit/receive``, or one coil's name where it does both. Each
-    side is a coil model and the number of its channels the coil takes, or the
-    file of the coil's field maps ``coils`` reads; a side without either is one
-    channel of unit sensitivity everywhere, as a body coil is taken to be. Receive
-    sensitivities are scaled to a root sum of squares of 1 at the isocentre, and
-    transmit sensitivities so that the :attr:`default_shim` plays a pulse at its
-    nominal amplitude at the isocentre.
+    The name is ``transmit/receive`` or a single name for a transceiver coil. Each model
+    specifies a coil type and channel count or a field-map file. An unspecified model
+    represents one spatially uniform channel of unit sensitivity (body coil). Receive
+    sensitivities are normalized to unit root-sum-of-squares at isocentre; transmit
+    sensitivities are normalized so that :attr:`default_shim` produces the nominal RF
+    amplitude at isocentre.
 
     Parameters
     ----------
@@ -96,9 +95,8 @@ class Coil:
       array of that many loops close about the head. A model is sampled on first
       use over ``MODEL_FOV`` along the physical axes and interpolated linearly;
       ``HEAD_2D_8CH`` is constant along z.
-    - The weights of ``default_shim`` have a root sum of squares of 1, so the
-      channels driven by it carry together the power of one channel at that
-      amplitude, as an RF shim of the same normalisation does.
+    - The default shim channel weights have unit root-sum-of-squares norm; the total power
+      equals the power of one channel driven at the nominal amplitude.
     - A model's transmit sensitivities are the complex conjugates of its receive
       sensitivities, the quasi-static limit of reciprocity.
 
@@ -120,21 +118,21 @@ class Coil:
 
     @property
     def transmit_channels(self) -> int:
-        """Channels a pulse is played on."""
+        """Number of transmit channels."""
         return _channels(self.transmit_model)
 
     @property
     def receive_channels(self) -> int:
-        """Coils a readout is received by."""
+        """Number of receive channels."""
         return _channels(self.receive_model)
 
     @property
     def default_shim(self) -> np.ndarray | None:
-        """Channel weights of magnitude 1/sqrt(channels) that bring every transmit channel into phase at the isocentre; None for one channel.
+        """Unit-norm RF shim with channel magnitudes ``1/sqrt(channels)`` and in-phase fields at isocentre; None for a single channel.
 
-        A single-channel pulse played without an RF shim is played on every
-        channel with these weights. They are an RF shim's weights, which scale
-        the waveform in Pulseq's convention, the conjugate of the field.
+        A single-channel pulse without an explicit RF shim is transmitted on every channel
+        using these weights. In Pulseq convention the waveform weights are conjugate to
+        the field phases.
         """
         if self.transmit_model is None:
             return None
@@ -199,7 +197,7 @@ class Coil:
         return _interpolated(_receive(self.receive_model), points)
 
     def limits(self) -> dict[str, str]:
-        """Return the VOP entries of the check limits a design is made under in this coil.
+        """Return the coil-specific VOP parameters for the design checks.
 
         Returns
         -------
@@ -212,10 +210,9 @@ class Coil:
         ``vop_file``
             The VOP file.
         ``vop_drive_per_hz``
-            Drive of every channel, in the unit of the maps and the VOPs, per
-            Hz of a pulse's amplitude, with which the channels' rotating
-            fields, half their ``minus``, add up to the pulse's nominal
-            amplitude at the isocentre through the :attr:`default_shim`.
+            Channel drive per Hz of nominal RF amplitude, in the units of the maps and
+            VOPs. With :attr:`default_shim`, the rotating fields (half their ``minus``
+            component) sum to the nominal amplitude at isocentre.
         ``vop_default_shim``
             That shim, a magnitude and a phase per channel.
         ``vop_head_limit``, ``vop_local_limit``

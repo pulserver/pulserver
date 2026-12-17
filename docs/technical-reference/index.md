@@ -1,10 +1,9 @@
 # Technical reference
 
 This section specifies Pulserver's internal data representations, interfaces and
-algorithms. It is intended for readers implementing an interpreter, integrating
-another component with Pulserver, or investigating the details of its
-operation. The {doc}`../explanations/index` introduce the underlying concepts;
-the {doc}`../developer-guide/index` describes how to contribute to the software.
+algorithms for interpreter developers, software integrators and maintainers.
+The {doc}`../explanations/index` introduce the underlying concepts, and the
+{doc}`../developer-guide/index` describes development and contribution procedures.
 
 ## Design and execution
 

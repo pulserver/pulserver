@@ -19,35 +19,36 @@ _STEPS = 3
 def design_clear_of_forbidden_bands(
     app: Callable[..., Any], system: pp.Opts, args: Mapping[str, Any]
 ) -> Any:
-    """Design ``app(system, **args)`` at its shortest TR, lengthened until its gradients drive no forbidden band.
+    """Generate a sequence with TR adjusted for mechanical resonance limits.
 
-    Applies where ``args["tr"]`` is ``None`` (the shortest TR) and the system
-    carries ``forbidden_bands``, the mechanical resonances of the gradient
-    coil. A prescribed TR is designed as given and left to the validation's
-    resonance check.
+    When ``args["tr"]`` is ``None`` and the system specifies forbidden
+    gradient frequency bands, begin at the minimum TR and increase it where
+    required. A prescribed TR is unchanged; the sequence remains subject to
+    the subsequent mechanical-resonance check.
 
     Parameters
     ----------
     app : callable
-        The sequence function, ``app(system, **args)``; its main sequence,
-        the last of a chain, states a ``TR`` definition.
+        Sequence function, called as ``app(system, **args)``. Its main
+        sequence (last in a chain) must define ``TR``.
     system : pypulseqpp.Opts
-        The design limits.
+        Design limits.
     args : mapping
-        The sequence function's arguments, ``tr`` among them.
+        Sequence-function arguments including ``tr``.
 
     Returns
     -------
     pypulseqpp.Sequence or list of pypulseqpp.Sequence
-        What ``app`` returns.
+        Result of the sequence function.
 
     Notes
     -----
-    - The main sequence's first blocks, repeated over two resonance windows, are
-      checked as the validation's resonance check reads them, against every band
-      on every axis, so the result holds under any prescription rotation. A band
-      they drive moves the fundamental ``1 / TR`` below it, and the design is made
-      again at that TR, rounded up to the block raster, at most three times.
+    - The initial blocks of the main sequence are repeated over two resonance
+      windows and checked against every band on every axis. This accounts
+      for arbitrary prescription rotations. The fundamental frequency
+      ``1 / TR`` is adjusted when forbidden bands are excited; TR is rounded
+      up to the block raster and the sequence redesigned, at most three times.
+      The returned sequence still requires full sequence checks.
 
     Examples
     --------

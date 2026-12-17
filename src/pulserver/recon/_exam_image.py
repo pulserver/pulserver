@@ -25,14 +25,14 @@ _GEOMETRY = (
 
 @dataclass(frozen=True, eq=False)
 class ExamImage:
-    """An image measured by one series and read by later series of the exam.
+    """Calibration image with geometry for reuse across series in an exam.
 
-    A calibration series stores a map with the geometry it was measured on, as
-    ``context.b1_map = ExamImage.from_unit(b1, context, data)``, and a later
-    series reads it resampled onto its own grid with
-    ``context.b1_map.resample_to_unit(context, data)``, and a design plugin onto a
-    prescription with :meth:`resample`. The resampling uses the two geometries
-    alone, no registration: :func:`bartorch.tools.reslice`.
+    A calibration series can store a map and its acquisition geometry using
+    ``context.b1_map = ExamImage.from_unit(b1, context, data)``. Subsequent reconstruction
+    can resample it to a new unit with ``context.b1_map.resample_to_unit(context, data)``,
+    and a design plugin can resample to a prescribed grid with :meth:`resample`. Reslicing
+    uses the source and target geometries, without registration
+    (:func:`bartorch.tools.reslice`).
 
     Attributes
     ----------
@@ -42,8 +42,8 @@ class ExamImage:
     header : str
         The MRD XML header of the series that measured it; empty offline.
     geometry : dict or tuple of dict
-        Where ``data`` lies, as MRD ``ImageHeader`` fields: one dict for the
-        volume, or a tuple of one per plane along ``z`` for a stack of slices.
+        MRD image geometry: one dictionary for a volume, or one per slice along ``z`` for
+        a stack.
 
     Notes
     -----
@@ -89,11 +89,11 @@ class ExamImage:
 
     @classmethod
     def from_unit(cls, data: Any, context: ReconContext, unit: ReconData) -> ExamImage:
-        """Return ``data`` with the geometry of the image ``unit`` reconstructs.
+        """Construct an image with the reconstruction geometry of ``unit``.
 
-        ``data`` lies on the unit's reconstruction grid, ``(..., [z,] y, x)``,
-        as a :class:`~pulserver.recon.ReconResult` of the unit would; its
-        geometry is the one the result's image would carry.
+        The input array has shape ``(..., [z,] y, x)`` on the unit's reconstruction grid.
+        Its geometry corresponds to a :class:`~pulserver.recon.ReconResult` produced from
+        that unit.
 
         Parameters
         ----------
@@ -206,11 +206,11 @@ class ExamImage:
     def resample(self, geometry: Any, **kwargs: Any) -> np.ndarray:
         """Return the image resampled onto the grid ``geometry`` describes.
 
-        For a design plugin, which has a prescription and no reconstruction
-        unit: ``geometry`` has the fields of :attr:`geometry`, one for a
-        volume or one per plane. ``(..., z, y, x)`` on that grid. Keyword
-        arguments go to :func:`bartorch.tools.reslice`: ``interpolation`` and
-        ``fill``.
+        A design plugin can supply a prescribed target geometry without a reconstruction
+        unit. ``geometry`` uses the fields of :attr:`geometry`, one dictionary per volume
+        or plane. The result has shape ``(..., z, y, x)`` on that grid. Keyword arguments
+        (e.g. ``interpolation`` and ``fill``) are passed to
+        :func:`bartorch.tools.reslice`.
 
         Parameters
         ----------

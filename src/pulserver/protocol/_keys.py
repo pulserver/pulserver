@@ -152,11 +152,10 @@ class EnumKey(StrEnum):
 
 
 class ConfigKey(StrEnum):
-    """Keys the sequence declares to the interpreter rather than shows.
+    """Interpreter configuration keys declared by a sequence plugin.
 
-    The interpreter reads a configuration key once while setting the scan up;
-    it has no widget and is never sent back. Its entry is the value itself,
-    an ``int``.
+    The interpreter reads these integer values once at scan setup. They
+    have no console widgets and are not returned in protocol requests.
 
     Examples
     --------
@@ -169,11 +168,11 @@ class ConfigKey(StrEnum):
 
 
 class UserKey(StrEnum):
-    """Keys of the user entries, ``user0_value`` to ``user45_value``.
+    """Keys for user-defined protocol entries, ``user0_value`` to ``user45_value``.
 
-    The entry is a :class:`~pulserver.design.Float` or
-    :class:`~pulserver.design.Int`, whose ``description`` the listing
-    sends as ``user<n>_name``.
+    Entries use :class:`~pulserver.design.Float` or
+    :class:`~pulserver.design.Int`. The protocol listing includes the entry's
+    ``description`` under ``user<n>_name``.
 
     Examples
     --------
@@ -310,10 +309,10 @@ def _check_band(n: int) -> None:
 
 
 class UIParam:
-    """The keys of the scanner UI's controls, from every typed group.
+    """Scanner console parameter keys, collected from the typed enumerations.
 
-    ``UIParam.TE`` is ``FloatKey.TE``; configuration keys are reached through
-    :class:`ConfigKey`.
+    For example, ``UIParam.TE`` is ``FloatKey.TE``. Interpreter configuration
+    keys are members of :class:`ConfigKey`.
 
     Examples
     --------
@@ -522,8 +521,8 @@ class PreparationType(StrEnum):
 class TriggerType(StrEnum):
     """Options of ``trigger_type``.
 
-    The values are the Pulseq trigger channel names, which
-    ``pypulseqpp.make_trigger`` takes.
+    Values are the Pulseq trigger channel names accepted by
+    ``pypulseqpp.make_trigger``.
 
     Examples
     --------

@@ -57,22 +57,23 @@ _FIRST_FILE = "sequence.seq"
 
 
 def design_period(system: pp.Opts, name: str) -> float | None:
-    """Return the period a scanner asked back for the :class:`DesignPeriod` named ``name``.
+    """Return the scanner-requested duration of a named :class:`DesignPeriod`.
 
-    The design limits carry it as ``design_period_<name>_us``; a plugin plays
-    the subsequences of that period at no shorter a period.
+    The design limits specify the duration as ``design_period_<name>_us``.
+    The plugin must not generate the associated subsequences with a shorter
+    period.
 
     Parameters
     ----------
     system : pypulseqpp.Opts
-        The design limits of the call.
+        Design limits for the call.
     name : str
-        The name of a period the plugin's evaluation states.
+        Name of a period specified in the plugin evaluation.
 
     Returns
     -------
     float or None
-        The period in seconds; ``None`` where the scanner asked none.
+        Requested period in seconds, or ``None`` if unspecified.
 
     Examples
     --------
@@ -86,59 +87,59 @@ def design_period(system: pp.Opts, name: str) -> float | None:
 
 @dataclass(frozen=True)
 class Evaluation:
-    """The outcome of :meth:`SequencePlugin.evaluate` for a valid protocol.
+    """Result of protocol evaluation by :meth:`SequencePlugin.evaluate`.
 
-    The defaults of ``duration``, ``rf_layout``, ``grad_layout``, ``sequence``,
-    ``echo_spacing``, ``pixel_bandwidth``, ``frame_time`` and ``periods`` state
-    no estimate and are not invalid. ``sequence`` holds the repetitions or the
-    echo train with the largest gradients of the scan, such as the views at the
-    edges of k-space, so that what is read on it bounds what the scan plays.
+    The default values of ``duration``, ``rf_layout``, ``grad_layout``,
+    ``sequence``, ``echo_spacing``, ``pixel_bandwidth``, ``frame_time`` and
+    ``periods`` indicate unavailable estimates, not an invalid protocol. A
+    representative sequence contains the repetitions or echo train with the
+    largest gradients (e.g. at the edges of k-space), so their checks bound
+    the corresponding quantities for the complete scan.
 
     Attributes
     ----------
     protocol
-        The protocol the console shows back, holding the values the design
-        achieves, such as the shortest echo time.
+        Resolved protocol returned to the console, including achieved design
+        values such as the shortest echo time.
     duration
-        Scan time in seconds; ``0.0`` reports an unknown scan time.
+        Estimated scan duration in seconds; ``0.0`` means unknown.
     info
-        A note shown with the valid protocol. Whitespace, newlines included, is
-        folded to single spaces on the wire.
+        Status message returned with the protocol; whitespace is collapsed
+        to single spaces on the wire.
     rf_layout
-        The RF one TR plays, from which a scanner estimates the RF of a
-        protocol before it is designed. ``()`` or ``[]``: no estimate.
+        RF definitions and instances of one TR for scanner RF estimates.
+        ``()`` or ``[]`` indicates no estimate.
     grad_layout
-        Per subsequence, the repetition of most gradient energy and its period,
-        for the heating estimate. ``()`` or ``[]``: no estimate.
+        Highest-gradient-energy repetition and period of each subsequence for
+        heating estimates. ``()`` or ``[]`` indicates no estimate.
     sequence
-        A representative design of the protocol in the logical frame, checked
-        for nerve stimulation and slew rate. ``None``: none stated.
+        Representative sequence in the logical frame, checked for PNS and
+        slew rate. ``None`` indicates no representative sequence.
     echo_spacing
-        Spacing of the echoes of the train, in seconds, as an EPI or FSE train
-        states it. ``None``: none stated.
+        Echo spacing in seconds, e.g. for EPI or FSE; ``None`` if unspecified.
     pixel_bandwidth
-        Receive bandwidth across one pixel of the readout field of view, in Hz.
-        ``None``: the console divides the bandwidth by the readout matrix.
+        Receiver bandwidth per pixel in the readout direction, in Hz.
+        With ``None``, the console divides bandwidth by readout matrix size.
     frame_time
-        Time of one frame of a scan of several, in seconds: the volume TR of a
-        time series, the frame of a cine. ``None``: none stated.
+        Frame duration in seconds (e.g. volume TR in a time series or cine
+        frame duration); ``None`` if unspecified.
     periods
-        The periods of the design a scanner may lengthen
-        (:class:`DesignPeriod`), each at most once by name.
+        Design periods that the scanner may lengthen (:class:`DesignPeriod`),
+        with distinct names.
 
     Notes
     -----
-    - Every control of ``rf_layout`` must be an entry of
-      :attr:`SequencePlugin.protocol` whose value in ``protocol`` is positive,
-      and a ``grad_layout`` period whose control is the TR must be the TR of
-      ``protocol``, or the protocol is invalid.
-    - An empty ``grad_layout`` leaves the gradient heating to the check of the
-      stored design.
-    - The design service checks nerve stimulation and slew rate on ``sequence``
-      before the scan is designed and lowers the slew rate the protocol is
-      designed under where they exceed their limits, so that the console shows
-      what will play. Without ``sequence``, the slew rate is lowered only when
-      the generated design fails the check.
+    - Every RF layout control must correspond to an entry of
+      :attr:`SequencePlugin.protocol` with a positive resolved value. A
+      gradient layout period controlled by TR must equal the resolved TR.
+      Otherwise, the protocol is invalid.
+    - If the gradient layout is empty, the service estimates gradient heating
+      from the stored design.
+    - The design service checks PNS and slew rate on the representative sequence
+      before scan generation. If a limit is exceeded, it reduces the slew-rate
+      limit for sequence design, allowing the console to display the resulting
+      protocol. Without a representative sequence, this adjustment occurs only
+      if the generated design fails the check.
 
     Examples
     --------
@@ -237,58 +238,53 @@ def _name_key(key: UserKey) -> UserNameKey:
 
 
 class SequencePlugin:
-    """A sequence function bound to the entries of the scanner protocol.
+    """Sequence plugin binding scanner protocol entries to a sequence function.
 
-    A subclass states :attr:`protocol`, the entries the operator edits, and
-    implements :meth:`~pulserver.design.SequencePlugin.generate`, which calls the
-    sequence function. It may override the hooks
-    :meth:`~pulserver.design.SequencePlugin.evaluate` and ``generate``, and does
+    A subclass declares the editable entries in :attr:`protocol` and implements
+    :meth:`~pulserver.design.SequencePlugin.generate` to construct the sequence.
+    It may override :meth:`~pulserver.design.SequencePlugin.evaluate` but must
     not override :meth:`~pulserver.design.SequencePlugin.validate` or
-    :meth:`~pulserver.design.SequencePlugin.design`. Entries a request omits keep
-    their ``default``.
+    :meth:`~pulserver.design.SequencePlugin.design`. Omitted request entries
+    retain their default values.
 
     Attributes
     ----------
     protocol : mapping
-        The entries the operator edits, by key: members of ``ProtocolKey``
-        that :class:`~pulserver.protocol.UIParam` collects. Empty by default.
+        Editable protocol entries by protocol key, as enumerated by
+        :class:`~pulserver.protocol.UIParam`; empty by default.
     options : dict
-        The value of each option the plugin was loaded with, by name.
+        Plugin option values used at instantiation, by name.
     strict_limits : bool
-        Whether a design that exceeds a limit is refused as designed;
+        Whether to reject a design exceeding a limit without adjustment;
         ``False`` by default.
     enable_pmc : bool
-        Whether the sequence follows prospective motion correction: on a site
-        that follows head poses, it is designed for every rotation.
+        Whether prospective motion correction requires design limits valid
+        for arbitrary rotations on a site that follows head poses.
 
     Raises
     ------
     ValueError
-        When a subclass is defined with a ``protocol`` key the interpreter does
-        not know, which its parser would drop, with one of the prescription
-        entries, which pulserver applies itself, or with a user entry that is
-        not a ``Float`` or ``Int`` with a description, or with an entry that binds
-        an argument and states no ``default``.
+        When a subclass declares an unknown or reserved prescription key,
+        a user entry other than a ``Float`` or ``Int`` with a description, or
+        a bound entry without a default.
 
     Notes
     -----
-    - ``validate`` evaluates a request with ``evaluate``; ``design`` generates and
-      writes it with ``generate``.
-    - Times travel as integer microseconds and other floats to six significant
-      digits, the precision of a float32 parameter, so a reply stored in scanner
-      parameters and sent back evaluates to itself.
-    - A plain string naming a ``protocol`` entry is stored as its member. An entry
-      that binds an argument states its ``default``. A user entry (``UserKey``) is
-      a :class:`~pulserver.design.Float` or
-      :class:`~pulserver.design.Int` with a ``description``, which the
-      console shows as its name. A ``Int`` with ``reload`` is an option:
-      :meth:`protocol_entries` receives its value and returns the entries the
-      plugin lists with it.
-    - By default the design service lowers the slew rate a design exceeding the
-      nerve-stimulation or slew-rate limit is made under and designs it again. A
-      strict plugin's design is never adjusted, and each file it writes sets the
-      ``StrictLimits`` definition; a design whose sequence sets ``StrictLimits``
-      itself is held strictly too.
+    - ``validate`` invokes ``evaluate`` and ``design`` invokes ``generate``.
+    - Time values are exchanged as integer microseconds and other floats to
+      six significant digits, so a resolved protocol stored in float32 scanner
+      parameters is unchanged when evaluated again.
+    - String protocol keys are converted to their enumeration members.
+      A bound entry must specify its default. User entries (UserKey) use
+      :class:`~pulserver.design.Float` or :class:`~pulserver.design.Int` with
+      a console label in ``description``. An ``Int`` with ``reload=True``
+      defines an option: :meth:`protocol_entries` returns the protocol entries
+      for its value.
+    - By default, the design service reduces the slew-rate limit and redesigns
+      a sequence that exceeds the PNS or slew-rate limit. Strict plugins do
+      not permit this adjustment and set the Pulseq ``StrictLimits`` definition
+      in every sequence file. Sequences explicitly setting this definition
+      are also subject to strict limits.
 
     Examples
     --------
@@ -359,21 +355,21 @@ class SequencePlugin:
         self.protocol = keyed
 
     def protocol_entries(self, options: dict[str, int]) -> dict[ProtocolKey, Entry]:  # noqa: ARG002 -- the signature of the hook a subclass overrides
-        """Return the entries the plugin lists with the given options.
+        """Return the protocol entries for the supplied plugin options.
 
-        The hook a subclass overrides when an option adds, removes or changes
-        entries. The default returns :attr:`protocol`. The entries it returns
-        keep every option of :attr:`protocol`.
+        A subclass overrides this hook when options add, remove or change
+        protocol entries. By default it returns :attr:`protocol`. All declared
+        plugin options must remain in the returned mapping.
 
         Parameters
         ----------
         options : dict
-            The value of each option, by name.
+            Plugin option values by name.
 
         Returns
         -------
         dict
-            Entry by protocol key.
+            Entry definitions indexed by protocol key.
 
         Examples
         --------
@@ -401,17 +397,16 @@ class SequencePlugin:
         return dict(self.protocol)
 
     def listing(self) -> dict[ProtocolKey, Parameter]:
-        """Return the protocol with its schema, at the entries' defaults.
+        """Return the protocol schema and initial values.
 
-        The ``PRESCRIPTION`` entries of ``pulserver.protocol``
-        follow the declared ones, not editable in the UI: the offset at zero
-        (mm), the rotation at the identity.
+        The non-editable ``PRESCRIPTION`` entries from ``pulserver.protocol``
+        follow the declared entries, with zero field-of-view offset (mm)
+        and the identity rotation matrix.
 
         Returns
         -------
         dict
-            ``pulserver.protocol.Parameter`` by key, in the order the
-            interpreter lists them.
+            ``pulserver.protocol.Parameter`` by key, in console listing order.
 
         Examples
         --------
@@ -454,34 +449,33 @@ class SequencePlugin:
         return listing
 
     def evaluate(self, system: pp.Opts, protocol: Protocol) -> Evaluation | None:  # noqa: ARG002 -- the signature of the hook a subclass overrides
-        """Evaluate a requested protocol, or refuse it by raising.
+        """Evaluate a requested protocol or raise an exception if infeasible.
 
-        The hook a subclass overrides to check a protocol and to state what the
-        console shows with it. Returning ``None`` is returning
-        ``Evaluation(protocol)``. An exception makes the protocol invalid, as
-        :meth:`~pulserver.design.SequencePlugin.validate` describes. The default
-        accepts the protocol unchanged with no scan time estimate, and does not call
-        the sequence function.
+        A subclass overrides this hook to evaluate a requested protocol and
+        supply the figures displayed at the console. Returning ``None`` is
+        equivalent to ``Evaluation(protocol)``. Exception handling is defined
+        by :meth:`~pulserver.design.SequencePlugin.validate`. The default accepts
+        the protocol unchanged, without estimating scan time or generating a sequence.
 
         Parameters
         ----------
         system : pypulseqpp.Opts
-            The scanner limits the sequence is designed under.
-        protocol : Protocol
-            The requested protocol, in the units of the sequence function's arguments.
+            Scanner limits used for sequence design.
+        protocol : pulserver.design.Protocol
+            Requested protocol in sequence-function units.
 
         Returns
         -------
-        Evaluation or None
-            The protocol to show back, the scan time and a note.
+        pulserver.design.Evaluation or None
+            Resolved protocol, scan duration and status message.
 
         Notes
         -----
-        - A console waits for each evaluation, so an override is a simplified design:
-          it states the scan time exactly, an upper bound of the RF and a repetition
-          whose gradients stand for the scan's, and leaves to
-          :meth:`~pulserver.design.SequencePlugin.generate` what takes a solve, an
-          optimization or the whole scan.
+        - Evaluation is required at each console edit. An override implements a
+          representative design that provides exact scan duration, an upper bound
+          on RF load and a representative gradient repetition. Calculations
+          requiring a solve, optimization or the complete scan belong in
+          :meth:`~pulserver.design.SequencePlugin.generate`.
 
         Examples
         --------
@@ -508,23 +502,24 @@ class SequencePlugin:
     def generate(
         self, system: pp.Opts, protocol: Protocol
     ) -> pp.Sequence | list[pp.Sequence]:
-        """Return what :meth:`~pulserver.design.SequencePlugin.design` writes for a protocol.
+        """Generate a sequence or sequence chain for a requested protocol.
 
-        The hook a subclass implements to build the sequence, typically one
-        call of a sequence function with ``protocol.arguments``.
+        A subclass implements this hook, typically by invoking its sequence
+        function with ``protocol.arguments``. The result is written by
+        :meth:`~pulserver.design.SequencePlugin.design`.
 
         Parameters
         ----------
         system : pypulseqpp.Opts
-            The scanner limits the sequence is designed under.
-        protocol : Protocol
-            The requested protocol, in the units of the sequence function's arguments.
+            Scanner limits used for sequence design.
+        protocol : pulserver.design.Protocol
+            Requested protocol in sequence-function units.
 
         Returns
         -------
         pypulseqpp.Sequence or list of pypulseqpp.Sequence
-            A sequence, or a chain of them, prescans first and the main
-            sequence last.
+            Single sequence or sequence chain, with prescans first and the
+            main sequence last.
 
         Examples
         --------
@@ -554,53 +549,53 @@ class SequencePlugin:
         request: Mapping[ProtocolKey, Any],
         exam: Path | str | None = None,
     ) -> Validation:
-        """Return the validation of a request, as the wire carries it.
+        """Evaluate a requested protocol and return the wire-format result.
 
-        The request is in wire values, completed with the initial values of the
-        entries it omits. It is converted to a :class:`Protocol`, its prescription
-        rotation is checked to be orthonormal, and
-        :meth:`~pulserver.design.SequencePlugin.evaluate` runs; nothing is generated.
-        ``exam``, the directory of the current exam's cache, is passed to ``evaluate``
-        as its ``exam`` argument where it takes one, and read with :func:`load_exam`.
+        Omitted request entries retain their initial values. The wire values
+        are converted to a :class:`Protocol`, the prescription rotation is
+        checked for orthonormality, and
+        :meth:`~pulserver.design.SequencePlugin.evaluate` is invoked. The complete
+        sequence is not generated. If the hook accepts ``exam``, the cache
+        directory is supplied for opening with :func:`load_exam`.
 
         Parameters
         ----------
         system : pypulseqpp.Opts
-            The scanner limits the sequence is designed under.
+            Scanner limits used for sequence design.
         request : Mapping[``ProtocolKey``, Any]
-            Wire values by key; keys it omits keep their initial values.
+            Requested wire values by key; omitted keys retain initial values.
         exam : Path or str, default=None
-            Directory of the current exam's cache.
+            Directory of the current exam cache.
 
         Returns
         -------
         ``Validation``
-            The evaluated protocol in wire values, scan time, note and
-            layouts where valid; the request and the reason where not.
+            Resolved protocol in wire units, scan time, status and layouts if
+            valid; the request and diagnostic otherwise.
 
         Raises
         ------
         ValueError
-            If the declared entries are inconsistent with the sequence function, as
-            :meth:`listing` reports; this is a defect of the plugin and not of
-            the request.
+            If the declared protocol entries are inconsistent with the sequence
+            function, as reported by :meth:`listing`; this indicates a plugin defect.
 
         Notes
         -----
-        - A valid reply carries the evaluated protocol, the duration of the evaluation
-          times the protocol's averages (``nex``), ``None`` where it is ``0.0``, its
-          note, its RF layout, ``None`` where it states none or plays no RF, and its
-          gradient layout, ``None`` where it states none.
-        - An exception raised by any of these steps makes the reply invalid, carrying
-          the request, and is logged with its traceback.
-        - A control of the RF layout that is not an entry of :attr:`protocol`, or whose
-          value in the evaluated protocol is not positive, is a ``ValueError`` naming
-          it, and so is a period of the gradient layout that follows a TR
-          :attr:`protocol` does not declare or is not the evaluated TR.
-        - ``ValueError`` and ``AssertionError``, which pypulseqpp and PyPulseq raise
-          for a protocol they cannot realize, are logged at WARNING and the message is
-          the reply's ``info``. Any other exception is logged at ERROR, and the
-          ``info`` is ``"<ExceptionType> in <Plugin>.evaluate"``.
+        - The valid reply includes the evaluated protocol, scan duration multiplied
+          by the number of averages (``nex``), status message and RF and gradient
+          layouts. An unknown duration (``0.0``) is represented by ``None``; an
+          omitted RF or gradient layout is also represented by ``None``, as is the
+          RF layout when no RF is played.
+        - Exceptions during protocol evaluation produce an invalid reply with the
+          requested values and are logged with their traceback.
+        - An RF layout control must be a declared protocol entry with positive
+          resolved value. A gradient layout period following TR requires a declared
+          TR and must equal the evaluated TR. Each violation raises a
+          ``ValueError`` identifying the offending quantity.
+        - ``ValueError`` and ``AssertionError``, including infeasibility errors from
+          pypulseqpp and PyPulseq, are logged at WARNING; the reply's ``info``
+          contains the exception message. Other exceptions are logged at ERROR
+          and reported as ``"<ExceptionType> in <Plugin>.evaluate"``.
 
         Examples
         --------
@@ -630,49 +625,49 @@ class SequencePlugin:
         directory: Path | str,
         exam: Path | str | None = None,
     ) -> tuple[Validation, list[str]]:
-        """Write the sequence of a request into ``directory`` as signed binary Pulseq.
+        """Generate a requested sequence and write signed binary Pulseq files.
 
-        The request is evaluated as in :meth:`~pulserver.design.SequencePlugin.validate`,
-        :meth:`~pulserver.design.SequencePlugin.generate` builds the sequence of the
-        requested protocol, and each sequence is written into ``directory``, which
-        must exist. The request is designed as it stands, so a design that is a
-        function of the evaluated protocol is made from ``validate(...).values``.
-        ``exam`` is passed to ``evaluate`` and ``generate`` as ``validate`` passes it.
+        The request is evaluated as in
+        :meth:`~pulserver.design.SequencePlugin.validate`, then
+        :meth:`~pulserver.design.SequencePlugin.generate` constructs the sequence
+        from the requested protocol. To generate from resolved values, pass
+        ``validate(...).values`` as the request. The output directory must exist.
+        The exam cache directory is supplied to hooks that accept ``exam``.
 
         Parameters
         ----------
         system : pypulseqpp.Opts
-            The scanner limits the sequence is designed under.
+            Scanner limits used for sequence design.
         request : Mapping[``ProtocolKey``, Any]
-            Wire values by key, as :meth:`~pulserver.design.SequencePlugin.validate` takes them.
+            Wire values by key, as accepted by :meth:`~pulserver.design.SequencePlugin.validate`.
         directory : Path or str
-            Existing directory the files are written into.
+            Existing output directory.
         exam : Path or str, default=None
-            Directory of the current exam's cache.
+            Directory of the current exam cache.
 
         Returns
         -------
         ``Validation``
-            As :meth:`~pulserver.design.SequencePlugin.validate` returns it.
+            Protocol evaluation result, as returned by :meth:`~pulserver.design.SequencePlugin.validate`.
         list of str
-            Written paths in play order, prescans first; empty for an invalid
-            request, for which nothing is written.
+            Written file paths in acquisition order, prescans first; empty for
+            an invalid protocol (no files are written).
 
         Raises
         ------
         TypeError
-            If :meth:`~pulserver.design.SequencePlugin.generate` returns neither a sequence nor a list of them.
+            If :meth:`~pulserver.design.SequencePlugin.generate` returns neither a sequence nor a list of sequences.
 
         Notes
         -----
-        - The main sequence, the last of a chain, is played as many times as the
-          protocol's averages (``nex``) ask, written into its block table after it is
-          deduplicated (:meth:`pypulseqpp.Sequence.expand_repeats`), each repetition
-          past the first numbered by ``AVG``; one average writes it as designed.
-        - The first file is ``sequence.seq``. Each later file of a chain is
-          ``sequence_prescan<n>.seq``, ``n`` counting from 2, or ``sequence_main.seq``
-          for the last, and each file names the next as its ``NextSequence``
-          definition, so the chain is one scan.
+        - The main sequence, last in the chain, is repeated according to
+          ``nex``. :meth:`pypulseqpp.Sequence.expand_repeats` expands the
+          deduplicated block table and labels each repetition after the first
+          with ``AVG``. One average requires no expansion.
+        - The initial sequence file is ``sequence.seq``. Subsequent prescans
+          are named ``sequence_prescan<n>.seq`` with numbering starting at 2,
+          and the last file is ``sequence_main.seq``. The ``NextSequence``
+          definition in each preceding file links the chain into one scan.
 
         Examples
         --------
@@ -829,23 +824,22 @@ def _hook(
 
 
 def load_exam(exam: Path | str) -> MutableMapping[Hashable, Any]:
-    """Return the cache of the exam whose directory a design hook was given.
+    """Open the current exam cache from a design hook.
 
-    The values the exam's reconstructions stored, such as ``b0_map``,
-    ``b1_map`` and ``coil_sensitivities``, as a
-    :class:`~pulserver.recon.ExamCache` over ``exam``. A key no
-    reconstruction stored raises ``KeyError``. The values are those of the
-    series that measured them, on their own grid.
+    The :class:`~pulserver.recon.ExamCache` provides values stored by
+    reconstruction plugins, such as ``b0_map``, ``b1_map`` and
+    ``coil_sensitivities``. Retrieved values retain the grid of the series
+    from which they were measured. A missing key raises ``KeyError``.
 
     Parameters
     ----------
     exam : Path or str
-        Directory of the exam's cache.
+        Directory of the exam cache.
 
     Returns
     -------
     MutableMapping
-        The cache; reads and writes go to ``exam``.
+        Cache mapping; reads and writes access ``exam``.
 
     Examples
     --------
@@ -991,31 +985,30 @@ def _write(
 def load_sequence_plugin(
     path: Path, options: Mapping[str, Any] | None = None
 ) -> SequencePlugin:
-    """Import a plugin file and instantiate the one SequencePlugin it defines.
+    """Import a plugin file and instantiate its unique SequencePlugin subclass.
 
     The module is registered as ``pulserver_plugin_<file stem>``; loading
-    another file with the same stem replaces it. The plugin is instantiated at
-    ``options``, its option values by name (``SequencePlugin.options``),
-    the defaults of its options for those left out.
+    another file with the same stem replaces the registered module. The
+    instance receives the requested option values by name, accessible via
+    ``SequencePlugin.options``. Unspecified options retain their defaults.
 
     Parameters
     ----------
     path : Path
-        The plugin file.
+        Plugin file.
     options : Mapping[str, int], default=None
-        Option values by name.
+        Plugin option values by name.
 
     Returns
     -------
-    SequencePlugin
-        An instance of the plugin class the file defines.
+    pulserver.design.SequencePlugin
+        Instance of the subclass defined in the file.
 
     Raises
     ------
     ValueError
-        If the file defines no SequencePlugin subclass, or more than one; or
-        if ``options`` names an option the plugin does not declare, or gives
-        one a value it does not take.
+        If the file defines zero or multiple SequencePlugin subclasses,
+        or an option name or value is not declared by the plugin.
 
     Examples
     --------

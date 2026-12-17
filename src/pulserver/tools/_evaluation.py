@@ -139,58 +139,55 @@ def heaviest_encoding(
     units_from: tuple[pp.Sequence, ...] = (),
     key: str | None = None,
 ) -> pp.Sequence:
-    """Return a copy of ``repetition`` with its phase encodes rescaled to those of the heaviest train of ``views``.
+    """Construct a copy of a train with the highest-energy phase encodings.
 
-    ``repetition`` is one train of the scan as its sequence function designs it,
-    the ``k``-th ADC block reading the ``k``-th echo of a train. The heaviest
-    train is the one of most phase-encoding gradient energy: each axis' unit
-    encode energy times the sum of its squared encodes; ``views`` returns the
-    views of every train of the scan. The rescaled train is a new sequence, of
-    the timing and RF of ``repetition``, which is left as designed.
+    A train contains one ADC block per echo. For each train from ``views``,
+    the phase-encoding gradient energy is the sum, over both encoding axes,
+    of the unit gradient energy multiplied by the sum of squared normalized
+    encodings. Rescale the designed train to the encodings maximizing this
+    quantity without changing its timing or RF.
 
     Parameters
     ----------
     repetition : pypulseqpp.Sequence
-        One train as designed, one ADC block per echo.
+        Designed train with one ADC block per echo.
     views : callable
-        Returns the views of every train of the scan, one list per train.
+        Returns all scan views, one list per train.
     n_y, n_z : int
-        Matrix along the two phase-encoding axes; the encodes are normalized
-        to ``[-1, 1)`` about ``n // 2``.
+        Matrix sizes of the two phase-encoding axes; encodings are normalized
+        to ``[-1, 1)`` relative to ``n // 2``.
     encodes : tuple of int
-        Block offsets from each ADC block at which a phase encode plays.
+        Block offsets relative to each ADC block containing phase encoding.
     units_from : tuple of pypulseqpp.Sequence, default=()
-        Further designs of the same sequence function whose ``LIN`` and
-        ``PAR`` labels let more shapes of encode be read.
+        Additional designs of the same sequence function; their ``LIN`` and
+        ``PAR`` labels identify further encoding gradient shapes.
     key : str, default=None
-        What the trains depend on, under which a warm design server keeps the
-        heaviest one; ``None`` keeps nothing.
+        Warm-server cache key covering all train dependencies. ``None``
+        disables caching.
 
     Returns
     -------
     pypulseqpp.Sequence
-        The rescaled train, with the definitions of ``repetition``.
+        Rescaled train with the original sequence definitions.
 
     Raises
     ------
     ValueError
-        If a train holds more views than ``repetition`` has echoes.
+        If a train has more views than the designed train has echoes.
 
     Notes
     -----
-    - A view ``(line, partition)`` encodes ``ky = (line - n_y // 2) / (n_y / 2)``
-      and ``kz`` alike; ``None`` encodes the centre.
-    - The y and z gradients of the blocks at ``encodes``, offsets from each ADC
-      block, are read as that echo's encodes: an event is one where events of its
-      shape at that offset play in the echoes read on ``repetition`` and
-      ``units_from`` (designs of the same sequence function whose echoes carry
-      their views as ``LIN`` and ``PAR``), most of them at one amplitude per unit
-      encode, and it plays that amplitude or none. An event of a shape read only
-      on the other side of the ADC, the rewinder of the last echo, takes that unit
-      negated. Every other gradient is kept as designed.
-    - Under a warm design server the heaviest train and the unit energies are kept
-      for the calls after this one under ``key``, which names what the trains
-      depend on.
+    - For a view ``(line, partition)``, the normalized encoding is
+      ``ky = (line - n_y // 2) / (n_y / 2)``, with the analogous expression
+      for ``kz``. A ``None`` view represents the centre of k-space.
+    - Identify phase-encoding gradients on y and z at the specified block
+      offsets using matching gradient shapes and the ``LIN`` and ``PAR`` labels
+      in ``repetition`` and ``units_from``. Matching gradients have consistent
+      amplitude per unit encoding, or zero amplitude. A matching shape on
+      the opposite side of the ADC (e.g. the last echo's rewinder) uses the
+      negated unit gradient. All other gradients are unchanged.
+    - The warm server caches the highest-energy train using ``key`` together
+      with the unit gradient energies.
 
     Examples
     --------
@@ -387,24 +384,24 @@ def _block_events(block, replaced: dict[str, Any]) -> list[Any]:
 
 
 def dummy_count(args: dict[str, Any], repetition_s: float) -> int:
-    """Return the dummy repetitions the sequence function plays before acquiring.
+    """Return the number of dummy repetitions preceding data acquisition.
 
-    Its ``n_dummy``, or where that is ``None`` as many as bring its steady
-    state within 1 % at a repetition every ``repetition_s``
-    (:func:`pypulseqpp.sequences.steady_state_dummies`), at its flip angle or,
-    without one, a spin echo's 90 degrees.
+    Uses ``n_dummy`` if specified. If ``None``, calculates the number that
+    approaches steady state within 1% at the specified repetition time and
+    flip angle (90 degrees for a spin echo if omitted), using
+    :func:`pypulseqpp.sequences.steady_state_dummies`.
 
     Parameters
     ----------
     args : dict
-        The arguments of the full design: ``n_dummy`` and ``flip_angle_deg``.
+        Sequence-function arguments including ``n_dummy`` and ``flip_angle_deg``.
     repetition_s : float
-        The repetition time in seconds.
+        Repetition time in seconds.
 
     Returns
     -------
     int
-        The number of dummy repetitions.
+        Number of dummy repetitions.
 
     Examples
     --------

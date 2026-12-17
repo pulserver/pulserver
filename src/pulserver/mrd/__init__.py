@@ -1,4 +1,4 @@
-"""MRD acquisitions, header entries and images, as reconstruction plugins read them."""
+"""MRD acquisitions, encoding spaces and metadata for reconstruction plugins."""
 
 from ._acquisitions import AcquisitionBucket, AcquisitionFlag
 from ._header import EncodingSpace

@@ -12,10 +12,10 @@ import numpy as np
 class Girf:
     """A gradient impulse response function per physical axis.
 
-    The gradient played along a physical axis is the one the cache asks for
-    convolved with that axis's impulse response, so the moment is too. The
-    sum of each column of ``impulse`` times ``dt_s`` is the axis's gain at zero
-    frequency.
+    The realized gradient and its time integral along each physical axis are obtained by
+    convolution of the nominal gradient or moment with its impulse response. The
+    zero-frequency gain for each axis is the corresponding column sum of ``impulse``
+    multiplied by ``dt_s``.
 
     Parameters
     ----------
@@ -56,7 +56,7 @@ class Girf:
     def delay_lowpass(
         cls, delay_s: float, time_constant_s: float, dt_s: float = 1e-6
     ) -> Girf:
-        """Return a delay followed by a first-order low pass, alike on every axis, of unit gain at zero frequency.
+        """Return identical delayed first-order low-pass responses for all axes, with unit zero-frequency gain.
 
         Parameters
         ----------
@@ -92,7 +92,7 @@ class Girf:
         return cls(np.repeat(taps[:, None] / dt_s, 3, axis=1), dt_s)
 
     def filtered(self, moment, starts_us: np.ndarray, times_us: np.ndarray):
-        """Return the moment the response plays by ``times_us``, from ``moment(block, since_us)`` of the gradients asked for, ``(n, 3)`` along the physical axes.
+        """Return the impulse-response-filtered gradient moment at ``times_us``, with shape ``(n, 3)`` along the physical axes.
 
         Parameters
         ----------
