@@ -106,41 +106,42 @@ def _width(space: EncodingSpace, acquisition: Any, samples: int) -> int:
 
 
 class ReconBuffer:
-    """K-space of one encoding space, filled one acquisition at a time.
+    """K-space buffer for incremental placement of acquisitions in one encoding space.
 
-    Along the readout of a Cartesian space, the samples of an acquisition from
-    ``discard_pre`` to ``number_of_samples - discard_post`` are placed so that its
-    echo, ``center_sample``, lies at sample ``samples // 2`` of the buffer. The
-    axes are those of ``space``: its counters that vary and were asked for, then
-    the encoded axes.
+    For a Cartesian encoding, the acquisition samples from ``discard_pre`` to
+    ``number_of_samples - discard_post`` are placed with ``center_sample`` at buffer index
+    ``samples // 2``. The layout uses the varying counter axes selected in ``space``,
+    followed by the encoded axes.
 
     Parameters
     ----------
     space : EncodingSpace
         Encoding space to lay out.
     coils : int, default=None
-        Channels to allocate; ``space.coils`` when not given. Fewer than the
-        header declares is valid, for data compressed before placement.
+        Number of channels; defaults to ``space.coils``. Fewer channels are allowed for
+        coil-compressed data.
     samples : int, default=None
         Samples to allocate along the readout; ``space.readout`` when not given.
     crop : Mapping[str, tuple[int, int]], default=None
-        ``{axis: (first, stop)}`` for ``phase_encode`` and ``partition``: the
-        grid positions held; the whole axis where not named.
+        Retained grid intervals ``{axis: (first, stop)}`` for ``phase_encode`` and
+        ``partition``; other axes remain uncropped.
     dtype : numpy.dtype, default=np.complex64
         Complex dtype of :attr:`~pulserver.recon.ReconBuffer.kspace`.
     compact : bool, default=False
-        Hold each placed readout on its own instead of on the grid, for
-        k-space sampling a small part of it. ``headers`` holds headers only.
+        Store sparse readouts separately instead of on the full grid; retain only
+        acquisition headers in ``headers``.
 
     Attributes
     ----------
     kspace : ndarray
-        Shaped as :attr:`~pulserver.recon.ReconBuffer.axes` names.
+        K-space on the grid, with dimensions ordered as
+        :attr:`~pulserver.recon.ReconBuffer.axes`.
     mask : ndarray
-        Boolean, :attr:`~pulserver.recon.ReconBuffer.kspace` without the coil axis: samples that were placed.
+        Boolean sampling mask, with the shape of
+        :attr:`~pulserver.recon.ReconBuffer.kspace` excluding the coil axis.
     origin : dict[str, int]
-        Position on the space's grid of the first entry of each placement axis
-        of :attr:`~pulserver.recon.ReconBuffer.axes`; 0 along an axis that is not cropped.
+        First grid index retained along each placement axis
+        (:attr:`~pulserver.recon.ReconBuffer.axes`); 0 for uncropped axes.
     readout : tuple of int or None
         First and last sample of the readout axis placed, inclusive; ``None``
         until an acquisition is placed. The samples outside it are zero fill.
@@ -158,12 +159,11 @@ class ReconBuffer:
 
     Notes
     -----
-    - Along an encoded axis of a Cartesian space, a counter is placed at
-      ``counter - center + extent // 2``, ``center`` being the counter of the
-      k-space centre the header's limits state, so the centre line lies at
-      ``extent // 2`` whatever the counters start at.
-    - A non-Cartesian space places a readout right-aligned and a counter as it
-      is.
+    - On a Cartesian encoded axis, placement index is ``counter - center + extent // 2``,
+      where ``center`` is specified by the MRD encoding limits. The k-space centre is
+      therefore at grid index ``extent // 2`` regardless of the counter range.
+    - In non-Cartesian encodings, readouts are right-aligned and counters are used without
+      an offset.
 
     Examples
     --------
@@ -230,7 +230,7 @@ class ReconBuffer:
 
     @property
     def kspace(self) -> Any:
-        """K-space on the grid, shaped as :attr:`~pulserver.recon.ReconBuffer.axes` names."""
+        """K-space on the grid, with dimensions ordered as :attr:`~pulserver.recon.ReconBuffer.axes`."""
         self._lay_out()
         return self._kspace
 
@@ -251,9 +251,10 @@ class ReconBuffer:
         self._trajectory = value
 
     def release(self) -> None:
-        """Free :attr:`~pulserver.recon.ReconBuffer.kspace` and :attr:`~pulserver.recon.ReconBuffer.trajectory`; ``mask``, the headers and the geometry stay.
+        """Release :attr:`~pulserver.recon.ReconBuffer.kspace` and :attr:`~pulserver.recon.ReconBuffer.trajectory`, retaining the mask, headers and geometry.
 
-        :attr:`~pulserver.recon.ReconBuffer.kspace` then reads as an empty array and :attr:`~pulserver.recon.ReconBuffer.trajectory` as ``None``.
+        Subsequent access to :attr:`~pulserver.recon.ReconBuffer.kspace` returns an empty
+        array and :attr:`~pulserver.recon.ReconBuffer.trajectory` returns ``None``.
 
         Examples
         --------
@@ -281,7 +282,7 @@ class ReconBuffer:
 
     @property
     def compact(self) -> bool:
-        """Whether the readouts are still held on their own, not yet laid out on the grid."""
+        """Whether readouts are stored separately and have not yet been placed on the grid."""
         return self._rows is not None
 
     def _lay_out(self) -> None:
@@ -304,7 +305,7 @@ class ReconBuffer:
                 self._rows[n] = (where, start, data, None)
 
     def readouts(self) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-        """Return the placed readouts without laying them out on the grid.
+        """Return the placed readouts without allocating the full grid.
 
         Returns
         -------
@@ -314,8 +315,8 @@ class ReconBuffer:
         mask : ndarray
             ``(lines, readout)``, the samples of each line that were placed.
         kspace : ndarray
-            ``(coils, lines, readout)``, zero where ``mask`` is false. A line
-            placed more than once holds its last placement.
+            ``(coils, lines, readout)``, zero at unsampled positions. Repeated placements
+            retain the last readout.
 
         Examples
         --------
@@ -361,19 +362,19 @@ class ReconBuffer:
     def extents(self) -> dict[str, int]:
         """Extent of each axis of :attr:`~pulserver.recon.ReconBuffer.kspace`, by name.
 
-        Axes that do not vary are absent, so ``extents.get("slice", 1)`` answers for
-        any scan.
+        Singleton counter axes are omitted; ``extents.get("slice", 1)`` returns the slice
+        extent for any scan.
         """
         shape = self._shape if self.compact else self._kspace.shape
         return dict(zip(self.axes, shape, strict=True))
 
     @property
     def image_shape(self) -> tuple[int, ...]:
-        """Image matrix the header prescribes; see :attr:`~pulserver.mrd.EncodingSpace.recon_matrix`."""
+        """Reconstruction matrix specified by :attr:`~pulserver.mrd.EncodingSpace.recon_matrix`."""
         return self.space.recon_matrix
 
     def position(self, acquisition: Any) -> tuple[int, ...]:
-        """Index along each placement axis of :attr:`~pulserver.recon.ReconBuffer.kspace` this acquisition fills.
+        """Return an acquisition's index along each placement axis of :attr:`~pulserver.recon.ReconBuffer.kspace`.
 
         Parameters
         ----------
@@ -389,9 +390,8 @@ class ReconBuffer:
         Raises
         ------
         ValueError
-            If a counter, placed about the limits' centre, lies outside what the
-            header laid this space out for, or outside the part of the grid a
-            cropped buffer holds.
+            If a centred counter maps outside the encoding space or outside the retained
+            region of a cropped buffer.
 
         Examples
         --------
@@ -427,11 +427,11 @@ class ReconBuffer:
         return where
 
     def add(self, acquisition: Any, data: Any = None) -> None:
-        """Place one acquisition where its counters and echo say it belongs.
+        """Place one acquisition using its encoding counters and echo index.
 
-        Also records its trajectory, and ``center_sample`` and dwell when not yet
-        known. A readout placed where one already is replaces it, with a warning
-        the first time: the sequence labels neither apart.
+        Store the trajectory and initialize ``center_sample`` and dwell time if
+        unspecified. An acquisition replaces any previously placed readout at the same
+        indices; the first such collision generates a warning.
 
         Parameters
         ----------
@@ -583,8 +583,8 @@ class ReconBuffer:
     def select(self, **where: int) -> tuple[Any, Any]:
         """Return the ``(kspace, mask)`` at one position along named axes.
 
-        An axis this space does not vary is accepted at index 0, its only position,
-        so ``select(slice=i)`` works whether or not the scan has slices.
+        A singleton encoding axis accepts index 0 even when it is absent from the buffer.
+        Thus ``select(slice=0)`` also works if no slice axis is allocated.
 
         Parameters
         ----------
@@ -629,14 +629,12 @@ class ReconBuffer:
 
     @property
     def reference(self) -> Any:
-        """The placed acquisition nearest the k-space centre, ``None`` while none is placed.
+        """Acquisition nearest the k-space centre, or ``None`` for an empty buffer.
 
-        Nearness is the Euclidean distance, in positions on the grid of the
-        space, from ``extent // 2``, where the buffer places the k-space centre,
-        along ``phase_encode`` and, where the space has more than one partition,
-        ``partition``; the first placed of acquisitions at the same distance is
-        returned. A :class:`~pulserver.recon.ReconResult` takes the geometry of
-        the image from this acquisition unless it names another.
+        Distance is Euclidean in grid-index units, relative to ``extent // 2`` along
+        ``phase_encode`` and (for volumes) ``partition``. Ties select the earliest placed
+        acquisition. A :class:`~pulserver.recon.ReconResult` uses this acquisition's image
+        geometry unless an explicit reference is supplied.
         """
         return nearest_to_centre(self.space, self.headers)
 
@@ -652,15 +650,15 @@ class ReconBuffer:
         return (np.arange(samples) - self.center_sample) * self.sample_time
 
     def grid_trajectory(self) -> Any:
-        """Return the trajectory in grid units, laid out as ``bartorch.linop.NUFFT`` takes it.
+        """Return the trajectory in grid units and ``bartorch.linop.NUFFT`` axis order.
 
-        ``(*placement, readout, 3)``: the placement axes of ``mask``, the
-        samples, then kx, ky and kz, each k in 1/m, as the proxy's enrichment
-        writes it, times the reconstructed field of view along its axis, so
-        that an ``N``-point image matrix spans ``[-N/2, N/2)``. Axes the
-        acquisitions do not carry are 0. The phase-encoding axis is the last
-        placement axis, so this is ``(*encoding, shots, samples, 3)`` against
-        :attr:`~pulserver.recon.ReconBuffer.kspace` as ``(coils, *encoding, shots, samples)``.
+        The shape is ``(*placement, readout, 3)``, ordered as the mask placement axes,
+        sample index, then kx, ky and kz. Coordinates supplied by MRD enrichment in 1/m
+        are multiplied by the reconstructed field of view along each axis (an N-point grid
+        spans ``[-N/2, N/2)``); absent components are zero. With phase encoding as the
+        final placement axis, the trajectory is ``(*encoding, shots, samples, 3)`` and
+        :attr:`~pulserver.recon.ReconBuffer.kspace` is ``(coils, *encoding, shots,
+        samples)``.
 
         Returns
         -------
@@ -776,43 +774,39 @@ class ReconBuffer:
 
 @dataclass(eq=False)
 class ReconData:
-    """The readouts of one reconstruction unit, as :meth:`ReconPlugin.recon` receives them.
+    """Readouts of one reconstruction unit passed to :meth:`ReconPlugin.recon`.
 
-    A unit is the set of readouts of one branch and encoding space that share
-    every image counter not listed in the plugin's ``axes``; the plugin documents
-    how a unit is closed. A unit is allocated on its first readout and released
-    once :meth:`ReconPlugin.recon` has returned.
+    A unit comprises readouts of one branch and encoding space, with equal image counters
+    except those in the plugin's ``axes`` or ``merge``. It is allocated at the first
+    readout and released after :meth:`ReconPlugin.recon` returns.
 
     Attributes
     ----------
     branch : str
         The branch the unit belongs to.
     data : ReconBuffer or None
-        K-space of the imaging readouts, with the unit's ``axes`` along the
-        header's encoded axes.
+        Imaging k-space, with the unit's ``axes`` and the MRD encoded axes.
     ref : ReconBuffer or None
-        K-space of the calibration readouts, as ``data`` but cropped to the
-        lines covered (``ReconBuffer.origin``); ``None`` if none.
+        Calibration k-space cropped to acquired lines (``ReconBuffer.origin``); ``None``
+        if absent.
     counters : dict[str, int]
         The unit's image counters not listed in ``axes``, by MRD name.
     waveforms : tuple
-        The waveforms received since the previous close; units that close
-        together share them.
+        Waveforms received since the previous unit closed; shared by units closing
+        simultaneously.
     acquisitions : list
-        Every readout the unit received, as received and in arrival order,
-        whichever buffer it was placed in.
+        All acquisitions in their original form and arrival order, irrespective of buffer
+        assignment.
 
     Notes
     -----
-    - ``data`` is ``None`` when the unit placed no imaging readout: the plugin is
-      not ``buffered``, the header describes no encoding space, or every readout
-      was calibration only.
+    - ``data`` is ``None`` when no imaging acquisition was placed (buffering disabled, no
+      encoding space specified, or calibration-only data).
     - A readout flagged as calibration and imaging is in ``data`` and ``ref``; one
       flagged as calibration only is in ``ref`` alone; a phase-correction readout
       is in neither.
-    - ``acquisitions`` is all a plugin that is not ``buffered`` is given; a
-      ``compact`` unit of a non-Cartesian space lists headers alone
-      (``ismrmrd.AcquisitionHeader``).
+    - Unbuffered plugins use ``acquisitions`` alone. Compact non-Cartesian units retain
+      only acquisition headers (``ismrmrd.AcquisitionHeader``).
 
     Examples
     --------

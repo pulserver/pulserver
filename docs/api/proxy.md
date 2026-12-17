@@ -1,15 +1,16 @@
 # Reconstruction proxy
 
-The reconstruction service: it receives each series, enriches it from its
-design, and runs it on a worker.
+The reconstruction proxy receives MRD series, enriches their metadata using
+the associated designs, and dispatches them to reconstruction workers or
+servers.
 
 ```{eval-rst}
 .. currentmodule:: pulserver.proxy
 ```
 
-The commands and options are in {doc}`../user-guide/running`; routing, slots
-and the queue in {doc}`../explanations/reconstruction-session`; enrichment in
-{doc}`../explanations/raw-data`; and the messages and fields of a series in
+Command syntax and options are described in {doc}`../user-guide/running`,
+routing and worker allocation in {doc}`../explanations/reconstruction-session`,
+MRD enrichment in {doc}`../explanations/raw-data`, and the wire protocol in
 {doc}`../technical-reference/reconstruction-client`.
 
 ## Reconstruction of a series
@@ -17,21 +18,21 @@ and the queue in {doc}`../explanations/reconstruction-session`; enrichment in
 | Object | Description |
 | --- | --- |
 | {obj}`~pulserver.proxy.ReconProxy` | TCP MRD server enriching each series and routing it to a reconstruction worker or server. |
-| {obj}`~pulserver.proxy.ReconServer` | TCP MRD server reconstructing each series with the plugin its config names. |
-| {obj}`~pulserver.proxy.DicomReceiver` | DICOM storage service the images of a series whose client has gone are stored to. |
-| {obj}`~pulserver.proxy.LocalReconstruction` | Each series checked, enriched and reconstructed in the calling process, as the proxy's workers do, for a host that starts no processes. |
+| {obj}`~pulserver.proxy.ReconServer` | TCP MRD server that reconstructs each series using the plugin specified in its configuration. |
+| {obj}`~pulserver.proxy.DicomReceiver` | DICOM storage service for reconstructed images when the originating reconstruction client is no longer connected. |
+| {obj}`~pulserver.proxy.LocalReconstruction` | Series verification, enrichment and reconstruction in the calling process, without launching separate worker processes. |
 
 ## Designs
 
 | Object | Description |
 | --- | --- |
-| {obj}`~pulserver.proxy.Design` | A stored design as the reconstruction side reads it. |
-| {obj}`~pulserver.proxy.DesignIntake` | HTTP endpoint receiving pushed designs into the store the proxy reads. |
+| {obj}`~pulserver.proxy.Design` | Stored design loaded for reconstruction. |
+| {obj}`~pulserver.proxy.DesignIntake` | HTTP endpoint for receiving designs into the reconstruction proxy's design store. |
 
 ## Enrichment
 
 | Object | Description |
 | --- | --- |
-| {obj}`~pulserver.proxy.SequenceTable` | The readouts of a sequence chain as MRD describes them, in play order. |
+| {obj}`~pulserver.proxy.SequenceTable` | Readout metadata of a Pulseq sequence chain in execution order, expressed using MRD conventions. |
 | {obj}`~pulserver.proxy.enrich_header` | Describe the table's encoding spaces and sequence parameters in an MRD header. |
 | {obj}`~pulserver.proxy.enrich_acquisition` | Apply one row of the table to an acquisition, in place. |

@@ -133,25 +133,25 @@ class TableSpace:
 
 @dataclass(frozen=True, eq=False)
 class SequenceTable:
-    """The readouts of a sequence chain as MRD describes them, in play order.
+    """MRD readout metadata for a sequence chain, in acquisition order.
 
-    k-space is not tabulated: :meth:`readout_k` integrates a readout's when
-    asked, through the ``ReadoutTable`` of its chain file. A counter no file of
-    the chain writes is absent from ``counters`` and 0 on every readout.
+    Trajectories are computed on demand by :meth:`readout_k` using each subsequence's
+    ``ReadoutTable``. Counters omitted by every subsequence are absent from ``counters``
+    and zero for all readouts.
 
     Attributes
     ----------
     counters : dict[str, ndarray]
-        Every label of ``MRD_COUNTERS`` some file writes, one ``int32`` per
-        readout, 0 in a file that never writes it.
+        Each ``MRD_COUNTERS`` label defined in the chain, with one ``int32`` per readout;
+        0 in subsequences without that label.
     flags : ndarray
         ``uint64`` ISMRMRD flag masks: the sequence's non-boundary flags,
         first/last flags of each counter, ``LAST_IN_MEASUREMENT`` on the last.
     center_sample, num_samples : ndarray
-        As ``ReadoutTable`` states them, over the chain.
+        Echo centre indices and sample counts from each subsequence's ``ReadoutTable``.
     trajectory_dimensions : ndarray
-        ``int8`` axes of k a readout carries as trajectory; 0 where k does
-        not move and in a Cartesian space not ``TableSpace.ramp_sampled``.
+        Number of trajectory dimensions (``int8``); 0 for constant k-space and Cartesian
+        readouts without ramp sampling (``TableSpace.ramp_sampled``).
     sample_time_us : ndarray
         ``float32`` dwell, in µs.
     encoding_space : ndarray
@@ -166,8 +166,8 @@ class SequenceTable:
         ``TR`` and ``TI`` minima and every distinct ``TE`` ascending, in ms,
         and every distinct ``FlipAngle`` ascending, in degrees.
     fov_offset_m : tuple of float
-        Field-of-view shift the chain is played at, in m, as ``prescribe``
-        takes it.
+        Field-of-view shift in metres along the logical axes, as specified in
+        ``prescribe``.
     diffusion : tuple of ndarray or None
         ``(b, g)`` from the first chain file's diffusion table
         (:func:`pypulseqpp.io.get_diffusion_table`); None if none or unreadable.
@@ -177,15 +177,15 @@ class SequenceTable:
 
     Notes
     -----
-    - ``flags`` boundaries are read within the readout's encoding space and the
-      other image-selecting counters, so a slice closes once per echo.
-    - ``trajectory_dimensions`` counts every axis the encoding space varies along,
-      up to the last, including those constant across the readout.
-    - ``sequence_parameters`` come from the main sequence, the last of the chain,
-      so that a prescan, such as the gradient-echo calibration ahead of an
-      accelerated EPI, does not annotate the images; a parameter the main sequence
-      neither defines nor measures is taken over the whole chain, and keys no file
-      defines or measures are absent.
+    - Boundary flags are evaluated within each encoding space and combination of other
+      image-selecting counters. A slice therefore closes once per echo.
+    - ``trajectory_dimensions`` includes all axes up to the last varying k-space dimension
+      of the encoding space, even if a particular readout is constant along an
+      intermediate axis.
+    - Sequence parameters are derived from the main sequence (the last subsequence),
+      rather than a prescan such as the gradient-echo calibration for accelerated EPI. If
+      the main sequence does not define or measure a parameter, it is derived from the
+      entire chain. Parameters unavailable in all subsequences are omitted.
 
     Examples
     --------
@@ -306,13 +306,12 @@ class SequenceTable:
         )
 
     def grid_offset_m(self, index: int) -> np.ndarray:
-        """Return where one readout's reconstruction grid puts its centre voxel, in m along the logical axes.
+        """Return the centre-voxel offset of a readout's reconstruction grid, in metres along the logical axes.
 
-        An FFT places the field-of-view centre on voxel ``n // 2`` of an
-        ``n``-voxel axis. The grid is centred instead, its voxel centres
-        symmetric about the field-of-view centre, which puts voxel ``n // 2``
-        half a voxel past it along each axis of even ``n``: ``FOV / (2 n)``,
-        and 0 along an axis of odd ``n`` or one voxel.
+        An FFT places the field-of-view centre at index ``n // 2`` on an axis of length
+        ``n``. To obtain voxel centres symmetric about the field of view, the offset of
+        that voxel is ``FOV / (2 n)`` for even ``n`` and zero for odd ``n`` (including one
+        voxel).
 
         Parameters
         ----------
@@ -326,9 +325,9 @@ class SequenceTable:
 
         Notes
         -----
-        - A navigator space that states no matrix size or field of view is on the grid
-          of its file's imaging space, so its readouts carry the phase of the readouts
-          they navigate; any other such space is at zero.
+        - A navigator encoding space without a matrix size or field of view uses the
+          corresponding imaging grid, preserving the phase relation to the imaging
+          readouts. For other spaces without this geometry, the offset is zero.
 
         Examples
         --------
@@ -365,12 +364,12 @@ class SequenceTable:
     def readout_phase_modulation(
         self, index: int, fov_offset_m: Any = None
     ) -> np.ndarray | None:
-        """Return the phase one readout's samples are corrected by, in rad, or None.
+        """Return the sample-wise phase correction of a readout, in rad, or None.
 
-        What the shift :attr:`fov_offset_m` the cache was converted at adds
-        beyond the frequency and phase offsets the scanner plays: the
-        curvature about the line through the middle of the sampling window,
-        computed from this table's k-space. None when nothing is applied.
+        Compute the nonlinear phase associated with the converted field-of-view offset
+        (:attr:`fov_offset_m`), after subtracting the linear phase and frequency offsets
+        applied by the scanner at the middle of the sampling window. Returns None if no
+        correction is needed.
 
         Parameters
         ----------
@@ -387,12 +386,11 @@ class SequenceTable:
 
         Notes
         -----
-        - ``fov_offset_m``, in m along the logical axes, is the position the object is
-          at when it differs from the converted shift: the difference is applied in
-          full, as ``2 pi (fov_offset_m - self.fov_offset_m) . k``.
-        - A phase modulation the sequence file stores is not applied: Pulseq carries a
-          shift computed at design time there, and the shift applied is the converted
-          one.
+        - When the object position differs from the position used at conversion, add the
+          full residual phase ``2 pi (fov_offset_m - self.fov_offset_m) . k``. Both
+          offsets are in metres along the logical axes.
+        - Any phase modulation stored in the sequence file is ignored. The correction uses
+          the field-of-view offset at conversion, rather than the design-time offset.
 
         Examples
         --------
@@ -435,8 +433,7 @@ class SequenceTable:
         path : Path | str
             The first file of the chain.
         fov_offset_m : tuple of float, default=(0.0, 0.0, 0.0)
-            Field-of-view shift the chain was converted at, in m, recorded as
-            :attr:`fov_offset_m`.
+            Field-of-view shift at conversion, in m, recorded as :attr:`fov_offset_m`.
 
         Returns
         -------
@@ -447,7 +444,7 @@ class SequenceTable:
         FileNotFoundError
             If a file of the chain does not exist.
         ValueError
-            If the chain names a file it has already played.
+            If the sequence chain refers to an earlier file (cycle).
 
         Examples
         --------
@@ -692,30 +689,29 @@ def _set_user_string(header: Any, name: str, value: str) -> None:
 def enrich_header(header: Any, table: SequenceTable) -> None:
     """Write the table's encoding spaces and sequence parameters into an MRD header, in place.
 
-    For every space, sets ``reconSpace`` from the sequence's matrix and field
-    of view when defined, and ``encodedSpace``, ``encodingLimits`` and
-    ``trajectory`` (``OTHER`` or ``CARTESIAN``). Other fields of an existing
-    encoding are kept; missing encodings are appended. Sequence parameters the
-    table holds replace the header's.
+    For each encoding space, set ``reconSpace`` from the sequence matrix and field of view
+    when available, and set ``encodedSpace``, ``encodingLimits`` and ``trajectory``
+    (``OTHER`` or ``CARTESIAN``). Preserve other fields of existing encodings and append
+    missing encodings. Replace header sequence parameters with the values from the table.
 
     Parameters
     ----------
     header : ismrmrd.xsd.ismrmrdHeader
         Parsed MRD header; modified in place.
     table : SequenceTable
-        Readouts of the chain the series was played from.
+        Readout metadata of the acquired sequence chain.
 
     Notes
     -----
-    - ``encodedSpace`` is set from the matrix and field of view with the readout
-      of a Cartesian space widened to the samples of its full echo
-      (``TableSpace.readout_samples``) and its partitions to those its readouts
-      encode where they exceed the matrix (``TableSpace.partitions``), the field
-      of view along each growing in proportion, so that the ratio of the encoded
-      to the reconstructed field of view is the oversampling.
-    - ``encodingLimits`` are the extremes of the counters of its readouts, with
-      the centre the sequence defines for ``kspace_encoding_step_1`` and
-      ``kspace_encoding_step_2`` and the middle of the range for the others.
+    - ``encodedSpace`` derives from the sequence matrix and field of view. For Cartesian
+      data, the encoded readout extent includes the full echo
+      (``TableSpace.readout_samples``), and the encoded partition extent is increased when
+      more partitions are acquired than reconstructed (``TableSpace.partitions``). Each
+      encoded field of view is scaled in proportion to the corresponding matrix size; the
+      encoded-to-reconstructed field-of-view ratio is the oversampling factor.
+    - ``encodingLimits`` contains the minimum and maximum observed readout counters. The
+      centre is sequence-defined for ``kspace_encoding_step_1`` and
+      ``kspace_encoding_step_2``, and the midpoint of the range for other counters.
     - The diffusion table becomes the ``diffusion_table`` user parameter string,
       one ``x y z b`` row per volume (:func:`pulserver.mrd.diffusion_table`). Each
       recon parameter of the table becomes a user parameter string of its name,
@@ -851,24 +847,22 @@ def header_fov_offset_m(header: Any) -> tuple[float, float, float] | None:
 def enrich_acquisition(
     acquisition: Any, table: SequenceTable, index: int, fov_offset_m: Any = None
 ) -> None:
-    """Stamp row ``index`` of the table on one acquisition, in place.
+    """Enrich one acquisition in place using readout metadata at row ``index``.
 
-    Sets the encoding counters, flags, ``sample_time_us`` and
-    ``encoding_space_ref``, and ``center_sample`` unless k does not move
-    across the readout, in which case the received value stays. A readout
-    whose k moves gets it as ``traj``, trailing constant axes dropped, unless
-    it is a Cartesian readout sampled on its flat top alone. A readout shorter
-    than the scanner's frame, the longest readout of the scan, arrives padded
-    to it with its own samples first: it is cut to the row's count.
+    Update encoding counters, flags, ``sample_time_us``, ``encoding_space_ref`` and, for
+    varying k-space, ``center_sample``. Store the trajectory in ``traj`` with trailing
+    constant axes removed, except for constant k-space and Cartesian flat-top sampling.
+    Trim readouts padded to the scanner frame size (the longest readout) to the sample
+    count in the table.
 
     Parameters
     ----------
     acquisition : ismrmrd.Acquisition
         A received readout; modified in place.
     table : SequenceTable
-        Readouts of the chain the series was played from.
+        Readout metadata of the acquired sequence chain.
     index : int
-        Row of ``table`` the acquisition is, in play order.
+        Acquisition index in the sequence chain, in acquisition order.
     fov_offset_m : array_like, default=None
         Position of the object along the logical readout, phase and slice
         axes, in m, as for :meth:`SequenceTable.readout_phase_modulation`.
@@ -880,18 +874,16 @@ def enrich_acquisition(
 
     Notes
     -----
-    - The received ``position``, the field-of-view centre, is moved along
-      ``slice_dir`` to the centre of the readout's slice
-      (:attr:`SequenceTable.slice_offset_m`), and along each axis to the centre of
-      the voxel an FFT reconstructs there, :meth:`SequenceTable.grid_offset_m`, so
-      that the reconstruction grid is centred on the field of view.
-    - The samples are left as received, except where
-      :meth:`SequenceTable.readout_phase_modulation` gives a phase, with the
-      object at ``fov_offset_m`` when given, moved by the grid offset. That is the
-      part of a shifted field of view a receiver cannot apply itself: under a
-      gradient that holds one value, a shift is a phase and a frequency offset,
-      but under one that does not, the phase curves over the readout and is
-      applied here; and the half voxel that centres the grid.
+    - The received ``position`` denotes the field-of-view centre. Shift it along
+      ``slice_dir`` to the slice centre (:attr:`SequenceTable.slice_offset_m`) and along
+      each axis by the centre-voxel offset (:meth:`SequenceTable.grid_offset_m`). This
+      centres the reconstruction grid on the field of view.
+    - Samples are unchanged except for the phase correction computed by
+      :meth:`SequenceTable.readout_phase_modulation`, with the object at ``fov_offset_m``
+      (if specified) plus the grid offset. With a constant readout gradient, a
+      field-of-view shift produces linear phase, representable by receiver phase and
+      frequency offsets. With a varying gradient, it also produces nonlinear phase,
+      corrected here, together with the phase due to the half-voxel grid offset.
 
     Examples
     --------

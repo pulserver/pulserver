@@ -62,7 +62,7 @@ class Chunk:
 
 
 class Scan:
-    r"""The cache beside a sequence file acquired of a phantom's tissue by the Fourier engine, against a scan clock.
+    r"""Clock-synchronized virtual acquisition of phantom tissue from the stored IR cache.
 
     The blocks are acquired as ``FourierPlayer``
     acquires them.
@@ -162,22 +162,19 @@ class Scan:
         preparing: Callable[[float | None], None] | None = None,
         heard: Callable[[Chunk], None] | None = None,
     ) -> Iterator[Chunk]:
-        r"""Play the scan in spans of whole blocks; yield each once released.
+        r"""Simulate spans of complete blocks and yield each at its scheduled time.
 
-        The spans are simulated in a thread of their own, ahead of their release, a
-        stretch of them at a time, and a stretch is released in spans. The sound is
-        :func:`pypulseqpp.gradient_sound` of the gradients along the physical axes, as
-        ``Sequence.sound`` makes it of a design. An exception ``preparing`` raises
-        ends the scan and is raised where the spans are taken.
+        Simulate groups of spans in a dedicated thread, ahead of scheduled delivery, then
+        yield spans in order. Audio is computed by :func:`pypulseqpp.gradient_sound` from
+        gradients along the physical axes, as in ``Sequence.sound``. Exceptions in the
+        ``preparing`` callback terminate the scan and propagate to the iterator.
 
         Parameters
         ----------
         length : float, default=0.1
-            The scan time a span lasts at least, in s, unless it ends the
-            scan's last stretch.
+            Minimum span duration (s), except the final span of the scan.
         speed : float, default=None
-            How many times as fast as a scanner the scan is played; None: as
-            fast as the stretches are simulated.
+            Scan seconds per wall-clock second; None yields spans as quickly as simulated.
         sound : bool, default=True
             Whether the spans carry their sound.
         sample_rate : float, default=SAMPLE_RATE
@@ -204,17 +201,18 @@ class Scan:
 
         Notes
         -----
-        - A stretch ends at the first block, ``length`` or more after its start, after
-          which the samples acquired since the start of the scan pass a multiple of
-          ``2**18``, so that each costs about one transform of the images.
+        - A simulation chunk ends at the first eligible block at least ``length`` seconds
+          from its start at which the cumulative acquisition sample count crosses a
+          multiple of ``2**18``. This targets the computational cost of approximately one
+          image transform per chunk.
         - The spans' sounds, joined, are the sound of the whole scan,
           ``floor(duration * sample_rate) + 1`` samples scaled so that the loudest is
           0.95.
-        - With ``speed``, the clock starts once the simulation, at the rate it has run,
-          stays ahead of the clock to the end of the scan, and each span is yielded
-          once the clock has passed its end; a stretch not yet simulated by its start
-          holds the clock until it is. ``heard`` is called, at a speed, once the clock
-          reaches a span's start, a span before the span is yielded.
+        - When a scan speed is specified, start the clock once the estimated remaining
+          simulation time can be accommodated by the buffered spans. Yield each span when
+          its end time is reached. If a simulation chunk is late, suspend the clock
+          pending its completion. Invoke ``heard`` at the span start, before yielding that
+          span at its end.
 
         Examples
         --------

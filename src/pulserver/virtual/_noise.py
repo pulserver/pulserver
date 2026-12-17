@@ -21,9 +21,9 @@ COIL_NOISE = 0.3
 class ReceiveNoise:
     """Complex Gaussian noise added to every sample, correlated between channels by ``covariance``.
 
-    Readout ``at`` of a scan always receives the same noise for a given
-    ``seed``, so a readout acquired twice is acquired alike. ``std`` is that
-    of a channel whose covariance diagonal is one.
+    For a fixed seed, repeated simulation of the same indexed readout ``at`` produces
+    identical noise. The parameter ``std`` specifies the standard deviation for a channel
+    of unit covariance diagonal.
 
     Parameters
     ----------
@@ -75,14 +75,13 @@ class ReceiveNoise:
         gains: Sequence[float] | None = None,
         seed: int = 0,
     ) -> ReceiveNoise:
-        """Return the noise of the tissue's receive array loaded by the tissue.
+        """Construct a receiver noise model with sample-induced channel covariance.
 
-        The sample term of channels ``i`` and ``j`` is the overlap of their
-        sensitivities over the entries holding protons, ``sum conj(S_i) S_j``,
-        each entry taken as conducting alike. Each channel adds its own coil
-        noise, ``coil_noise`` times the mean sample variance, and is scaled by
-        its preamplifier gain. The covariance is scaled to a mean diagonal of
-        one.
+        Compute covariance between channels ``i`` and ``j`` from sensitivity overlap ``sum
+        conj(S_i) S_j`` over proton-containing tissue entries, assuming uniform
+        conductivity across entries. Add independent coil noise with variance
+        ``coil_noise`` times the mean sample variance, apply per-channel preamplifier
+        gains, then normalize the covariance to unit mean diagonal.
 
         Parameters
         ----------
@@ -135,7 +134,7 @@ class ReceiveNoise:
         return self._drawn(np.random.default_rng((self.seed, int(at))), samples)
 
     def readouts(self, count: int, samples: int) -> list[np.ndarray]:
-        """Return ``count`` noise-only readouts of ``samples`` each, as a noise scan acquires them, apart from any readout of the scan.
+        """Return ``count`` noise-only acquisitions of ``samples`` each, independent of the imaging readouts.
 
         Parameters
         ----------

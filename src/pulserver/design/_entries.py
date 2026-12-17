@@ -1,4 +1,4 @@
-"""The entries a scanner-sequence plugin declares its protocol with, and the values they hold."""
+"""Protocol entry definitions and values in sequence-function units."""
 
 from __future__ import annotations
 
@@ -27,20 +27,19 @@ _UNLIMITED_INT = 2**31 - 1
 
 @dataclass(frozen=True)
 class Float:
-    """A number bound to an argument of the sequence function.
+    """Floating-point protocol entry bound to a sequence-function argument.
 
-    The console shows the argument divided by ``scale``, in ``unit``, as a
-    type-in field and the values in ``options``. At a time key (``TE``,
-    ``TE2``, ``TR``, ``Trecovery``, ``prep_time``) the wire carries integer
-    microseconds whatever the unit, the argument is in seconds, and
-    ``presets`` adds the words the console shows for a time the design
-    chooses.
+    The console displays the argument divided by ``scale``, in ``unit``, with
+    manual entry and optional preset numeric values. For time keys (``TE``,
+    ``TE2``, ``TR``, ``Trecovery``, ``prep_time``), wire values are integer
+    microseconds and sequence-function arguments are in seconds, regardless of
+    ``unit``. The ``presets`` mapping defines named timing choices.
 
     Parameters
     ----------
     argument : str, optional
-        Name of the sequence function argument it binds; ``None`` binds none,
-        and the hooks read the value from the protocol by key.
+        Sequence-function argument name; ``None`` leaves the value accessible
+        only by protocol key.
     unit : str, default=""
         Unit of the console value.
     scale : float, default=1.0
@@ -48,18 +47,17 @@ class Float:
     range_min, range_max : float
         Limits of the console value.
     range_incr : float, optional
-        Step of the console value; ``None`` is 1, or 1 us at a time key.
+        Step of the console value; ``None`` defaults to 1 (1 µs for time keys).
     options : tuple of float, default=()
-        Up to five values the console offers, in console units.
+        Up to five numeric choices in console units.
     presets : mapping, default={}
-        ``TEPreset`` or ``TRPreset`` to the time it requests (s); time keys only.
-        ``None`` requests the shortest, a function maps the scanner limits.
+        Timing choices mapping TEPreset or TRPreset to seconds; time keys only.
+        ``None`` selects the minimum; a callable receives the scanner limits.
     default : float, TEPreset or TRPreset, optional
-        Console value or preset the protocol starts at; required where the
-        entry binds an argument, ``range_min`` where it binds none.
+        Initial console value or preset; required for a bound argument,
+        otherwise defaults to ``range_min``.
     description : str, optional
-        Name the console shows beside a user entry (``UserKey``); required
-        there and refused elsewhere.
+        Console label; required for a ``UserKey`` entry and invalid otherwise.
 
     Examples
     --------
@@ -90,43 +88,43 @@ class Float:
 
 @dataclass(frozen=True)
 class Int:
-    """An integer bound to an argument of the sequence function.
+    """Integer protocol entry or sequence-plugin option.
 
-    The console shows a type-in field and the values in ``options``. With
-    ``reload``, the entry is a plugin option: a user entry whose value is
-    passed to :meth:`~pulserver.design.SequencePlugin.protocol_entries` and
-    kept in ``SequencePlugin.options`` under ``argument``, binds no argument
-    of the sequence function, and reloads the plugin when a request changes it.
+    The console provides manual entry and up to five numeric choices. With
+    ``reload=True``, a user entry defines a plugin option rather than a
+    sequence-function argument. The option value is passed to
+    :meth:`~pulserver.design.SequencePlugin.protocol_entries` and stored in
+    ``SequencePlugin.options`` under ``argument``. A request changing the
+    value causes the plugin to reload.
 
     Parameters
     ----------
     argument : str, optional
-        Name of the sequence function argument it binds, or of the option.
+        Name of the sequence-function argument or plugin option.
     unit : str, default=""
         Unit of the value.
     range_min, range_max, range_incr : int
         Limits and step.
     options : tuple of int, default=()
-        Up to five values the console offers.
+        Up to five numeric choices.
     default : int, optional
-        Value the protocol starts at; required where the entry binds an
-        argument without ``automatic``, and with ``reload``.
+        Initial value; required for a bound argument without ``automatic``
+        and for a plugin option.
     automatic : int, optional
-        Wire value that selects the function's own choice (``None``); the
-        protocol starts at it where the argument's default is ``None``.
+        Wire value converted to ``None`` in the sequence function; the initial
+        protocol value if the argument default is ``None``.
     description : str, optional
-        Name the console shows beside a user entry; required there and
-        refused elsewhere.
+        Console label; required for a user entry and invalid otherwise.
     reload : bool, default=False
-        Whether the entry is a plugin option.
+        Whether the entry defines a sequence-plugin option.
 
     Notes
     -----
-    - At ``UIParam.NEX`` with no argument it is the number of signal averages: the
-      main sequence of the design is played that many times, written into its
-      block table (:meth:`pypulseqpp.Sequence.expand_repeats`), each repetition
-      past the first numbered by ``AVG``; it travels as a float, as the
-      interpreter's NEX does, and holds a whole number.
+    - At ``UIParam.NEX`` without an argument, the entry specifies the number of
+      signal averages. The block table of the main sequence is expanded with
+      :meth:`pypulseqpp.Sequence.expand_repeats`; ``AVG`` numbers each repetition
+      after the first. The interpreter exchanges this integer-valued parameter
+      as a float.
 
     Examples
     --------
@@ -154,21 +152,21 @@ class Int:
 
 @dataclass(frozen=True)
 class Choice:
-    """A setting the console makes from a ``StrEnum``, bound to an argument of the sequence function.
+    """Enumeration-based protocol entry bound to a sequence-function argument.
 
-    The argument receives the chosen member, a ``str`` equal to its value; the
-    wire carries its index in definition order. A key such as
-    ``UIParam.EXCITATION`` is a console setting rather than a field: the
-    interpreter maps it to the scanner's own controls.
+    The sequence function receives the selected ``StrEnum`` member, whose
+    string value equals the option name. The wire representation uses the
+    index in definition order. For keys such as ``UIParam.EXCITATION``, the
+    interpreter maps the console setting to the native scanner controls.
 
     Parameters
     ----------
     argument : str
-        Name of the sequence function argument it binds.
+        Name of the sequence-function argument.
     choices : type of StrEnum
-        The enum whose members are the settings.
+        Enumeration of available settings.
     default : StrEnum, optional
-        Member the protocol starts at, or its value; required.
+        Initial member or its value; required.
 
     Examples
     --------
@@ -187,20 +185,19 @@ class Choice:
 
 @dataclass(frozen=True)
 class Flag:
-    """An on/off setting bound to an argument of the sequence function.
+    """Boolean protocol entry bound to a sequence-function argument.
 
-    ``UIParam.SWAP_PHASE_FREQ: Flag(default=True)`` is added to every
-    plugin that does not declare its own: the swap exchanges the physical axes
-    the readout and phase-encode directions run along and reaches the design as
-    the prescription rotation, so no plugin acts on its value.
+    A plugin without an explicit ``UIParam.SWAP_PHASE_FREQ`` entry receives
+    ``Flag(default=True)`` for that key. The interpreter encodes the exchange
+    of readout and phase-encoding axes in the prescription rotation, so the
+    plugin does not need to handle this flag.
 
     Parameters
     ----------
     argument : str, optional
-        Name of the sequence function argument it binds; ``None`` binds none.
+        Name of the sequence-function argument; ``None`` binds no argument.
     default : bool, optional
-        Value the protocol starts at; required where the entry binds an
-        argument, ``False`` where it binds none.
+        Initial value; required for a bound argument, otherwise ``False``.
 
     Examples
     --------
@@ -500,23 +497,23 @@ def _is_averages(key: ProtocolKey, entry: Any) -> bool:
 
 
 class Protocol(Mapping[ProtocolKey, Any]):
-    """The values of a plugin's protocol, in the units of the sequence function's arguments.
+    """Immutable mapping of protocol keys to values in sequence-function units.
 
-    An immutable mapping from ``ProtocolKey`` to value. A time is in seconds, a
-    float in the unit of the argument it binds (metres for a length), an integer
-    an ``int``, a flag a ``bool``, a choice a member of its enum and an
-    option an ``int``.
+    Time values use seconds, and floating-point values use the units of the
+    bound argument (metres for length). Integer and option values are
+    integers, flags are Boolean values, and choices are enumeration members.
 
     Notes
     -----
-    - The wire carries integer microseconds for a time and the entry's own unit
-      for a float, to six significant digits. :meth:`~pulserver.design.Protocol.from_wire`
-      and :meth:`to_wire` are the only conversions between the two.
-    - A time entry showing a preset holds what the preset requests, a number of
-      seconds or ``None`` for the sequence function's own shortest choice;
-      :meth:`preset` names the preset.
-    - The prescription entries bind no argument and keep the units of the wire:
-      mm for the offset, unitless for the rotation.
+    - Wire time values use integer microseconds; other floating-point values
+      use console units and six significant digits.
+      :meth:`~pulserver.design.Protocol.from_wire` and :meth:`to_wire` convert
+      between wire and argument representations.
+    - A timing preset resolves to seconds or to ``None`` for the shortest
+      duration selectable by the sequence function. :meth:`preset` identifies
+      the selected preset.
+    - Prescription entries bind no sequence-function argument and retain wire
+      units: millimetres for offsets and a dimensionless rotation matrix.
 
     Examples
     --------
@@ -574,33 +571,32 @@ class Protocol(Mapping[ProtocolKey, Any]):
         values: Mapping[ProtocolKey, Any],
         system: pp.Opts,
     ) -> Protocol:
-        """Return the protocol that wire values stand for.
+        """Convert wire values to protocol values.
 
-        Keys of a configuration value or a user entry's name hold no value and
-        are skipped.
+        Configuration keys and user-entry description keys have no corresponding
+        protocol value and are skipped.
 
         Parameters
         ----------
         entries : Mapping[``ProtocolKey``, ``Entry``]
-            The declared entries: :attr:`SequencePlugin.protocol`.
+            Entry definitions from :attr:`SequencePlugin.protocol`.
         values : Mapping[``ProtocolKey``, Any]
-            Wire values by key: integer microseconds or preset code for a
-            time, the entry's unit for a float, an option for a choice.
+            Values by key: integer microseconds or preset codes for times,
+            console units for floats, and option values for choices.
         system : pypulseqpp.Opts
-            The scanner limits a callable preset is a function of.
+            Scanner limits supplied to callable timing presets.
 
         Returns
         -------
-        Protocol
-            The values in argument units.
+        pulserver.design.Protocol
+            Values in sequence-function units.
 
         Raises
         ------
         ValueError
-            If a key is neither a declared entry nor a prescription entry, a
-            time is a preset its entry does not offer, a choice is not one
-            of its options, or an option names another choice than the one
-            the plugin is loaded with.
+            If a key is neither declared nor reserved for the prescription, a
+            preset or choice is not available, or a requested plugin option
+            differs from the value used to instantiate the plugin.
 
         Examples
         --------
@@ -645,16 +641,17 @@ class Protocol(Mapping[ProtocolKey, Any]):
         return cls(entries, converted, presets)
 
     def to_wire(self) -> dict[ProtocolKey, float | int | bool | str]:
-        """Return the wire values of the protocol, the inverse of :meth:`~pulserver.design.Protocol.from_wire`.
+        """Convert protocol values to their wire representation.
 
-        A time showing a preset is its preset code. A float is rounded to six
-        significant digits, the precision of a float32 parameter, and a time
-        to the nearest microsecond, ties to even.
+        This is the inverse of :meth:`~pulserver.design.Protocol.from_wire`.
+        A timing preset is represented by its code. Other time values are rounded
+        to integer microseconds, ties to even. Floats are rounded to six significant
+        digits for compatibility with float32 scanner parameters.
 
         Returns
         -------
         dict
-            Wire value by key.
+            Wire values by protocol key.
 
         Examples
         --------
@@ -687,9 +684,9 @@ class Protocol(Mapping[ProtocolKey, Any]):
 
     @property
     def arguments(self) -> dict[str, Any]:
-        """The values by the name of the sequence function argument each binds.
+        """Protocol values indexed by sequence-function argument name.
 
-        The prescription entries bind no argument and are left out.
+        Prescription entries are excluded because they bind no argument.
         """
         arguments = {}
         for key, value in self._values.items():
@@ -699,21 +696,21 @@ class Protocol(Mapping[ProtocolKey, Any]):
         return arguments
 
     def preset(self, key: ProtocolKey) -> TEPreset | TRPreset | None:
-        """Return the preset a time key shows, or ``None`` where it shows none.
+        """Return the selected timing preset, if any.
 
-        The preset is the key of the entry's ``presets`` the wire value
-        selected: a :class:`~pulserver.protocol.TEPreset` or
-        :class:`~pulserver.protocol.TRPreset` member.
+        The return value is the member of :class:`~pulserver.protocol.TEPreset` or
+        :class:`~pulserver.protocol.TRPreset` selected by the wire value from
+        the entry's ``presets`` mapping.
 
         Parameters
         ----------
         key : ``ProtocolKey``
-            A time entry's key.
+            Time-entry key.
 
         Returns
         -------
-        TEPreset or TRPreset or None
-            The preset the wire value selected.
+        pulserver.protocol.TEPreset or pulserver.protocol.TRPreset or None
+            Selected preset, or ``None`` if no preset is selected.
 
         Examples
         --------
@@ -730,26 +727,25 @@ class Protocol(Mapping[ProtocolKey, Any]):
         return self._presets.get(key)
 
     def replace(self, changes: Mapping[ProtocolKey, Any]) -> Protocol:
-        """Return a protocol holding ``changes`` in place of the values they name.
+        """Return a new protocol with selected values replaced.
 
-        The values are in argument units, and a time given in seconds no
-        longer shows a preset.
+        Replacement values use sequence-function units. Replacing a time value
+        with seconds clears its timing preset.
 
         Parameters
         ----------
         changes : Mapping[``ProtocolKey``, Any]
-            New values by key, in argument units.
+            Replacement values in sequence-function units, by protocol key.
 
         Returns
         -------
-        Protocol
-            A new protocol; this one is unchanged.
+        pulserver.design.Protocol
+            New protocol; the original is unchanged.
 
         Raises
         ------
         ValueError
-            If a key is not in the protocol, or a choice is not one of its
-            options.
+            If a key is absent from the protocol or a choice is not available.
 
         Examples
         --------

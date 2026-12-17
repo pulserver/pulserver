@@ -1,10 +1,13 @@
-"""Multi-echo 3D gradient echo with fast-qsm: RSS, T2* and QSM, SWI outside a phantom and DECOMPOSE for the brain, each its own series; the echoes are not sent.
+"""Reconstruct multi-echo 3D gradient-echo data with fast-qsm.
 
-Every echo after the first takes the coil sensitivities the first echo
-estimated rather than estimating its own from its calibration readouts: one
-set of maps keeps the echo-to-echo phase evolution intact (maps estimated per
-echo absorb part of each echo's phase), avoids fitting maps to the low-SNR
-late echoes, and saves one NLINV per echo.
+Return separate series for RSS, T2* and QSM, for SWI outside phantoms, and
+for DECOMPOSE in brain imaging. The individual echoes are not returned.
+
+Coil sensitivities are estimated from the first echo and reused for all
+subsequent echoes. Using the same sensitivity maps preserves echo-to-echo
+phase evolution: estimating maps independently at each echo would absorb
+part of its phase. Reuse also avoids estimating maps from low-SNR late
+echoes and eliminates one NLINV calculation per subsequent echo.
 """
 
 import logging

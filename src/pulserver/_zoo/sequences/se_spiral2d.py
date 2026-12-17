@@ -1,10 +1,9 @@
-"""pypulseqpp's 2D spiral spin echo bound to the scanner UI.
+"""Scanner sequence plugin for 2D spiral spin echo, implemented in pypulseqpp.
 
-One shot, in play order: the slice-selective excitation; the slice
-rephaser; the slice-selective refocusing pulse; the wait to the echo; the
-spiral interleaf; the wait to the next shot. Each interleaf is its own
-waveform, built before the loop. The shots of the slices in a packet fill one
-TR.
+Each shot comprises slice-selective excitation, slice rephasing,
+slice-selective refocusing, the delay before the echo, a spiral interleaf
+and the delay before the next shot. Each interleaf has its own waveform,
+constructed before the loop. Shots for all slices in a packet occupy one TR.
 """
 
 import pypulseqpp as pp

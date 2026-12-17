@@ -106,14 +106,14 @@ def sequence_page(path: Path) -> str:
         f"Sequence function: `{function}`.",
     ]
     if recon:
-        lines.append(f"Reconstruction a console pairs it with: [`{recon}`](../recon/{recon}.md).")
+        lines.append(f"Paired reconstruction plugin: [`{recon}`](../recon/{recon}.md).")
     lines += [
         "",
         "## Protocol",
         "",
-        "The console entries this plugin offers, at the sequence function's",
-        "defaults. *Minimum* on the TE or TR menu asks for the shortest the plugin",
-        "can play.",
+        "Console parameters exposed by this plugin and their default values.",
+        "Selecting *Minimum* for TE or TR requests the shortest duration achievable",
+        "by the sequence design.",
         "",
         "| Entry | Argument | Default | Range or choices | Unit |",
         "| --- | --- | --- | --- | --- |",
@@ -141,7 +141,7 @@ def sequence_page(path: Path) -> str:
             f"| {_number(parameter.value, parameter.unit == 'us')} | {_range(parameter, declared)} | {parameter.unit} |"
         )
     if bands:
-        lines += ["", f"`exsat<n>_` entries repeat for each of the {bands} saturation bands, with band 1's defaults shown."]
+        lines += ["", f"`exsat<n>_` entries are repeated for each of the {bands} saturation bands. The table shows the default values for band 1."]
     lines += _source(path)
     return "\n".join(lines) + "\n"
 

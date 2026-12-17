@@ -1,25 +1,24 @@
 # Sequence definitions
 
-The `[DEFINITIONS]` entries of a Pulseq file that pulserver and the scanner
-interpreters read or write. A definition name is CamelCase; the `snake_case`
-keys of a limits block and of an interpreter's configuration are not
-definitions. Values are numbers unless stated; a vector is several numbers
-separated by spaces.
+This page specifies the Pulseq `[DEFINITIONS]` entries that Pulserver and the
+scanner interpreters read or write. Definition names use CamelCase, distinct from
+the `snake_case` keys of limits blocks and interpreter configurations. Values
+are numeric unless specified otherwise; vectors contain space-separated numbers.
 
 ## Design and checks
 
 | Definition | Written by | Read by | Meaning |
 | --- | --- | --- | --- |
-| `NextSequence` | {meth}`~pulserver.design.SequencePlugin.design` | the checks, the conversion, the proxy | File name of the next sequence of the chain, played after this one |
+| `NextSequence` | {meth}`~pulserver.design.SequencePlugin.design` | the checks, the conversion, the proxy | File name of the next subsequence in the execution order |
 | `TotalDuration` | pypulseqpp | the conversion, the proxy | Duration of the sequence in s |
-| `EnablePmc` | the sequence function | the design service, the checks, the conversion, the proxy | 1 when the scan follows the poses its reconstruction publishes; the design is then made and checked for every rotation where the site follows poses |
-| `EnableSarBurstMode` | the sequence function | the conversion, the interpreter | 1 to ask the scanner for SAR burst limits; the interpreter reads it from the file before it is converted |
-| `StrictLimits` | the design service, for a strict plugin; or the sequence function | the design service | 1 when a design past a limit is refused as designed, never designed again at a lower slew rate |
-| `DesignMaxSlew` | the design service | — | Slew rate per logical axis the sequence was designed under, in T/m/s, after any lowering for nerve stimulation or slew rate |
-| `DesignMaxGrad` | the design service | — | Gradient amplitude per logical axis the sequence was designed under, in mT/m, the design margin taken |
-| `DesignMaxB1` | the design service, where the pulses are limited | — | Peak B1 the pulses were fitted to, in µT, the design margin taken |
-| `PrescanOnly` | the conversion, on the receive-gain calibration it generates from the chain | the conversion, the interpreter | 1 for the subsequence a prescan plays and the scan does not |
-| `NumGainCalibrationReadouts` | the sequence function, or the conversion on its calibration | the conversion | Readouts the receive-gain prescan acquires from the first block, a whole number of repetitions; through the first repetition that acquires when not stated |
+| `EnablePmc` | the sequence function | the design service, the checks, the conversion, the proxy | 1 for prospective motion correction using poses published by reconstruction; where enabled at the site, the sequence is designed and checked under rotation-independent limits |
+| `EnableSarBurstMode` | the sequence function | the conversion, the interpreter | 1 to request the scanner's SAR burst limits; the interpreter reads this value before IR conversion |
+| `StrictLimits` | the design service, for a strict plugin; or the sequence function | the design service | 1 to reject a design that violates a limit without attempting redesign at a lower slew rate |
+| `DesignMaxSlew` | the design service | — | Design slew-rate limit per logical axis, in T/m/s, after any reduction for PNS or slew-rate violations |
+| `DesignMaxGrad` | the design service | — | Design gradient-amplitude limit per logical axis, in mT/m, including the design margin |
+| `DesignMaxB1` | the design service, where the pulses are limited | — | Peak B1 limit used for pulse design, in µT, including the design margin |
+| `PrescanOnly` | the conversion, on the receive-gain calibration it generates from the chain | the conversion, the interpreter | 1 for a subsequence executed only during prescan |
+| `NumGainCalibrationReadouts` | the sequence function, or the conversion on its calibration | the conversion | Number of readouts acquired by the receive-gain prescan from the first block, including whole repetitions. If unspecified, acquisition extends through the first repetition containing readouts. |
 
 ## Prescription and reconstruction
 
@@ -38,6 +37,7 @@ separated by spaces.
 | `SliceThickness` | the sequence function | the shipped evaluation | Slice thickness in m |
 | `ReconParameters` | {func}`~pulserver.design.set_recon_parameters` | the proxy | Names of the definitions copied into the MRD header as user parameters, such as `QsmAnatomy` |
 
-A sequence function writes further definitions for its own reconstruction or
-for record, such as `TRPeriphery` and `EchoTrainLengthPeriphery` of a
-dual-region fast spin echo; the services do not read them.
+Additional definitions may supply reconstruction-specific metadata or record
+sequence parameters, such as `TRPeriphery` and `EchoTrainLengthPeriphery` in a
+dual-region fast spin echo. Pulserver's services do not interpret these
+additional definitions.

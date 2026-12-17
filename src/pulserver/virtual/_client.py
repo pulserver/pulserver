@@ -34,13 +34,12 @@ def send_series(
     exam: str | None = None,
     timeout: float = 600.0,
 ) -> list[Any]:
-    """Send one series to the proxy at ``address``; return what it sends back.
+    """Send one MRD series to the reconstruction proxy and return its outputs.
 
-    The header carries the scan and the design identifier, the resonance
-    frequency, the coil count and, with ``exam``, the ``ExamID``. Nothing else of
-    the sequence is sent, as :doc:`/technical-reference/reconstruction-client`
-    specifies. The reply is the images, DICOM datasets and texts in the order they
-    arrive.
+    The MRD header includes the scan and design identifiers, resonance frequency, channel
+    count and optional ``ExamID``. No other sequence information is sent;
+    see :doc:`/technical-reference/reconstruction-client`.
+    Images, DICOM datasets and text are returned in arrival order.
 
     Parameters
     ----------
@@ -81,9 +80,9 @@ def send_series(
       ``rotation`` from logical to physical axes, the identity by default.
     - ``config``, when given, is the config text sent before the header, from which
       a proxy takes the reconstruction plugin.
-    - ``readouts`` may be an iterator: the header is sent once its first readout is
-      taken, and each readout once the next one is, so that the last carries its
-      flag.
+    - If ``readouts`` is an iterator, send the header after obtaining the first readout
+      and transmit each readout after obtaining the next. This allows identification and
+      flagging of the final acquisition.
 
     Examples
     --------
@@ -122,10 +121,10 @@ def write_series(
     rotation: np.ndarray | None = None,
     exam: str | None = None,
 ) -> int:
-    """Write one series to an ISMRMRD file as :func:`send_series` sends it; return the readouts written.
+    """Write one series to an ISMRMRD file using the format of :func:`send_series`, and return the acquisition count.
 
-    The header and the acquisitions are those :func:`send_series` sends, in the
-    group ``dataset`` of the file, which is created where it does not exist.
+    Store the same MRD header and acquisition records as :func:`send_series` in the HDF5
+    group ``dataset``, creating the file if absent.
 
     Parameters
     ----------

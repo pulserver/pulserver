@@ -815,11 +815,10 @@ def simulate(
     noise: ReceiveNoise | None = None,
     physiology: PhysiologicalField | None = None,
 ) -> list[np.ndarray]:
-    r"""Return every readout the cache beside a sequence file acquires of a phantom's tissue.
+    r"""Simulate all readouts of a stored IR cache on the specified phantom tissue.
 
-    One ``(coils, samples)`` complex64 array per readout, in play order,
-    demodulated, as ``FourierPlayer`` acquires them with the same
-    arguments.
+    Return demodulated ``complex64`` arrays of shape ``(coils, samples)`` in acquisition
+    order, as computed by ``FourierPlayer``.
 
     Parameters
     ----------

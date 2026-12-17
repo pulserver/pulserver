@@ -34,12 +34,12 @@ def localizer(
 ) -> list[pydicom.Dataset]:
     """Return the axial, coronal and sagittal images of a phantom's proton density, as DICOM.
 
-    Each image is the phantom's proton density in a slab ``thickness`` thick
-    through ``centre``, sampled at the centres of ``matrix`` by ``matrix`` pixels
-    over ``fov`` with pixel ``matrix // 2`` on ``centre``, where a reconstruction's
-    FFT puts it, as the phantom's ``proton_density`` gives it: the ground truth,
-    with no sequence played. The images carry the geometry of the reconstructed
-    ones, so a console plans on them as it plans on a scanned localizer.
+    Each image samples phantom proton density across a slab of width ``thickness`` through
+    ``centre``, on a ``matrix`` by ``matrix`` grid spanning ``fov``. Pixel ``matrix // 2``
+    is at ``centre``, following the reconstruction FFT convention. No pulse sequence is
+    simulated: the phantom's ``proton_density`` provides the ground truth. The DICOM
+    geometry is compatible with that of a reconstructed localizer for console
+    prescription.
 
     Parameters
     ----------

@@ -1,10 +1,10 @@
-"""pypulseqpp's 2D spin echo bound to the scanner UI.
+"""Scanner sequence plugin for 2D spin echo, implemented in pypulseqpp.
 
-One shot, in play order: the placed saturation bands; the slice-selective
-excitation; the slice rephaser; the slice-selective refocusing pulse; the wait
-to the echo; the read prephaser with the phase encode; the readout; the spoiler
-with the phase rewinder; the wait to the next shot. The shots of the slices in
-a packet fill one TR.
+Each shot begins with prescribed saturation bands, followed by slice-selective
+excitation, slice rephasing, slice-selective refocusing and the delay before
+the echo. The readout prephaser and phase-encoding gradient precede the
+readout; the spoiler and phase rewinder precede the delay before the next
+shot. Shots for all slices in a packet occupy one TR.
 """
 
 import pypulseqpp as pp

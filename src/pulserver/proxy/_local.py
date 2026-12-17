@@ -19,13 +19,12 @@ from ._proxy import _config_plugin, _enriched, _plugin_path
 
 
 class LocalReconstruction:
-    """Reconstructs series in this process, one at a time, as :class:`ReconProxy`'s workers do.
+    """Sequential in-process reconstruction with the same enrichment as :class:`ReconProxy`.
 
-    For a host that starts no processes, such as a browser tab. A series is
-    checked and enriched as the proxy checks and enriches a stream, and
-    reconstructed on the host by the reconstruction plugin its config names.
-    The series of one exam share an :class:`~pulserver.recon.ExamCache` held
-    in memory.
+    Intended for hosts without worker processes, such as a browser tab. Each series is
+    checked and enriched using the proxy's rules and reconstructed by the plugin specified
+    in its configuration. Series of the same exam share an in-memory
+    :class:`~pulserver.recon.ExamCache`.
 
     Parameters
     ----------
@@ -57,15 +56,13 @@ class LocalReconstruction:
         send: Callable[[Any], None],
         config: str = "",
     ) -> bool:
-        """Reconstruct one series, handing ``send`` what it emits; return whether it was reconstructed.
+        """Reconstruct one series, pass each output to ``send``, and return success status.
 
-        ``header`` is the series' parsed MRD header, enriched in place;
-        ``items`` are its acquisitions and waveforms in play order; ``config``
-        is the config text a client would send. ``send`` receives the
-        reconstruction's images, DICOM datasets and texts as they are emitted.
-        A series the proxy would refuse ends with ``pulserver:`` and the
-        reason, and a reconstruction that fails with ``pulserver: <plugin>
-        failed:`` and the error, as the proxy's client receives them.
+        Enrich the parsed MRD header in place and process acquisitions and waveforms in
+        arrival order. The callback receives images, DICOM datasets and text as they are
+        emitted. Rejected series produce a diagnostic prefixed by ``pulserver:``;
+        reconstruction errors produce ``pulserver: <plugin> failed:`` and the error, as
+        for the proxy client.
 
         Parameters
         ----------

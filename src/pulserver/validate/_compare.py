@@ -71,24 +71,25 @@ class ChannelAgreement:
 
 @dataclass(frozen=True)
 class Comparison:
-    """What a comparison established, and what it compared against.
+    """Waveform comparison result and reference.
 
     Attributes
     ----------
     reference
-        What the sequence was checked against: ``"played"`` for a recording of
-        a machine playing it, ``"ir"`` for the waveforms its cache holds.
+        Reference type: ``"played"`` for a machine recording, ``"ir"`` for
+        waveforms from the IR cache.
     channels
-        One per channel compared.
+        Comparison results for each compared channel.
     shift_us
-        Subtracted from the reference's gradient times before comparing, in µs.
+        Offset subtracted from the reference gradient times before comparison,
+        in µs.
     rf_shift_us
-        The same for the transmit channels, in µs.
+        Offset subtracted from the reference transmit times, in µs.
     magnitude_scale
-        Hz per recorded count of the transmit magnitude, which is compared by
-        shape; 1 without a transmit comparison.
+        Transmit magnitude scale in Hz per recorded count for the shape
+        comparison; 1 if transmit magnitude is not compared.
     agrees
-        Whether every channel agreed.
+        True if every compared channel agrees within its applicable tolerance.
     """
 
     reference: str
@@ -99,7 +100,7 @@ class Comparison:
 
     @property
     def agrees(self) -> bool:
-        """Whether every channel agreed."""
+        """True if every compared channel agrees within its applicable tolerance."""
         return all(channel.agrees for channel in self.channels)
 
     def __str__(self) -> str:

@@ -1,8 +1,9 @@
-"""pypulseqpp's 3D fast spin echo bound to the scanner UI, its partitions counted by the number of slices.
+"""Scanner sequence plugin for 3D fast spin echo, implemented in pypulseqpp.
 
-One echo train, in play order: the slab-selective excitation with the read
-prephaser; then, per echo, the refocusing pulse at its flip in the train, the
-phase and partition encodes, the readout and the encode rewinders.
+The console slice count specifies the number of partitions. Each echo train
+starts with slab-selective excitation and the readout prephaser. Each echo
+comprises the refocusing pulse at its prescribed flip angle, phase and
+partition encoding gradients, the readout and encoding rewinders.
 """
 
 import dataclasses

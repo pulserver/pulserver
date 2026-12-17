@@ -1,7 +1,8 @@
-"""pypulseqpp's stack-of-stars gradient echo bound to the scanner UI, its partitions counted by the number of slices.
+"""Scanner sequence plugin for 3D stack-of-stars gradient echo, implemented in pypulseqpp.
 
-One TR, in play order: the slab-selective excitation; the spoke with its
-partition encode; the partition rewinder and spoiler.
+The console slice count specifies the number of partitions. Each TR comprises
+slab-selective excitation, a radial spoke with the partition-encoding
+gradient, and the partition rewinder and spoiler.
 """
 
 import math

@@ -1,4 +1,4 @@
-"""A virtual scanner: an IR cache played on a phantom's tissue by the Fourier engine, the series sent as the scanner sends it."""
+"""Virtual scanner for simulating MR acquisitions from the IR cache and transmitting MRD series."""
 
 from . import _coils
 from ._brainweb import BrainWeb

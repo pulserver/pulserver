@@ -29,10 +29,10 @@ class InputMode(str, Enum):
 
 
 class TEPreset(IntEnum):
-    """Echo-time dropdown entries the UI shows as words.
+    """Named echo-time presets in the scanner console.
 
-    Values are the scanner UI's preset codes; they travel as negative dropdown
-    options of a time entry.
+    The preset codes are negative values in the timing parameter's dropdown
+    options.
 
     Examples
     --------
@@ -49,10 +49,10 @@ class TEPreset(IntEnum):
 
 
 class TRPreset(IntEnum):
-    """Repetition-time dropdown entries the UI shows as words.
+    """Named repetition-time presets in the scanner console.
 
-    The same code means different presets for TE and TR: ``-1`` is
-    ``TRPreset.MINIMUM`` here and ``TEPreset.MIN_FULL`` for an echo time.
+    The numerical codes depend on the parameter: ``-1`` represents
+    ``TRPreset.MINIMUM`` for TR and ``TEPreset.MIN_FULL`` for TE.
 
     Examples
     --------
@@ -69,21 +69,20 @@ EDITABLE = frozenset({Kind.FLOAT, Kind.INT, Kind.BOOL, Kind.STRINGLIST})
 
 @dataclass(frozen=True)
 class Parameter:
-    """One protocol entry: its kind, current value and UI schema.
+    """Current value and console schema of one protocol entry.
 
-    Mirrors ``pulseg_protocol_value`` in the interpreter. Numeric entries carry
-    a mode, range, increment, unit and, as a dropdown, up to five options; a
-    negative option of a time entry is a preset. A stringlist's options are
-    its choices and its value is one of them, as the option object: a member
-    where the options are the members of an enum, a string otherwise.
-    ``config`` and ``description`` entries are declared by the sequence and
-    never edited.
+    Corresponds to the interpreter's ``pulseg_protocol_value``. A numeric
+    entry specifies its input mode, range, increment, unit and up to five
+    dropdown options. Negative timing options represent named presets. For
+    a string-list entry, the value is one of its option objects: an enum
+    member for enumeration-based choices or a string otherwise. Configuration
+    and description entries are fixed by the sequence plugin.
 
     Raises
     ------
     ValueError
-        If a dropdown has no options or more than five, or a stringlist value
-        is not one of its options.
+        If a dropdown has zero or more than five options, or a string-list
+        value is not among its options.
     """
 
     kind: Kind

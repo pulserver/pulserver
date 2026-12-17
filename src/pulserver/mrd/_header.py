@@ -67,7 +67,7 @@ class EncodingSpace:
     Parameters
     ----------
     index
-        Position in the header's encoding list; what ``encoding_space_ref`` names.
+        Index in the header encoding list, referenced by ``encoding_space_ref``.
     coils
         Receive channels.
     readout
@@ -75,8 +75,8 @@ class EncodingSpace:
     phase_encodes, partitions
         Extent along ``kspace_encode_step_1`` and ``kspace_encode_step_2``.
     loops
-        Counters laid out as axes, outermost first: those of
-        ``LOOP_COUNTERS``, and ``segment`` if :meth:`from_header` was asked.
+        Counter axes, outermost first: ``LOOP_COUNTERS``, plus ``segment`` if requested in
+        :meth:`from_header`.
     loop_sizes
         Extent of each counter in ``loops``.
     recon_matrix
@@ -86,8 +86,8 @@ class EncodingSpace:
         Field of view of the image in metres, ordered as ``recon_matrix``;
         ``None`` when the header states none.
     cartesian
-        Whether the space samples a Cartesian grid: readouts are placed by
-        echo and lines by offset from the centre, else as they arrive.
+        For Cartesian sampling, align readouts and phase encodes to k-space centre;
+        otherwise use acquisition order and unshifted counters.
     phase_center, partition_center
         Counter of the k-space centre along ``kspace_encode_step_1`` and
         ``kspace_encode_step_2``; ``None``: the counter is the grid position.
@@ -122,11 +122,10 @@ class EncodingSpace:
     ) -> EncodingSpace:
         """Read encoding space ``index`` of a parsed MRD header.
 
-        For a Cartesian space, ``phase_encodes`` and ``partitions`` are the encoded
-        matrix, the whole grid whatever number of lines an undersampled scan took,
-        and ``phase_center`` and ``partition_center`` place the counters on it.
-        ``recon_matrix`` and ``recon_fov`` fall back to the encoded space when the
-        header has no ``reconSpace``.
+        For Cartesian sampling, ``phase_encodes`` and ``partitions`` describe the full
+        encoded matrix, including unsampled positions. The ``phase_center`` and
+        ``partition_center`` counters determine the grid alignment. The encoded space also
+        defines ``recon_matrix`` and ``recon_fov`` if the header omits ``reconSpace``.
 
         Parameters
         ----------
@@ -135,8 +134,8 @@ class EncodingSpace:
         index : int, default=0
             Position in the header's encoding list.
         loops : Iterable[str], default=None
-            Counters laid out as axes where the header gives several values,
-            in ``LOOP_COUNTERS`` order then ``segment``; ``None``: all of them.
+            Counter axes with more than one value, ordered by ``LOOP_COUNTERS`` then
+            ``segment``; ``None`` includes all.
 
         Raises
         ------
@@ -149,13 +148,13 @@ class EncodingSpace:
 
         Notes
         -----
-        - For a non-Cartesian space, ``phase_encodes`` is the
-          ``kspace_encoding_step_1`` limit, which counts views, or the encoded matrix
-          when no limit is stated. ``partitions`` is 1 when the
-          ``kspace_encoding_step_2`` limit states a single partition, as for a
-          trajectory that encodes kz itself, and otherwise the larger of that limit
-          and the encoded matrix, as for a stack that is Cartesian along z. Both
-          centres are ``None``, so no counter is shifted.
+        - For non-Cartesian sampling, ``phase_encodes`` uses the number of views specified
+          by the ``kspace_encoding_step_1`` limit, or the encoded matrix if absent.
+          ``partitions`` is 1 for a single-partition ``kspace_encoding_step_2`` limit
+          (e.g. a three-dimensional trajectory that encodes kz directly). Otherwise it is
+          the larger of the counter extent and encoded matrix, as in a stack acquired with
+          Cartesian encoding along z. Both centres are ``None``, so no counter shift is
+          applied.
 
         Examples
         --------
@@ -258,12 +257,12 @@ class EncodingSpace:
         )
 
     def offset(self, axis: str) -> int:
-        """Shift that places a counter of ``axis`` on this space's grid.
+        """Return the counter offset for grid placement along ``axis``.
 
-        ``extent // 2 - center`` along ``phase_encode`` and, in a volume,
-        ``partition`` of a Cartesian space whose header states the centre, so the
-        centre line lands on ``extent // 2``; 0 for every other axis and for a
-        space that states no centre.
+        For a Cartesian encoding space with an explicit centre counter, the offset is
+        ``extent // 2 - center`` along ``phase_encode`` and (for volumes) ``partition``.
+        This centres k-space at grid index ``extent // 2``. The offset is 0 for other axes
+        or unspecified centres.
 
         Parameters
         ----------
@@ -322,6 +321,6 @@ class EncodingSpace:
 
     @property
     def shape(self) -> tuple[int, ...]:
-        """Shape of a buffer of this space, named by :attr:`~pulserver.mrd.EncodingSpace.axes`."""
+        """Buffer shape for this encoding space, in :attr:`~pulserver.mrd.EncodingSpace.axes` order."""
         varying = tuple(extent for _, extent in self.extents if extent > 1)
         return (self.coils, *varying, self.readout)

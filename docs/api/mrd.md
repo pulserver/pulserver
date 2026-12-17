@@ -15,14 +15,14 @@ The Course lesson {doc}`MRD data received by the recon </generated/gallery/01-co
 | Object | Description |
 | --- | --- |
 | {obj}`~pulserver.mrd.AcquisitionFlag` | ISMRMRD acquisition flags as bit masks, combinable with `\|`. |
-| {obj}`~pulserver.mrd.has_acquisition_flag` | Whether an acquisition carries a flag. |
-| {obj}`~pulserver.mrd.acquisition_label` | One encoding counter of an acquisition, by MRD field name. |
-| {obj}`~pulserver.mrd.AcquisitionBucket` | Acquisitions accumulated up to a boundary, split as Gadgetron splits them. |
+| {obj}`~pulserver.mrd.has_acquisition_flag` | Test whether an acquisition has a specified flag. |
+| {obj}`~pulserver.mrd.acquisition_label` | Return an acquisition encoding counter by MRD field name. |
+| {obj}`~pulserver.mrd.AcquisitionBucket` | Acquisitions accumulated up to a reconstruction boundary and separated into imaging and calibration data according to Gadgetron's grouping conventions. |
 
 ## Header
 
 | Object | Description |
 | --- | --- |
 | {obj}`~pulserver.mrd.EncodingSpace` | Buffer layout of one encoding space. |
-| {obj}`~pulserver.mrd.user_parameter` | A header user parameter by name. |
-| {obj}`~pulserver.mrd.diffusion_table` | The b-value and logical direction of each volume, as the proxy states them. |
+| {obj}`~pulserver.mrd.user_parameter` | Return a header user parameter by name. |
+| {obj}`~pulserver.mrd.diffusion_table` | Return the b-value and diffusion-encoding direction in the logical frame for each volume, as specified by the proxy. |

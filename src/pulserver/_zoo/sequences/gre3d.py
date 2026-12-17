@@ -1,7 +1,8 @@
-"""pypulseqpp's 3D gradient echo bound to the scanner UI, its partitions counted by the number of slices.
+"""Scanner sequence plugin for 3D gradient echo, implemented in pypulseqpp.
 
-One TR, in play order: the slab-selective excitation; the read prephaser
-with the phase and partition encodes; the readout; the spoiler with both
+The console slice count specifies the number of partitions. One TR comprises
+slab-selective excitation, the readout prephaser with phase and partition
+encoding gradients, the readout, and the spoiler with both encoding
 rewinders.
 """
 

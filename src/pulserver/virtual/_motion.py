@@ -12,15 +12,14 @@ import numpy as np
 
 
 class RigidMotion:
-    """A subject moving as a rigid body.
+    """Rigid-body motion model in physical scanner coordinates.
 
-    At time ``t``, in s from the start of the scan, the point ``p`` of the subject
-    at rest lies at ``R(u) (p - centre) + centre + offset(u)``, with
-    ``u = t - start``, from ``start`` on, and at ``p`` before it; every vector
-    along the physical axes, in m. The pose is continuous at ``start`` where the
-    model is at rest at ``u = 0``, as :meth:`jumps` and the virtual scanner's
-    ``--nod``, ``--drift`` and ``--jumps`` options are. The receive coils stay
-    fixed in the physical frame while the subject moves.
+    At scan time ``t`` (s), a point ``p`` at rest is mapped to ``R(u) (p - centre) +
+    centre + offset(u)`` for ``u = t - start >= 0``, and remains at ``p`` otherwise. All
+    vectors are expressed along the physical axes in metres. Motion is continuous at its
+    onset when the model starts at rest, as for :meth:`jumps` and the virtual scanner's
+    ``--nod``, ``--drift`` and ``--jumps`` modes. Receive coils remain fixed in physical
+    coordinates.
 
     Parameters
     ----------
@@ -41,11 +40,10 @@ class RigidMotion:
 
     Notes
     -----
-    - ``start='imaging'`` is the first imaging excitation of the sequence the
-      virtual scanner plays: the last excitation at or before the first readout of
-      the chain's last file that reads out, within that file, or that readout's
-      start where none precedes it. ``FourierPlayer`` takes it from the sequence's
-      timeline; :meth:`transform` refuses it.
+    - ``start='imaging'`` denotes the first imaging excitation: in the last subsequence
+      with a readout, use the last excitation at or before its first readout, or the
+      readout start if none exists. ``FourierPlayer`` resolves this time from the sequence
+      timeline; :meth:`transform` requires a resolved numerical start time.
 
     Examples
     --------
@@ -99,12 +97,12 @@ class RigidMotion:
         centre: Sequence[float] = (0.0, 0.0, 0.0),
         seed: int = 0,
     ) -> RigidMotion:
-        """Return a subject that holds still between sudden moves.
+        """Return a piecewise-constant pose model with random rigid-body jumps.
 
-        The moves come at the times of a Poisson process of ``rate_hz`` over
-        ``duration_s``, so the pose is a Markov jump process. Each move adds
-        to the pose a translation and a rotation vector whose components are
-        normal, of standard deviations ``translation_m`` and ``rotation_rad``.
+        Jump times follow a Poisson process at rate ``rate_hz`` over ``duration_s``. The
+        resulting pose is a Markov jump process. Each jump adds a translation and a
+        rotation vector whose components follow normal distributions with standard
+        deviations ``translation_m`` and ``rotation_rad``, respectively.
 
         Parameters
         ----------
@@ -150,7 +148,7 @@ class RigidMotion:
         return cls(lambda t: turns[pose(t)], lambda t: shifts[pose(t)], centre)
 
     def transform(self, t: float) -> tuple[np.ndarray, np.ndarray]:
-        """Return ``(R, shift)``, with which the point ``p`` at rest lies at ``R @ p + shift`` at ``t``.
+        """Return the rigid transform ``(R, shift)`` mapping a stationary point ``p`` to ``R @ p + shift`` at time ``t``.
 
         Parameters
         ----------

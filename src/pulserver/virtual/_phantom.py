@@ -23,25 +23,24 @@ if TYPE_CHECKING:
 class Ellipse:
     """An ellipse of uniform magnetization in a plane of constant z.
 
-    Lengths are in metres along the axes of the phantom it belongs to;
-    ``angle`` turns the first semi-axis from x towards y, in radians. The
-    ellipse is infinitely thin, so its signal depends on the k-space location
-    along z only through the phase of its plane. ``shift_ppm`` is the chemical
-    shift of its spins from water, in ppm: -3.45 for the main fat resonance.
-    ``t1``, ``t2`` and ``t2_prime``, in s, act in :meth:`Phantom.tissue`
-    alone; ``diffusion`` is the isotropic diffusion coefficient in m²/s.
+    Positions and lengths are in metres in the phantom's coordinate frame.
+    The orientation angle is measured from x towards y in radians. For an
+    infinitely thin ellipse, its z position contributes only a phase factor
+    to the signal. Chemical shifts are relative to water (e.g. -3.45 ppm
+    for the main fat resonance). Relaxation times ``t1``, ``t2`` and
+    ``t2_prime`` (s) apply only in :meth:`Phantom.tissue`. The isotropic
+    diffusion coefficient is in m²/s.
 
     Parameters
     ----------
     centre : tuple[float, float, float]
-        Centre, in m; its z is the plane's.
+        Centre in metres; its z coordinate specifies the plane.
     semi_axes : tuple[float, float]
         Semi-axes, in m.
     angle : float, default=0.0
         Rotation of the first semi-axis from x towards y, in rad.
     intensity : complex, default=1.0
-        Magnetization per unit area; real where the phantom is sampled as
-        tissue.
+        Magnetization per unit area; must be real for tissue sampling.
     shift_ppm : float, default=0.0
         Chemical shift from water, in ppm.
     t1, t2, t2_prime : float, default=inf
@@ -70,10 +69,10 @@ class Ellipse:
     diffusion: float = 0.0
 
     def spectrum(self, k: np.ndarray) -> np.ndarray:
-        """Return its magnetization's Fourier transform at ``(3, n)`` k-space locations in 1/m.
+        """Return the Fourier transform of the magnetization at ``(3, n)`` k-space locations in 1/m.
 
-        The transform of magnetization m is the integral of m(r) exp(-2 pi i k.r),
-        with k and r along the phantom's axes.
+        The Fourier kernel is ``exp(-2 pi i k.r)``, with both k and r in
+        the phantom's coordinate frame.
 
         Parameters
         ----------
@@ -109,27 +108,27 @@ class Ellipse:
 
 
 class Phantom:
-    """Ellipses whose signals add, received by one coil or several.
+    """Analytic phantom with superimposed ellipses and one or more receive coils.
 
-    The ellipses and the sensitivities are stated along the phantom's own axes,
-    which ``rotation`` and ``position`` place in the physical frame: the phantom's
-    point r lies at ``rotation @ r + position``, and its coils are placed with it.
-    The coils stay there while a :class:`~pulserver.virtual.RigidMotion` moves the
-    phantom during a scan.
+    Ellipse positions and coil sensitivities are expressed in the phantom
+    frame. The transformation to the physical frame is
+    ``rotation @ r + position``. Coil placement follows this initial
+    transformation; coils remain fixed in the physical frame during motion
+    specified by :class:`~pulserver.virtual.RigidMotion`.
 
     Parameters
     ----------
     ellipses : Sequence[Ellipse]
-        The object.
+        Ellipses defining the phantom.
     coils : int, default=1
         Receive channels.
     period : float, default=0.5
         Spatial period of the sensitivities, in metres.
     depth : float, default=0.5
-        Their modulation depth.
+        Modulation depth of the coil sensitivities.
     rotation : np.ndarray, default=None
-        ``(3, 3)`` orthonormal matrix from the phantom's axes to the physical
-        ones, a reflection included; the identity by default.
+        ``(3, 3)`` orthonormal matrix from phantom to physical axes, including
+        reflections; defaults to the identity.
     position : Sequence[float], default=(0.0, 0.0, 0.0)
         Physical location of the phantom's origin, in metres.
 
@@ -140,10 +139,12 @@ class Phantom:
 
     Notes
     -----
-    - With ``coils`` above one, coil c's sensitivity is
-      ``1 + depth cos(2 pi q_c.r)``, where ``q_c`` has magnitude ``1 / period`` and
-      points at ``2 pi c / coils`` from x towards y, so each coil's k-space is the
-      object's, and two copies shifted by ``q_c``: every coil is analytic.
+    - For multiple receive channels, coil c has sensitivity
+      ``1 + depth cos(2 pi q_c.r)``. The spatial-frequency vector ``q_c``
+      has magnitude ``1 / period`` (1/m) and orientation
+      ``2 pi c / coils`` from x towards y (rad). Each coil's k-space signal
+      is the sum of the unmodulated object spectrum and weighted copies
+      shifted by ``+q_c`` and ``-q_c``.
 
     Examples
     --------
@@ -186,25 +187,25 @@ class Phantom:
     ) -> Tissue:
         """Return the phantom sampled for the Fourier engine.
 
-        Each point spans a square ``spacing`` wide in the ellipse's plane.
-        ``region`` keeps the points it answers True for, from their ``(n, 3)``
-        physical positions, in m, and their frequencies, in Hz.
+        Each point represents a square of side ``spacing`` in the
+        ellipse's plane. An optional region mask selects points using
+        their ``(n, 3)`` physical positions (m) and frequencies (Hz).
 
         Parameters
         ----------
         spacing : float
             Grid spacing, in m.
         field_t : float, default=None
-            Field, in T, that converts chemical shifts to Hz; required where
-            an ellipse has one.
+            Field strength (T) for conversion of chemical shifts to Hz;
+            required for nonzero chemical shifts.
         off_resonance_hz : float, default=0.0
             Frequency offset added to every point, in Hz.
         region : Callable[[np.ndarray, np.ndarray], np.ndarray], default=None
             ``region(positions, frequency_hz)`` returning an ``(n,)`` boolean
             mask of the points to keep.
         coil : Coil, default=None
-            RF coil the tissue is transmitted and received by, in place of
-            the phantom's own sensitivities.
+            RF transmit/receive coil model overriding the phantom's own
+            sensitivities.
 
         Returns
         -------
@@ -214,9 +215,9 @@ class Phantom:
         Raises
         ------
         ValueError
-            If an ellipse has a complex intensity, the phantom has a chemical
-            shift and ``field_t`` is not given, or it has coils of its own and
-            ``coil`` is given.
+            If an ellipse has non-real intensity, a nonzero chemical shift
+            is specified without ``field_t``, or a separate ``coil`` is given
+            for a phantom with multiple receive channels.
 
         Examples
         --------
@@ -299,21 +300,21 @@ class Phantom:
 
     @property
     def shifts_ppm(self) -> tuple[float, ...]:
-        """The chemical shifts of its ellipses, each once, in ascending order."""
+        """Distinct ellipse chemical shifts in ppm, in ascending order."""
         return tuple(sorted({ellipse.shift_ppm for ellipse in self.ellipses}))
 
     def kspace(self, k: np.ndarray, shift_ppm: float | None = None) -> np.ndarray:
-        """Return each coil's signal at ``(3, n)`` physical k-space locations in 1/m: ``(coils, n)``.
+        """Return the ``(coils, n)`` signal at ``(3, n)`` physical k-space locations in 1/m.
 
-        With ``shift_ppm``, of the ellipses of that chemical shift alone.
+        A specified chemical shift restricts the signal to the corresponding ellipses.
 
         Parameters
         ----------
         k : np.ndarray
             ``(3, n)`` k-space locations along the physical axes, in 1/m.
         shift_ppm : float, default=None
-            Chemical shift, in ppm, of the ellipses to include; all without
-            it.
+            Chemical shift (ppm) of the included ellipses; ``None`` includes
+            all ellipses.
 
         Returns
         -------
@@ -355,18 +356,19 @@ class Phantom:
         normal: np.ndarray,  # noqa: ARG002 -- the discs need no averaging across the slab
         thickness: float,
     ) -> np.ndarray:
-        """Return the magnitude of the intensity of a slab ``thickness`` thick at each of ``(n, 3)`` physical points, in metres.
+        """Return the slab proton-density magnitude at ``(n, 3)`` physical positions in metres.
 
-        Each ellipse stands for a disc ``thickness`` thick about its plane, so a
-        slab through it at any orientation shows its section, and overlapping
-        ellipses add.
+        Each ellipse is represented by a disc of width ``thickness``
+        centred on its plane. Oblique slabs intersect these discs.
+        The intensities of overlapping ellipses are summed before the
+        magnitude is calculated.
 
         Parameters
         ----------
         points : np.ndarray
             ``(n, 3)`` physical points, in m.
         normal : np.ndarray
-            Slab normal; unused, as every ellipse is a disc.
+            Slab normal, unused by this disc model.
         thickness : float
             Slab thickness, in m.
 

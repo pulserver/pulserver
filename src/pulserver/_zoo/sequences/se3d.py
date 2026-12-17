@@ -1,9 +1,10 @@
-"""pypulseqpp's 3D spin echo bound to the scanner UI, its partitions counted by the number of slices.
+"""Scanner sequence plugin for 3D spin echo, implemented in pypulseqpp.
 
-One TR, in play order: the slab-selective excitation; the wait and the
-crusher before the refocusing pulse; the non-selective refocusing pulse; the
-crusher after it; the read prephaser with the phase and partition encodes; the
-readout; the spoiler with both rewinders; the wait to the next TR.
+The console slice count specifies the number of partitions. One TR comprises
+slab-selective excitation, a delay and crusher before the non-selective
+refocusing pulse, the second crusher, the readout prephaser and phase and
+partition encoding gradients, the readout, the spoiler with both encoding
+rewinders, and the delay before the next TR.
 """
 
 import pypulseqpp as pp

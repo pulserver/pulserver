@@ -323,33 +323,31 @@ def _off(header: Any, name: str, argument: str) -> str:
 
 
 class Corrections:
-    """The corrections a shipped reconstruction makes to the images of one stream.
+    """Image corrections applied by a shipped reconstruction over one MRD stream.
 
-    In order: the Fermi filter of the k-space of each complex image the solve
-    returns (``fermi_filtered``, history ``FERMI``); gradient nonlinearity
-    correction where the header states the coil's table (``gradient_unwarped``,
-    history ``GRADUNWARP``); and the division of the magnitude images by the
-    receive field (``IntensityCorrection``, history ``N4``). Real, imaginary and
-    phase images are sent as reconstructed. Make one per stream.
+    In order: Fermi filtering of complex-image k-space (``fermi_filtered``, history
+    ``FERMI``), gradient nonlinearity correction when the coil table is available in the
+    header (``gradient_unwarped``, history ``GRADUNWARP``), and receive-field correction
+    of magnitude images (``IntensityCorrection``, history ``N4``). Real, imaginary and
+    phase images are returned as reconstructed. Instantiate once per stream.
 
     Parameters
     ----------
     header : ismrmrd.xsd.ismrmrdHeader
         The stream's header.
     kspace_filter, gradient_unwarp, intensity_correction : bool, default=True
-        Each step where the header states no recon parameter for it.
+        Enable each correction if no corresponding reconstruction parameter is specified
+        in the header.
 
     Notes
     -----
-    - The header's recon parameter ``KSpaceFilter``, ``GradientUnwarp`` or
-      ``IntensityCorrection`` turns its step off where it is 0 or one of the off
-      words of ``SWITCH_WORDS``, and on where it is any other number or an on
-      word; where the header states none, or a value of neither kind, the argument
-      decides.
-    - Which steps are on, and why any is off, is logged when the stream starts;
-      each step is logged when it runs, at ``INFO`` for the first image of the
-      stream and at ``DEBUG`` after. A step that fails leaves the image as it is,
-      and the log says why.
+    - Header parameters ``KSpaceFilter``, ``GradientUnwarp`` and ``IntensityCorrection``
+      override the corresponding arguments. A zero value or an off token from
+      ``SWITCH_WORDS`` disables a step; a nonzero number or on token enables it. Missing
+      or unrecognized values use the argument.
+    - Enabled steps and the reasons for disabling others are logged at stream startup.
+      Each applied step is logged at ``INFO`` for the first image and ``DEBUG``
+      subsequently. Failure is logged and leaves the image unchanged.
 
     Examples
     --------
@@ -409,7 +407,7 @@ class Corrections:
         )
 
     def filtered(self, image: Any, axes: tuple[int, ...] | None = None) -> Any:
-        """Return ``image`` Fermi filtered (``fermi_filtered``) where the filter is on; ``image`` itself otherwise or where it fails.
+        """Return the Fermi-filtered image, or the input image if filtering is disabled or fails.
 
         Parameters
         ----------
@@ -452,7 +450,7 @@ class Corrections:
         return filtered
 
     def unwarped(self, image: Any, context: Any, data: Any, planes: Any = None) -> Any:
-        """Return ``image`` corrected for gradient nonlinearity (``gradient_unwarped``, each of ``planes`` in its own plane) where the correction is on, each geometry's correction built once for the stream.
+        """Return the image corrected for gradient nonlinearity when enabled, using a correction cached per geometry for the stream; slice stacks use their individual plane geometries.
 
         Parameters
         ----------
@@ -498,7 +496,7 @@ class Corrections:
     def intensity_corrected(
         self, results: Any, data: Any, by_plane: bool = False
     ) -> Any:
-        """Return ``results`` with their magnitude images divided by the receive field (``IntensityCorrection``, of each plane where ``by_plane``) where the correction is on.
+        """Return magnitude images corrected for receive-field variation when enabled, estimating separate fields per plane if requested.
 
         Parameters
         ----------
@@ -533,7 +531,7 @@ class Corrections:
         return self.intensity(results, data, by_plane)
 
     def applied(self) -> list[str]:
-        """Return the history tags of the steps applied since the last call, in order, and forget them.
+        """Return and clear the history tags of correction steps applied since the last call.
 
         Returns
         -------
@@ -557,12 +555,11 @@ class Corrections:
         return applied
 
     def record_step(self, tag: str, message: str, *args: Any) -> None:
-        """Record a step a plugin made to the image itself, such as the EPI susceptibility correction.
+        """Record a correction applied by the plugin, such as EPI susceptibility correction.
 
-        ``tag`` joins the history :meth:`applied` returns, and ``message``, a
-        logging format with ``args``, is logged as each correction's own line
-        is: at ``INFO`` the first time the tag runs in the stream, at
-        ``DEBUG`` after.
+        Append the tag to the history returned by :meth:`applied`. Log the formatted
+        message at ``INFO`` for the first occurrence of that tag in the stream and at
+        ``DEBUG`` thereafter.
 
         Parameters
         ----------

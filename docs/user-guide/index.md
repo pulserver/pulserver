@@ -24,14 +24,15 @@ virtual-scanner
 pip install pulserver
 ```
 
-This installs pypulseqpp, bartorch with PyTorch, blochsim, the ISMRMRD and DICOM
-libraries, brainweb-dl and websockets. Python 3.10 to 3.14.
+Python 3.10 to 3.14 is supported. Installation includes pypulseqpp, bartorch
+with PyTorch, blochsim, the ISMRMRD and DICOM libraries, brainweb-dl and
+websockets.
 
 Optional dependency for the shipped EPI reconstruction:
 
 | Extra | Command | Adds |
 | --- | --- | --- |
-| `pyhysco` | `pip install 'bartorch[pyhysco]'` | Susceptibility-distortion correction in the shipped EPI reconstruction. PyHySCO is GPL-3.0-only and is never installed with pulserver. |
+| `pyhysco` | `pip install 'bartorch[pyhysco]'` | Susceptibility-distortion correction in the shipped EPI reconstruction. PyHySCO is licensed under GPL-3.0-only and is not included in the standard Pulserver installation. |
 
 ## Platforms
 
@@ -42,18 +43,18 @@ Wheels are published for:
 | Linux | x86-64, glibc (`manylinux`) |
 | Windows | x86-64 |
 
-On Windows only sequence design runs; the design server and reconstruction need
-Linux. A source build needs a C compiler, a C++17 compiler, CMake and the Python
-development headers ({doc}`../developer-guide/index`).
+Windows supports sequence design only. The design server and reconstruction
+require Linux. Building from source requires a C compiler, a C++17 compiler,
+CMake and the Python development headers ({doc}`../developer-guide/index`).
 
 ## Configuration
 
 | Variable | Default | Effect |
 | --- | --- | --- |
 | `PULSERVER_SITE_PACKAGES` | unset | Directory of the site library ({ref}`site-packages`). |
-| `PULSERVER_PROVENANCE_DIR` | `manifests/` beside the site library | Where reconstruction manifests are saved. |
-| `PULSERVER_DESIGN_SOCKET` | none | Socket of the warm design server ({ref}`warm-design-server`). |
-| `PULSERVER_DESIGN_PUSH` | none | URL each generated design is pushed to. |
+| `PULSERVER_PROVENANCE_DIR` | `manifests/` beside the site library | Output directory for reconstruction manifests. |
+| `PULSERVER_DESIGN_SOCKET` | none | Unix socket of the warm design server ({ref}`warm-design-server`). |
+| `PULSERVER_DESIGN_PUSH` | none | URL of the design intake to which generated designs are sent. |
 
 ## Getting help
 

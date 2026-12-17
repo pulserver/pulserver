@@ -1,9 +1,9 @@
-"""pypulseqpp's 2D gradient-echo EPI bound to the scanner UI.
+"""Scanner sequence plugin for 2D gradient-echo EPI, implemented in pypulseqpp.
 
-One shot, in play order: the fat saturation pulse; its spoiler; the
-slice-selective excitation; the read, phase and slice prephasers; the echo
-train, each line a read lobe with the phase blip; the rewinders; the wait to
-the next shot. The shots of a slice group fill one TR.
+Each shot consists of a fat-saturation pulse and spoiler, slice-selective
+excitation, readout, phase and slice prephasers, the EPI echo train with phase
+blips, rewinders and the delay before the next shot. The shots of one slice
+group occupy one TR.
 """
 
 import dataclasses

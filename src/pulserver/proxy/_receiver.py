@@ -23,24 +23,23 @@ _STORED = {0x0000, 0xB000, 0xB006, 0xB007}
 
 @dataclass(frozen=True)
 class DicomReceiver:
-    """A DICOM storage service: where images go by C-STORE.
+    """DICOM storage destination (C-STORE service).
 
-    A viewer at ``viewer_port`` is sent each stored image as an ``AVR1``
-    message: the four bytes ``AVR1``, then -1 three times and the file's length
-    as big-endian 32-bit integers, then the image as a DICOM file. It answers a
-    big-endian 32-bit status, 0 when shown, and a line.
+    An optional viewer at ``viewer_port`` receives each stored image as an ``AVR1``
+    message: four bytes ``AVR1``, three -1 values and the file length encoded as
+    big-endian 32-bit integers, followed by the DICOM file. The response is a big-endian
+    32-bit status (0 on success) and a text line.
 
     Parameters
     ----------
     host, port
         Address of the receiver.
     title
-        Application entity title the receiver answers to.
+        Called application entity title.
     calling
-        Application entity title the proxy calls as; the receiver may have to
-        be told to accept it.
+        Calling application entity title; must be accepted by the receiver.
     timeout
-        Seconds the association, and each store, may take.
+        Association and per-image storage timeout, in seconds.
     viewer_port
         Port on the receiver's host of a viewer shown each stored image as an
         ``AVR1`` message (see above). ``None`` sends nothing.
@@ -66,11 +65,10 @@ class DicomReceiver:
         return f"{self.title} at {self.host}:{self.port} called as {self.calling}"
 
     def store(self, images: Sequence[DicomWithName]) -> int:
-        """Store ``images`` over one association; return how many the receiver kept.
+        """Store ``images`` over one association and return the number accepted.
 
-        An image the receiver kept already is sent again: a receiver keeps one
-        instance per ``SOPInstanceUID``. Nothing raises: a receiver that cannot
-        be reached, or refuses, is logged and has stored none.
+        Previously stored images are resent; a receiver stores one instance per
+        ``SOPInstanceUID``. Connection and storage failures are logged rather than raised.
 
         Parameters
         ----------
@@ -137,7 +135,7 @@ class DicomReceiver:
     def show(self, dataset) -> bool:
         """Send ``dataset`` to the viewer at ``viewer_port``; return whether it was shown.
 
-        Nothing raises: a viewer that cannot be reached, or refuses, is logged.
+        Connection failures and refusals are logged rather than raised.
 
         Parameters
         ----------

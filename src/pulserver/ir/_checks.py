@@ -45,77 +45,74 @@ RESONANCE_FLOOR = 8.0
 
 @dataclass(frozen=True)
 class CheckLimits:
-    """Limits and models checked on a chain beyond those of ``pypulseqpp.Opts``.
+    """Scanner-specific limits and models supplementing ``pypulseqpp.Opts``.
 
-    Nerve stimulation, mechanical resonance and acoustic limits, and the VOPs
-    and SAR limits of ``sar_ratios``. The ``sar_ratios`` are reported, never
-    refused on their value; VOPs written for another transmit configuration are
-    refused, and a scale common to every channel of ``drive_per_hz`` cancels in
-    them.
+    Includes PNS, mechanical resonance and acoustic models, plus the VOPs
+    and SAR limits used to calculate SAR ratios. The ratios are reported
+    rather than treated as pass/fail checks. VOPs for a different transmit
+    configuration are rejected. A common multiplicative scale on all
+    ``drive_per_hz`` channels cancels in the SAR ratios.
 
     Attributes
     ----------
     pns
-        Nerve model of ``pypulseqpp.safety.check_pns``: a ``ChronaxieModel``
-        or a SAFE description. ``None`` leaves out the PNS check.
+        PNS model for ``pypulseqpp.safety.check_pns``: ChronaxieModel or SAFE
+        description. ``None`` disables the PNS check.
     pns_limit
-        Largest PNS response allowed, as a fraction of the model's threshold.
+        Maximum allowed PNS response as a fraction of the model threshold.
     bands
-        Forbidden gradient bands of ``check_mech_resonance``, on the physical
-        axes. Without any, the resonance check is left out.
+        Forbidden gradient frequency bands along the physical axes; if empty,
+        the mechanical-resonance check is omitted.
     vops
         VOPs and global SAR matrices of the body models, or the ``.mat`` or
-        ``.npz`` file holding them, read by ``sar_ratios``.
+        ``.npz`` file containing them.
     drive_per_hz
-        Channel drive per Hz of RF amplitude, in the VOPs' drive unit: one
-        value, or one per channel.
+        Channel drive per Hz of RF amplitude, in the VOP drive unit; scalar
+        or one value per channel.
     default_shim
-        Complex channel weights of a pulse played without an RF shim, and of
-        the reference pulse; equal weights whose squares sum to 1 when None.
+        Complex channel weights for RF pulses without a shim and the reference
+        pulse; if None, equal weights with unit squared norm.
     vop_coil
-        The transmit configuration the scanner reports. When given, the VOP
-        file's ``metadata["transmit"]`` must name the same one.
+        Scanner transmit configuration. If specified, it must match
+        ``metadata["transmit"]`` in the VOP file.
     vop_head_limit, vop_local_limit
-        The scanner's head and local SAR limits, W/kg, in its current
-        operating mode; ``sar_ratios`` needs both.
+        Scanner head and local SAR limits in W/kg for the current operating mode.
     adc_gap
-        Least time in s from the end of one ADC to the start of the next.
-        0 leaves the check out.
+        Minimum separation in s between the end of one ADC and the start of
+        the next; 0 disables the check.
     wave_memory
-        Longest arbitrary gradient in s one axis's waveform memory holds:
-        its samples at the playout's raster. 0 leaves the check out.
+        Maximum duration in s of an arbitrary gradient on one axis at the
+        scanner gradient raster; 0 disables the check.
     acoustic
-        Acoustic transfer function on the physical axes, or the HDF5 file
-        ``pypulseqpp.safety.read_acoustic_response`` reads. ``None``: no check.
+        Acoustic transfer function in the physical frame or HDF5 response file
+        accepted by pypulseqpp; ``None`` disables the acoustic check.
     acoustic_interval
-        Sampling interval in s the bins of an ``acoustic`` file refer to.
+        Sampling interval in s associated with the frequency bins of the file.
     spl_peak_limit
-        Largest peak sound pressure level allowed, in dB re 20 µPa; that of
-        IEC 60601-2-33 by default.
+        Maximum peak SPL in dB re 20 µPa; IEC 60601-2-33 limit by default.
     spl_average_limit
-        Largest A-weighted average sound pressure level allowed, in dB(A);
-        that of IEC 60601-2-33 by default.
+        Maximum A-weighted average SPL in dB(A); IEC 60601-2-33 limit by default.
     follows_poses
-        Whether the scan follows the poses its reconstruction publishes; the
-        gradient and slew checks then also sum the axes.
+        Whether reconstruction poses are applied during acquisition; the
+        gradient and slew checks then also test vector amplitudes.
     sequencer_timing
-        How the playout's sequencer plays segment instances
-        (:func:`pulserver.ir.convert`); ``None`` where the scanner states none.
+        Scanner sequencer timing, as for :func:`pulserver.ir.convert`;
+        ``None`` if unspecified.
 
     Raises
     ------
     ValueError
-        If the PNS limit or a SAR limit is not positive, or an acoustic
-        file comes without its interval.
+        If a PNS or SAR limit is not positive, or an acoustic response file
+        is supplied without its sampling interval.
 
     Notes
     -----
-    - The receiver's start packet of a readout must not fall inside, or just after,
-      the previous ADC window (``adc_gap``).
-    - Under ``follows_poses`` a chain that sets ``EnablePmc`` is turned during the
-      scan by rotations the check never sees, so its gradient amplitude and slew
-      rate summed over the three axes are held to the per-axis limits: any rotation
-      can put the whole vector on one axis.
+    - The receiver start packet for a readout must not overlap the previous
+      ADC window or occur within the receiver gap specified by ``adc_gap``.
+    - A sequence chain setting ``EnablePmc`` under ``follows_poses`` may undergo
+      rotations not specified at conversion. Its gradient and slew-rate vector
+      amplitudes are compared with the per-axis limits, since an arbitrary
+      rotation can align the full vector with one physical axis.
 
     Examples
     --------
@@ -221,45 +218,45 @@ def check_limits(
     spl_levels: Sequence[SplLevels] | None = None,
     readings: dict[str, float] | None = None,
 ) -> list[str]:
-    """Return the problems of a chain under a scanner's limits, in the physical frame.
+    """Check sequence-chain waveforms against scanner limits in the physical frame.
 
-    Each file of the ``NextSequence`` chain is rotated by ``rotation``,
-    composed after each block's own rotation with blocks labelled ``NOROT``
-    exempt, as the scanner plays it, and checked against the limits of
-    ``system`` and ``limits``. VOPs are not checked here: see ``sar_ratios``.
+    Apply the prescription rotation after each block rotation, except for
+    blocks marked ``NOROT``, to each file of the ``NextSequence`` chain.
+    Evaluate timing and gradient limits in ``system`` and supplementary
+    limits in ``limits``. VOP-based SAR ratios are calculated separately.
 
     Parameters
     ----------
     seq_path : Path | str
-        The first file of the chain.
+        First file of the sequence chain.
     system : pypulseqpp.Opts
-        The scanner's gradient limits, dead times and ringdown time.
+        Scanner gradient limits, dead times and ringdown time.
     rotation : np.ndarray, default=None
-        ``(3, 3)`` prescription rotation from logical to physical axes, a
-        reflection included; the identity by default.
-    limits : CheckLimits, default=None
-        The nerve and resonance limits; none by default.
+        ``(3, 3)`` prescription rotation from logical to physical axes;
+        reflections permitted, identity by default.
+    limits : pulserver.ir.CheckLimits, default=None
+        Supplementary PNS, resonance and acoustic checks; none by default.
     designed : list[tuple[Path, pypulseqpp.Sequence]], default=None
-        ``(path, sequence)`` pairs as ``mrd._sequence.designed_chain``
-        returns them, checked and rotated in place of reading the files.
+        In-memory ``(path, sequence)`` pairs instead of file input; these
+        sequences are rotated in place for the checks.
     spl_levels : Sequence[``SplLevels``], default=None
-        One per file, as ``spl_levels`` returns them for ``rotation``,
-        held to the limits instead of computed.
+        Precomputed sound pressure levels per file for ``rotation``,
+        compared against the limits without recomputation.
     readings : dict, default=None
-        Filled with the largest reading over the chain, each as a fraction of
-        its limit; the keys are listed in the Notes.
+        Receives the largest value over the chain per check as a fraction of
+        its limit, with keys as described in Notes.
 
     Returns
     -------
     list of str
-        One line per problem, naming the file when the chain has more than
-        one; empty when every check passes.
+        One message per violation, with the file name for multi-file chains;
+        empty if all applicable checks pass.
 
     Raises
     ------
     ValueError
-        If a file of the chain or the acoustic file cannot be read, or
-        ``rotation`` is not orthonormal.
+        If a sequence or acoustic response file cannot be read, or
+        the prescription rotation is not orthonormal.
 
     Notes
     -----
@@ -268,34 +265,38 @@ def check_limits(
     ``"grad"``, ``"slew"``
         Gradient amplitude and slew rate on a physical axis.
     ``"vector_grad"``, ``"vector_slew"``
-        The same summed over the axes, under ``limits.follows_poses`` for a
-        chain that sets ``EnablePmc``.
+        Corresponding vector amplitudes for a chain setting ``EnablePmc``
+        when ``limits.follows_poses`` is enabled.
     ``"pns"``
-        Nerve response over ``limits.pns_limit``, where a nerve model is given.
+        Modelled PNS response divided by ``limits.pns_limit``, if a model
+        is specified.
 
-    Checks applied to each file:
+    Each subsequence undergoes the following checks, when applicable:
 
-    - ``pypulseqpp.check_timing``, gradient continuity included, and
-      ``pypulseqpp.safety.check_max_grad`` and ``check_max_slew``, against the
-      gradient limits, dead times and ringdown time of ``system``.
-    - The RF peaks against its ``max_b1`` where it has one, and each arbitrary
-      gradient's length against ``limits.wave_memory``.
-    - ``check_pns``, ``check_mech_resonance`` and ``check_spl`` where ``limits``
-      carries a nerve model, forbidden bands or an acoustic transfer function. The
-      gradient spectrum is read over windows of ``RESONANCE_WINDOW``, a band
-      stating no amplitude is held to ``RESONANCE_FLOOR``, and a stated amplitude
-      limits the axis's gradient while the band holds a line.
-    - Under ``limits.follows_poses``, a chain a file of which sets ``EnablePmc``
-      also has its gradient amplitude and slew rate summed over the axes held to
-      the per-axis limits, which is what every rotation the poses may bring keeps
-      within them.
-    - The waveforms are timed by the file's own rasters; a time the scanner's
-      rasters cannot play (an event's delay, a trapezoid's times, the corners of
-      an extended trapezoid and of an RF pulse given at time points, the span of
-      an arbitrary gradient or sampled RF pulse, a block's duration, a trigger's
-      delay and duration), or a raster that is neither a whole multiple nor a
-      whole fraction of the scanner's, is a problem naming its block, which
-      :func:`convert` refuses.
+    - Timing (including gradient continuity), maximum gradient amplitude
+      and maximum slew rate using ``pypulseqpp.check_timing``,
+      ``pypulseqpp.safety.check_max_grad`` and ``check_max_slew``, under the
+      gradient limits, dead times and ringdown time in ``system``.
+    - RF peak amplitude against ``max_b1``, and duration of each arbitrary
+      gradient against ``limits.wave_memory``.
+    - PNS, mechanical resonance and acoustic checks when ``limits`` specifies
+      the corresponding model, bands or acoustic response. Gradient spectra
+      are evaluated over windows of ``RESONANCE_WINDOW``; forbidden bands
+      without an amplitude limit use ``RESONANCE_FLOOR``. An explicit
+      amplitude bounds the axis gradient while the band contains a spectral
+      component.
+    - Gradient and slew-rate vector amplitudes against per-axis limits
+      when motion-correction poses are followed and a subsequence sets
+      ``EnablePmc``. This accounts for arbitrary prescription rotations.
+    - Scanner-raster compatibility: each event and block timing, including
+      trapezoid times, event delays, corner times of extended trapezoids
+      and RF pulses, sampled gradient and RF durations, block durations
+      and trigger delays and durations, must be representable at the scanner's
+      rasters. Sequence-file rasters must be integer multiples or integer
+      fractions of the scanner's. Violations identify the affected block and
+      prevent :func:`convert``.
+
+    Passing these checks does not establish scanner or patient safety.
 
     Examples
     --------

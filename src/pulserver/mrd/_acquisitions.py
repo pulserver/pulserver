@@ -22,10 +22,10 @@ from ._metadata import has_acquisition_flag
 class AcquisitionFlag(Flag):
     """ISMRMRD acquisition flags as bit masks, combinable with ``|``.
 
-    Members are named as the ``ismrmrd.ACQ_*`` constants without the prefix.
-    Values are masks, whereas the ``ismrmrd`` constants are 1-based bit
-    positions; :attr:`position` and :attr:`ismrmrd_name` give those back. The class does
-    not import ``ismrmrd``.
+    Member names correspond to the ``ismrmrd.ACQ_*`` constants without the prefix. Values
+    are bit masks rather than 1-based bit positions; :attr:`position` and
+    :attr:`ismrmrd_name` provide the corresponding position and constant name. The class
+    does not import ``ismrmrd``.
 
     Examples
     --------
@@ -95,7 +95,7 @@ class AcquisitionFlag(Flag):
 
     @classmethod
     def from_acquisition(cls, acquisition: Any) -> AcquisitionFlag:
-        """Return every flag the acquisition carries."""
+        """Return all flags set on the acquisition."""
         found = cls(0)
         for member in cls:
             if has_acquisition_flag(acquisition, member.ismrmrd_name):
@@ -145,7 +145,7 @@ class AcquisitionBucketStats:
 
 @dataclass(frozen=True)
 class AcquisitionBucket:
-    """Acquisitions accumulated up to a boundary, split as Gadgetron splits them.
+    """Acquisitions accumulated to a boundary and classified as in Gadgetron.
 
     Parameters
     ----------
@@ -161,8 +161,8 @@ class AcquisitionBucket:
     waveforms
         Waveforms received with the stream.
     acquisitions
-        Every acquisition in arrival order; the last one closed the bucket.
-        Empty: ``data``, then the ``ref`` entries not in ``data``.
+        Acquisitions in arrival order, ending at the bucket boundary. If empty: ``data``
+        followed by unique ``ref`` acquisitions.
 
     Examples
     --------
@@ -196,8 +196,8 @@ class AcquisitionBucket:
     def trigger(self) -> AcquisitionFlag:
         """Boundary flags of the last acquisition; no flags for an empty bucket.
 
-        Classifying flags are excluded, so a trigger equal to one boundary means no
-        larger unit ended with it.
+        Classification flags are excluded. A trigger containing only one boundary flag
+        indicates that no larger unit closed simultaneously.
         """
         if not self.acquisitions:
             return AcquisitionFlag(0)
@@ -215,7 +215,7 @@ class AcquisitionBucket:
     ) -> AcquisitionBucket:
         """Build a bucket from arrays, without MRD objects.
 
-        The acquisitions carry no flags and act as their own headers.
+        The synthetic acquisitions have no flags and provide their own header fields.
 
         Parameters
         ----------
@@ -241,8 +241,8 @@ class AcquisitionBucket:
         Returns
         -------
         AcquisitionBucket
-            ``data`` holds one acquisition per leading index of ``data``;
-            ``ref`` holds those of ``reference``.
+            One imaging acquisition per row of ``data``, and one calibration acquisition
+            per row of ``reference``.
 
         Examples
         --------
@@ -284,8 +284,8 @@ class AcquisitionBucket:
     def kspace(self, *, reference: bool = False) -> Any:
         """Stack ``data`` (or ``ref``) as ``(acquisitions, coils, samples)``.
 
-        Torch tensors stack with Torch. Readouts of unequal shape come back as a
-        tuple, and no acquisitions as an empty complex array.
+        Torch tensors are stacked using Torch. Readouts of unequal shape are returned as a
+        tuple; an empty bucket returns an empty complex array.
 
         Parameters
         ----------
@@ -311,8 +311,8 @@ class AcquisitionBucket:
     def trajectory(self, *, reference: bool = False) -> Any | None:
         """Stack trajectories as :meth:`~pulserver.mrd.AcquisitionBucket.kspace` stacks data.
 
-        ``None`` when no acquisition carries one; a tuple holding ``None`` entries
-        when only some do.
+        Returns ``None`` if no acquisition has a trajectory, or a tuple containing
+        ``None`` for individual missing trajectories.
 
         Parameters
         ----------

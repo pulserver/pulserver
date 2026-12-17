@@ -16,11 +16,11 @@ Lesson 3 introduces the evaluation hook.
 
 **Learning objectives**
 
-- Write a 2D gradient echo the way a scanner plays it.
-- Check that it writes the same file as the shipped ``gre2d``.
-- Expose its arguments to the operator with ``protocol``.
-- Add the noise prescan in ``generate()``.
-- See what happens when a plugin has no ``evaluate()``.
+- Design an RF-spoiled 2D gradient echo with reusable waveform events.
+- Compare its Pulseq file with that of the shipped ``gre2d`` function.
+- Expose its sequence function arguments as console parameters with ``protocol``.
+- Include a noise prescan in ``generate()``.
+- Inspect the default protocol evaluation when ``evaluate()`` is not overridden.
 
 Previous: :doc:`01_protocol_to_image`. Next: :doc:`03_evaluate`.
 """
@@ -38,13 +38,13 @@ logging.disable(logging.WARNING)
 # The sequence
 # ------------
 #
-# A sequence function takes the scanner limits and keyword arguments in SI
-# units. It returns a Pulseq sequence.
+# A sequence function receives the scanner limits and keyword arguments
+# in SI units, and returns a Pulseq sequence.
 #
-# The limits are a :class:`pypulseqpp.Opts`. On a scanner, pulserver builds
-# them from what the scanner sends. Here we write them out for a GE scanner.
-# Its rasters are 2 µs for RF, 4 µs for gradients, 2 µs for the ADC and 4 µs
-# for blocks.
+# Pulserver constructs the :class:`pypulseqpp.Opts` instance from the limits
+# provided by the scanner. This example specifies those limits explicitly
+# for a GE scanner: rasters of 2 µs for RF, 4 µs for gradients, 2 µs for ADC
+# and 4 µs for blocks.
 import pypulseqpp as pp
 from pypulseqpp import sequences
 
@@ -60,37 +60,37 @@ system = pp.Opts(
 )
 
 # %%
-# The function we write is one slice of the shipped ``gre2d``. The shipped
-# function is :func:`pypulseqpp.sequences.gre2D_sequence`. Ours uses the same
-# events, constants and block order. It leaves out slice packets, saturation
-# bands, undersampling and partial Fourier.
+# This example implements one slice of the shipped
+# :func:`pypulseqpp.sequences.gre2D_sequence` function, using the same events,
+# constants and block order but excluding slice packets, saturation bands,
+# undersampling and partial Fourier.
 #
 # Events, built once
 # ^^^^^^^^^^^^^^^^^^
 #
-# A scanner stores a few waveforms and plays them many times. Between
-# repetitions it changes only gradient amplitudes and the RF and ADC phase
-# and frequency. So we build every event once, before the loop.
+# The scanner reuses a small set of waveform definitions across repetitions.
+# The gradient amplitudes and the RF and ADC phase and frequency offsets
+# can vary between instances. Accordingly, the sequence function defines the
+# events before the loop.
 #
-# Two pypulseqpp modules build the events
+# Two pypulseqpp modules implement the pulse sequence events
 # (:doc:`pypulseqpp:generated/gallery/01-course/09_sequence_modules`).
 #
-# - :class:`~pypulseqpp.sequences.SpatialSelectiveExcitation` builds the
-#   slice-selective pulse. It is a 3 ms SLR pulse with time-bandwidth product
-#   4. It comes with the slice-select gradient ``gz`` and its rephaser
-#   ``gz_reph``.
-# - :class:`~pypulseqpp.sequences.LineReadout2D` builds the readout. It holds
-#   the read prephaser ``gx_pre``, the largest phase encode ``gy_pre``, the
-#   readout gradient ``gx`` and its ``adc``. It also holds the spoiler
-#   ``gx_spoil`` and the phase rewinder ``gy_rew``.
+# - :class:`~pypulseqpp.sequences.SpatialSelectiveExcitation` constructs the
+#   slice-selective RF pulse (a 3 ms SLR pulse with time-bandwidth product 4),
+#   the slice-selection gradient ``gz`` and its rephaser ``gz_reph``.
+# - :class:`~pypulseqpp.sequences.LineReadout2D` constructs the readout
+#   prephaser ``gx_pre``, maximum phase-encoding gradient ``gy_pre``,
+#   readout gradient ``gx`` and its ADC event ``adc``, spoiler
+#   ``gx_spoil`` and phase-encoding rewinder ``gy_rew``.
 #
-# ``LineReadout2D`` places the echo at ``te``. If ``te`` is longer than the
-# shortest echo time, it adds a delay ``wait_te``. ``te=None`` gives the
-# shortest echo time. If the events cannot reach ``te``, it raises a
-# ``ValueError``. The operator reads that message.
+# ``LineReadout2D`` sets the echo time to ``te`` by inserting the delay
+# ``wait_te`` when required. Passing ``te=None`` selects the shortest
+# achievable echo time. A requested TE shorter than that minimum raises a
+# ``ValueError``, whose message is reported to the operator.
 #
-# :func:`~pypulseqpp.cap_system` keeps the design under 80 mT/m and
-# 200 T/m/s, whatever the scanner offers.
+# :func:`~pypulseqpp.cap_system` constrains the design to at most 80 mT/m
+# and 200 T/m/s, or the scanner's limits if lower.
 system_capped = pp.cap_system(system, max_grad=80.0, max_slew=200.0)
 exc = sequences.SpatialSelectiveExcitation(
     system_capped, 12.0, 5e-3, duration_s=3e-3, time_bw_product=4.0
@@ -114,7 +114,7 @@ print(f"{ro.adc.num_samples} samples at {ro.adc.dwell * 1e6:.1f} us dwell")
 # One TR
 # ^^^^^^
 #
-# One TR plays six blocks, in this order.
+# Each repetition contains six Pulseq blocks, in this order.
 #
 # 1. The excitation.
 # 2. The TE delay, with the slice rephaser.
@@ -123,25 +123,26 @@ print(f"{ro.adc.num_samples} samples at {ro.adc.dwell * 1e6:.1f} us dwell")
 # 5. The spoiler, with the phase rewinder.
 # 6. The delay to the next TR.
 #
-# Each line scales the phase encode. Line ``k`` plays it at
-# ``(k - n_y // 2) / (n_y / 2)``. The scale runs from -1 to almost +1. The
-# rewinder uses the same scale.
+# Scale the phase-encoding gradient amplitude for each line. For line
+# ``k``, the factor is ``(k - n_y // 2) / (n_y / 2)``, which increases
+# from -1 to nearly +1. The phase-encoding rewinder uses the same factor.
 #
-# RF spoiling changes the pulse and receiver phase in every TR. The phases
-# follow a quadratic schedule with a 117° increment
-# (:func:`~pypulseqpp.make_rf_spoiling_schedule`). The pulse phase also
-# includes the phase its frequency offset adds up to the pulse centre. For a
-# slice at the isocentre, that phase is zero.
+# RF spoiling changes the transmit and receiver phase in each TR according
+# to a quadratic schedule with a 117° increment
+# (:func:`~pypulseqpp.make_rf_spoiling_schedule`). The RF phase also includes
+# the phase accrued from the RF frequency offset up to the pulse centre.
+# This additional phase is zero for a slice at isocentre.
 #
-# Dummy TRs play without ADC. They bring the signal to steady state before
-# the first line. With ``n_dummy=None``, the function plays as many as
-# :func:`~pypulseqpp.sequences.steady_state_dummies` asks for. That number
-# brings the signal within 1 % of steady state.
+# Dummy repetitions omit the ADC event to establish the steady state before
+# the first acquired line. With ``n_dummy=None``, the number of dummy
+# repetitions is selected by
+# :func:`~pypulseqpp.sequences.steady_state_dummies` to bring the signal
+# within 1 % of steady state.
 #
-# Labels tell the reconstruction what each readout encodes. ``SLC`` is the
-# slice and ``LIN`` is the line. ``ONCE`` is 1 on the dummies. When a scan
-# repeats, pulserver plays those blocks only once.
-# :class:`~pypulseqpp.sequences.Labels` writes only the labels that change.
+# The labels specify the encoding counters for each readout: ``SLC`` is
+# the slice and ``LIN`` the phase-encoding line. Dummy repetitions carry
+# ``ONCE=1``, so they are executed once even when the main sequence repeats.
+# :class:`~pypulseqpp.sequences.Labels` writes only changes to the labels.
 import numpy as np
 
 NAME = "gre_2d"
@@ -257,8 +258,8 @@ def gre2d(
 
 
 # %%
-# Build a short scan and plot its start. It has 8 lines, 2 dummy TRs, and
-# the shortest TE and TR.
+# Generate a short sequence with 8 phase-encoding lines, 2 dummy
+# repetitions and the shortest TE and TR; plot its first repetitions.
 seq = gre2d(system, n_x=64, n_y=8, te=None, tr=None, n_dummy=2)
 te, tr = seq.definitions["TE"][0], seq.definitions["TR"][0]
 print(
@@ -278,8 +279,8 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# Now compare with the shipped sequence. Run it with one slice and the same
-# arguments. Both functions write the same ``.seq`` file.
+# For one slice and identical design arguments, the example and the shipped
+# sequence function generate identical ``.seq`` files.
 import tempfile
 from pathlib import Path
 
@@ -295,41 +296,44 @@ shipped = sequences.gre2D_sequence(
 print("same .seq as the shipped gre2d:", file_bytes(seq) == file_bytes(shipped))
 
 # %%
-# The function is plain Pulseq. It runs, plots and writes a ``.seq`` file
-# without pulserver.
+# The function generates, plots and writes a Pulseq sequence independently
+# of pulserver.
 #
 # The ``protocol`` attribute
 # --------------------------
 #
-# ``protocol`` is a dictionary on the plugin class. Each item is one
-# parameter on the scanner console.
+# The class attribute ``protocol`` maps console parameters to entries
+# describing the corresponding sequence function arguments.
 #
-# The key is a scanner parameter, such as ``UIParam.FLIP``. The scanner fixes
-# the set of keys in :class:`~pulserver.protocol.UIParam`.
+# The dictionary key identifies a scanner parameter, such as
+# ``UIParam.FLIP``. :class:`~pulserver.protocol.UIParam` defines the
+# set of supported parameter identifiers.
 #
-# The value is an entry. Its class names the value it sets:
-# :class:`~pulserver.design.Float` for a number, :class:`~pulserver.design.Int`
-# for an integer. The entry names the function argument it sets. It also
-# gives the default, the unit and the range.
+# The entry's class determines the type of the value:
+# :class:`~pulserver.design.Float` for a floating-point number and
+# :class:`~pulserver.design.Int` for an integer. The entry specifies
+# the sequence function argument name, default, unit and range.
 #
-# ``unit`` and ``scale`` convert the console value into the argument. For
-# example, ``unit="mm", scale=1e-3`` shows millimetres on the console and
-# passes metres to the function.
+# ``unit`` specifies the console unit; ``scale`` converts that value
+# to the sequence function's unit. For example, ``unit="mm", scale=1e-3``
+# displays millimetres on the console and passes the value in metres.
 #
-# The console shows a number as a field you can type in, plus up to five
-# values to pick. ``options`` lists those values. A *preset* adds a named
-# choice: ``TEPreset.MINIMUM`` shows *Minimum* and passes ``None``.
+# Numeric parameters can be entered directly or selected from up to five
+# predefined values in ``options``. A timing *preset* adds a named
+# choice: ``TEPreset.MINIMUM`` displays *Minimum* and passes ``None``
+# to the sequence function.
 #
-# Some arguments have no scanner parameter. They take a user entry, a key of
-# :class:`~pulserver.protocol.UserKey`. ``description`` is the label the
-# console shows beside it. ``automatic`` is the value that lets the sequence
-# choose. Here -1 means "dummies until steady state".
+# Arguments without a predefined console parameter use a user entry
+# identified by a :class:`~pulserver.protocol.UserKey`. ``description``
+# provides its console label, and ``automatic`` specifies the value for
+# automatic selection. In this example, a value of -1 selects enough
+# dummy repetitions to reach steady state.
 #
-# ``UIParam.IMAGING_MODE: ImagingMode.TWO_D`` fixes the scan as 2D. It sets
-# no argument.
+# ``UIParam.IMAGING_MODE: ImagingMode.TWO_D`` fixes the imaging mode
+# to 2D without binding a sequence function argument.
 #
-# The class below holds the shipped ``gre2d`` entries for the arguments of our
-# function.
+# The class uses the shipped ``gre2d`` protocol entries corresponding to
+# this one-slice sequence function.
 from pulserver.design import Float, Int, SequencePlugin
 from pulserver.protocol import (
     ImagingMode,
@@ -435,35 +439,37 @@ def ui(plugin):
 ui(Gre2D())
 
 # %%
-# The scanner receives one line per parameter. Each line holds the type,
-# value, range, step and unit. The values are the defaults of the entries.
-# Times travel as integer microseconds.
+# The protocol listing contains one line per parameter, specifying the
+# type, default value, range, increment and unit. Time parameters use
+# integer microseconds on the wire.
 #
-# ``nex`` sets no argument. Pulserver plays the main sequence ``nex`` times.
-# Arguments missing from ``protocol`` keep the defaults of the function.
+# The ``nex`` entry does not bind a function argument. Pulserver repeats
+# the main sequence ``nex`` times. Function arguments without a
+# corresponding protocol entry retain their defaults.
 #
 # The ``generate()`` hook
 # -----------------------
 #
-# When the operator presses *Scan*, pulserver calls ``generate()``. It writes
-# the sequences that ``generate()`` returns.
+# When the operator starts the scan, pulserver invokes ``generate()``
+# and writes the resulting sequences.
 #
-# ``protocol.arguments`` holds the edited values in SI units, with presets
-# resolved. Our plugin passes them to ``gre2d``. That is enough to scan.
+# ``protocol.arguments`` contains the converted argument values in SI
+# units, including the values associated with selected presets. The plugin
+# passes this dictionary to ``gre2d``.
 #
-# ``generate()`` may return a list of sequences. The list is a *chain*. The
-# scanner plays it back to back as one scan, and the reconstruction receives
-# it as one stream. Prescans come first.
+# ``generate()`` can also return a list of sequences forming a *chain*.
+# The scanner executes the subsequences consecutively within one scan;
+# the reconstruction receives a single stream. Prescans precede the
+# main sequence.
 #
-# The shipped ``gre2d`` starts with a noise prescan. The noise prescan plays
-# readouts with the RF and gradients off
-# (:func:`~pypulseqpp.sequences.noise_scan`). Its readouts use the dwell time
-# and sample count of the imaging readout. The reconstruction uses them to
-# whiten the receive channels in lesson 8.
+# The shipped ``gre2d`` plugin includes a noise prescan generated by
+# :func:`~pypulseqpp.sequences.noise_scan`. It acquires data with RF and
+# gradients disabled, using the imaging readout's dwell time and sample
+# count. These data are used for receiver prewhitening in lesson 8.
 #
-# :func:`~pulserver.tools.imaging_readout` reads the sample count and dwell
-# time from the main sequence. The class below has the shipped
-# ``generate()``.
+# :func:`~pulserver.tools.imaging_readout` obtains the sample count and
+# dwell time from the main sequence. The implementation below follows the
+# shipped ``generate()`` hook.
 from pulserver.tools import imaging_readout
 
 
@@ -483,9 +489,10 @@ class Gre2D(SequencePlugin):
 plugin = Gre2D()
 
 # %%
-# ``plugin.design`` is the call that runs on *Scan*. It evaluates the
-# request, calls ``generate()`` and writes the chain. The request uses
-# console units. Here the operator asks for 64 lines.
+# The ``plugin.design`` operation corresponds to requesting the complete
+# sequence from the scanner console. It evaluates the protocol, invokes
+# ``generate()`` and writes the chain. Here the request specifies 64 lines
+# in console units.
 folder = Path(tempfile.mkdtemp())
 validation, files = plugin.design(system, {UIParam.NY: 64}, folder)
 for name in files:
@@ -495,31 +502,33 @@ for name in files:
     print(f"{Path(name).name}: {duration:.3f} s")
 
 # %%
-# The design writes two files. The noise prescan comes first. The gradient
-# echo follows, with its dummies and 64 lines at a TR of 250 ms.
+# The design contains two sequence files: the noise prescan followed by
+# the gradient echo, including dummy repetitions and 64 acquired lines
+# at a TR of 250 ms.
 #
 # The default ``evaluate()`` hook
 # -------------------------------
 #
-# Every edit calls ``plugin.validate``, which calls ``evaluate()``. Our plugin
-# has no ``evaluate()``, so it uses the default. The default accepts every
-# value within range and reports no scan time.
+# Each change to the protocol invokes ``plugin.validate``, which calls
+# ``evaluate()``. Since this plugin does not override ``evaluate()``,
+# the default implementation accepts all values within the declared ranges
+# and provides no scan-time estimate.
 #
-# The operator types a TE of 2 ms, sent as 2000 µs.
+# Consider a requested TE of 2 ms, represented as 2000 µs.
 validation = plugin.validate(system, {UIParam.TE: 2000})
 print(f"valid: {validation.valid}, scan time: {validation.duration}")
 
 # %%
-# The edit is accepted. The error appears only on *Scan*.
+# The default evaluation accepts the requested TE; sequence generation fails.
 try:
     plugin.design(system, {UIParam.TE: 2000}, Path(tempfile.mkdtemp()))
 except ValueError as error:
     print(error)
 
 # %%
-# The operator finds out only after setting up the exam. A product sequence
-# refuses the value as it is typed. Lesson 3 adds that check in
-# ``evaluate()``.
+# This delays detection of an infeasible echo time until scan initiation.
+# By contrast, the evaluation of a product sequence rejects such a request
+# at the console. Lesson 3 implements that check in ``evaluate()``.
 #
 # Exercise
 # --------
@@ -554,12 +563,13 @@ except ValueError as error:
 # Plugin file
 # -----------
 #
-# On a scanner, a plugin is a ``.py`` file in a plugin folder. The file
-# defines one ``SequencePlugin`` subclass. The operator picks the plugin by
-# the file name.
+# On a scanner, each sequence plugin is a ``.py`` file in a plugin
+# directory. The file defines one ``SequencePlugin`` subclass, selected
+# at the console by its file name.
 #
-# :func:`~pulserver.design.load_sequence_plugin` loads a plugin file the same
-# way the scanner does. Write a small plugin file and load it.
+# :func:`~pulserver.design.load_sequence_plugin` loads a plugin file through
+# the same interface used on the scanner. The following example writes and
+# loads a plugin file.
 plugin_file = Path(tempfile.mkdtemp()) / "my_gre.py"
 plugin_file.write_text(
     """
@@ -623,49 +633,51 @@ print(type(loaded).__name__, loaded.protocol[UIParam.NY].default)
 #      - Console
 #      - Argument
 #    * - :class:`~pulserver.design.Float`
-#      - a number in ``unit``, typed or picked from ``options``; presets at a time key
-#      - the number times ``scale``
+#      - numeric input in ``unit``, optionally selected from ``options``;
+#        supports presets for time parameters
+#      - value multiplied by ``scale``
 #    * - :class:`~pulserver.design.Int`
-#      - an integer, typed or picked from ``options``
-#      - integer
+#      - integer input, optionally selected from ``options``
+#      - integer value
 #    * - :class:`~pulserver.design.Choice`
-#      - a setting, such as the excitation
-#      - the chosen member of the ``StrEnum``
+#      - discrete selection, such as excitation type
+#      - selected member of the ``StrEnum``
 #    * - :class:`~pulserver.design.Flag`
-#      - an on/off setting
+#      - on/off setting
 #      - boolean
 #    * - a ``StrEnum`` member, such as ``ImagingMode.THREE_D``
 #      - fixed choice
-#      - none; any other value is refused
+#      - none; other values are rejected
 #    * - an ``int``, at a ``ConfigKey``
 #      - not shown
-#      - none; a value the interpreter reads once
+#      - none; interpreter reads the configuration value once
 #
 # Timing values are represented in integer microseconds on the scanner wire
 # (see :doc:`/api/protocol`).
 #
-# An entry without an argument sets nothing in the function.
-# ``UIParam.NEX: Int(range_min=1, range_max=16)`` sets the number of
-# averages that pulserver plays.
+# An entry without an argument name does not bind a sequence function
+# argument. For example, with ``UIParam.NEX: Int(range_min=1, range_max=16)``,
+# pulserver repeats the main sequence according to that number of averages.
 #
-# Some console settings take text options: preparation, trigger and
-# excitation. The scanner maps them to its own controls. Bind them with
-# ``Choice`` and the enum that lists the options. For example, ``UIParam.EXCITATION: Choice("excitation",
-# Excitation)`` uses :class:`~pulserver.protocol.Excitation`. The sequence
-# function receives the selected enumeration member (a string-valued enum).
+# The scanner maps text options, such as preparation, trigger and excitation
+# type, to its console controls. Bind these parameters using ``Choice``
+# with the appropriate enumeration. For example,
+# ``UIParam.EXCITATION: Choice("excitation", Excitation)`` uses
+# :class:`~pulserver.protocol.Excitation`; the function receives the
+# selected string-valued enumeration member.
 #
-# A plugin fixes the imaging mode rather than offering it. Our plugin does
-# this with ``UIParam.IMAGING_MODE: ImagingMode.TWO_D``.
+# The imaging mode is fixed in the plugin rather than exposed as an editable
+# parameter; for example, ``UIParam.IMAGING_MODE: ImagingMode.TWO_D``.
 #
-# A preset travels as a negative value in place of a time.
-# ``{TEPreset.MINIMUM: None}`` passes ``None``, which means the shortest echo
-# time.
+# A timing preset is represented on the wire by a negative code instead of
+# a numeric time. ``{TEPreset.MINIMUM: None}`` maps the corresponding
+# preset to ``None``, requesting the shortest echo time.
 #
-# A default may itself be a timing preset: ``default=TEPreset.MINIMUM``
-# lets the initial protocol resolve to a feasible TE on the current system.
+# A timing preset can be the default: ``default=TEPreset.MINIMUM`` requests
+# the shortest achievable TE when the initial protocol is evaluated.
 #
-# The plugin does not choose a reconstruction. The reconstruction client does
-# (:ref:`offline-reconstruction`).
+# The reconstruction client, rather than the sequence plugin, selects the
+# reconstruction plugin (:ref:`offline-reconstruction`).
 #
 
 # %%
@@ -675,14 +687,15 @@ print(type(loaded).__name__, loaded.protocol[UIParam.NY].default)
 # ------------------
 #
 #
-# A sequence function takes the scanner limits, a :class:`pypulseqpp.Opts`.
-# It also takes one keyword argument per ``protocol`` entry. It returns a
-# :class:`pypulseqpp.Sequence` or a list of them. In a list, prescans come
-# first and the main sequence comes last.
+# A sequence function receives the scanner limits as a
+# :class:`pypulseqpp.Opts` instance and the bound keyword arguments from
+# the protocol. It returns a :class:`pypulseqpp.Sequence` or a list of
+# sequences ordered with the prescans first and the main sequence last.
 #
-# The plugin calls the function in
-# :meth:`~pulserver.design.SequencePlugin.generate`. ``evaluate()`` calls it
-# to design one repetition (:ref:`evaluating-a-protocol`).
+# The plugin invokes the function in
+# :meth:`~pulserver.design.SequencePlugin.generate`. The ``evaluate()`` hook
+# can use the same function to design a representative repetition
+# (:ref:`evaluating-a-protocol`).
 #
 # .. code-block:: pycon
 #
@@ -721,10 +734,10 @@ print(type(loaded).__name__, loaded.protocol[UIParam.NY].default)
 # Options and user entries
 # ------------------------
 #
-# The console has *user entries*, ``UserKey.USER0`` to ``UserKey.USER45``.
-# A plugin uses them for its own controls. A user entry is a ``Float``
-# or a ``Int`` with a ``description``. The console shows the
-# description beside the value.
+# User entries (``UserKey.USER0`` to ``UserKey.USER45``) define custom
+# console parameters in addition to the predefined UI parameters. Each entry
+# is a ``Float`` or an ``Int``, with a ``description`` displayed
+# beside its value.
 #
 # .. code-block:: python
 #
@@ -733,13 +746,13 @@ print(type(loaded).__name__, loaded.protocol[UIParam.NY].default)
 #        description="Dummy scans, -1 until steady state",
 #    ),
 #
-# Some choices change what the sequence is, not just a value. Such a choice
-# is an *option*. An option is a user entry with ``reload=True``.
+# An *option* is a user entry with ``reload=True`` that can modify the
+# available protocol parameters, rather than just their values.
 #
-# The design call loads the plugin with the option of each request. So an
-# option can change which entries the plugin lists. The hooks read options
-# from ``self.options``. ``protocol_entries()`` returns the entries for the
-# current options.
+# Each design call configures the plugin with the option values in the
+# request. The ``protocol_entries()`` method returns the protocol entries
+# for the selected configuration. The design hooks access option values
+# through ``self.options``.
 #
 # For example, extend the PulseAcquire plugin above to let the operator
 # choose whether the flip angle is adjustable. If it is not exposed,
@@ -767,9 +780,9 @@ print(type(loaded).__name__, loaded.protocol[UIParam.NY].default)
 #    >>> UIParam.FLIP in OptionalFlip({"adjust_flip": 1}).listing()
 #    True
 #
-# Dynamic entries must retain their meaning when shown. An option is
-# available through ``self.options``, not as an argument in
-# ``protocol.arguments``.
+# The semantic meaning of dynamic entries must remain consistent whenever
+# they are available. Option values are available through ``self.options``
+# rather than ``protocol.arguments``.
 #
 # :class:`~pulserver.protocol.Excitation` lists the options of the
 # ``excitation`` setting.
@@ -784,12 +797,11 @@ print(type(loaded).__name__, loaded.protocol[UIParam.NY].default)
 # Take-home
 # ---------
 #
-# - A sequence function creates a Pulseq sequence independently of the scanner UI.
-# - ``protocol`` lists what the operator edits, with units and ranges.
-# - ``generate()`` returns what the scanner plays. A list is a chain, with
-#   prescans first.
-# - Without ``evaluate()``, the console shows no scan time. Impossible
-#   protocols pass until *Scan*.
+# - A sequence function generates a Pulseq sequence independently of the scanner UI.
+# - ``protocol`` defines the editable parameters, their units and ranges.
+# - ``generate()`` returns the sequence or a chain with prescans preceding the main sequence.
+# - The default evaluation does not estimate scan time or detect infeasible
+#   timing before sequence generation.
 #
 # Task statement
 # --------------

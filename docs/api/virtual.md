@@ -21,14 +21,14 @@ Start with {doc}`First scan on the virtual scanner </generated/gallery/01-course
 | {obj}`~pulserver.virtual.Phantom` | Digital phantom composed of ellipses, with receive sensitivities and a spatial pose. |
 | {obj}`~pulserver.virtual.BrainWeb` | BrainWeb anatomical phantom with tissue relaxation and proton-density maps and susceptibility-induced off-resonance. |
 | {obj}`~pulserver.virtual.Ellipse` | Elliptical tissue region with uniform MR properties. |
-| {obj}`~pulserver.virtual.localizer` | The axial, coronal and sagittal images of a phantom's proton density through a point, as DICOM, drawn from its ground truth with no sequence played. |
+| {obj}`~pulserver.virtual.localizer` | Generate DICOM axial, coronal and sagittal localizers through a point directly from the phantom's proton-density ground truth, without sequence simulation. |
 
 ## Coils
 
 | Object | Description |
 | --- | --- |
 | {obj}`~pulserver.virtual.Coil` | Transmit and receive coil models or field maps, including the default transmit shim and VOP data where supplied. |
-| {obj}`~pulserver.virtual.COILS` | The virtual scanner's coils by name, `transmit/receive`: the body coil both ways, the body coil with a 48-channel receive head array, and an 8-channel parallel-transmit head coil with a 32-channel receive head array. |
+| {obj}`~pulserver.virtual.COILS` | Available coil models indexed by `transmit/receive`: body transmit/receive coil, body transmit coil with 48-channel receive head array, and 8-channel parallel-transmit head coil with 32-channel receive head array. |
 
 ## Fourier engine
 

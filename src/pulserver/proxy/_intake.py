@@ -22,15 +22,14 @@ _TIMEOUT = 60.0
 
 
 class DesignIntake:
-    """Receives stored designs over HTTP into the design store the proxy reads.
+    """HTTP endpoint receiving bundles of stored designs into the reconstruction design store.
 
-    ``HEAD /designs/<scan>/<id>`` answers 200 when the scan holds the design,
-    which marks the scan as used for :func:`~pulserver.host.prune`, and 404
-    otherwise; ``PUT /designs/<scan>/<id>`` stores a bundle of
-    :meth:`~pulserver.host.DesignStore.pack` after checking every file against
-    its manifest, and answers 201, or 200 for a design already stored. A bundle
-    that is not the design its path names is refused with 400 and the reason. The
-    endpoint is neither authenticated nor encrypted.
+    ``HEAD /designs/<scan>/<id>`` returns 200 if the design exists and marks the scan as
+    accessed for :func:`~pulserver.host.prune`; otherwise it returns 404. ``PUT
+    /designs/<scan>/<id>`` verifies a bundle from :meth:`~pulserver.host.DesignStore.pack`
+    against its manifest and stores it (201, or 200 if already present). An invalid bundle
+    returns 400 with a diagnostic. The endpoint provides neither authentication nor
+    encryption.
 
     Parameters
     ----------
@@ -41,13 +40,13 @@ class DesignIntake:
     port : int, default=0
         TCP port; 0 takes a free one.
     received : Callable[[Path], object], default=None
-        Called with the directory of each design stored or found stored, in a
-        thread of its own once the request is answered.
+        Callback receiving the directory of a new or existing design in a separate thread
+        after the response.
 
     Notes
     -----
-    - A proxy tabulates the design in ``received``, ahead of the scan that plays
-      it.
+    - The reconstruction proxy uses ``received`` to build the sequence table before
+      acquisition.
 
     Examples
     --------
@@ -152,11 +151,11 @@ class DesignIntake:
 
     @property
     def port(self) -> int:
-        """Port the intake listens on."""
+        """Listening TCP port."""
         return int(self._server.server_address[1])
 
     def start(self) -> None:
-        """Serve requests in a thread of its own until :meth:`~pulserver.proxy.DesignIntake.close`.
+        """Serve requests in a dedicated thread until :meth:`~pulserver.proxy.DesignIntake.close` is called.
 
         Examples
         --------

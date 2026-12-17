@@ -1,9 +1,10 @@
-"""pypulseqpp's 3D MPRAGE on a stack of stars bound to the scanner UI, its partitions counted by the number of slices.
+"""Scanner sequence plugin for 3D stack-of-stars MPRAGE, implemented in pypulseqpp.
 
-One inversion shot, in play order: the inversion pulse; its spoiler; the
-wait to the first excitation; a train of excitations, each followed by a spoke
-with its partition encode and the partition rewinder; the recovery to the next
-inversion.
+The console slice count specifies the number of partitions. Each inversion
+shot comprises the inversion pulse, spoiler, delay before the first
+excitation, an acquisition train and recovery before the next inversion.
+Each excitation in the train is followed by a radial spoke, the
+partition-encoding gradient and its rewinder.
 """
 
 import pypulseqpp as pp

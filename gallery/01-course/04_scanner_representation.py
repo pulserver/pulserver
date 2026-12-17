@@ -10,10 +10,10 @@ design and inspect its PulSeg representation.
 
 **Learning objectives**
 
-- See the checks a design must pass, and what the operator reads on failure.
-- Fix a failing design at a lower slew rate.
-- See a scan of hundreds of blocks become a few segments the scanner
-  prepares once, and what changes each time they play.
+- Identify the checks and the diagnostic reported when a design violates a limit.
+- Redesign a sequence at a lower slew rate after a PNS violation.
+- Inspect how virtual segments and their instances represent a sequence of
+  hundreds of blocks, and which parameters change between instances.
 
 Previous: :doc:`03_evaluate`. Next: :doc:`05_fse_evaluate`.
 """
@@ -25,7 +25,7 @@ Previous: :doc:`03_evaluate`. Next: :doc:`05_fse_evaluate`.
 # The whole scan
 # --------------
 #
-# ``gre2d`` at 64 x 64, as in lesson 1, written to a Pulseq file.
+# Generate the 64 x 64 ``gre2d`` sequence from lesson 1 as a Pulseq file.
 import tempfile
 from pathlib import Path
 
@@ -76,12 +76,14 @@ problems = ir.check_limits(path, system, limits=limits)
 print("\n".join(problems) or "no problems")
 
 # %%
-# Refused. pulserver then designs again at a lower slew rate, as done by hand
-# below; a strict plugin (``strict_limits``) shows this message instead
+# The design raises a PNS violation. Pulserver's interactive design
+# workflow can redesign at a lower slew rate, as demonstrated below. With
+# ``strict_limits``, the plugin rejects the design instead
 # (:doc:`/explanations/safety-checks`).
 #
-# Gradients and slew rate stay within limits, but the slice rephaser drives
-# the nerve response just above threshold.
+# Although gradient amplitudes and slew rates remain within their limits,
+# the slice-selection rephasing gradient produces an estimated nerve
+# response just above threshold.
 
 # sphinx_gallery_start_ignore
 from figure_style import MUTED, PAGE_WIDTH, SERIES
@@ -127,8 +129,9 @@ plt.show()
 # Design at a lower slew rate
 # ---------------------------
 #
-# Design at a lower slew rate and check against the same scanner. A scanner
-# can send such a design limit (``design_max_slew``).
+# Reduce the design slew-rate limit and repeat the check against the same
+# scanner limits. The scanner can specify this design constraint through
+# ``design_max_slew``.
 gentle = pp.Opts(
     max_grad=50,
     grad_unit="mT/m",
@@ -163,7 +166,7 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# Same TE and TR, nerve response under threshold.
+# TE and TR are unchanged; the estimated nerve response is below threshold.
 #
 # Segments
 # --------
@@ -185,7 +188,7 @@ for number, segment in enumerate(report["segments"]):
     print(f"segment {number}: {segment['num_blocks']} block(s), {kind}")
 
 # %%
-# Segment 0 excites, encodes and reads out; segment 1 waits for the next TR:
+# Segment 0 contains excitation, encoding and readout; segment 1 contains the delay to the next TR:
 
 # sphinx_gallery_start_ignore
 played = ir.played_blocks(path)
@@ -238,7 +241,7 @@ plt.show()
 # - ADC phase and frequency offsets, or no acquisition;
 # - trigger waits and digital outputs.
 #
-# :func:`~pulserver.ir.played_blocks` walks the cache with the scanner's C library:
+# The :func:`~pulserver.ir.played_blocks` function uses the scanner's C library to traverse the IR cache:
 gy = played["gradient_hz_per_m"][:, 1].reshape(-1, blocks)
 phase_encoding = np.abs(gy).max(axis=0).argmax()
 rf_phase = played["rf_phase_rad"].reshape(-1, blocks)[:, 0]
@@ -260,18 +263,18 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# Dummy TRs play segment 0 without phase encoding or ADC. Then the phase
-# encode steps through 64 lines, and the RF phase follows the 117° quadratic
-# spoiling schedule. Preparation does not grow with the scan
-# (:doc:`/explanations/scanner-representation`).
+# During dummy repetitions, segment 0 is executed without phase encoding
+# or ADC. The imaging repetitions then traverse 64 phase-encoding lines
+# with the 117° quadratic RF spoiling schedule. Reusing these virtual
+# segments avoids preparing a separate block pattern for every line (:doc:`/explanations/scanner-representation`).
 #
 # Take-home
 # ---------
 #
-# - ``ir.check_limits`` tests the design on the physical axes, against the
-#   scanner's limits; a refusal names the limit.
+# - ``ir.check_limits`` checks the design in the physical gradient frame
+#   against the scanner's limits and reports any violations.
 # - ``ir.convert`` represents the scan as virtual segments and their instances.
-# - Between TRs, only amplitudes, phases, offsets and acquisition change.
+# - In this sequence, amplitudes, phases, offsets and ADC enablement vary between instances.
 #
 # Task statement
 # --------------

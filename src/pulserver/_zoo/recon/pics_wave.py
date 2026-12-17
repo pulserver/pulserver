@@ -1,3 +1,9 @@
-"""``pics`` with the wave-CAIPI path: a wave-encoded volume's wave fitted to its wave-free calibration and solved through its point-spread function, a Cartesian unit as ``pics``; one image per slice and loop position."""
+"""Apply ``pics`` with support for wave-CAIPI reconstruction.
+
+For wave-encoded volumes, estimate the wave encoding from the wave-free
+calibration data and reconstruct using the corresponding point-spread
+function. Cartesian units are reconstructed as in ``pics``. Return one
+image per slice and loop position.
+"""
 
 from pulserver.recon.handlers.pics_wave import PLUGIN  # noqa: F401

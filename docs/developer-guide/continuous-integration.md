@@ -22,6 +22,6 @@ signatures.
 The Docs workflow publishes the documentation to the `gh-pages` branch, one
 directory per version: `latest` from `main`, `vX.Y.Z` for each release tag, and
 `stable`, a copy of the newest release. `scripts/publish_docs.py` places a
-built site into that tree, keeps the `--keep` newest releases beside `latest`
-and `stable`, and rewrites the root redirect and the `versions.json` the
-version switcher reads.
+built site into that tree, retains the number of newest releases specified by `--keep`, in addition
+to `latest` and `stable`, and updates the root redirect and the
+`versions.json` file used by the version switcher.
