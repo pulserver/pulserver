@@ -4,7 +4,7 @@
 :class: tldr
 
 - Pulseq RF shapes and RF and ADC offsets use distinct phase units.
-- The RF drive phase and the phase of the transverse magnetization have opposite signs under the representation's convention.
+- The RF drive phase and the phase of the transverse magnetization have opposite signs under the Pulseq convention used by Pulserver.
 - Transmit sensitivity mapping and RF shimming must account for the drive convention.
 ```
 
@@ -13,7 +13,7 @@
 
 The phase of an RF shape is expressed in cycles, RF and ADC phase offsets in radians, and frequency offsets in Hz. Frequency offsets specified in ppm are converted at the Larmor frequency.
 
-For channel $c$, let $b_c(t)$ be the complex RF waveform in Hz, $w_c$ the dimensionless complex shim weight, and $s^+_c(\mathbf{r})$ its complex transmit sensitivity. Under the IR convention, the RF drive is represented by the envelope of a carrier $e^{+i\omega_0t}$, where $\omega_0$ is the angular Larmor frequency in rad/s. The effective RF field in Hz that determines the spin rotation is
+For channel $c$, let $b_c(t)$ be the complex RF waveform in Hz, $w_c$ the dimensionless complex shim weight, and $s^+_c(\mathbf{r})$ its complex transmit sensitivity. For Pulseq sequences executed with Pulserver, the RF drive is represented by the envelope of a carrier $e^{+i\omega_0t}$, where $\omega_0$ is the angular Larmor frequency in rad/s. The effective RF field in Hz that determines the spin rotation is
 
 $$
 b^+(\mathbf{r},t)=\sum_c \overline{w_c\,b_c(t)}\,s^+_c(\mathbf{r}),
