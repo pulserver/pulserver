@@ -1,20 +1,34 @@
 # Explanations
 
-The following pages describe the acquisition, scanner execution and reconstruction
-models underlying Pulserver. They complement the practical workflows in the
-{doc}`../examples/course` and the interface specifications in the {doc}`../api/index`.
+Pulserver connects interactive protocol prescription, Pulseq sequence generation,
+scanner execution and image reconstruction. This section describes the physical
+models, data representations and computational principles underlying these
+stages.
 
-| Page | Scope |
-| --- | --- |
-| {doc}`architecture` | Acquisition pipeline, service architecture and design identity. |
-| {doc}`protocol` | Parameterization, interactive protocol evaluation and timing constraints. |
-| {doc}`safety-checks` | Whole-sequence checks, coordinate frames and scanner supervision. |
-| {doc}`scanner-representation` | Conversion of Pulseq sequences to the intermediate representation (IR). |
-| {doc}`raw-data` | Association of the sequence design with the MRD acquisition stream. |
-| {doc}`reconstruction-session` | Reconstruction workers, series processing and session management. |
-| {doc}`reconstruction` | Reconstruction plugin interface, k-space assembly and image formation. |
-| {doc}`calibration-context` | Sharing and reuse of calibration data across an exam. |
-| {doc}`virtual-scanner` | Simulation of scanner execution and MR signal acquisition without hardware. |
+For practical examples of sequence and reconstruction development, follow the
+{doc}`../examples/course`. For detailed interface specifications, consult the
+{doc}`../api/index`.
+
+**Acquisition workflow:** Protocol prescription → Sequence design and
+verification → Scanner execution → MRD enrichment → Image reconstruction.
+
+## Acquisition
+
+- {doc}`architecture` — Coordination of sequence design, execution and reconstruction.
+- {doc}`protocol` — Interactive parameterization and timing constraints.
+- {doc}`safety-checks` — Hardware, physiological and acoustic constraints.
+- {doc}`scanner-representation` — Representation of pulse sequences for scanner execution.
+
+## Reconstruction
+
+- {doc}`raw-data` — Encoding information, trajectories and spatial conventions.
+- {doc}`reconstruction` — Streaming data processing, buffering and image formation.
+- {doc}`calibration-context` — Estimation and reuse of calibration data.
+- {doc}`reconstruction-session` — Series processing and computational resource management.
+
+## Simulation
+
+- {doc}`virtual-scanner` — Simulation of MR signal acquisition from the executed pulse sequence.
 
 ```{toctree}
 :hidden:
@@ -24,8 +38,8 @@ protocol
 safety-checks
 scanner-representation
 raw-data
-reconstruction-session
 reconstruction
 calibration-context
+reconstruction-session
 virtual-scanner
 ```
