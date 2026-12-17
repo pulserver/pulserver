@@ -16,7 +16,7 @@ moved to the prescribed field-of-view offset before they are segmented. ADC
 phase modulation is not stored in the cache; the reconstruction proxy computes
 the phase an offset adds to a readout from the sequence and the offset. The
 representation is described in {doc}`../explanations/scanner-representation`, and
-the cache layout in {doc}`../developer-guide/internals/ir-cache`.
+the cache layout in {doc}`../technical-reference/ir-cache`.
 
 | Object | Description |
 | --- | --- |

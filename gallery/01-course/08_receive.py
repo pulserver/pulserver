@@ -291,7 +291,7 @@ plt.show()
 # :func:`~pulserver.recon.coil_maps` returns a unit's coil sensitivities, a
 # complex torch tensor ``(coils, [z,] y, x)`` on the host, estimated from
 # ``data.ref`` by the function passed, or taken from the stream or the exam
-# (:doc:`/developer-guide/internals/calibration`).
+# (:doc:`/technical-reference/calibration`).
 # :class:`~pulserver.recon.Prewhiten` is a gadget,
 # :class:`~pulserver.recon.CoilCompression` a step called from ``recon``, and
 # :class:`~pulserver.recon.CompressChannels` a gadget that compresses readouts

@@ -72,7 +72,7 @@ The scanner computes specific absorption rate (SAR), RF coil heating and gradien
 
 For parallel transmit (pTx), Pulserver also calculates relative RF energy deposition using the virtual observation points (VOPs; Eichfelder and Gebhardt, 2011) and head SAR matrices supplied for the transmit configuration. The reference is a 1 ms, 180° hard pulse in the default shim. For each subsequence, the ratios describe the maximum over its repetitions of the energy per RF pulse relative to the reference pulse. The local SAR ratio includes the ratio of the scanner's head and local SAR limits. A supplied VOP file must correspond to the transmit configuration reported by the scanner.
 
-These ratios are stored in the IR cache and provide inputs to the scanner's SAR routines; Pulserver does not use a threshold on the computed ratios as a substitute for the scanner's SAR checks. The calculation is described in {doc}`../developer-guide/internals/sar-ratios`.
+These ratios are stored in the IR cache and provide inputs to the scanner's SAR routines; Pulserver does not use a threshold on the computed ratios as a substitute for the scanner's SAR checks. The calculation is described in {doc}`../technical-reference/sar-ratios`.
 
 The scanner may require lower gradient amplitude or peak B1 limits for sequence design, or an increase in the minimum repetition period when timing permits. The scanner can reject a design after it is stored. The scanner limits and the contents of the VOP, vendor and acoustic files are incorporated into the design identity.
 

@@ -8,7 +8,7 @@ The behaviour each explanation page describes, with the code that implements it 
 
 - **Answers design calls, one process per call or through a warm server.**
 
-  Code: `pulserver design`, {doc}`pulserver.host <../../api/host>`. Tests: *a forwarded call replies as the call answered in its own process*; *a crashing plugin fails only its call* (`test_design_server.py`).
+  Code: `pulserver design`, {doc}`pulserver.host <../api/host>`. Tests: *a forwarded call replies as the call answered in its own process*; *a crashing plugin fails only its call* (`test_design_server.py`).
 - **A warm server reuses earlier replies, slew rates and pulses.**
 
   Code: `pulserver.host._memo`. Tests: *a kept validation is replied without evaluating again*; *generate starts at the slew rate another call validated* (`test_design_memo.py`).
@@ -23,7 +23,7 @@ The behaviour each explanation page describes, with the code that implements it 
   Code: {func}`~pulserver.host.design_id`. Tests: *a design identifier is three integers a float32 holds exactly*; *a design identifier holding another identity is refused* (`test_design_service.py`).
 - **Writes a design whole, once, and never modifies it.**
 
-  Code: {doc}`pulserver.host <../../api/host>`. Tests: *a design being written is invisible until it is whole*; *two processes designing one protocol at once store it once* (`test_design_service.py`).
+  Code: {doc}`pulserver.host <../api/host>`. Tests: *a design being written is invisible until it is whole*; *two processes designing one protocol at once store it once* (`test_design_service.py`).
 - **Keeps one design per scan and prunes whole scans, least recently used first.**
 
   Code: {class}`~pulserver.host.DesignStore`, {func}`~pulserver.host.prune`. Tests: *a design committed to a scan replaces the scan's previous design*; *pruning removes the scans unused for longest first* (`test_design_service.py`).
@@ -35,7 +35,7 @@ The behaviour each explanation page describes, with the code that implements it 
   Code: `DesignCache`. Tests: *the least recently read design is read again when next named*; *a series naming no stored design is refused* (`test_proxy.py`).
 - **Logs each call and reconstruction, with the output of spawned processes.**
 
-  Code: {doc}`pulserver.host <../../api/host>`. Tests: *a call naming a log file appends its outcome there* (`test_design_server.py`); *a logfile collects log output warnings and spawned children* (`test_logs.py`).
+  Code: {doc}`pulserver.host <../api/host>`. Tests: *a call naming a log file appends its outcome there* (`test_design_server.py`); *a logfile collects log output warnings and spawned children* (`test_logs.py`).
 
 :::
 
@@ -45,7 +45,7 @@ The behaviour each explanation page describes, with the code that implements it 
 
 - **Lists the protocol a plugin declares: times in integer microseconds, presets as negative codes.**
 
-  Code: `pulserver design list`, {doc}`pulserver.protocol <../../api/protocol>`. Tests: *every listed line matches the interpreter grammar* (`test_wire.py`); *a time is listed in integer microseconds* (`test_resolution.py`).
+  Code: `pulserver design list`, {doc}`pulserver.protocol <../api/protocol>`. Tests: *every listed line matches the interpreter grammar* (`test_wire.py`); *a time is listed in integer microseconds* (`test_resolution.py`).
 - **Fills omitted entries with their initial values.**
 
   Code: {meth}`~pulserver.design.SequencePlugin.validate`. Test: *an entry's default is the protocol's initial value* (`test_resolution.py`).
@@ -63,7 +63,7 @@ The behaviour each explanation page describes, with the code that implements it 
   Code: {meth}`~pulserver.design.Protocol.from_wire`, {meth}`~pulserver.design.Protocol.to_wire`. Tests: *a protocol holds the values in the units of the application arguments*; *a protocol converts back to the wire values it was made from* (`test_protocol.py`).
 - **Passes the prescription (offset and rotation) through unchanged.**
 
-  Code: {doc}`pulserver.protocol <../../api/protocol>`. Tests: *the prescription travels through resolution unchanged*; *a sequence plugin may not bind a prescription entry* (`test_resolution.py`).
+  Code: {doc}`pulserver.protocol <../api/protocol>`. Tests: *the prescription travels through resolution unchanged*; *a sequence plugin may not bind a prescription entry* (`test_resolution.py`).
 - **Averages repeat the main sequence, not its prescans.**
 
   Code: {class}`~pulserver.design.SequencePlugin`. Tests: *a plugin lists averages only when it declares them*; *the averages repeat the main sequence and not its prescans* (`test_sequence_plugin.py`).
@@ -134,7 +134,7 @@ The behaviour each explanation page describes, with the code that implements it 
   Code: `CheckLimits(pns=..., pns_limit=...)`, `pypulseqpp.safety.check_pns`. Test: *PNS is refused from the fraction of threshold the limits allow* (`test_ir_checks.py`).
 - **Refuses gradient trains in forbidden mechanical-resonance bands.**
 
-  Code: `CheckLimits(bands=...)`, `pypulseqpp.safety.check_mech_resonance`; thresholds in {doc}`ir-cache`. Tests: *a gradient train in a forbidden band is refused on the axis it plays*; *a band stating no amplitude is held to 8 mt per m* (`test_ir_checks.py`).
+  Code: `CheckLimits(bands=...)`, `pypulseqpp.safety.check_mech_resonance`; thresholds in {doc}`../technical-reference/ir-cache`. Tests: *a gradient train in a forbidden band is refused on the axis it plays*; *a band stating no amplitude is held to 8 mt per m* (`test_ir_checks.py`).
 - **Holds the loudest repetition to 140 dB peak and 99 dB(A) average (IEC 60601-2-33).**
 
   Code: `CheckLimits(acoustic=...)`, `spl_levels`, `SplLevels`. Tests: *a repetition too loud on the physical axis it plays on is refused*; *the levels the cache carries are those the check holds to its limits* (`test_ir_checks.py`).
@@ -210,10 +210,10 @@ The behaviour each explanation page describes, with the code that implements it 
   Code: {class}`~pulserver.proxy.SequenceTable`. Tests: *a slice closes once per echo*; *only the last readout of a chain ends the measurement* (`test_enrich.py`).
 - **Describes each encoding space: full-echo readout, 2D slices as slices, navigators apart.**
 
-  Code: {doc}`pulserver.proxy <../../api/proxy>`. Tests: *the header describes each encoding space*; *the encoded readout is the full echo with its oversampling* (`test_enrich.py`).
+  Code: {doc}`pulserver.proxy <../api/proxy>`. Tests: *the header describes each encoding space*; *the encoded readout is the full echo with its oversampling* (`test_enrich.py`).
 - **Centres the encoding limits on the sequence's k-space centre.**
 
-  Code: {doc}`pulserver.proxy <../../api/proxy>`. Tests: *the limits centre is the centre line the sequence defines*; *the limits centre is the middle of the lines when the sequence defines none* (`test_enrich.py`).
+  Code: {doc}`pulserver.proxy <../api/proxy>`. Tests: *the limits centre is the centre line the sequence defines*; *the limits centre is the middle of the lines when the sequence defines none* (`test_enrich.py`).
 - **Sets each readout's echo sample to the design's k-space centre.**
 
   Code: {class}`~pulserver.proxy.SequenceTable`. Tests: *the echo index is the design centre sample*; *reversed lines meet the echo at the mirrored sample* (`test_mrd_sequence.py`).
@@ -225,16 +225,16 @@ The behaviour each explanation page describes, with the code that implements it 
   Code: {class}`~pulserver.proxy.SequenceTable`. Tests: *k integrated a run at a time is k integrated from the first block*; *a spin echo train keeps the k its refocusing pulses reverse* (`test_mrd_sequence.py`).
 - **Applies the field-of-view phase the scanner's offsets cannot.**
 
-  Code: {doc}`pulserver.proxy <../../api/proxy>`. Tests: *a curving readout carries the phase its receiver cannot apply*; *a steady readout needs no curve* (`test_enrich.py`).
+  Code: {doc}`pulserver.proxy <../api/proxy>`. Tests: *a curving readout carries the phase its receiver cannot apply*; *a steady readout needs no curve* (`test_enrich.py`).
 - **Centres the reconstruction grid on the field of view.**
 
   Code: `SequenceTable.grid_offset_m`. Tests: *the reconstruction grid is centred half a voxel from an fft one* (`test_enrich.py`); *a point off the centre reconstructs where it was acquired* (`test_proxy.py`).
 - **Writes TR, TE, TI and flip angles into the header, measuring those the sequence does not define.**
 
-  Code: {doc}`pulserver.mrd <../../api/mrd>`. Tests: *te and tr a sequence does not define are the ones pypulseqpp measures*; *the header lists every flip angle the sequence plays* (`test_mrd_sequence.py`, `test_enrich.py`).
+  Code: {doc}`pulserver.mrd <../api/mrd>`. Tests: *te and tr a sequence does not define are the ones pypulseqpp measures*; *the header lists every flip angle the sequence plays* (`test_mrd_sequence.py`, `test_enrich.py`).
 - **Refuses a stream that does not match the design.**
 
-  Code: {doc}`pulserver.proxy <../../api/proxy>`. Tests: *a gap in the scan counters stops the series unreconstructed* (`test_proxy.py`); *an acquisition shorter than its row is refused* (`test_enrich.py`).
+  Code: {doc}`pulserver.proxy <../api/proxy>`. Tests: *a gap in the scan counters stops the series unreconstructed* (`test_proxy.py`); *an acquisition shorter than its row is refused* (`test_enrich.py`).
 
 :::
 

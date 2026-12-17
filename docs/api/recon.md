@@ -17,7 +17,7 @@ is described in {ref}`the course <offline-reconstruction>`. The image a
 {class}`ReconResult` becomes takes its geometry from its unit and its values
 from its array, as {doc}`../explanations/reconstruction` states. Coil
 sensitivity maps, noise prewhitening and coil compression are the subject of
-{doc}`../developer-guide/internals/calibration`.
+{doc}`../technical-reference/calibration`.
 
 ## Plugin
 

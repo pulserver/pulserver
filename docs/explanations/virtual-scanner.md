@@ -116,7 +116,7 @@ efficiency.
 
 **API reference:** {doc}`Virtual scanner <../api/virtual>`.
 
-**Further reading:** The {doc}`virtual scanner technical reference <../developer-guide/internals/virtual-scanner>`
+**Further reading:** The {doc}`virtual scanner technical reference <../technical-reference/virtual-scanner>`
 describes the complete signal model and its numerical implementation. The
 {doc}`receiver calibration lesson <../generated/gallery/01-course/08_receive>`
 uses the virtual scanner in the acquisition workflow.

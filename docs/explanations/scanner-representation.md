@@ -113,7 +113,7 @@ for the transmit and receive phase conventions.
 ```{note}
 Sequence developers can use {func}`~pulserver.ir.convert` to generate the IR
 cache and {func}`~pulserver.ir.played_blocks` to inspect the resulting block
-waveforms. The {doc}`IR cache internals <../developer-guide/internals/ir-cache>`
+waveforms. The {doc}`IR cache internals <../technical-reference/ir-cache>`
 describe the detailed conversion and segmentation rules.
 ```
 

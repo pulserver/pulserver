@@ -26,13 +26,14 @@ comments.
 | `gallery/02-tours/` | Tours: applications, advanced branches, specialised workflows | What does a representative workflow look like? |
 | `docs/api/` | Reference, from the docstrings | What exactly does this object do? |
 | `docs/developer-guide/` | Contributor procedure | How is this repository developed? |
-| `docs/developer-guide/internals/` | Implementation design | How is it built, and what does a playout rely on? |
-| `README.md` | Project summary and documentation landing page | What is this, and where is the rest? |
+| `docs/technical-reference/` | Implementation design | How is it built, and what does a playout rely on? |
+| `README.md` | Project summary | What is this, and where is the rest? |
+| `docs/index.md` | Documentation landing page | Where should a reader start? |
 
 Material in the wrong type is moved, not deleted. Implementation design found
-on an explanation page — file layouts, memory budgets, tolerances, test
-inventories — moves to `docs/developer-guide/internals/`, and the explanation
-links to it.
+on an explanation page — file layouts, memory budgets and tolerances — moves
+to `docs/technical-reference/`, and the explanation links to it. Test inventories
+belong in the developer guide.
 
 A lesson belongs in the course only if it is on the shortest coherent path
 that gives a new user the framework's core mental model and enough practical
@@ -63,8 +64,10 @@ you cannot resolve rather than guessing.
   tables of `{obj}` links under a `currentmodule` directive.
   `docs/api_objects.py` writes the per-object stubs from those tables into
   `docs/generated/`, which is not tracked.
-- An explanation page ends with a `## See also` list linking the how-to and
-  the API pages it relates to. One with more than one `##` section opens with
+- An explanation page links to related how-to, API, course and technical
+  reference pages where relevant. Scientific references use author–year citations
+  and a short `## References` section at the end. Use note and tip boxes when
+  useful, rather than as mandatory closing elements. An explanation opens with
   a TL;DR admonition, ```` ```{admonition} TL;DR ```` and `:class: tldr`,
   directly under its title; no landing, API or example page has one.
 - A figure takes its style from `docs/figure_style.py`; a script sets no font
@@ -87,5 +90,5 @@ bash scripts/build_docs.sh
 ```
 
 Open `docs/build/html/index.html` and check the rendered pages in the light
-and the dark theme, and the sidebar: User guide, Developer guide, Explanations,
-Examples (Course, then Tours), API, Misc.
+and the dark theme, and the sidebar: User guide, Examples (Course, then Tours),
+Explanations, API reference, Technical reference, Developer guide, Misc.

@@ -119,8 +119,8 @@ centres symmetrically about the prescribed field-of-view centre.
 The {doc}`MRD reference <../api/mrd>` describes the acquisition metadata
 available to reconstruction plugins. {meth}`~pulserver.recon.ReconBuffer.grid_trajectory`
 provides the k-space trajectory in reconstruction grid units. Detailed
-{doc}`enrichment rules and trajectory integration <../developer-guide/internals/reconstruction-proxy>`
-and {doc}`sequence definitions <../developer-guide/internals/sequence-definitions>`
+{doc}`enrichment rules and trajectory integration <../technical-reference/reconstruction-proxy>`
+and {doc}`sequence definitions <../technical-reference/sequence-definitions>`
 are described in the technical reference.
 ```
 

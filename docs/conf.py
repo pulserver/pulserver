@@ -431,8 +431,7 @@ html_sidebars = {
 }
 html_baseurl = f"{PAGES_URL}/{DOCS_VERSION}/"
 html_title = "pulserver documentation"
-# The landing page is the repository README, whose figures are rewritten to
-# these copies by the handlers above.
+# Figures and theme assets are served from the documentation's static files.
 html_static_path = ["_static"]
 html_css_files = ["pulserver.css"]
 html_js_files = ["capabilities.js"]

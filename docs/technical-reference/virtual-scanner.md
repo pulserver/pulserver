@@ -1,7 +1,7 @@
 # Virtual scanner implementation
 
 Implementation of the virtual scanner
-({doc}`../../explanations/virtual-scanner`): the virtual interpreter, the
+({doc}`../explanations/virtual-scanner`): the virtual interpreter, the
 Fourier engine and its signal model, the coils, export to external Bloch
 simulators, the scan clock, and the properties the test suite holds.
 
@@ -34,7 +34,7 @@ The virtual scanner integrates the gradients {func}`~pulserver.ir.playout`
 returns ({ref}`Played waveforms <vs-played-waveforms>`) into the k-space
 location $\mathbf{k}$ of every ADC sample, in 1/m along the physical axes. The
 rotation $R$ of the prescription, from logical to physical axes, is not in the
-cache ({doc}`../../explanations/scanner-representation`): the virtual
+cache ({doc}`../explanations/scanner-representation`): the virtual
 interpreter is given it, as a playout is, and turns each block's gradients,
 which carry the block's own rotation, by $R$, except in the segment instances
 whose blocks are labelled `NOROT`, which play as the cache holds them. This is
@@ -173,10 +173,10 @@ The playout demodulates $S_c$ by $\exp(i\theta(t))$, where the receiver phase
 $\theta$ is the ADC phase offset at the ADC's start, advancing at its
 frequency offset. The cache carries no ADC phase modulation: the
 reconstruction proxy applies the rest of the field-of-view phase to the
-received samples ({doc}`../../explanations/raw-data`).
+received samples ({doc}`../explanations/raw-data`).
 
 These are the conventions under which the field-of-view translation applied
-when the IR is built ({doc}`../../explanations/scanner-representation`) recentres an object. Where every block
+when the IR is built ({doc}`../explanations/scanner-representation`) recentres an object. Where every block
 is turned by $R$, $\mathbf{k}$ is $R\mathbf{k}_L$, with $\mathbf{k}_L$ its
 value along the logical axes. An object displaced to the prescribed centre
 $R\mathbf{d}$, for the offset $\mathbf{d}$ along the logical axes, gains the
@@ -566,7 +566,7 @@ hertz of a pulse's amplitude with which the channels' fields reach that
 amplitude at the isocentre through the default shim,
 $2\sqrt{N} / (\gamma \sum_c |B^-_c(\mathbf{0})|)$ in the maps' unit of drive, and the head and local SAR limits of IEC 60601-2-33's
 normal operating mode. The IR cache then reports each subsequence's SAR against
-the reference pulse in that coil ({doc}`../../explanations/safety-checks`).
+the reference pulse in that coil ({doc}`../explanations/safety-checks`).
 
 {class}`~pulserver.virtual.BrainWeb` carries the field its own susceptibility
 adds to $B_0$. Its head is water, of volume susceptibility $-9.05$ ppm, in air

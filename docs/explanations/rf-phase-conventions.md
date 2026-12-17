@@ -26,7 +26,7 @@ The same RF drive convention is used for SAR calculations. The instantaneous qua
 A per-channel image obtained with a small-flip-angle excitation has the phase of $s^+_c$ plus the receive phase and a constant. If shim weights are fitted in the convention $\sum_c w_c s^+_c$, their complex conjugates must be specified in the sequence.
 
 ```{note}
-The {doc}`../developer-guide/internals/sar-ratios` page describes the
+The {doc}`../technical-reference/sar-ratios` page describes the
 calculation of pTx SAR ratios. See {doc}`scanner-representation` for the
 scanner representation and {doc}`raw-data` for spatial receive phase
 corrections.

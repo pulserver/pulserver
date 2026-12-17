@@ -41,5 +41,5 @@ instead.
 Reconstruction processes belonging to the same exam can share calibration
 data through the exam cache, as described in {doc}`calibration-context`.
 
-**Further reading:** The {doc}`reconstruction proxy technical reference <../developer-guide/internals/reconstruction-proxy>`
+**Further reading:** The {doc}`reconstruction proxy technical reference <../technical-reference/reconstruction-proxy>`
 describes the streaming protocol, worker management and scheduling mechanisms.

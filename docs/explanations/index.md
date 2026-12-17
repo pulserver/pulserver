@@ -6,11 +6,9 @@ models, data representations and computational principles underlying these
 stages.
 
 For practical examples of sequence and reconstruction development, follow the
-{doc}`../examples/course`. For detailed interface specifications, consult the
-{doc}`../api/index`.
-
-**Acquisition workflow:** Protocol prescription → Sequence design and
-verification → Scanner execution → MRD enrichment → Image reconstruction.
+{doc}`../examples/course`. For detailed programming interfaces, consult the
+{doc}`../api/index`; for implementation details and interoperability
+specifications, consult the {doc}`../technical-reference/index`.
 
 ## Acquisition
 

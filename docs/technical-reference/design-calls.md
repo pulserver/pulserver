@@ -1,7 +1,7 @@
 # Design call implementation
 
 Limits, server caches, sequence description and design intake. Commands are in
-{doc}`../../user-guide/running`, the interface in {doc}`../../api/host`.
+{doc}`../user-guide/running`, the interface in {doc}`../api/host`.
 
 ## Peak B1
 

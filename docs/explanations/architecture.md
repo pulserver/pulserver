@@ -84,7 +84,7 @@ These operations do not require intervention from the sequence or
 reconstruction plugin developer.
 
 ```{note}
-The {doc}`design store and interfaces <../developer-guide/internals/layout>`
+The {doc}`design store and interfaces <../technical-reference/layout>`
 page describes the files exchanged between the design host, interpreter and
 reconstruction services.
 ```

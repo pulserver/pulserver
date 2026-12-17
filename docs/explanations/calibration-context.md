@@ -76,7 +76,7 @@ calibration is explicitly requested as optional, returns `None`.
 **API reference:** {class}`~pulserver.recon.ReconContext`,
 {class}`~pulserver.recon.ExamCache`, {func}`~pulserver.recon.coil_maps`.
 
-**Further reading:** The {doc}`calibration technical reference <../developer-guide/internals/calibration>`
+**Further reading:** The {doc}`calibration technical reference <../technical-reference/calibration>`
 describes the compatibility criteria. The
 {doc}`receiver calibration lesson <../generated/gallery/01-course/08_receive>`
 in the course demonstrates sharing calibration data between series.

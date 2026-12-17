@@ -233,4 +233,4 @@ from pulserver.recon.handlers.pics import PicsRecon
 PLUGIN = PicsRecon(intensity_correction=False)
 ```
 
-Methods: {doc}`../developer-guide/internals/shipped-recons`.
+Methods: {doc}`../technical-reference/shipped-recons`.

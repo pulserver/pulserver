@@ -10,7 +10,7 @@ design, and runs it on a worker.
 The commands and options are in {doc}`../user-guide/running`; routing, slots
 and the queue in {doc}`../explanations/reconstruction-session`; enrichment in
 {doc}`../explanations/raw-data`; and the messages and fields of a series in
-{doc}`../developer-guide/internals/reconstruction-client`.
+{doc}`../technical-reference/reconstruction-client`.
 
 ## Reconstruction of a series
 
