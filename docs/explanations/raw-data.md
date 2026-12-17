@@ -3,149 +3,128 @@
 ```{admonition} TL;DR
 :class: tldr
 
-- The reconstruction proxy derives the MRD encoding counters, flags and
-  encoding spaces from the stored Pulseq design.
-- Non-Cartesian and ramp-sampled acquisitions also require explicit k-space
-  trajectories, calculated from the sequence gradients.
-- The proxy corrects the residual receive phase associated with field-of-view
-  displacement and centres the reconstruction grid on the prescribed field of view.
+- The reconstruction proxy combines the raw data received from the scanner with the encoding information contained in the Pulseq sequence files.
+- Encoding counters, acquisition flags and k-space trajectories are derived from Pulseq labels, definitions and gradient waveforms.
+- The proxy also applies receive phase corrections associated with the spatial prescription.
 ```
 
-MR raw data are represented as a stream of acquisitions, each containing one
-readout of complex data from the receiver channels and its acquisition header.
-For reconstruction, the samples must be associated with the corresponding
-k-space locations and image-encoding parameters. In Pulserver, the scanner
-reconstruction client does not provide the complete encoding information
-available in the Pulseq design. The reconstruction proxy derives this information
-from the stored design and incorporates it into the MRD stream before
-reconstruction.
+MR raw data are represented using the ISMRMRD (MRD) format. Each acquisition
+contains one readout of complex samples from the receiver channels, together
+with a header describing the acquisition.
 
-## Counters and encoding spaces
+The reconstruction client provides the acquired data and their spatial
+geometry, while the reconstruction proxy derives the sequence-specific
+encoding information from the corresponding Pulseq sequence files. This
+information is incorporated into the MRD stream before it reaches the
+reconstruction plugin.
 
-A conventional scanner sequence assigns encoding counters as part of its
-acquisition loops. Pulseq specifies the same information through labels
-(e.g. `LIN` for the phase-encoding line, `SLC` for the slice and `ECO` for
-the echo) and sequence definitions such as the matrix size and field of view.
-The proxy constructs a table of ADC events in acquisition order and matches
-each received acquisition to the corresponding event.
+## Encoding information
 
-The proxy updates the following information in the ISMRMRD v1 stream:
+In a conventional scanner sequence, encoding counters are assigned within
+the acquisition loops. Pulseq specifies the corresponding information through
+labels, such as `LIN` for the phase-encoding line, `SLC` for the slice and
+`ECO` for the echo, and through sequence definitions such as the matrix size
+and field of view.
 
-- **Encoding counters and flags:** the label values in effect at each ADC
-  event determine the counters and acquisition type. The first- and
-  last-in-encoding flags are derived from the counters.
-- **Encoding spaces:** the encoded and reconstructed matrices and fields of
-  view account for readout oversampling and partial echoes. Two-dimensional
-  slice stacks are represented as slices rather than 3D partitions;
-  navigator readouts occupy separate encoding spaces.
-- **Encoding limits:** where the sequence defines the central phase-encoding
-  line or partition, the limits use it as their centre. Otherwise the centre
-  is derived from the range of the corresponding counter.
-- **Sampling parameters:** the dwell time and echo sample are derived from
-  the sequence. The echo sample of a reversed readout is selected so that it
-  corresponds to the same location when the readout is reversed.
-- **Sequence parameters:** TR, TE, TI and flip angles are taken from the
-  sequence definitions or measured from the sequence where available.
+The proxy associates each received acquisition with its corresponding ADC
+event in the Pulseq sequence to determine:
+
+- **Encoding counters and flags**, identifying the acquisition type, its position in k-space and its associated slice, echo or other encoding dimension.
+- **Encoding spaces and limits**, describing the acquired and reconstructed matrices, fields of view and range of encoding counters.
+- **Sampling parameters**, including the dwell time and the sample corresponding to the centre of the echo.
+- **Sequence parameters**, including TR, TE, TI, flip angles and, where available, diffusion weighting and directions.
 
 For example, consider a 2D Cartesian acquisition with two interleaved slices
-and 64 phase-encoding lines per slice. The proxy recovers the line and slice
-indices from the `LIN` and `SLC` labels, respectively. If the readout matrix is
-64 and the readout oversampling factor is two, the reconstruction can assemble
-an array of 64 × 128 k-space samples per coil and slice. Acquisition order does
-not determine array position; the encoding counters do.
+and 64 phase-encoding lines per slice. The `LIN` and `SLC` labels identify the
+position of each readout within the corresponding slice's k-space,
+independently of the order in which the readouts were acquired.
 
-This correspondence requires one acquisition for each ADC event in the
-sequence, in the same order. The proxy rejects streams with inconsistent
-acquisition counts or discontinuities in the scan counters when the client
-numbers the acquisitions.
+The Pulseq `[DEFINITIONS]` section can also specify the geometry of this
+acquisition. For two contiguous 5 mm slices with a 240 mm in-plane field of
+view and a 64 × 64 matrix, the corresponding entries are:
 
-## Trajectory
+```text
+[DEFINITIONS]
+FOV 0.240 0.240 0.010
+Matrix 64 64 2
+SlicePositions -0.0025 0.0025
+SliceThickness 0.005
+```
+
+The field-of-view dimensions, slice positions relative to the field-of-view
+centre and slice thickness are expressed in metres.
+
+## K-space trajectory
 
 The k-space trajectory is determined by the time integral of the gradient
 waveforms. Following an excitation, before any refocusing pulse, the
 trajectory is
 
 $$
-\mathbf{k}(t) = \frac{\gamma}{2\pi} \int_{t_0}^{t} \mathbf{g}(\tau)\, d\tau,
+\mathbf{k}(t)=
+\frac{\gamma}{2\pi}
+\int_{t_0}^{t}\mathbf{g}(\tau)\,d\tau,
 $$
 
-where:
-
-- $\mathbf{k}$ is the spatial frequency vector, in $\mathrm{m}^{-1}$;
-- $\mathbf{g}$ is the gradient vector, in $\mathrm{T/m}$;
-- $\gamma/2\pi$ is the gyromagnetic ratio, in $\mathrm{Hz/T}$;
-- $t_0$ is the time at which the excitation resets the accumulated k-space
-  position, in s.
-
+where $\mathbf{g}(t)$ is the gradient vector in T/m, $\gamma/2\pi$ is the
+gyromagnetic ratio in Hz/T, and $t_0$ is the excitation time. The resulting
+k-space coordinates are expressed in inverse metres along the logical axes.
 The trajectory calculation also accounts for the reversal of accumulated
-gradient moments at refocusing pulses. Pulserver uses pypulseqpp to obtain
-the sampling positions in the sequence's coordinate frame, including block
-rotations but excluding the prescription rotation. Trajectory samples are
-calculated from reusable paths or integrated for groups of readouts, without
-materialising the entire scan's trajectory.
+gradient moments at refocusing pulses.
 
-In Cartesian acquisitions with uniform sampling on the flat top of the
-readout gradient, the encoded matrix and counters provide the necessary
-sampling information. In non-Cartesian and ramp-sampled acquisitions, the
-proxy attaches the explicit trajectory to the acquisition. For reconstruction
-with a non-uniform Fourier transform, the spatial-frequency coordinates in
-$\mathrm{m}^{-1}$ are converted to grid coordinates by multiplying each
-component by the reconstructed field of view along the corresponding axis.
+In uniform Cartesian acquisitions, encoding counters and the sampling
+parameters are sufficient to determine the position of each sample in k-space.
+For non-Cartesian and ramp-sampled acquisitions, the proxy instead includes
+explicit k-space coordinates in the MRD acquisitions.
 
-## Field-of-view phase
+For reconstruction with a non-uniform Fourier transform, these coordinates
+can be expressed in reconstruction grid units by multiplying each component
+by the reconstructed field of view along the corresponding axis.
+
+## Field-of-view phase correction
 
 A displacement of the prescribed field of view introduces a receive phase
-proportional to k-space position. The interpreter applies ADC frequency and
-phase offsets at the centre of the acquisition window. For a constant
-readout gradient, the phase due to the displacement is linear in time, so
-these offsets account for the entire correction. If the gradient varies
-during the window, the reconstruction proxy applies the residual nonlinear
-phase.
+proportional to k-space position.
 
-Let $\mathbf{c}$ denote the field-of-view displacement used to convert the
-sequence. The residual phase applied to the acquired samples is
+For a constant readout gradient, this phase varies linearly with time and can
+be corrected entirely through the ADC frequency and phase offsets. For a
+time-varying readout gradient, the phase is generally nonlinear.
+
+Let $\mathbf{c}$ be the field-of-view displacement, expressed in metres along
+the logical axes, and $t_c$ the centre of the readout window. The residual
+phase correction applied by the proxy is
 
 $$
-\phi(t) = 2\pi\, \mathbf{c} \cdot
-\left[\mathbf{k}(t) - \mathbf{k}(t_c) -
-\dot{\mathbf{k}}(t_c)(t - t_c)\right],
+\phi(t)=2\pi\,\mathbf{c}\cdot
+\left[
+\mathbf{k}(t)-\mathbf{k}(t_c)
+-\dot{\mathbf{k}}(t_c)(t-t_c)
+\right].
 $$
 
-where:
+The constant and linear terms are already accounted for by the ADC phase and
+frequency offsets applied by the interpreter. The remaining term is corrected
+by multiplying the acquired samples by $e^{i\phi(t)}$.
 
-- $\phi$ is the residual receive phase, in rad;
-- $\mathbf{c}$ is expressed along the logical readout, phase and slice axes,
-  in m;
-- $t_c$ is the centre of the sampling window, in s;
-- $\mathbf{k}$ and $\dot{\mathbf{k}}$ are the trajectory and its time derivative,
-  in $\mathrm{m}^{-1}$ and $\mathrm{m}^{-1}\,\mathrm{s}^{-1}$, respectively.
-
-The proxy evaluates the linear term using the sampled trajectory around the
-centre of the window. An additional displacement $\mathbf{m}$ from the
-converted prescription requires the full phase $2\pi\,\mathbf{m}\cdot
-\mathbf{k}(t)$, with $\mathbf{m}$ in m along the same axes. The complex samples
-are multiplied by $e^{i\phi}$, including the additional phase when present.
-The proxy does not reuse an ADC phase modulation stored in the Pulseq file;
-it computes the correction for the converted displacement.
+An additional displacement $\mathbf{m}$, relative to the prescription used
+during conversion, requires a further phase correction of
+$2\pi\mathbf{m}\cdot\mathbf{k}(t)$.
 
 The proxy also accounts for the difference between the centre of the
-prescribed field of view and the central voxel of an FFT grid. On an axis
-with an even number of voxels, it applies a half-voxel shift to place the
-reconstructed voxel centres symmetrically about the prescribed field of view.
-The corresponding phase correction and update to the acquisition position
-maintain consistency between reconstructed anatomy and image geometry.
+prescribed field of view and the centre of the discrete reconstruction grid.
+For an even matrix size, a half-voxel shift places the reconstructed voxel
+centres symmetrically about the prescribed field-of-view centre.
 
 ```{note}
-{class}`~pulserver.proxy.SequenceTable` represents the design's readouts.
-{meth}`~pulserver.recon.ReconBuffer.grid_trajectory` returns the trajectory
-in reconstruction grid coordinates. See {doc}`../api/proxy`,
-{doc}`../api/mrd` and {doc}`../developer-guide/internals/reconstruction-proxy`
-for API and implementation details, and {doc}`reconstruction-session` for
-management of enriched streams.
+The {doc}`MRD reference <../api/mrd>` describes the acquisition metadata
+available to reconstruction plugins. {meth}`~pulserver.recon.ReconBuffer.grid_trajectory`
+provides the k-space trajectory in reconstruction grid units. Detailed
+{doc}`enrichment rules and trajectory integration <../developer-guide/internals/reconstruction-proxy>`
+and {doc}`sequence definitions <../developer-guide/internals/sequence-definitions>`
+are described in the technical reference.
 ```
 
 ```{tip}
 The {doc}`../generated/gallery/01-course/06_reconstruction_plugin` lesson
-demonstrates MRD enrichment by comparing the acquisition information before
-and after enrichment.
+compares acquisition information before and after enrichment.
 ```
