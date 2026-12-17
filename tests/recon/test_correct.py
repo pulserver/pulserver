@@ -115,7 +115,7 @@ def _patched(monkeypatch, correction):
     import bartorch.tools
 
     monkeypatch.setattr(
-        bartorch.tools.Gradunwarp,
+        bartorch.correct.Gradunwarp,
         "from_mrd",
         classmethod(lambda cls, header, acquisition: correction),
     )
@@ -271,7 +271,7 @@ def test_a_streams_corrections_build_the_unwarp_of_each_geometry_once(monkeypatc
 
     import bartorch.tools
 
-    monkeypatch.setattr(bartorch.tools.Gradunwarp, "from_mrd", classmethod(from_mrd))
+    monkeypatch.setattr(bartorch.correct.Gradunwarp, "from_mrd", classmethod(from_mrd))
     corrections = Corrections(header(COIL))
     image = np.zeros((4, 16, 16), dtype=np.float32)
     first, moved = acquisition(), acquisition()

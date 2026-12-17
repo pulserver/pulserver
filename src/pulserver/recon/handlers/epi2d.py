@@ -70,7 +70,7 @@ class RampSampling(Gadget):
     the trajectory of a sample taken at ``t`` is the one designed for
     ``t - delay_s``. The grid is the reconstruction matrix's readout at its
     field of view, so readout oversampling is removed with it
-    (:func:`bartorch.tools.epi_ramp_operator`). A reversed readout is
+    (:func:`bartorch.correct.epi_ramp_operator`). A reversed readout is
     resampled onto the grid in its own direction. The resampled readout is a
     full echo of the matrix's readout: its ``center_sample`` is the grid's
     centre, and it has no discards. A space that states no matrix, such as the
@@ -264,13 +264,13 @@ class RampSampling(Gadget):
         positions = k * fov / columns
         key = (positions.tobytes(), samples)
         if key not in self.operators:
+            import bartorch
             import torch
-            from bartorch import tools
 
             grid = (np.arange(columns) - columns // 2) / columns
             if positions[-1] < positions[0]:
                 grid = grid[::-1]
-            operator = tools.epi_ramp_operator(
+            operator = bartorch.correct.epi_ramp_operator(
                 torch.from_numpy(positions),
                 torch.from_numpy(grid.copy()),
                 columns,
@@ -295,18 +295,18 @@ class EpiPhaseCorrection(Gadget):
     Reference readouts (``ACQ_IS_PHASECORR_DATA``) are consumed: the lines of
     one train, each at its position in the train (``user[0]``), give a
     constant and linear phase per echo
-    (:func:`bartorch.tools.estimate_epi_echo_phase`) once the first readout
+    (:func:`bartorch.correct.estimate_epi_echo_phase`) once the first readout
     after them arrives. Each reversed readout (``REV``) of the same slice is
     corrected by the phase of its own echo; a readout past the reference's
     last echo takes the last reversed echo's, and a slice without a reference
     of its own the latest reference of any slice. Without a reference,
     navigator readouts (``NAV``) are used: each run of three, of alternating
-    polarity, gives the phase (:func:`bartorch.tools.estimate_epi_phase`)
+    polarity, gives the phase (:func:`bartorch.correct.estimate_epi_phase`)
     applied to the reversed readouts that follow it, a run of polarity
     ``- + -`` measuring the negative of the correction. With neither, the
     reversed readouts are only flipped, and a ``WARNING`` says so once. Each
     reversed readout is flipped into forward order
-    (:func:`bartorch.tools.correct_lines`), and its ``center_sample`` and
+    (:func:`bartorch.correct.correct_lines`), and its ``center_sample`` and
     discards are mirrored with it. Navigator readouts are consumed whether or
     not a reference serves.
 
@@ -317,7 +317,7 @@ class EpiPhaseCorrection(Gadget):
     phase, a constant and a linear term across the readout, is fitted from
     its navigator: the mean of its forward navigator readouts, in hybrid
     space, against the first such mean of its navigator's encoding space and
-    slice (:func:`bartorch.tools.estimate_epi_phase` of
+    slice (:func:`bartorch.correct.estimate_epi_phase` of
     ``[first, this, first]``), and removed from every imaging readout of the
     excitation in a 3D encoding space, forward and reversed.
     ``excitation_phase=False`` leaves it.
@@ -388,15 +388,15 @@ class EpiPhaseCorrection(Gadget):
 
     def _lines(self, collected, delay=None):
         """Return the readouts of ``collected``, ``(acquisition, data, reverse)``, resampled and in forward order."""
+        import bartorch
         import torch
-        from bartorch import tools
 
         lines = []
         for acquisition, data, reverse in collected:
             if self.ramp is not None:
                 data = self.ramp.resample(acquisition, data, delay)
             lines.append((torch.from_numpy(np.ascontiguousarray(data)), reverse))
-        return tools.correct_lines(lines)
+        return bartorch.correct.correct_lines(lines)
 
     def _fit_delay(self, linear_term, collected) -> None:
         """Set the ramp resampling's delay to the one that zeroes ``linear_term(delay)``, once a stream."""
@@ -431,7 +431,7 @@ class EpiPhaseCorrection(Gadget):
 
     def _close_references(self) -> None:
         """Fit every reference train still collecting."""
-        from bartorch import tools
+        import bartorch
 
         for location, collected in self.pending.items():
             collected = sorted(collected, key=lambda item: item[0])
@@ -441,7 +441,7 @@ class EpiPhaseCorrection(Gadget):
             rows = [r for r, flag in enumerate(polarity) if flag]
 
             def fit(delay=None, lines=lines, polarity=polarity):
-                return tools.estimate_epi_echo_phase(
+                return bartorch.correct.estimate_epi_echo_phase(
                     self._lines(lines, delay), polarity
                 )
 
@@ -474,9 +474,9 @@ class EpiPhaseCorrection(Gadget):
         self.pending = {}
 
     def _navigator_phase(self, delay=None):
-        from bartorch import tools
+        import bartorch
 
-        phase = tools.estimate_epi_phase(self._lines(self.navigator, delay))
+        phase = bartorch.correct.estimate_epi_phase(self._lines(self.navigator, delay))
         return -phase if self.navigator[0][2] else phase
 
     def _reference_phase(self, acquisition):
@@ -554,9 +554,9 @@ class EpiPhaseCorrection(Gadget):
         return self.echo_scale if space in self.slabs else None
 
     def _corrected(self, data, reverse, phase):
-        """Return ``data`` as :func:`bartorch.tools.correct_lines` corrects it."""
+        """Return ``data`` as :func:`bartorch.correct.correct_lines` corrects it."""
+        import bartorch
         import torch
-        from bartorch import tools
 
         if not reverse:
             return data.astype(np.complex64, copy=False)
@@ -572,7 +572,9 @@ class EpiPhaseCorrection(Gadget):
             if len(operators) >= LINE_OPERATORS:
                 operators.clear()
             identity = torch.eye(samples, dtype=torch.complex64)
-            operator = tools.correct_lines([(identity, True)], phase)[0].numpy()
+            operator = bartorch.correct.correct_lines([(identity, True)], phase)[
+                0
+            ].numpy()
             operators[known] = operator
         return data.astype(np.complex64, copy=False) @ operator
 
@@ -580,7 +582,7 @@ class EpiPhaseCorrection(Gadget):
         """Return the coefficients removing the phase of the excitation whose navigator was just read, against the first of its navigator's encoding space and slice; ``None`` for the first, or where no encoding space is 3D."""
         if not self.excitation_phase or not (self.slabs or self.pair_scale is not None):
             return None
-        from bartorch import tools
+        import bartorch
 
         lines = self._lines(self.navigator)
         forward = []
@@ -609,7 +611,7 @@ class EpiPhaseCorrection(Gadget):
                 echo_note,
             )
             return None
-        phase = tools.estimate_epi_phase([first, profile, first])
+        phase = bartorch.correct.estimate_epi_phase([first, profile, first])
         phase[0] = math.remainder(float(phase[0]), 2.0 * math.pi)
         return phase
 
@@ -773,12 +775,12 @@ class Epi2dRecon(PicsRecon):
     (Chen et al., NeuroImage 2013, doi:10.1016/j.neuroimage.2013.01.076).
     Each shot's phase relative to the first shot's is a sum of Legendre
     polynomials in plane of degree ``SHOT_PHASE_ORDER``, per partition, so per
-    band of a multiband unit (:func:`bartorch.tools.shot_phase_basis`),
+    band of a multiband unit (:func:`bartorch.correct.shot_phase_basis`),
     fitted by Gauss-Newton against an image of the unit
     (:func:`fit_shot_phases`): the SBRef of its slice, its field pair's
     forward planes for a unit read with the phase encode forward, or else the
     SENSE image of its first shot alone. From each, the fit and the joint
-    solve (:func:`bartorch.tools.shot_encoding`, ``SHOT_PHASE_CG_ITERATIONS``
+    solve (:func:`bartorch.correct.shot_encoding`, ``SHOT_PHASE_CG_ITERATIONS``
     steps) alternate until the data residual settles
     (``SHOT_PHASE_TOLERANCE``, at most ``SHOT_PHASE_ITERATIONS`` times), and
     the phases that leave the least residual are kept if they lower it at
@@ -804,7 +806,7 @@ class Epi2dRecon(PicsRecon):
 
     When PyHySCO is installed (bartorch's ``pyhysco`` extra, GPL-3.0), one
     susceptibility displacement field is estimated for the whole stack
-    (:func:`bartorch.tools.correct_susceptibility`) from its field pair
+    (:func:`bartorch.correct.correct_susceptibility`) from its field pair
     (``SET`` 2 forward, 3 reversed), reconstructed and kept but sent as no
     image of the series. A fully encoded pair is fitted as the root sum of
     squares of its channels (:func:`bartorch.rss`), not its SENSE image: the
@@ -825,7 +827,7 @@ class Epi2dRecon(PicsRecon):
     where its slices are parallel to the pair's and it shares the pair's
     in-plane matrix, field of view, dwell time and phase-encode line step,
     and so its distortion
-    (:func:`bartorch.tools.apply_susceptibility`, as FSL's ``applytopup
+    (:func:`bartorch.correct.apply_susceptibility`, as FSL's ``applytopup
     --method=jac``), history ``HYSCO``. A pair designed apart from the scan,
     at its own matrix, sampling and echo time, states its geometry in the
     header (``FieldPairEchoTime``, ``FieldPairEchoSpacing``,
@@ -1537,7 +1539,7 @@ class Epi2dRecon(PicsRecon):
         SENSE image of its first shot alone (as MUSE starts), scaled onto the
         unit's solve as one by :func:`matched_template`. From each, the fit
         and the joint solve with the phases
-        (:func:`bartorch.tools.shot_encoding`, ``SHOT_PHASE_CG_ITERATIONS``
+        (:func:`bartorch.correct.shot_encoding`, ``SHOT_PHASE_CG_ITERATIONS``
         steps) alternate until an alternation lowers the data residual by
         less than ``SHOT_PHASE_TOLERANCE``, at most ``SHOT_PHASE_ITERATIONS``
         times. The phases of the start that leaves the least residual are kept
@@ -1546,8 +1548,8 @@ class Epi2dRecon(PicsRecon):
         is solved as one. The fits and residuals run on ``context.device``,
         as the solves do; the phases and the image are returned on the host.
         """
+        import bartorch
         import torch
-        from bartorch import tools
 
         begin = time.perf_counter()
         device = context.device
@@ -1557,10 +1559,12 @@ class Epi2dRecon(PicsRecon):
         merged = cg_sense(volume, maps, sampled, steps, device, l2=l2)
         count = int(masks.shape[0])
         flat = torch.zeros((count, *volume.shape[1:]), device=on)
-        before = tools.shot_residual(*placed, merged.to(on), flat)
+        before = bartorch.correct.shot_residual(*placed, merged.to(on), flat)
         if before <= SHOT_PHASE_FLOOR:
             return None, merged
-        basis = tools.shot_phase_basis(tuple(volume.shape[1:]), SHOT_PHASE_ORDER).to(on)
+        basis = bartorch.correct.shot_phase_basis(
+            tuple(volume.shape[1:]), SHOT_PHASE_ORDER
+        ).to(on)
 
         def joint(phases):
             return cg_sense(
@@ -1589,7 +1593,7 @@ class Epi2dRecon(PicsRecon):
             for _ in range(SHOT_PHASE_ITERATIONS):
                 fitted = fit_shot_phases(*placed, image, phases, basis)
                 solved = joint(fitted)
-                lower = tools.shot_residual(*placed, solved, fitted)
+                lower = bartorch.correct.shot_residual(*placed, solved, fitted)
                 if lower >= residual:
                     break
                 image, phases, previous, residual = solved, fitted, residual, lower
@@ -2466,17 +2470,17 @@ def cg_sense(
     The encoding is :class:`bartorch.linop.CartesianSense` of ``maps`` over
     the ``sampled`` lines, with ``shots``, the ``(masks, phases)`` of a
     segmented unit, each shot's phase in it
-    (:func:`bartorch.tools.shot_encoding`), or with ``motion``, the
+    (:func:`bartorch.correct.shot_encoding`), or with ``motion``, the
     ``(masks, voxel_size, rotations, shifts)`` of a segmented 3D unit, each
     shot's lines read in its rigid pose
-    (:func:`bartorch.tools.rigid_encoding`); stopping after ``iterations``
+    (:func:`bartorch.motion.rigid_encoding`); stopping after ``iterations``
     steps regularizes the solve. The data are scaled as ``pics`` scales them.
     The iteration runs on ``device`` (the host where ``None``), and the image
     is returned on the device of ``kspace``.
     """
     import bartorch
     import torch
-    from bartorch import optim, tools
+    from bartorch import optim
 
     grid = tuple(kspace.shape[2:] if kspace.shape[1] == 1 else kspace.shape[1:])
     pattern = sampled.reshape(grid).to(torch.complex64)
@@ -2485,7 +2489,7 @@ def cg_sense(
         maps.reshape(maps.shape[0], *grid), pattern, device, motion
     )
     if shots is not None:
-        encoding = tools.shot_encoding(encoding, *shots)
+        encoding = bartorch.correct.shot_encoding(encoding, *shots)
     on = torch.device(device) if device is not None else measured.device
     shifted = bartorch.fftmod(measured, axes=(-1, -2, -3), inverse=True)
     scaling = optim.data_scaling(
@@ -2507,7 +2511,7 @@ def cg_sense(
 
 
 #: Degree of the Legendre polynomials in plane, per partition, that a shot's
-#: phase is fitted on (:func:`bartorch.tools.shot_phase_basis`). The fit error turns into frame-
+#: phase is fitted on (:func:`bartorch.correct.shot_phase_basis`). The fit error turns into frame-
 #: to-frame magnitude change: in a 7T simulation of R2 x MB2 in 3 shots, 20
 #: frames each with its own shot phase (0.04 to 0.2 rad across the head plus
 #: blobs of 0.06 to 0.12 rad), brain tSNR was 73, 88, 93, 95 and 97 at degrees
@@ -2633,14 +2637,14 @@ def matched_template(template, image):
 def fit_shot_phases(kspace, maps, masks, image, phases, basis):
     """Return the ``(shots, z, y, x)`` phases (rad) each shot adds to ``image``, relative to the first shot's.
 
-    :func:`bartorch.tools.estimate_shot_phases` with ``SHOT_PHASE_STEPS``
+    :func:`bartorch.correct.estimate_shot_phases` with ``SHOT_PHASE_STEPS``
     Gauss-Newton steps, ``SHOT_PHASE_DAMPING`` and
     ``SHOT_PHASE_TERMS_AT_ONCE``; ``basis`` is
-    :func:`bartorch.tools.shot_phase_basis`.
+    :func:`bartorch.correct.shot_phase_basis`.
     """
-    from bartorch import tools
+    import bartorch
 
-    return tools.estimate_shot_phases(
+    return bartorch.correct.estimate_shot_phases(
         kspace,
         maps,
         masks,
@@ -2658,7 +2662,7 @@ def susceptibility_field(image, reverse, voxel_size, device=None, **jacobian):
 
     A slice is ``(phase encode, readout)`` and a volume ``(partition, phase
     encode, readout)``, with ``voxel_size`` in mm along the same axes. The
-    field is PyHySCO's (:func:`bartorch.tools.correct_susceptibility`), in mm
+    field is PyHySCO's (:func:`bartorch.correct.correct_susceptibility`), in mm
     on the cell edges of the phase encode, in the axes of ``image``: one row
     (a volume: one phase-encode line) longer. A volume is corrected as one,
     its phase encode first, at the smoothness weight
@@ -2676,8 +2680,8 @@ def susceptibility_field(image, reverse, voxel_size, device=None, **jacobian):
     ImportError
         If PyHySCO is not installed.
     """
+    import bartorch
     import torch
-    from bartorch import tools
 
     image = np.asarray(image, dtype=np.float64)
     reverse = np.asarray(reverse, dtype=np.float64)
@@ -2694,7 +2698,7 @@ def susceptibility_field(image, reverse, voxel_size, device=None, **jacobian):
         up = np.pad(image, edges, mode="edge").transpose(1, 2, 0)
         down = np.pad(reverse, edges, mode="edge").transpose(1, 2, 0)
         voxel = (voxel_size[1], voxel_size[2], voxel_size[0])
-    corrected = tools.correct_susceptibility(
+    corrected = bartorch.correct.correct_susceptibility(
         torch.from_numpy(np.ascontiguousarray(up)),
         torch.from_numpy(np.ascontiguousarray(down * scale)),
         voxel_size=voxel,
@@ -2715,7 +2719,7 @@ def susceptibility_field(image, reverse, voxel_size, device=None, **jacobian):
 FIELD_EDGE_PARTITIONS = 2
 
 #: PyHySCO smoothness weight of a volume's field, on the intensity scale of
-#: :func:`bartorch.tools.correct_susceptibility`. In a noisy 7T simulation of
+#: :func:`bartorch.correct.correct_susceptibility`. In a noisy 7T simulation of
 #: a 2 mm stack (R 2 to 4, partial Fourier 6/8), the unwarped scan is closest
 #: to a fully sampled gradient echo in the same field near this weight, with
 #: a gradient-echo or a spin-echo pair. Much looser the field takes up the
@@ -2740,14 +2744,14 @@ def undistorted(image, field, voxel_size, **jacobian):
     ``field`` is :func:`susceptibility_field`'s, of the first image of the
     slice: the image is sampled at the displaced position along its phase
     encode and its intensity modulated by the field's derivative
-    (:func:`bartorch.tools.apply_susceptibility`), weighted by ``jacobian``
+    (:func:`bartorch.correct.apply_susceptibility`), weighted by ``jacobian``
     (:func:`jacobian_options`) as the field was fitted.
     """
+    import bartorch
     import torch
-    from bartorch import tools
 
     image = np.asarray(image, dtype=np.float64)
-    corrected = tools.apply_susceptibility(
+    corrected = bartorch.correct.apply_susceptibility(
         torch.from_numpy(np.ascontiguousarray(image)),
         torch.from_numpy(np.ascontiguousarray(field)),
         voxel_size=tuple(voxel_size),
@@ -2780,7 +2784,7 @@ def _pair_echo_time(header) -> float | None:
 
 
 def jacobian_options(weight, t2star, echo_time):
-    """Return the keywords that weight the Jacobian of :func:`bartorch.tools.correct_susceptibility` and :func:`bartorch.tools.apply_susceptibility`.
+    """Return the keywords that weight the Jacobian of :func:`bartorch.correct.correct_susceptibility` and :func:`bartorch.correct.apply_susceptibility`.
 
     ``weight`` given: that kappa. Else ``t2star`` and ``echo_time`` (s),
     bartorch deriving kappa = 1 - TE / T2* and clipping it.
