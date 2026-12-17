@@ -67,7 +67,7 @@
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="ReconResult.dicom" href="pulserver.recon.ReconResult.dicom.html" />
-    <link rel="prev" title="ReconBuffer.trajectory" href="pulserver.recon.ReconBuffer.trajectory.html" />
+    <link rel="prev" title="ReconData.acquisitions" href="pulserver.recon.ReconData.acquisitions.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="latest" />
@@ -192,7 +192,7 @@
         <ul class="nav bd-sidenav bd-sidenav__home-link">
             <li class="toctree-l1">
                 <a class="reference internal" href="../index.html">
-                    Homepage
+                    Pulserver
                 </a>
             </li>
         </ul>
@@ -201,40 +201,6 @@
 <li class="toctree-l2"><a class="reference internal" href="../user-guide/running.html">Command-line services</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../user-guide/scanner-limits.html">Scanner limits</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../user-guide/virtual-scanner.html">Running the virtual scanner</a></li>
-</ul>
-</details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../developer-guide/documentation.html">Documentation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../developer-guide/terminology.html">Terminology and conventions</a></li>
-<li class="toctree-l2 has-children"><a class="reference internal" href="../developer-guide/internals/index.html">Internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/calibration.html">Calibration, noise and coil compression</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/continuous-integration.html">Continuous integration and publishing</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/design-calls.html">Design call implementation</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/ir-cache.html">IR cache</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/layout.html">Design store and interfaces</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/protocol-wire.html">Protocol text blocks</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/reconstruction-client.html">Reconstruction client messages</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/reconstruction-proxy.html">Reconstruction proxy implementation</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/sar-ratios.html">SAR ratios against a reference pulse</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/sequence-definitions.html">Sequence definitions</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/shipped-recons.html">Shipped reconstructions</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/site-packages.html">Site packages</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/test-coverage.html">Test coverage of the explained behaviour</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/virtual-scanner.html">Virtual scanner implementation</a></li>
-</ul>
-</details></li>
-</ul>
-</details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../explanations/architecture.html">Scan pipeline and design store</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanations/protocol.html">Protocol resolution</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanations/safety-checks.html">Safety checks</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanations/scanner-representation.html">PulSeg representation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanations/raw-data.html">MRD enrichment</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanations/reconstruction-session.html">Reconstruction session</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanations/reconstruction.html">Reconstruction units</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanations/calibration-context.html">Calibration context</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanations/virtual-scanner.html">Virtual scanner model</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -254,6 +220,19 @@
 <li class="toctree-l3"><a class="reference internal" href="gallery/02-tours/02_waveform_memory.html">Fitting a spiral scan into the waveform memory</a></li>
 </ul>
 </details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/architecture.html">Scan pipeline and design store</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/protocol.html">Protocol resolution</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/safety-checks.html">Safety checks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/scanner-representation.html">PulSeg representation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/rf-phase-conventions.html">RF and ADC phase conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/raw-data.html">MRD enrichment</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/reconstruction.html">Reconstruction units</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/calibration-context.html">Calibration context</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/reconstruction-session.html">Reconstruction session</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/virtual-scanner.html">Virtual scanner model</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 current active has-children"><a class="reference internal" href="../api/index.html">API reference</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
@@ -277,6 +256,28 @@
 <li class="toctree-l3"><a class="reference internal" href="../api/proxy.html">Reconstruction proxy</a></li>
 </ul>
 </details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../technical-reference/index.html">Technical reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/layout.html">Design store and interfaces</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/protocol-wire.html">Protocol text blocks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/design-calls.html">Design call implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/sequence-definitions.html">Sequence definitions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/ir-cache.html">IR cache</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/sar-ratios.html">SAR ratios against a reference pulse</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/reconstruction-client.html">Reconstruction client messages</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/reconstruction-proxy.html">Reconstruction proxy implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/calibration.html">Calibration, noise and coil compression</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/shipped-recons.html">Shipped reconstructions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/virtual-scanner.html">Virtual scanner implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/site-packages.html">Site packages</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/documentation.html">Documentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/terminology.html">Terminology and conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/continuous-integration.html">Continuous integration and publishing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/test-coverage.html">Test coverage of the explained behaviour</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../misc/index.html">Miscellaneous</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -547,8 +548,7 @@ stamp is the earliest of the unit’s imaging acquisitions.</p>
 <li><p>A <code class="docutils literal notranslate"><span class="pre">(z,</span> <span class="pre">y,</span> <span class="pre">x)</span></code> <code class="docutils literal notranslate"><span class="pre">data</span></code> array becomes one image per partition, each stating
 the smallest and largest value of the array, of its magnitude when complex,
 in its meta attributes <code class="docutils literal notranslate"><span class="pre">ArrayMinimum</span></code> and <code class="docutils literal notranslate"><span class="pre">ArrayMaximum</span></code>.</p></li>
-<li><p>An RGB result is a <code class="docutils literal notranslate"><span class="pre">(y,</span> <span class="pre">x,</span> <span class="pre">3)</span></code> array of values from 0 to 255, such as
-<code class="docutils literal notranslate"><span class="pre">figure_rgb</span></code> draws, and becomes a DICOM secondary capture. In a DICOM image
+<li><p>An RGB result is a <code class="docutils literal notranslate"><span class="pre">(y,</span> <span class="pre">x,</span> <span class="pre">3)</span></code> array of values from 0 to 255 and becomes a DICOM secondary capture. In a DICOM image
 <code class="docutils literal notranslate"><span class="pre">RescaleSlope</span></code> and <code class="docutils literal notranslate"><span class="pre">RescaleIntercept</span></code> state the mapping
 <code class="docutils literal notranslate"><span class="pre">value</span> <span class="pre">=</span> <span class="pre">stored</span> <span class="pre">*</span> <span class="pre">slope</span> <span class="pre">+</span> <span class="pre">intercept</span></code> of its stored integers.</p></li>
 <li><p>The MRD image holds the values of <code class="docutils literal notranslate"><span class="pre">data</span></code> unchanged, in <code class="docutils literal notranslate"><span class="pre">float32</span></code> for real
@@ -569,13 +569,13 @@ written, from the floating-point values, by one rescale mapping per
 
 <section id="gallery-examples-using-reconresult">
 <h2>Gallery examples using <code class="docutils literal notranslate"><span class="pre">ReconResult</span></code><a class="headerlink" href="#gallery-examples-using-reconresult" title="Link to this heading">#</a></h2>
-<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an ISMRMRD (MRD) stream: a header, then one acquisition per readout. It knows little about your sequence, so pulserver fills in the rest from the design before your recon plugin sees a readout. You write a plugin that only shows what arrives; lesson 7 reconstructs."><img alt="" src="../_images/sphx_glr_06_reconstruction_plugin_thumb.png" />
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an ISMRMRD (MRD) stream: a header followed by one acquisition per readout. Pulserver enriches this stream with information from the Pulseq sequence before it reaches your reconstruction plugin. In this lesson, you inspect the stream and learn how to group readouts into reconstruction units. Lesson 7 uses these units to reconstruct images."><img alt="" src="../_images/sphx_glr_06_reconstruction_plugin_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/06_reconstruction_plugin.html"><span class="doc">6. MRD data received by the recon</span></a></p>
   <div class="sphx-glr-thumbnail-title">6. MRD data received by the recon</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="Your plugin now returns an image: first by FFT, then by bartorch&#x27;s compressed sensing. Only recon changes between the two."><img alt="" src="../_images/sphx_glr_07_recon_plugin_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="In this lesson, you write a reconstruction plugin that returns an image. You start with the inverse FFT and then replace the reconstruction hook with a regularized reconstruction from undersampled k-space, using bartorch. The same plugin interface can be used for non-Cartesian data."><img alt="" src="../_images/sphx_glr_07_recon_plugin_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/07_recon_plugin.html"><span class="doc">7. Recon plugin</span></a></p>
   <div class="sphx-glr-thumbnail-title">7. Recon plugin</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="Readouts arrive one by one over the whole scan. A product reconstruction whitens, compresses and crops each one as it arrives, so recon only solves, on a much smaller buffer. In pulserver that work is the plugin&#x27;s gadgets. This lesson builds the chain for a 32-channel head coil."><img alt="" src="../_images/sphx_glr_08_receive_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="Noise prewhitening, coil compression and readout conditioning can operate on each acquisition before it enters the reconstruction buffer. A Pulserver reconstruction plugin specifies these operations as a chain of gadgets. This lesson reconstructs a simulated acquisition with a 32-channel head coil, then demonstrates how plugins share calibration between series of an exam."><img alt="" src="../_images/sphx_glr_08_receive_thumb.png" />
 <p><a class="reference internal" href="gallery/01-course/08_receive.html"><span class="doc">8. Per-readout processing with gadgets</span></a></p>
   <div class="sphx-glr-thumbnail-title">8. Per-readout processing with gadgets</div>
 </div></div><p class="rubric">Attributes</p>
@@ -620,12 +620,12 @@ written, from the floating-point values, by one rescale mapping per
                   
 <div class="prev-next-area">
     <a class="left-prev"
-       href="pulserver.recon.ReconBuffer.trajectory.html"
+       href="pulserver.recon.ReconData.acquisitions.html"
        title="previous page">
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">ReconBuffer.trajectory</p>
+        <p class="prev-next-title">ReconData.acquisitions</p>
       </div>
     </a>
     <a class="right-next"

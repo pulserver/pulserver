@@ -15,20 +15,20 @@ from.
    :nosignatures:
 
    SequencePlugin
-   Evaluation
    Protocol
    load_sequence_plugin
-   load_exam
-   DesignPeriod
-   design_period
-   set_recon_parameters
-   RfLayout
-   GradLayout
-   GradRepetition
    Float
    Int
    Choice
    Flag
+   Evaluation
+   DesignPeriod
+   design_period
+   RfLayout
+   GradLayout
+   GradRepetition
+   load_exam
+   set_recon_parameters
 
 .. currentmodule:: pulserver.host
 
@@ -72,12 +72,12 @@ from.
    :toctree: generated
    :nosignatures:
 
-   convert
    check_limits
    CheckLimits
+   convert
+   chain_files
    segmentation
    played_blocks
-   chain_files
 
 .. currentmodule:: pulserver.mrd
 
@@ -112,15 +112,15 @@ from.
    :nosignatures:
    :template: autosummary/enum.rst
 
-   TEPreset
-   TRPreset
-   ConfigKey
    UserKey
+   ConfigKey
    SequenceType
    ImagingMode
    PreparationType
    TriggerType
    Excitation
+   TEPreset
+   TRPreset
 
 .. currentmodule:: pulserver.proxy
 
@@ -145,22 +145,22 @@ from.
    :nosignatures:
 
    ReconPlugin
-   Gadget
-   load_recon_plugin
-   ZeroFillAsymmetricEcho
-   CompressChannels
-   Prewhiten
-   RemoveReadoutOversampling
    ReconContext
+   ReconData
+   ReconResult
+   ReconBuffer
+   Gadget
+   Prewhiten
+   CompressChannels
+   ZeroFillAsymmetricEcho
+   RemoveReadoutOversampling
+   coil_maps
+   CoilCompression
+   MissingCalibration
    ExamCache
    ExamImage
-   coil_maps
-   MissingCalibration
-   CoilCompression
    Corrections
-   ReconData
-   ReconBuffer
-   ReconResult
+   load_recon_plugin
 
 .. currentmodule:: pulserver.tools
 
@@ -192,19 +192,19 @@ from.
    :toctree: generated
    :nosignatures:
 
-   simulate
-   RigidMotion
-   Girf
-   ReceiveNoise
-   PhysiologicalField
-   Scan
+   Console
    Phantom
    BrainWeb
    Ellipse
    localizer
    Coil
    COILS
-   send_series
+   simulate
+   Scan
    write_series
-   Console
+   send_series
+   RigidMotion
+   Girf
+   ReceiveNoise
+   PhysiologicalField
 

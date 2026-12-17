@@ -22,16 +22,16 @@
 2. Sequence plugin hooks
 ========================
 
-In this lesson you write the ``gre2d`` plugin of lesson 1 yourself.
+A sequence plugin exposes a Pulseq sequence function to the scanner through
+a protocol and two hooks:
 
-A sequence plugin wraps a sequence function. It adds three hooks:
+1. ``protocol`` defines the parameters available to the operator.
+2. ``generate()`` returns the Pulseq sequence or sequence chain.
+3. ``evaluate()`` resolves the requested protocol and estimates scan time,
+   or rejects an infeasible request.
 
-1. ``protocol`` lists the parameters the operator can edit.
-2. ``generate()`` returns the sequences the scanner plays.
-3. ``evaluate()`` answers each edit with TE, TR and scan time, or refuses it.
-
-You write the sequence function, ``protocol`` and ``generate()`` here.
-Lesson 3 writes ``evaluate()``.
+Implement the first two interfaces using a 2D gradient-echo sequence.
+Lesson 3 introduces the evaluation hook.
 
 **Learning objectives**
 
@@ -396,8 +396,8 @@ arguments. Both functions write the same ``.seq`` file.
 The function is plain Pulseq. It runs, plots and writes a ``.seq`` file
 without pulserver.
 
-Hook 1: ``protocol``
---------------------
+The ``protocol`` attribute
+--------------------------
 
 ``protocol`` is a dictionary on the plugin class. Each item is one
 parameter on the scanner console.
@@ -568,8 +568,8 @@ Times travel as integer microseconds.
 ``nex`` sets no argument. Pulserver plays the main sequence ``nex`` times.
 Arguments missing from ``protocol`` keep the defaults of the function.
 
-Hook 2: ``generate()``
-----------------------
+The ``generate()`` hook
+-----------------------
 
 When the operator presses *Scan*, pulserver calls ``generate()``. It writes
 the sequences that ``generate()`` returns.
@@ -657,8 +657,8 @@ console units. Here the operator asks for 64 lines.
 The design writes two files. The noise prescan comes first. The gradient
 echo follows, with its dummies and 64 lines at a TR of 250 ms.
 
-Hook 3: default ``evaluate()``
-------------------------------
+The default ``evaluate()`` hook
+-------------------------------
 
 Every edit calls ``plugin.validate``, which calls ``evaluate()``. Our plugin
 has no ``evaluate()``, so it uses the default. The default accepts every
@@ -800,17 +800,15 @@ way the scanner does. Write a small plugin file and load it.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 588-673
+.. GENERATED FROM PYTHON SOURCE LINES 588-670
 
 Protocol entries
 ----------------
 
 
-This section is a reference for the entries ``protocol`` accepts.
-
-Keys are ``ProtocolKey`` members. The console controls are in
-:class:`~pulserver.protocol.UIParam`. A key can also be a plain string. An
-unknown key fails when the class is defined.
+The following compact plugin illustrates the common entry types. Use
+:class:`~pulserver.protocol.UIParam` for established console parameters;
+refer to :doc:`/api/protocol` for the complete set of keys.
 
 .. code-block:: pycon
 
@@ -860,8 +858,8 @@ unknown key fails when the class is defined.
      - not shown
      - none; a value the interpreter reads once
 
-The time keys are ``TE``, ``TE2``, ``TR``, ``Trecovery`` and ``prep_time``.
-They travel as integer microseconds, whatever the unit of the entry.
+Timing values are represented in integer microseconds on the scanner wire
+(see :doc:`/api/protocol`).
 
 An entry without an argument sets nothing in the function.
 ``UIParam.NEX: Int(range_min=1, range_max=16)`` sets the number of
@@ -871,7 +869,7 @@ Some console settings take text options: preparation, trigger and
 excitation. The scanner maps them to its own controls. Bind them with
 ``Choice`` and the enum that lists the options. For example, ``UIParam.EXCITATION: Choice("excitation",
 Excitation)`` uses :class:`~pulserver.protocol.Excitation`. The sequence
-function receives the chosen option as a string, such as ``"slab"``.
+function receives the selected enumeration member (a string-valued enum).
 
 A plugin fixes the imaging mode rather than offering it. Our plugin does
 this with ``UIParam.IMAGING_MODE: ImagingMode.TWO_D``.
@@ -880,15 +878,14 @@ A preset travels as a negative value in place of a time.
 ``{TEPreset.MINIMUM: None}`` passes ``None``, which means the shortest echo
 time.
 
-Every entry that sets an argument states its ``default``. The default is the
-initial value, in console units. ``default=TEPreset.MINIMUM`` gives an
-initial protocol that also plays on weaker gradients.
+A default may itself be a timing preset: ``default=TEPreset.MINIMUM``
+lets the initial protocol resolve to a feasible TE on the current system.
 
 The plugin does not choose a reconstruction. The reconstruction client does
 (:ref:`offline-reconstruction`).
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 675-720
+.. GENERATED FROM PYTHON SOURCE LINES 672-717
 
 .. _sequence-functions:
 
@@ -936,7 +933,9 @@ to design one repetition (:ref:`evaluating-a-protocol`).
 RF phases and frequencies use the units and sign convention of Pulseq
 (:ref:`transmit-phase-convention`).
 
-.. GENERATED FROM PYTHON SOURCE LINES 722-778
+.. GENERATED FROM PYTHON SOURCE LINES 719-782
+
+.. _plugin-options:
 
 Options and user entries
 ------------------------
@@ -961,30 +960,35 @@ option can change which entries the plugin lists. The hooks read options
 from ``self.options``. ``protocol_entries()`` returns the entries for the
 current options.
 
-.. code-block:: python
+For example, extend the PulseAcquire plugin above to let the operator
+choose whether the flip angle is adjustable. If it is not exposed,
+the sequence function retains its default flip angle of 90 degrees.
 
-   class Gre3D(SequencePlugin):
-       protocol = {
-           ...,
-           UserKey.USER37: Int(
-               "wave", range_min=0, range_max=1, default=0, reload=True,
-               description="Wave-CAIPI: 0 off, 1 on",
-           ),
-       }
+.. code-block:: pycon
 
-       def protocol_entries(self, options):
-           entries = dict(self.protocol)
-           if options["wave"]:
-               entries[UserKey.USER10] = Float(
-                   "wave_amplitude", unit="mT/m", scale=1e-3, default=6.0,
-                   description="Wave amplitude",
-               )
-           return entries
+   >>> from pulserver.protocol import UserKey
+   >>> class OptionalFlip(PulseAcquire):
+   ...     protocol = {
+   ...         UIParam.TR: PulseAcquire.protocol[UIParam.TR],
+   ...         UIParam.NEX: PulseAcquire.protocol[UIParam.NEX],
+   ...         UserKey.USER40: Int("adjust_flip", range_min=0, range_max=1,
+   ...                             default=0, reload=True,
+   ...                             description="Adjust flip angle: 0 off, 1 on"),
+   ...     }
+   ...
+   ...     def protocol_entries(self, options):
+   ...         entries = dict(self.protocol)
+   ...         if options["adjust_flip"]:
+   ...             entries[UIParam.FLIP] = PulseAcquire.protocol[UIParam.FLIP]
+   ...         return entries
+   >>> UIParam.FLIP in OptionalFlip({"adjust_flip": 0}).listing()
+   False
+   >>> UIParam.FLIP in OptionalFlip({"adjust_flip": 1}).listing()
+   True
 
-A plugin can fix a choice without setting an argument. A 3D sequence
-writes ``UIParam.IMAGING_MODE: ImagingMode.THREE_D``. The console lists the
-fixed value among the members of its enum. The scanner reads it once, at
-the start of the scan.
+Dynamic entries must retain their meaning when shown. An option is
+available through ``self.options``, not as an argument in
+``protocol.arguments``.
 
 :class:`~pulserver.protocol.Excitation` lists the options of the
 ``excitation`` setting.
@@ -995,12 +999,12 @@ the start of the scan.
    >>> [f"{option}" for option in Excitation]
    ['slab', 'spsp', 'nonselective']
 
-.. GENERATED FROM PYTHON SOURCE LINES 780-806
+.. GENERATED FROM PYTHON SOURCE LINES 784-810
 
 Take-home
 ---------
 
-- A sequence function is plain Pulseq. Pulserver never changes it.
+- A sequence function creates a Pulseq sequence independently of the scanner UI.
 - ``protocol`` lists what the operator edits, with units and ranges.
 - ``generate()`` returns what the scanner plays. A list is a chain, with
   prescans first.
@@ -1024,10 +1028,18 @@ Task statement
    generate(), play a noise scan of 32 NOISE-labelled readouts, sampled as
    the readout is, before the main sequence.
 
+.. GENERATED FROM PYTHON SOURCE LINES 812-817
+
+API reference
+-------------
+
+- :class:`~pulserver.design.SequencePlugin` and :class:`~pulserver.design.Protocol`.
+- :doc:`/api/design` for entry types and dynamic options; :doc:`/api/protocol` for console keys and presets.
+
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.134 seconds)
+   **Total running time of the script:** (0 minutes 0.095 seconds)
 
 
 .. _sphx_glr_download_generated_gallery_01-course_02_three_hooks.py:

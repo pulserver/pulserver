@@ -52,8 +52,6 @@
     <script src="../_static/copybutton.js?v=f281be69"></script>
     <script src="../_static/sg-tags.js?v=d80f6fa4"></script>
     <script src="../_static/scripts/sphinx-book-theme.js?v=fab101a9"></script>
-    <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
-    <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'explanations/reconstruction';</script>
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
@@ -69,7 +67,7 @@
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="Calibration context" href="calibration-context.html" />
-    <link rel="prev" title="Reconstruction session" href="reconstruction-session.html" />
+    <link rel="prev" title="MRD enrichment" href="raw-data.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="latest" />
@@ -194,7 +192,7 @@
         <ul class="nav bd-sidenav bd-sidenav__home-link">
             <li class="toctree-l1">
                 <a class="reference internal" href="../index.html">
-                    Homepage
+                    Pulserver
                 </a>
             </li>
         </ul>
@@ -203,40 +201,6 @@
 <li class="toctree-l2"><a class="reference internal" href="../user-guide/running.html">Command-line services</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../user-guide/scanner-limits.html">Scanner limits</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../user-guide/virtual-scanner.html">Running the virtual scanner</a></li>
-</ul>
-</details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../developer-guide/documentation.html">Documentation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../developer-guide/terminology.html">Terminology and conventions</a></li>
-<li class="toctree-l2 has-children"><a class="reference internal" href="../developer-guide/internals/index.html">Internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/calibration.html">Calibration, noise and coil compression</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/continuous-integration.html">Continuous integration and publishing</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/design-calls.html">Design call implementation</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/ir-cache.html">IR cache</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/layout.html">Design store and interfaces</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/protocol-wire.html">Protocol text blocks</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/reconstruction-client.html">Reconstruction client messages</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/reconstruction-proxy.html">Reconstruction proxy implementation</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/sar-ratios.html">SAR ratios against a reference pulse</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/sequence-definitions.html">Sequence definitions</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/shipped-recons.html">Shipped reconstructions</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/site-packages.html">Site packages</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/test-coverage.html">Test coverage of the explained behaviour</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/virtual-scanner.html">Virtual scanner implementation</a></li>
-</ul>
-</details></li>
-</ul>
-</details></li>
-<li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">Explanations</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
-<li class="toctree-l2"><a class="reference internal" href="architecture.html">Scan pipeline and design store</a></li>
-<li class="toctree-l2"><a class="reference internal" href="protocol.html">Protocol resolution</a></li>
-<li class="toctree-l2"><a class="reference internal" href="safety-checks.html">Safety checks</a></li>
-<li class="toctree-l2"><a class="reference internal" href="scanner-representation.html">PulSeg representation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="raw-data.html">MRD enrichment</a></li>
-<li class="toctree-l2"><a class="reference internal" href="reconstruction-session.html">Reconstruction session</a></li>
-<li class="toctree-l2 current active"><a class="current reference internal" href="#">Reconstruction units</a></li>
-<li class="toctree-l2"><a class="reference internal" href="calibration-context.html">Calibration context</a></li>
-<li class="toctree-l2"><a class="reference internal" href="virtual-scanner.html">Virtual scanner model</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -256,6 +220,19 @@
 <li class="toctree-l3"><a class="reference internal" href="../generated/gallery/02-tours/02_waveform_memory.html">Fitting a spiral scan into the waveform memory</a></li>
 </ul>
 </details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">Explanations</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="architecture.html">Scan pipeline and design store</a></li>
+<li class="toctree-l2"><a class="reference internal" href="protocol.html">Protocol resolution</a></li>
+<li class="toctree-l2"><a class="reference internal" href="safety-checks.html">Safety checks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="scanner-representation.html">PulSeg representation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="rf-phase-conventions.html">RF and ADC phase conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="raw-data.html">MRD enrichment</a></li>
+<li class="toctree-l2 current active"><a class="current reference internal" href="#">Reconstruction units</a></li>
+<li class="toctree-l2"><a class="reference internal" href="calibration-context.html">Calibration context</a></li>
+<li class="toctree-l2"><a class="reference internal" href="reconstruction-session.html">Reconstruction session</a></li>
+<li class="toctree-l2"><a class="reference internal" href="virtual-scanner.html">Virtual scanner model</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -279,6 +256,28 @@
 <li class="toctree-l3"><a class="reference internal" href="../api/proxy.html">Reconstruction proxy</a></li>
 </ul>
 </details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../technical-reference/index.html">Technical reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/layout.html">Design store and interfaces</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/protocol-wire.html">Protocol text blocks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/design-calls.html">Design call implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/sequence-definitions.html">Sequence definitions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/ir-cache.html">IR cache</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/sar-ratios.html">SAR ratios against a reference pulse</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/reconstruction-client.html">Reconstruction client messages</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/reconstruction-proxy.html">Reconstruction proxy implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/calibration.html">Calibration, noise and coil compression</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/shipped-recons.html">Shipped reconstructions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/virtual-scanner.html">Virtual scanner implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/site-packages.html">Site packages</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/documentation.html">Documentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/terminology.html">Terminology and conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/continuous-integration.html">Continuous integration and publishing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/test-coverage.html">Test coverage of the explained behaviour</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../misc/index.html">Miscellaneous</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -504,11 +503,11 @@
             </div>
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gadgets-and-units">Gadgets and units</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#conditioning-gadgets">Conditioning gadgets</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#images">Images</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#a-reconstruction-plugin-in-code">A reconstruction plugin in code</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#wrapping-up">Wrapping up</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gadgets-and-reconstruction-units">Gadgets and reconstruction units</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#k-space-buffering">K-space buffering</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#readout-conditioning">Readout conditioning</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#image-reconstruction">Image reconstruction</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
 </ul>
             </nav>
         </div>
@@ -525,69 +524,107 @@
 <div class="tldr admonition">
 <p class="admonition-title">TL;DR</p>
 <ul class="simple">
-<li><p>A reconstruction plugin has two kinds of steps: gadgets on each readout as it arrives, and a <code class="docutils literal notranslate"><span class="pre">recon</span></code> function on gathered k-space.</p></li>
-<li><p>A unit is the k-space collected up to a trigger flag, such as the last readout of a slice.</p></li>
-<li><p>Returned images carry the geometry of the acquisition.</p></li>
+<li><p>Gadgets process individual readouts as they arrive, while reconstruction algorithms operate on groups of acquisitions.</p></li>
+<li><p>A reconstruction unit contains all the acquisitions required to reconstruct one or more images together.</p></li>
+<li><p>Pulserver handles the assembly of k-space arrays and the generation of image metadata.</p></li>
 </ul>
 </div>
-<p>An MR reconstruction processes data in two ways. Some steps act on a readout as it arrives: removing the readout oversampling, whitening the noise, compressing the receiver channels. Others need k-space gathered: a Fourier transform, a parallel-imaging solve, a coil-sensitivity estimate. A reconstruction plugin expresses both, and returns images that carry the geometry of the acquisition.</p>
-<section id="gadgets-and-units">
-<h2>Gadgets and units<a class="headerlink" href="#gadgets-and-units" title="Link to this heading">#</a></h2>
-<p>As in Gadgetron, the first kind of step is a <strong>gadget</strong> in a chain that runs on each readout before it is buffered, and the second is a <code class="docutils literal notranslate"><span class="pre">recon</span></code> function triggered when a flag such as the last readout of a slice arrives. The function receives a <strong>unit</strong>: the k-space collected up to the trigger.</p>
-<p>A unit is the readouts of one branch (such as <code class="docutils literal notranslate"><span class="pre">imaging</span></code> or <code class="docutils literal notranslate"><span class="pre">navigator</span></code>) and encoding space that share slice, contrast, phase, repetition, set and average counters. Counters named in the plugin’s <code class="docutils literal notranslate"><span class="pre">axes</span></code>, such as echoes, become k-space axes instead of separating units. A unit closes when its flag has arrived at every position along its axes. Calibration readouts go to <code class="docutils literal notranslate"><span class="pre">ref</span></code>, calibration-and-imaging readouts to both <code class="docutils literal notranslate"><span class="pre">ref</span></code> and the data, and phase-correction readouts to neither, as in Gadgetron. A unit still open at the end of the stream is reconstructed then.</p>
-<p>A readout lands in k-space where its own counters say, so a partial Fourier scan keeps its lines where the centre puts them. Only the open units are held, not the series: the memory is that of one frame whatever the number of frames. Closed units are reconstructed in a worker thread while readouts arrive, and their outputs follow the order in which the units closed.</p>
-<p>Worked example. The gradient echo’s two interleaved slices send readouts in the order slice 0, slice 1, slice 0, slice 1, and so on. Each readout is whitened and compressed by gadgets as it arrives. The plugin triggers on the last line of a slice, so slice 0’s unit closes at its flag with its own 64 lines, slice 1’s closes at its own, and each is reconstructed when it closes.</p>
-</section>
-<section id="conditioning-gadgets">
-<h2>Conditioning gadgets<a class="headerlink" href="#conditioning-gadgets" title="Link to this heading">#</a></h2>
+<p>Many reconstruction algorithms require multiple k-space readouts to be
+processed together, whereas operations such as noise prewhitening can be
+applied independently to each readout. Pulserver separates these stages
+so that data can be processed during acquisition and reconstructed as soon
+as the required readouts become available.</p>
+<section id="gadgets-and-reconstruction-units">
+<h2>Gadgets and reconstruction units<a class="headerlink" href="#gadgets-and-reconstruction-units" title="Link to this heading">#</a></h2>
+<p>Inspired by <a class="reference external" href="https://gadgetron.github.io/">Gadgetron</a>, an open-source
+framework for MRI reconstruction (Hansen and Sørensen, 2013), Pulserver supports the processing of
+incoming readouts through a chain of <em>gadgets</em>. A gadget may transform the
+acquired samples, modify their acquisition header, consume the acquisition
+(e.g. a noise measurement), or temporarily retain it until sufficient
+calibration data are available.</p>
+<p>The processed readouts are collected into <strong>reconstruction units</strong>, each
+containing the acquisitions that will be processed together by one invocation
+of the reconstruction plugin’s <code class="docutils literal notranslate"><span class="pre">recon()</span></code> hook.</p>
+<p>The encoding counters and acquisition flags supplied by MRD enrichment
+determine how readouts are grouped into reconstruction units. By default,
+different slices, contrasts, cardiac phases, repetitions, sets and averages
+constitute separate units. Two plugin parameters modify this grouping:</p>
 <ul class="simple">
-<li><p><strong>Prewhitening</strong> applies the inverse Cholesky factor <span class="math notranslate nohighlight">\(L^{-1}\)</span> of the noise covariance <span class="math notranslate nohighlight">\(\Psi = L L^H\)</span> to the channel vector <span class="math notranslate nohighlight">\(\mathbf{d}\)</span> of each readout, so that the noise of <span class="math notranslate nohighlight">\(L^{-1}\mathbf{d}\)</span> is white with unit variance. The covariance comes from the series’ noise readouts or the exam’s stored covariance.</p></li>
-<li><p><strong>Coil compression</strong> projects the channels onto the leading <span class="math notranslate nohighlight">\(p\)</span> virtual channels, which are uncorrelated and carry the leading eigenvalues. One basis per stream applies on arrival; one basis per slice applies on closing.</p></li>
-<li><p><strong>Asymmetric echo</strong> zero-fills a partial echo to be symmetric about its centre sample.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">axes</span></code> retains selected encoding counters as dimensions of the k-space array within a reconstruction unit.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">merge</span></code> groups acquisitions across selected encoding counters without introducing additional array dimensions.</p></li>
 </ul>
-<p>where <span class="math notranslate nohighlight">\(\Psi\)</span> is the noise covariance across channels, <span class="math notranslate nohighlight">\(L\)</span> its Cholesky factor and <span class="math notranslate nohighlight">\(p\)</span> the number of virtual channels. The computations are bartorch’s.</p>
+<p>For example, a multi-echo acquisition can be reconstructed one echo at a
+time or all echoes together by retaining the contrast counter as an
+additional array dimension. In contrast, an echo train in which different
+echoes sample different phase-encoding lines can be combined into one k-space
+array using <code class="docutils literal notranslate"><span class="pre">merge</span></code>. Merging does not average overlapping readouts; averaging
+repeated measurements requires an explicit operation in the reconstruction
+plugin.</p>
 </section>
-<section id="images">
-<h2>Images<a class="headerlink" href="#images" title="Link to this heading">#</a></h2>
-<p>An image takes its position, orientation and time stamps from the readout nearest the k-space centre. Values are written as returned, so intensity ratios within a series survive to the MRD images and the DICOM pixels. The shipped reconstructions correct each image in order by a Fermi filter, gradient nonlinearity unwarping and N4 receive-field correction, unless the header turns a step off. Per-series calibration is computed once and memoized, and a plugin runs offline on a kept series unchanged.</p>
-<p>The reconstruction engine does the numerical work, usually bartorch: the whitening, compression basis, coil maps, solve, Fermi window, gradient nonlinearity correction and N4 field. The plugin chooses the gadgets, axes, triggers and reconstruction.</p>
+<section id="k-space-buffering">
+<h2>K-space buffering<a class="headerlink" href="#k-space-buffering" title="Link to this heading">#</a></h2>
+<p>Pulserver automatically assembles the acquired samples into k-space arrays
+according to their encoding counters and sampling parameters.</p>
+<p>A reconstruction unit is ready when the acquisitions identified by its
+trigger flags have been received. For an interleaved multislice acquisition,
+the reconstruction of one slice can therefore begin while data for subsequent
+slices are still being acquired.</p>
+<p>This approach reduces memory requirements because only the currently active
+reconstruction units need to be retained. Reconstruction can also run in a
+separate thread while subsequent readouts are processed and buffered.</p>
+<p>For algorithms that require direct access to the individual acquisitions
+rather than assembled k-space arrays, automatic buffering can be disabled.</p>
 </section>
-<section id="a-reconstruction-plugin-in-code">
-<h2>A reconstruction plugin in code<a class="headerlink" href="#a-reconstruction-plugin-in-code" title="Link to this heading">#</a></h2>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pulserver</span><span class="w"> </span><span class="kn">import</span> <span class="n">recon</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pulserver.mrd</span><span class="w"> </span><span class="kn">import</span> <span class="n">AcquisitionFlag</span>
-
-<span class="k">class</span><span class="w"> </span><span class="nc">FFT</span><span class="p">(</span><span class="n">recon</span><span class="o">.</span><span class="n">ReconPlugin</span><span class="p">):</span>
-    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span>
-            <span class="n">gadgets</span><span class="o">=</span><span class="p">[</span><span class="n">recon</span><span class="o">.</span><span class="n">RemoveReadoutOversampling</span><span class="p">()],</span>
-            <span class="n">triggers</span><span class="o">=</span><span class="p">{</span><span class="s2">"imaging"</span><span class="p">:</span> <span class="n">AcquisitionFlag</span><span class="o">.</span><span class="n">LAST_IN_SLICE</span><span class="p">},</span>
-        <span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">recon</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">,</span> <span class="n">branch</span><span class="p">,</span> <span class="n">data</span><span class="p">):</span>
-        <span class="n">kspace</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">from_numpy</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">kspace</span><span class="p">)</span>   <span class="c1"># (coils, lines, samples)</span>
-        <span class="n">image</span> <span class="o">=</span> <span class="n">bartorch</span><span class="o">.</span><span class="n">rss</span><span class="p">(</span><span class="n">bartorch</span><span class="o">.</span><span class="n">ifft</span><span class="p">(</span><span class="n">kspace</span><span class="p">,</span> <span class="n">axes</span><span class="o">=</span><span class="p">(</span><span class="o">-</span><span class="mi">2</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)),</span> <span class="n">axes</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
-        <span class="k">return</span> <span class="n">recon</span><span class="o">.</span><span class="n">ReconResult</span><span class="p">(</span><span class="n">image</span><span class="o">.</span><span class="n">abs</span><span class="p">()</span><span class="o">.</span><span class="n">numpy</span><span class="p">())</span>
-</pre></div>
-</div>
-<ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">gadgets</span></code> run on each readout as it arrives, before it is buffered; this one crops the readout oversampling.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">triggers</span></code> closes a unit of the <code class="docutils literal notranslate"><span class="pre">imaging</span></code> branch when the last line of a slice arrives.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">recon</span></code> receives the unit: <code class="docutils literal notranslate"><span class="pre">data.data.kspace</span></code> is its k-space, sorted by the counters the proxy wrote.</p></li>
-<li><p><a class="reference internal" href="../generated/pulserver.recon.ReconResult.html#pulserver.recon.ReconResult" title="pulserver.recon.ReconResult"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReconResult</span></code></a> carries the image; its geometry is that of the readout nearest the k-space centre.</p></li>
-</ul>
+<section id="readout-conditioning">
+<h2>Readout conditioning<a class="headerlink" href="#readout-conditioning" title="Link to this heading">#</a></h2>
+<p>Gadgets can perform common preprocessing operations such as noise
+prewhitening, coil compression and removal of readout oversampling.</p>
+<p>Pulserver provides gadgets that integrate numerical routines from
+<a class="reference external" href="https://pulserver.github.io/bartorch/stable/">bartorch</a> into the acquisition
+stream. For example, the noise prewhitening gadget collects the noise
+measurements, estimates the whitening transformation and applies it to
+subsequent readouts.</p>
+<p>Similarly, coil compression can be performed before buffering, reducing the
+memory required by each reconstruction unit.</p>
+<p>Reconstruction developers can combine these predefined gadgets or implement
+their own processing operations.</p>
 </section>
-<section id="wrapping-up">
-<h2>Wrapping up<a class="headerlink" href="#wrapping-up" title="Link to this heading">#</a></h2>
-<p>Each slice of the gradient echo closes as a unit at its own flag and is reconstructed while the other slice is still arriving. A unit of the gradient echo carries too few lines to estimate its own coil maps: the maps it needs were measured by another series (<a class="reference internal" href="calibration-context.html"><span class="doc">Calibration context</span></a>).</p>
+<section id="image-reconstruction">
+<h2>Image reconstruction<a class="headerlink" href="#image-reconstruction" title="Link to this heading">#</a></h2>
+<p>The reconstruction plugin defines the reconstruction algorithm and can use
+any compatible numerical library.</p>
+<p>For example, the reconstruction of accelerated acquisitions using parallel
+imaging requires the imaging data and coil sensitivity maps. Where the required
+calibration is not available in the reconstruction unit, it can be retrieved
+from another series of the exam, as described in <a class="reference internal" href="calibration-context.html"><span class="doc">Calibration context</span></a>.</p>
+<p>The reconstruction plugin returns image arrays together with any additional
+metadata required by the application. Pulserver constructs the image headers
+from the corresponding acquisitions and encoding space, including the spatial
+position, orientation and field of view.</p>
+<p>Image values are preserved in floating-point MRD images. When converting to
+DICOM, Pulserver ordinarily uses a common rescale mapping for each image series
+to preserve relative image intensities.</p>
+<p>The reconstruction plugin can also be used offline with previously acquired
+MRD data.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p><a class="reference internal" href="../generated/pulserver.recon.ReconPlugin.html#pulserver.recon.ReconPlugin" title="pulserver.recon.ReconPlugin"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReconPlugin</span></code></a> declares a reconstruction, <a class="reference internal" href="../generated/pulserver.recon.Gadget.html#pulserver.recon.Gadget" title="pulserver.recon.Gadget"><code class="xref py py-class docutils literal notranslate"><span class="pre">Gadget</span></code></a>, <a class="reference internal" href="../generated/pulserver.recon.Prewhiten.html#pulserver.recon.Prewhiten" title="pulserver.recon.Prewhiten"><code class="xref py py-class docutils literal notranslate"><span class="pre">Prewhiten</span></code></a> and <a class="reference internal" href="../generated/pulserver.recon.CompressChannels.html#pulserver.recon.CompressChannels" title="pulserver.recon.CompressChannels"><code class="xref py py-class docutils literal notranslate"><span class="pre">CompressChannels</span></code></a> condition readouts, <a class="reference internal" href="../generated/pulserver.recon.ReconBuffer.html#pulserver.recon.ReconBuffer" title="pulserver.recon.ReconBuffer"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReconBuffer</span></code></a> holds k-space and <a class="reference internal" href="../generated/pulserver.recon.ReconResult.html#pulserver.recon.ReconResult" title="pulserver.recon.ReconResult"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReconResult</span></code></a> the images; <a class="reference internal" href="../api/recon.html"><span class="doc">Reconstruction plugins</span></a> lists the objects.</p>
+<p>The reconstruction programming model is defined by <a class="reference internal" href="../generated/pulserver.recon.ReconPlugin.html#pulserver.recon.ReconPlugin" title="pulserver.recon.ReconPlugin"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReconPlugin</span></code></a>,
+<a class="reference internal" href="../generated/pulserver.recon.Gadget.html#pulserver.recon.Gadget" title="pulserver.recon.Gadget"><code class="xref py py-class docutils literal notranslate"><span class="pre">Gadget</span></code></a>, <a class="reference internal" href="../generated/pulserver.recon.ReconData.html#pulserver.recon.ReconData" title="pulserver.recon.ReconData"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReconData</span></code></a>,
+<a class="reference internal" href="../generated/pulserver.recon.ReconBuffer.html#pulserver.recon.ReconBuffer" title="pulserver.recon.ReconBuffer"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReconBuffer</span></code></a> and <a class="reference internal" href="../generated/pulserver.recon.ReconResult.html#pulserver.recon.ReconResult" title="pulserver.recon.ReconResult"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReconResult</span></code></a>.
+The <a class="reference internal" href="../api/recon.html"><span class="doc">reconstruction API reference</span></a> describes these
+interfaces and the available processing operations.</p>
 </div>
 <div class="admonition tip">
 <p class="admonition-title">Tip</p>
-<p><a class="reference internal" href="../generated/gallery/01-course/07_recon_plugin.html"><span class="doc">7. Recon plugin</span></a> writes a plugin over the units of <code class="docutils literal notranslate"><span class="pre">gre2d</span></code>.</p>
+<p>The course lessons on <a class="reference internal" href="../generated/gallery/01-course/07_recon_plugin.html"><span class="doc">reconstruction plugins</span></a>
+and <a class="reference internal" href="../generated/gallery/01-course/08_receive.html"><span class="doc">per-readout processing</span></a>
+demonstrate k-space assembly, image reconstruction, prewhitening and coil
+compression.</p>
 </div>
+</section>
+<section id="references">
+<h2>References<a class="headerlink" href="#references" title="Link to this heading">#</a></h2>
+<p>Hansen MS and Sørensen TS (2013). Gadgetron: An open source framework for medical image reconstruction. <em>Magn Reson Med</em>, 69:1768–1776. <a class="reference external" href="https://doi.org/10.1002/mrm.24389">doi:10.1002/mrm.24389</a>.</p>
 </section>
 </section>
 
@@ -603,12 +640,12 @@
                   
 <div class="prev-next-area">
     <a class="left-prev"
-       href="reconstruction-session.html"
+       href="raw-data.html"
        title="previous page">
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">Reconstruction session</p>
+        <p class="prev-next-title">MRD enrichment</p>
       </div>
     </a>
     <a class="right-next"
@@ -638,11 +675,11 @@
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gadgets-and-units">Gadgets and units</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#conditioning-gadgets">Conditioning gadgets</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#images">Images</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#a-reconstruction-plugin-in-code">A reconstruction plugin in code</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#wrapping-up">Wrapping up</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gadgets-and-reconstruction-units">Gadgets and reconstruction units</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#k-space-buffering">K-space buffering</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#readout-conditioning">Readout conditioning</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#image-reconstruction">Image reconstruction</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
 </ul>
   </nav></div>
 

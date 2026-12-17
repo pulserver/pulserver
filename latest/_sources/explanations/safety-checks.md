@@ -3,110 +3,95 @@
 ```{admonition} TL;DR
 :class: tldr
 
-- A design is checked under its oblique prescription, on the physical gradient axes, before it is stored.
-- Checks: timing and rasters, gradient amplitude and slew, RF peak, PNS, mechanical resonance, sound pressure, VOPs.
-- SAR and heating are computed by the scanner from the evaluation's layouts; the checks are estimates, not a safety guarantee.
+- Pulserver checks the generated or imported sequence chain against the scanner limits in the physical gradient coordinate system.
+- Timing, waveform amplitudes, slew rates, peripheral nerve stimulation, mechanical resonance and sound pressure are checked before the design is stored.
+- The scanner computes SAR and hardware heating with its own routines. For parallel transmit, the IR cache includes SAR ratios derived from virtual observation points.
 ```
 
-A sequence that is valid Pulseq is not necessarily playable. A design is checked against the scanner's limits, under its oblique prescription, before it is stored. The checks compute estimates; passing them does not establish scanner or patient safety, and the scanner's own routines have the last say.
+A Pulseq sequence must satisfy the constraints of the scanner on which it is to be executed. These include hardware limits, physiological constraints, mechanical resonance and acoustic noise. In addition to the constraints imposed during sequence design, Pulserver applies checks to the generated or imported sequence chain, accounting for the scanner limits and spatial prescription.
 
-## Scanner limits
+## Logical and physical gradient axes
 
-- **Hardware.** Gradient amplitude and slew rate, RF peak amplitude, dead times and rasters. A violation cannot be played.
-- **Physiological.** A fast-changing gradient induces currents in the body. Above a threshold it stimulates peripheral nerves (PNS), which the operator feels as tingling or twitching.
-- **Mechanical.** The gradient coil has resonances. A gradient train that drives one wears the hardware and can damage it, so forbidden frequency bands are avoided or the amplitude is limited.
-- **Energy.** RF deposits heat in tissue (SAR) and in the transmit chain, and gradients heat the coil. These depend on the whole repetition, so the scanner costs them from the layouts the plugin states.
-- **Acoustic.** Gradient switching is loud. IEC 60601-2-33 bounds the peak and the weighted average sound pressure.
+A sequence function designs gradient waveforms along the logical readout, phase-encoding and slice axes. The spatial prescription specifies their orientation relative to the physical gradient coil axes. In an oblique prescription, simultaneous logical gradients can contribute to the amplitude and slew rate on the same physical axis.
 
-## Logical and physical axes
-
-A sequence is designed on logical axes (readout, phase, slice) that the prescription rotates onto the scanner's physical axes. Two logical gradients can add on one physical axis. With rotation matrix $R$ and logical gradient vector $\mathbf{g}$, the physical gradient is
+The physical gradient vector is
 
 $$
-\mathbf{g}_\text{phys} = R\,\mathbf{g},
+\mathbf{g}_{\mathrm{phys}}(t) = R\,\mathbf{g}(t),
 $$
 
-where:
+where $\mathbf{g}(t)$ is the gradient vector in the logical coordinate system in mT/m, $R$ is the orthonormal prescription rotation matrix, and $\mathbf{g}_{\mathrm{phys}}(t)$ is the gradient vector along the physical scanner axes in mT/m. Each block's own rotation, where present, is applied before the prescription rotation. Blocks labelled `NOROT` are exempt from the prescription rotation.
 
-- $\mathbf{g}$ is the gradient amplitude on the logical axes, in mT/m;
-- $R$ is the 3x3 rotation from logical to physical axes;
-- $\mathbf{g}_\text{phys}$ is the amplitude on the physical axes, in mT/m.
+For example, consider simultaneous readout and phase-encoding gradients each at 80% of an identical physical-axis amplitude limit. With a 45° rotation about the slice axis, the magnitude of their combined contribution on one physical axis is $0.8\sqrt{2}\approx 1.13$ times that limit.
 
-Worked example. The 45° prescription of the gradient echo turns its readout and phase-encode axes about the slice axis. Where both logical gradients play at 0.8 of the coil limit at once, as during the spoiler, they add to $0.8\sqrt{2} \approx 1.13$ of the limit on one physical axis. The sequence is therefore designed under `design_max_grad` and `design_max_slew`, the share of the coil limit the rotation leaves every logical axis less a design margin, and the rotated scan is checked on each physical axis against `max_grad` and `max_slew`. The sequence function never sees the rotation. Blocks labelled `NOROT` are checked as they play, unrotated.
+The sequence is designed using the logical gradient amplitude and slew-rate limits provided by the interpreter, accounting for the prescribed orientation. During verification, the gradient waveforms are rotated into the physical coordinate system and their peak amplitudes and slew rates on each axis are compared with the corresponding scanner limits.
 
-A scan that follows motion-correction poses may be turned by any rotation. It is designed under the `any_rotation` limits, and its root sum of squares over the axes is held to the per-axis limits.
+When prospective motion correction is enabled, the sequence is instead designed using limits that account for arbitrary orientations. Verification additionally considers the maximum gradient amplitude and slew rate that could occur on any physical axis under an arbitrary rotation.
 
-## Nerve stimulation
+## Peripheral nerve stimulation
 
-A gradient ramp of step $\Delta G$ at slew rate $S$ drives a nerve response
+Time-varying magnetic field gradients induce electric fields in tissue, which can stimulate peripheral nerves. The peripheral nerve stimulation (PNS) check estimates the response to the gradient waveforms using a nerve model supplied by the scanner.
+
+For an isolated constant-slew ramp starting from rest, the chronaxie model gives the response magnitude at the end of the ramp as
 
 $$
-r = \frac{\Delta G}{b\,\bigl(c + \Delta G/S\bigr)},
+r_i = \frac{\alpha_i \lvert S_i\rvert\tau}{b_i(c+\tau)},
 $$
 
-where:
+where $S_i$ is the slew rate on physical axis $i$ in T/(m·s), $\tau$ is the ramp duration in s, $b_i$ is the rheobase in T/(m·s), $c$ is the chronaxie in s, and $\alpha_i$ is the dimensionless response scale. The full model evaluates the temporal response to the slew-rate waveform on each axis. The axis responses are combined as a root sum of squares; the peak combined response is expressed as a fraction of the nerve model's threshold. The check supports both the chronaxie model and the SAFE model (Schulte and Noeske, 2015).
 
-- $\Delta G$ is the step of the gradient ramp, in mT/m;
-- $S$ is the slew rate of the ramp, in T/m/s;
-- $b$ is the rheobase of the nerve model, in mT/m;
-- $c$ is the chronaxie, in ms.
+When a generated sequence exceeds the specified PNS limit, the design service can reduce the slew-rate limit and redesign the sequence. For a sequence plugin configured with strict limits, a design exceeding the limit is rejected instead of being redesigned. An evaluation that supplies a representative sequence can also support this adjustment during protocol prescription.
 
-The responses are summed over the axes. A design whose response exceeds the PNS limit is designed again at a lower slew rate chosen from the measured response. A plugin declared strict is refused instead. The scanner's own nerve model, a SAFE model, replaces the chronaxie model where it is given.
+## Pre-conversion checks
 
-## Checks before storage
+The host checks each subsequence of the chain, including prescans, against the applicable limits:
 
-Every file of a scan, generated or imported, is checked and nothing is stored on a violation. The checks are:
+- **Event timing:** gradient continuity, RF and ADC dead times, RF ringdown time and compatibility with the scanner timing rasters. RF and ADC events cannot occur in the same block.
+- **Waveform limits:** gradient amplitude and slew rate in the physical coordinate system, and RF peak amplitude against the maximum B1. Additional hardware constraints include the minimum interval between ADC windows and the maximum duration of an arbitrary gradient supported by the waveform memory.
+- **PNS:** peak response against the threshold fraction specified by the scanner.
+- **Mechanical resonance:** gradient spectra are evaluated over sliding time windows on the physical axes and checked against the frequency bands and amplitude limits specified for the gradient coil.
+- **Sound pressure:** the scanner's acoustic transfer function is used to estimate peak and A-weighted average sound pressure levels of the loudest repetition, modelled as a continuous periodic waveform. The default limits implemented by Pulserver are 140 dB peak (re 20 µPa) and 99 dB(A) average.
 
-- timing: gradient continuity, dead times, ringdown, and RF and gradient samples on the scanner's rasters;
-- gradient amplitude and slew rate on the physical axes;
-- RF peak amplitude against the coil's peak B1;
-- spacing of readouts, and a block that plays an RF pulse and an ADC together;
-- the length of an arbitrary gradient against the waveform memory;
-- PNS under the scanner's nerve model;
-- gradient trains in forbidden mechanical-resonance bands;
-- sound pressure of the loudest repetition, held to 140 dB peak and 99 dB(A) average;
-- the VOP file, which must name the transmit configuration the scanner reports.
-
-A check is skipped when the scanner does not supply its model. Every check but sound pressure is mandatory on a scanner.
+Checks that require a model or limit are omitted when that model or limit is not supplied. In scanner operation, the applicable checks are mandatory except for the sound pressure check when an acoustic transfer function is unavailable. A generated or imported design that fails a required check is not retained in the design store. The host also converts the sequence into the {doc}`scanner representation <scanner-representation>`; the design is stored only if the checks and conversion succeed.
 
 ```{figure} ../_static/safety.svg
 :figclass: only-light
 
-A design is rotated, checked on the physical axes, then refused or converted.
+Gradient waveform checks in the physical coordinate system and conversion to the IR cache.
 ```
 
 ```{figure} ../_static/safety-dark.svg
 :figclass: only-dark
 
-A design is rotated, checked on the physical axes, then refused or converted.
+Gradient waveform checks in the physical coordinate system and conversion to the IR cache.
 ```
 
-## SAR and heating
+## SAR and hardware heating
 
-SAR, RF coil heating and gradient heating are computed by the scanner's routines, as for a product sequence. pulserver supplies their inputs: the RF and gradient layouts of the evaluation and, for parallel transmit, SAR ratios from the virtual observation points (VOPs). A SAR ratio relates each subsequence's pulses to a 1 ms, 180° hard pulse in the default shim, the pulse the scanner's SAR routine is calibrated for. The scanner may lower the gradient amplitude or peak B1 the design is held to, or lengthen a padded *Minimum* $T_R$, and refuse a stored design that does not fit. The limits and the VOP file are part of the design's identity, so a design is always the one that was checked.
+The scanner computes specific absorption rate (SAR), RF coil heating and gradient coil heating using its own routines. The optional RF and gradient layouts provided during protocol evaluation support preliminary estimates ({doc}`protocol`).
 
-## Checks in code
+For parallel transmit (pTx), Pulserver also calculates relative RF energy deposition using the virtual observation points (VOPs; Eichfelder and Gebhardt, 2011) and head SAR matrices supplied for the transmit configuration. The reference is a 1 ms, 180° hard pulse in the default shim. For each subsequence, the ratios describe the maximum over its repetitions of the energy per RF pulse relative to the reference pulse. The local SAR ratio includes the ratio of the scanner's head and local SAR limits. A supplied VOP file must correspond to the transmit configuration reported by the scanner.
 
-```python
-from pulserver import ir
+These ratios are stored in the IR cache and provide inputs to the scanner's SAR routines; Pulserver does not use a threshold on the computed ratios as a substitute for the scanner's SAR checks. The calculation is described in {doc}`../technical-reference/sar-ratios`.
 
-limits = ir.CheckLimits(pns_limit=0.8, adc_gap=10e-6, wave_memory=2e-3)
-problems = ir.check_limits(path, system, rotation=rotation, limits=limits)
-```
-
-- `path` is a Pulseq file of the design and `system` the scanner's gradient and RF limits, a {class}`pypulseqpp.Opts`.
-- `rotation` is the 3x3 prescription rotation; every block but those labelled `NOROT` is checked after it, on the physical axes.
-- {class}`~pulserver.ir.CheckLimits` carries the models a scanner supplies: the PNS limit as a fraction of threshold, the readout gap and the waveform memory here. A check without its model is skipped.
-- {func}`~pulserver.ir.check_limits` returns one message per violation; an empty list passes, and the design calls store nothing otherwise.
-
-## Wrapping up
-
-The gradient echo is designed under the share of the limits its 45° rotation leaves each logical axis, and checked on the physical axes before it is stored. A checked design is still a Pulseq file of thousands of blocks, while a scanner prepares only a few waveforms and plays them many times ({doc}`scanner-representation`).
+The scanner may require lower gradient amplitude or peak B1 limits for sequence design, or an increase in the minimum repetition period when timing permits. The scanner can reject a design after it is stored. The scanner limits and the contents of the VOP, vendor and acoustic files are incorporated into the design identity.
 
 ```{note}
-{func}`~pulserver.ir.check_limits` and {class}`~pulserver.ir.CheckLimits` run the checks; {doc}`../api/ir` lists the objects.
+Although Pulserver runs these checks automatically during scan preparation,
+sequence developers can also invoke {func}`~pulserver.ir.check_limits` offline
+to identify problems before moving to the scanner. The scanner limits and the
+models supplied through {class}`~pulserver.ir.CheckLimits` define the constraints
+for this evaluation. See {doc}`../api/ir` for the checking and conversion
+interfaces and {doc}`scanner limits <../user-guide/scanner-limits>` for the
+corresponding configuration parameters.
 ```
 
 ```{tip}
-{doc}`../generated/gallery/01-course/04_scanner_representation` refuses a design on PNS and accepts it at a lower slew rate.
+The course lesson on {doc}`the scanner representation <../generated/gallery/01-course/04_scanner_representation>` demonstrates rejection on the basis of PNS and redesign at a lower slew rate.
 ```
+
+## References
+
+Schulte RF and Noeske R (2015). Peripheral nerve stimulation-optimal gradient waveform design. *Magn Reson Med*, 74:518–522. [doi:10.1002/mrm.25440](https://doi.org/10.1002/mrm.25440).
+
+Eichfelder G and Gebhardt M (2011). Local specific absorption rate control for parallel transmission by virtual observation points. *Magn Reson Med*, 66:1468–1476. [doi:10.1002/mrm.22927](https://doi.org/10.1002/mrm.22927).

@@ -68,7 +68,7 @@
     <link rel="icon" href="../_static/pulserver-mark.svg"/>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="MRD enrichment" href="raw-data.html" />
+    <link rel="next" title="RF and ADC phase conventions" href="rf-phase-conventions.html" />
     <link rel="prev" title="Safety checks" href="safety-checks.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
@@ -194,7 +194,7 @@
         <ul class="nav bd-sidenav bd-sidenav__home-link">
             <li class="toctree-l1">
                 <a class="reference internal" href="../index.html">
-                    Homepage
+                    Pulserver
                 </a>
             </li>
         </ul>
@@ -203,40 +203,6 @@
 <li class="toctree-l2"><a class="reference internal" href="../user-guide/running.html">Command-line services</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../user-guide/scanner-limits.html">Scanner limits</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../user-guide/virtual-scanner.html">Running the virtual scanner</a></li>
-</ul>
-</details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../developer-guide/documentation.html">Documentation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../developer-guide/terminology.html">Terminology and conventions</a></li>
-<li class="toctree-l2 has-children"><a class="reference internal" href="../developer-guide/internals/index.html">Internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/calibration.html">Calibration, noise and coil compression</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/continuous-integration.html">Continuous integration and publishing</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/design-calls.html">Design call implementation</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/ir-cache.html">IR cache</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/layout.html">Design store and interfaces</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/protocol-wire.html">Protocol text blocks</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/reconstruction-client.html">Reconstruction client messages</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/reconstruction-proxy.html">Reconstruction proxy implementation</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/sar-ratios.html">SAR ratios against a reference pulse</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/sequence-definitions.html">Sequence definitions</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/shipped-recons.html">Shipped reconstructions</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/site-packages.html">Site packages</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/test-coverage.html">Test coverage of the explained behaviour</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/virtual-scanner.html">Virtual scanner implementation</a></li>
-</ul>
-</details></li>
-</ul>
-</details></li>
-<li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">Explanations</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
-<li class="toctree-l2"><a class="reference internal" href="architecture.html">Scan pipeline and design store</a></li>
-<li class="toctree-l2"><a class="reference internal" href="protocol.html">Protocol resolution</a></li>
-<li class="toctree-l2"><a class="reference internal" href="safety-checks.html">Safety checks</a></li>
-<li class="toctree-l2 current active"><a class="current reference internal" href="#">PulSeg representation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="raw-data.html">MRD enrichment</a></li>
-<li class="toctree-l2"><a class="reference internal" href="reconstruction-session.html">Reconstruction session</a></li>
-<li class="toctree-l2"><a class="reference internal" href="reconstruction.html">Reconstruction units</a></li>
-<li class="toctree-l2"><a class="reference internal" href="calibration-context.html">Calibration context</a></li>
-<li class="toctree-l2"><a class="reference internal" href="virtual-scanner.html">Virtual scanner model</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -256,6 +222,19 @@
 <li class="toctree-l3"><a class="reference internal" href="../generated/gallery/02-tours/02_waveform_memory.html">Fitting a spiral scan into the waveform memory</a></li>
 </ul>
 </details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">Explanations</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="architecture.html">Scan pipeline and design store</a></li>
+<li class="toctree-l2"><a class="reference internal" href="protocol.html">Protocol resolution</a></li>
+<li class="toctree-l2"><a class="reference internal" href="safety-checks.html">Safety checks</a></li>
+<li class="toctree-l2 current active"><a class="current reference internal" href="#">PulSeg representation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="rf-phase-conventions.html">RF and ADC phase conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="raw-data.html">MRD enrichment</a></li>
+<li class="toctree-l2"><a class="reference internal" href="reconstruction.html">Reconstruction units</a></li>
+<li class="toctree-l2"><a class="reference internal" href="calibration-context.html">Calibration context</a></li>
+<li class="toctree-l2"><a class="reference internal" href="reconstruction-session.html">Reconstruction session</a></li>
+<li class="toctree-l2"><a class="reference internal" href="virtual-scanner.html">Virtual scanner model</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -279,6 +258,28 @@
 <li class="toctree-l3"><a class="reference internal" href="../api/proxy.html">Reconstruction proxy</a></li>
 </ul>
 </details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../technical-reference/index.html">Technical reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/layout.html">Design store and interfaces</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/protocol-wire.html">Protocol text blocks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/design-calls.html">Design call implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/sequence-definitions.html">Sequence definitions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/ir-cache.html">IR cache</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/sar-ratios.html">SAR ratios against a reference pulse</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/reconstruction-client.html">Reconstruction client messages</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/reconstruction-proxy.html">Reconstruction proxy implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/calibration.html">Calibration, noise and coil compression</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/shipped-recons.html">Shipped reconstructions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/virtual-scanner.html">Virtual scanner implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/site-packages.html">Site packages</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/documentation.html">Documentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/terminology.html">Terminology and conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/continuous-integration.html">Continuous integration and publishing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/test-coverage.html">Test coverage of the explained behaviour</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../misc/index.html">Miscellaneous</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -504,14 +505,10 @@
             </div>
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#distinct-waveforms">Distinct waveforms</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-pulseg-model">The PulSeg model</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#repetition">Repetition</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#segmentation">Segmentation</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#field-of-view-offset">Field-of-view offset</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#transmit-phase-convention">RF phase convention</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#conversion-in-code">Conversion in code</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#wrapping-up">Wrapping up</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#base-blocks-and-virtual-segments">Base blocks and virtual segments</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#repetition-and-segmentation">Repetition and segmentation</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#scanner-resource-requirements">Scanner resource requirements</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#spatial-prescription">Spatial prescription</a></li>
 </ul>
             </nav>
         </div>
@@ -528,125 +525,113 @@
 <div class="tldr admonition">
 <p class="admonition-title">TL;DR</p>
 <ul class="simple">
-<li><p>A scanner prepares a few waveforms and plays them many times; a sequence is converted into that form.</p></li>
-<li><p>The model is PulSeg’s: base blocks, virtual segments, segment instances and the execution stream.</p></li>
-<li><p>Between repetitions only gradient amplitudes and the RF and ADC phase and frequency change.</p></li>
+<li><p>PulSeg separates reusable waveform definitions from the parameters that vary during an acquisition.</p></li>
+<li><p>Pulseq sequences are partitioned into virtual segments that the scanner can prepare once and execute repeatedly.</p></li>
+<li><p>Conversion accounts for scanner-specific waveform memory and sequencer timing constraints.</p></li>
 </ul>
 </div>
-<p>A scanner does not hold thousands of distinct waveforms. It prepares a few and plays them many times, changing only what each repetition needs. The checked gradient echo is converted into that form, in the terms of PulSeg 2.1-alpha (<a class="reference external" href="https://github.com/HarmonizedMRI/pulseg">HarmonizedMRI/pulseg</a>): base blocks, virtual segments, segment instances and the execution stream, with the RF phase convention the cache uses.</p>
-<section id="distinct-waveforms">
-<h2>Distinct waveforms<a class="headerlink" href="#distinct-waveforms" title="Link to this heading">#</a></h2>
-<p>A scan of 64 phase-encoding lines is 64 repetitions of a gradient echo, each a handful of blocks. Between repetitions only a few things change: the phase-encode gradient amplitude and the RF phase of the spoiling schedule. Preparing a waveform is slow compared with playing it, so the fewer distinct waveforms a scan has, the faster it starts and the less memory it takes.</p>
-</section>
-<section id="the-pulseg-model">
-<h2>The PulSeg model<a class="headerlink" href="#the-pulseg-model" title="Link to this heading">#</a></h2>
+<p>In a Pulseq sequence composed of many repetitions, the waveforms often differ
+only in amplitude, phase or frequency offset. By separating waveform
+definitions from the parameters of their individual occurrences, the IR
+allows the interpreter to reuse prepared waveforms, reducing waveform memory
+requirements and scan preparation time.</p>
+<p>Pulserver converts the Pulseq sequence chain into a binary intermediate
+representation (IR) derived from the <a class="reference external" href="https://github.com/HarmonizedMRI/pulseg">PulSeg data model</a>.</p>
+<section id="base-blocks-and-virtual-segments">
+<h2>Base blocks and virtual segments<a class="headerlink" href="#base-blocks-and-virtual-segments" title="Link to this heading">#</a></h2>
 <figure class="only-light align-default" id="id1">
 <img alt="../_images/pulseg.svg" src="../_images/pulseg.svg" />
 <figcaption>
-<p><span class="caption-text">Base blocks, virtual segments and the execution stream of segment instances.</span><a class="headerlink" href="#id1" title="Link to this image">#</a></p>
+<p><span class="caption-text">The hierarchy of base blocks, virtual segments and segment instances in the PulSeg representation.</span><a class="headerlink" href="#id1" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
 <figure class="only-dark align-default" id="id2">
 <img alt="../_images/pulseg-dark.svg" src="../_images/pulseg-dark.svg" />
 <figcaption>
-<p><span class="caption-text">Base blocks, virtual segments and the execution stream of segment instances.</span><a class="headerlink" href="#id2" title="Link to this image">#</a></p>
+<p><span class="caption-text">The hierarchy of base blocks, virtual segments and segment instances in the PulSeg representation.</span><a class="headerlink" href="#id2" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
+<p>The IR model distinguishes four levels:</p>
 <ul class="simple">
-<li><p>A <strong>base block</strong> fixes event shapes and timing at normalised amplitude; equal blocks are stored once.</p></li>
-<li><p>A <strong>virtual segment</strong> is an ordered list of base blocks that the scanner prepares together, such as an excitation followed by a readout.</p></li>
-<li><p>A <strong>segment instance</strong> is one occurrence of a segment, with its own amplitudes, rotation, offsets, shim, triggers and block durations.</p></li>
-<li><p>The <strong>execution stream</strong> is the ordered list of segment instances: the whole scan.</p></li>
+<li><p>A <strong>base block</strong> specifies the event definitions and timing with normalized waveform amplitudes.</p></li>
+<li><p>A <strong>virtual segment</strong> is an ordered list of base blocks, prepared as a reusable structural unit.</p></li>
+<li><p>A <strong>segment instance</strong> is one occurrence of a virtual segment, specifying the amplitudes, frequency and phase offsets, rotations, RF shim, trigger information and variable delay durations of its constituent blocks.</p></li>
+<li><p>The <strong>execution stream</strong> is the ordered sequence of segment instances covering the entire acquisition.</p></li>
 </ul>
-<p>An instance plays</p>
+<p>For example, consider a 2D Cartesian gradient-echo acquisition in which each
+repetition contains excitation, phase encoding, readout and spoiling. A
+single virtual segment can represent this structure, with individual
+instances specifying different phase-encoding amplitudes, RF and ADC phase
+offsets, and slice-selective RF frequency offsets.</p>
+<p>For a block with three normalized gradient waveforms <span class="math notranslate nohighlight">\(\hat{\mathbf{g}}(t)\)</span>, the physical gradient can be represented as</p>
 <div class="math notranslate nohighlight">
-\[\mathbf{g}(t) = R\, s\, \hat{\mathbf{g}}(t),\]</div>
-<p>where:</p>
-<ul class="simple">
-<li><p><span class="math notranslate nohighlight">\(\hat{\mathbf{g}}(t)\)</span> is the base block’s normalised gradient waveform;</p></li>
-<li><p><span class="math notranslate nohighlight">\(s\)</span> is the instance’s amplitude scale;</p></li>
-<li><p><span class="math notranslate nohighlight">\(R\)</span> is the rotation of the prescription, applied after each block’s own.</p></li>
-</ul>
-<p>An output trigger’s timing belongs to the base block, so each trigger timing needs its own block.</p>
-<p>Worked example. In the gradient echo, one excitation, readout and spoiler form one virtual segment. The dummy repetitions that reach the steady state and the 2 slices of 64 lines all play it, so the execution stream holds those 128 instances and the dummies, all of one segment. They differ only in the phase-encode amplitude scale, the RF and ADC phase of the spoiling schedule and the RF frequency that selects each slice. The scanner prepares the segment once and plays the stream.</p>
+\[\mathbf{g}_{\mathrm{phys}}(t)
+= R_{\mathrm{presc}} R_{\mathrm{block}} \, D \, \hat{\mathbf{g}}(t),\]</div>
+<p>where <span class="math notranslate nohighlight">\(D\)</span> is the diagonal matrix of gradient amplitude scales in mT/m, <span class="math notranslate nohighlight">\(R_{\mathrm{block}}\)</span> is the block rotation, and <span class="math notranslate nohighlight">\(R_{\mathrm{presc}}\)</span> is the prescription rotation from logical to physical coordinates. The resulting gradient vector is in mT/m. <span class="math notranslate nohighlight">\(R_{\mathrm{block}}\)</span> is the identity when no block rotation is specified. <span class="math notranslate nohighlight">\(R_{\mathrm{presc}}\)</span> is replaced by the identity for a block labelled <code class="docutils literal notranslate"><span class="pre">NOROT</span></code>.</p>
 </section>
-<section id="repetition">
-<h2>Repetition<a class="headerlink" href="#repetition" title="Link to this heading">#</a></h2>
-<p>The repetition is what <code class="docutils literal notranslate"><span class="pre">pypulseqpp.Sequence.repetition</span></code> reports for each file.
-It starts at the first block and is the first that applies of:</p>
-<ol class="arabic simple">
-<li><p>a <code class="docutils literal notranslate"><span class="pre">TRSize</span></code> definition shorter than the sequence that the blocks repeat (a hyper-TR);</p></li>
-<li><p>the shortest period of block definitions that every later block repeats;</p></li>
-<li><p>the shortest period over which blocks match in duration and active channels, so shots with their own pulses or gradient shapes still repeat;</p></li>
-<li><p>the whole file.</p></li>
-</ol>
-<p>A block played once makes the whole file one repetition.</p>
+<section id="repetition-and-segmentation">
+<h2>Repetition and segmentation<a class="headerlink" href="#repetition-and-segmentation" title="Link to this heading">#</a></h2>
+<p>The repetition is determined automatically from the structure of the Pulseq
+sequence. Sequence developers can suggest a longer repetition (hyper-TR)
+using <code class="docutils literal notranslate"><span class="pre">TRSize</span></code> in the Pulseq <code class="docutils literal notranslate"><span class="pre">[DEFINITIONS]</span></code> section. The suggested period
+is used only if it divides the sequence and the block definitions repeat over
+that extent.</p>
+<p>A repetition may contain one or more virtual segments. Their boundaries are
+determined by the interpreter’s grouping constraints. For example, a segment
+boundary normally requires the gradients to be at rest, and RF pulses
+associated with a readout are grouped with that readout.</p>
 <figure class="only-light align-default" id="id3">
 <img alt="../_images/repetition.svg" src="../_images/repetition.svg" />
 <figcaption>
-<p><span class="caption-text">One repetition of three segments played N times.</span><a class="headerlink" href="#id3" title="Link to this image">#</a></p>
+<p><span class="caption-text">A repetition partitioned into three virtual segments, with segment instances repeated over the acquisition.</span><a class="headerlink" href="#id3" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
 <figure class="only-dark align-default" id="id4">
 <img alt="../_images/repetition-dark.svg" src="../_images/repetition-dark.svg" />
 <figcaption>
-<p><span class="caption-text">One repetition of three segments played N times.</span><a class="headerlink" href="#id4" title="Link to this image">#</a></p>
+<p><span class="caption-text">A repetition partitioned into three virtual segments, with segment instances repeated over the acquisition.</span><a class="headerlink" href="#id4" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
+<p>Although segmentation is automatic, sequence developers can explicitly group
+blocks into a single segment instance using the <code class="docutils literal notranslate"><span class="pre">PACK_START</span></code> and <code class="docutils literal notranslate"><span class="pre">PACK_END</span></code>
+labels. The resulting grouping must remain compatible with the scanner’s
+constraints.</p>
 </section>
-<section id="segmentation">
-<h2>Segmentation<a class="headerlink" href="#segmentation" title="Link to this heading">#</a></h2>
-<p>A <a class="reference internal" href="../generated/pulserver.ir.Grouping.html#pulserver.ir.Grouping" title="pulserver.ir.Grouping"><code class="xref py py-class docutils literal notranslate"><span class="pre">Grouping</span></code></a> places the segment boundaries within the repetition:</p>
-<ul class="simple">
-<li><p>only between a readout and the next RF pulse, where every gradient is near zero, and where the <code class="docutils literal notranslate"><span class="pre">NOROT</span></code> or <code class="docutils literal notranslate"><span class="pre">PMC</span></code> label changes;</p></li>
-<li><p>at the start and end of a <code class="docutils literal notranslate"><span class="pre">PACK_START</span></code>/<code class="docutils literal notranslate"><span class="pre">PACK_END</span></code> section, never inside it.</p></li>
-</ul>
-<p>A repetition played with other pulses, timing or gradient shapes has its own segment variant. Segments are cut where a segment can end and the next begin without a discontinuity. The conversion changes no waveform and keeps the file’s duration under the sequencer’s timing constraints, or refuses. Waves that do not fit waveform memory at once stream through a ring of slots, and a <em>Minimum</em> <span class="math notranslate nohighlight">\(T_R\)</span> is lengthened until they load in time.</p>
+<section id="scanner-resource-requirements">
+<h2>Scanner resource requirements<a class="headerlink" href="#scanner-resource-requirements" title="Link to this heading">#</a></h2>
+<p>Reusing waveform definitions and virtual segments reduces the requirements
+for waveform and instruction memory, respectively. Waveform memory stores the
+samples to be played, whereas instruction memory stores the corresponding
+sequencer instructions. When all required waveforms fit in memory, they can
+be stored before acquisition. Otherwise, waveform memory can be reused by
+loading the waveforms required by upcoming segment instances while earlier
+instances are being executed.</p>
 </section>
-<section id="field-of-view-offset">
-<h2>Field-of-view offset<a class="headerlink" href="#field-of-view-offset" title="Link to this heading">#</a></h2>
-<p>The scanner applies the offset as RF and ADC frequency and phase offsets, so each offset is its own design. The proxy applies the remaining phase under a varying readout gradient (<a class="reference internal" href="raw-data.html"><span class="doc">MRD enrichment</span></a>).</p>
-</section>
-<section id="transmit-phase-convention">
-<span id="rf-phase-convention"></span><h2>RF phase convention<a class="headerlink" href="#transmit-phase-convention" title="Link to this heading">#</a></h2>
-<p>Units are Pulseq’s: phase shapes in cycles, phase offsets in radians,
-frequencies in hertz; ppm offsets resolve at the Larmor frequency.</p>
-<p>An RF waveform <span class="math notranslate nohighlight">\(b_c(t)\)</span> and shim weight <span class="math notranslate nohighlight">\(w_c\)</span> are the complex drive of
-channel <span class="math notranslate nohighlight">\(c\)</span>, the envelope of a carrier <span class="math notranslate nohighlight">\(e^{+i\omega_0 t}\)</span>. With <span class="math notranslate nohighlight">\(s^+_c\)</span> the
-channel’s transmit sensitivity, the field that rotates the protons is</p>
-<div class="math notranslate nohighlight">
-\[b^+(\mathbf{r}, t) = \sum_c \overline{w_c\, b_c(t)}\; s^+_c(\mathbf{r}).\]</div>
-<p>A drive phase of <span class="math notranslate nohighlight">\(+\phi\)</span> turns the magnetization and the image by <span class="math notranslate nohighlight">\(-\phi\)</span>;
-an ADC phase offset of <span class="math notranslate nohighlight">\(+\theta\)</span> turns them by <span class="math notranslate nohighlight">\(+\theta\)</span>. A pulse of phase
-zero tips <span class="math notranslate nohighlight">\(+z\)</span> towards <span class="math notranslate nohighlight">\(+y\)</span>. The SAR of a pulse is <span class="math notranslate nohighlight">\(v^H Q\, v\)</span> for
-<span class="math notranslate nohighlight">\(v_c = d\, w_c\, b_c(t)\)</span>, with <span class="math notranslate nohighlight">\(d\)</span> the drive per hertz of RF amplitude.</p>
-<p>A per-channel image of a small-angle excitation has the phase of <span class="math notranslate nohighlight">\(s^+_c\)</span> plus
-the receive phase and a constant. A shim fitted to such maps under the model
-<span class="math notranslate nohighlight">\(\sum_c w_c\, s^+_c\)</span> is written as <span class="math notranslate nohighlight">\(\overline{w_c}\)</span>.</p>
-</section>
-<section id="conversion-in-code">
-<h2>Conversion in code<a class="headerlink" href="#conversion-in-code" title="Link to this heading">#</a></h2>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pulserver</span><span class="w"> </span><span class="kn">import</span> <span class="n">ir</span>
-
-<span class="n">cache</span> <span class="o">=</span> <span class="n">ir</span><span class="o">.</span><span class="n">convert</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">system</span><span class="p">,</span> <span class="n">fov_offset</span><span class="o">=</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.01</span><span class="p">))</span>
-</pre></div>
-</div>
-<ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">path</span></code> is the checked Pulseq file and <code class="docutils literal notranslate"><span class="pre">system</span></code> the scanner limits; the conversion reads the file with pypulseqpp.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">fov_offset</span></code> is the prescription’s offset in metres along the logical axes, applied as RF and ADC frequency and phase offsets.</p></li>
-<li><p><a class="reference internal" href="../generated/pulserver.ir.convert.html#pulserver.ir.convert" title="pulserver.ir.convert"><code class="xref py py-func docutils literal notranslate"><span class="pre">convert()</span></code></a> writes the IR cache beside the file, with base blocks, virtual segments and the execution stream, and returns its path; it refuses where the file’s timing cannot be kept.</p></li>
-</ul>
-</section>
-<section id="wrapping-up">
-<h2>Wrapping up<a class="headerlink" href="#wrapping-up" title="Link to this heading">#</a></h2>
-<p>The gradient echo becomes one virtual segment played once per line and slice, which the scanner prepares once. The stream tells the scanner what to play, not what each readout encodes: the labels stay in the design, so the readouts the scanner sends carry no line or slice (<a class="reference internal" href="raw-data.html"><span class="doc">MRD enrichment</span></a>).</p>
+<section id="spatial-prescription">
+<h2>Spatial prescription<a class="headerlink" href="#spatial-prescription" title="Link to this heading">#</a></h2>
+<p>The Pulseq sequence is designed in a logical coordinate system, independently
+of the prescribed field-of-view position and orientation.</p>
+<p>A translation of the field of view is implemented through transmit and receive
+frequency and phase corrections, without changing the gradient waveforms.
+The interpreter applies the RF corrections and the ADC frequency and phase
+offsets, while the reconstruction proxy applies any residual receive phase
+correction for time-varying readout gradients. Blocks labelled <code class="docutils literal notranslate"><span class="pre">NOPOS</span></code> are
+exempt from the positional correction.</p>
+<p>The prescription rotation is applied by the interpreter, rather than
+incorporated into the gradient waveforms stored in the IR cache. See
+<a class="reference internal" href="raw-data.html"><span class="doc">MRD enrichment</span></a> for the receive phase correction and <a class="reference internal" href="rf-phase-conventions.html"><span class="doc">RF and ADC phase conventions</span></a>
+for the transmit and receive phase conventions.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p><a class="reference internal" href="../generated/pulserver.ir.convert.html#pulserver.ir.convert" title="pulserver.ir.convert"><code class="xref py py-func docutils literal notranslate"><span class="pre">convert()</span></code></a> writes the cache, <a class="reference internal" href="../generated/pulserver.ir.Grouping.html#pulserver.ir.Grouping" title="pulserver.ir.Grouping"><code class="xref py py-class docutils literal notranslate"><span class="pre">Grouping</span></code></a> sets the boundaries, <a class="reference internal" href="../generated/pulserver.ir.SequencerTiming.html#pulserver.ir.SequencerTiming" title="pulserver.ir.SequencerTiming"><code class="xref py py-class docutils literal notranslate"><span class="pre">SequencerTiming</span></code></a> and <a class="reference internal" href="../generated/pulserver.ir.WaveBudget.html#pulserver.ir.WaveBudget" title="pulserver.ir.WaveBudget"><code class="xref py py-class docutils literal notranslate"><span class="pre">WaveBudget</span></code></a> hold the playout constraints, and <a class="reference internal" href="../generated/pulserver.ir.played_blocks.html#pulserver.ir.played_blocks" title="pulserver.ir.played_blocks"><code class="xref py py-func docutils literal notranslate"><span class="pre">played_blocks()</span></code></a> reads blocks back. <a class="reference internal" href="../developer-guide/internals/ir-cache.html"><span class="doc">IR cache</span></a> describes the passes, the cache file and how the model differs from PulSeg 2.1-alpha.</p>
+<p>Sequence developers can use <a class="reference internal" href="../generated/pulserver.ir.convert.html#pulserver.ir.convert" title="pulserver.ir.convert"><code class="xref py py-func docutils literal notranslate"><span class="pre">convert()</span></code></a> to generate the IR
+cache and <a class="reference internal" href="../generated/pulserver.ir.played_blocks.html#pulserver.ir.played_blocks" title="pulserver.ir.played_blocks"><code class="xref py py-func docutils literal notranslate"><span class="pre">played_blocks()</span></code></a> to inspect the resulting block
+waveforms. The <a class="reference internal" href="../technical-reference/ir-cache.html"><span class="doc">IR cache internals</span></a>
+describe the detailed conversion and segmentation rules.</p>
 </div>
 <div class="admonition tip">
 <p class="admonition-title">Tip</p>
-<p><a class="reference internal" href="../generated/gallery/01-course/04_scanner_representation.html"><span class="doc">4. Safety checks and PulSeg representation</span></a> converts <code class="docutils literal notranslate"><span class="pre">gre2d</span></code>.</p>
+<p>The course lesson on <a class="reference internal" href="../generated/gallery/01-course/04_scanner_representation.html"><span class="doc">the scanner representation</span></a>
+demonstrates the conversion of a 2D gradient-echo sequence to the IR cache.</p>
 </div>
 </section>
 </section>
@@ -672,11 +657,11 @@ the receive phase and a constant. A shim fitted to such maps under the model
       </div>
     </a>
     <a class="right-next"
-       href="raw-data.html"
+       href="rf-phase-conventions.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">MRD enrichment</p>
+        <p class="prev-next-title">RF and ADC phase conventions</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>
@@ -698,14 +683,10 @@ the receive phase and a constant. A shim fitted to such maps under the model
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#distinct-waveforms">Distinct waveforms</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-pulseg-model">The PulSeg model</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#repetition">Repetition</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#segmentation">Segmentation</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#field-of-view-offset">Field-of-view offset</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#transmit-phase-convention">RF phase convention</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#conversion-in-code">Conversion in code</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#wrapping-up">Wrapping up</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#base-blocks-and-virtual-segments">Base blocks and virtual segments</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#repetition-and-segmentation">Repetition and segmentation</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#scanner-resource-requirements">Scanner resource requirements</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#spatial-prescription">Spatial prescription</a></li>
 </ul>
   </nav></div>
 

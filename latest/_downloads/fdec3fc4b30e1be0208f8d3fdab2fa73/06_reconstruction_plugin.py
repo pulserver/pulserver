@@ -3,10 +3,11 @@
 6. MRD data received by the recon
 =================================
 
-The scanner sends raw data as an ISMRMRD (MRD) stream: a header, then one
-*acquisition* per readout. It knows little about your sequence, so pulserver
-fills in the rest from the design before your recon plugin sees a readout.
-You write a plugin that only shows what arrives; lesson 7 reconstructs.
+The scanner sends raw data as an ISMRMRD (MRD) stream: a header followed by one
+*acquisition* per readout. Pulserver enriches this stream with information from
+the Pulseq sequence before it reaches your reconstruction plugin. In this lesson,
+you inspect the stream and learn how to group readouts into reconstruction units.
+Lesson 7 uses these units to reconstruct images.
 
 **Learning objectives**
 
@@ -15,7 +16,8 @@ You write a plugin that only shows what arrives; lesson 7 reconstructs.
   counters and flags.
 - Write a plugin that processes each readout and receives sorted k-space per
   slice.
-- Map Gadgetron's pieces to pulserver's.
+- Control which readouts belong to the same reconstruction unit using ``axes`` and ``merge``.
+- Run a reconstruction plugin offline on a recorded series.
 
 Previous: :doc:`05_fse_evaluate`. Next: :doc:`07_recon_plugin`.
 """
@@ -127,7 +129,10 @@ for index in (0, first_line, len(received) - 1):
 #
 # The sequence's labels (``LIN``, ``SLC``, ...) say what each readout
 # encodes, and its definitions give matrix and field of view. The proxy copies
-# them into the stream from the design. The same functions, run here:
+# them into the stream from the design. For illustration, we call the proxy's
+# low-level enrichment functions directly to compare the original and enriched
+# streams. In practice this is automatic: a reconstruction plugin receives
+# the enriched stream and should not call these functions itself.
 from pulserver.proxy import SequenceTable, enrich_acquisition, enrich_header
 
 table = SequenceTable.read(sequence)
@@ -174,13 +179,13 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# Any acquisition order, interleaved slices included, is sorted by the
-# counters.
+# The encoding counters determine where a readout is placed in k-space,
+# independently of its arrival order.
 #
-# An empty recon plugin
+# Inspecting a reconstruction unit
 # ---------------------
 #
-# A recon plugin works like a Gadgetron chain:
+# A reconstruction plugin can be organized as a chain of processing steps:
 #
 # 1. Each readout passes through the **gadgets**, per-readout steps such as
 #    prewhitening. A gadget returns the samples to keep, or ``None``.
@@ -275,43 +280,16 @@ plt.show()
 # Plugin file
 # -----------
 #
-#
-# A recon plugin is a file, ``<name>.py`` in a proxy ``--plugins`` directory,
-# holding a :class:`~pulserver.recon.ReconPlugin` subclass and a module-level
-# ``PLUGIN`` instance. This one runs ``pics`` on ESPIRiT maps:
+# To use a reconstruction plugin on the scanner, save its class and imports in
+# a Python file, for example ``recon/show_data.py``, and add a module-level instance:
 #
 # .. code-block:: python
 #
-#    # recon/gre.py
-#    import bartorch.tools as bt
-#    import torch
+#    PLUGIN = ShowWhatArrives()
 #
-#    from bartorch import apps, priors
-#    from pulserver import recon
-#
-#
-#    class Pics(recon.ReconPlugin):
-#        def recon(self, context, branch, data):
-#            kspace = torch.from_numpy(data.data.kspace)  # (coils, y, x)
-#            maps = bt.ecalib(kspace, maps=1)
-#            image = apps.pics(kspace, maps, regularizers=priors.Wavelet((-1, -2), 0.005))
-#            return recon.ReconResult(image.abs().numpy())
-#
-#
-#    PLUGIN = Pics()
-#
-#
-# ``data`` is one reconstruction unit, a :class:`~pulserver.recon.ReconData`.
-# ``data.data.kspace`` is ``(coils, ..., readout)``, with axes named by
-# ``data.data.axes``. Readouts are placed by their echo and their encoding
-# counters (:ref:`reconstruction-placement`), which a sequence sets with
-# :class:`pypulseqpp.sequences.Labels` or ``pp.make_label``. A readout placed over
-# another raises a warning.
-#
-# The proxy runs the plugin in one worker per series, on an enriched stream
-# (:doc:`/explanations/reconstruction-session`). The client's config names the
-# plugin, independently of the sequence plugin. Extra packages go in the
-# :ref:`site-packages`.
+# The proxy loads the plugin selected by name, independently of the sequence
+# plugin. Additional dependencies go in the :ref:`site-packages` directory.
+# See :doc:`/user-guide/running` for starting the proxy.
 #
 
 # %%
@@ -319,10 +297,14 @@ plt.show()
 # --------------------
 #
 #
-# A unit is the readouts reconstructed together
-# (:doc:`/explanations/reconstruction`). It closes when its branch's ``triggers``
-# flag has arrived at every position along its ``axes`` and ``merge`` counters;
-# ``recon`` is then called once (:ref:`reconstruction-units`).
+# A reconstruction unit is a group of readouts processed together by the
+# ``recon`` hook (:doc:`/explanations/reconstruction`). By default, different
+# values of image counters, such as slice, contrast and repetition, belong to
+# separate units. Use ``axes`` to retain a counter as a dimension of one unit,
+# or ``merge`` to place readouts with different values of that counter in the
+# same k-space. A unit closes when its branch's trigger flag has arrived at
+# every required position along these counters (:ref:`reconstruction-units`).
+# Open units are also processed at the end of the stream.
 #
 # With ``recon_in_worker = True``, ``recon`` runs in a worker thread, one unit at a
 # time in closing order, while later readouts keep arriving. At most
@@ -372,6 +354,55 @@ plt.show()
 # unless also calibration.
 #
 
+# %%
+# For example, suppose four Cartesian readouts encode distinct phase-encoding
+# lines, acquired at alternating echo positions. The MRD ``contrast`` counter
+# identifies the echo position. This small artificial bucket lets us compare
+# the grouping options without simulating another scan. It has no trigger
+# flags, so all open units are processed at the end.
+from types import SimpleNamespace
+
+from pulserver.mrd import AcquisitionBucket
+
+matrix = SimpleNamespace(matrixSize=SimpleNamespace(x=8, y=4, z=1))
+echo_header = SimpleNamespace(
+    encoding=[
+        SimpleNamespace(
+            encodedSpace=matrix,
+            reconSpace=matrix,
+            trajectory="cartesian",
+            encodingLimits=SimpleNamespace(
+                contrast=SimpleNamespace(minimum=0, maximum=1, center=1)
+            ),
+        )
+    ],
+    acquisitionSystemInformation=SimpleNamespace(receiverChannels=2),
+)
+echo_bucket = AcquisitionBucket.from_arrays(
+    np.ones((4, 2, 8), dtype=np.complex64),
+    labels={"kspace_encode_step_1": np.arange(4), "contrast": [0, 1, 0, 1]},
+)
+
+
+class InspectUnits(recon.ReconPlugin):
+    def recon(self, context, branch, data):  # noqa: ARG002
+        buffer = data.data
+        filled = int(buffer.mask.any(axis=-1).sum())
+        print(f"shape {buffer.kspace.shape}, acquired lines {filled}")
+
+
+for grouping in ({}, {"axes": ("contrast",)}, {"merge": ("contrast",)}):
+    print(grouping)
+    InspectUnits(**grouping)(echo_bucket, recon.ReconContext.offline(echo_header))
+
+# %%
+# Without either option, the two echo positions yield two separate k-space
+# arrays, each with two acquired lines. With ``axes``, the echo positions form
+# an additional dimension of one array: this is useful for joint reconstruction.
+# With ``merge``, they instead fill a single k-space with all four lines, as
+# in an echo train whose different echoes sample different lines. Merging
+# does not average data: a readout placed over another overwrites it.
+#
 # %%
 # Plugin hooks
 # ------------
@@ -486,175 +517,38 @@ plt.show()
 #
 
 # %%
-# Design generation
-# -----------------
+# Further virtual scanner options
+# -------------------------------
 #
+# The same recorded readouts can be sent to a running proxy using
+# :func:`~pulserver.virtual.send_series`. The client names the scan, design and
+# reconstruction plugin. To test a prescription in the physical coordinate
+# system, give the phantom and simulator the same position and rotation used
+# for design generation, and pass the prescription to the client.
 #
-# Generate the design with a field-of-view offset, under the limits file
-# ``system.txt`` (:ref:`scanner-limits`):
+# The :doc:`/user-guide/virtual-scanner` describes virtual acquisition, including
+# oblique prescriptions, motion, gradient response, field offsets and water/fat
+# phantoms. See :func:`~pulserver.virtual.simulate` and
+# :class:`~pulserver.virtual.Phantom` for the simulation API.
 #
-# .. code-block:: bash
-#
-#    printf '[Protocol]\nTE: 5000\nnx: 64\nny: 64\nfov_offset_x: 20.0\n[Protocol End]\n' \
-#      | pulserver design generate --plugins sequences --plugin gre2d --limits system.txt \
-#        --store designs --scan scan1
-#
-#
-# The reply is ``GENERATED <id>``. Start a proxy on the same store
-# (:doc:`/user-guide/running`):
-#
-# .. code-block:: bash
-#
-#    pulserver proxy --store designs --port 9002 --plugins recon
-#
-#
-
-# %%
-# Acquisition
-# -----------
-#
-#
-# .. code-block:: python
-#
-#    from pulserver import virtual
-#
-#    design = "..."  # the identifier the generation replied
-#    sequence = f"designs/scan1/{design}/sequence.seq"
-#    phantom = virtual.Phantom(
-#        [
-#            virtual.Ellipse((0.02, 0.0, 0.0), (0.08, 0.06), t1=0.9, t2=0.07),
-#            virtual.Ellipse((0.02, 0.02, 0.0), (0.02, 0.015), t1=1.8, t2=0.25),
-#        ],
-#        coils=4,
-#    )
-#    readouts = virtual.simulate(sequence, phantom.tissue(1e-3))
-#    received = virtual.send_series(
-#        ("127.0.0.1", 9002),
-#        "scan1",
-#        design,
-#        readouts,
-#        position_mm=(20.0, 0.0, 0.0),
-#        config="pics",
-#    )
-#
-#
-# :meth:`~pulserver.virtual.Phantom.tissue` samples the phantom as cubes of
-# uniform magnetization, here 1 mm wide. Positions, semi-axes and spacing are in
-# m; T1, T2 and T2* in s. The spacing sets how closely cubes follow edges, not
-# the image resolution.
-#
-# :func:`~pulserver.virtual.simulate` returns one ``(coils, samples)`` array per
-# readout, in play order, demodulated. It runs on CUDA when blochsim and
-# bartorch both can (``pip install 'blochsim[cu12]' 'bartorch[cu12]'``, ``cu13``
-# for CUDA 13), otherwise on the CPU with a warning; ``device`` overrides.
-# ``motion`` takes a :class:`~pulserver.virtual.RigidMotion`, at rest until its
-# ``start`` (seconds, or ``"imaging"`` for the first imaging excitation); ``girf`` a
-# :class:`~pulserver.virtual.Girf`. A tissue with ``diffusion`` loses :math:`e^{-bD}`.
-#
-# ``config`` names the recon plugin, here the shipped ``pics``; a series naming none
-# is refused.
-#
-# The phantom lies in the physical frame. The object above is centred on the
-# prescribed field of view, so it appears at the image centre. ``position_mm``
-# becomes each acquisition's ``position``. ``received`` holds the returned images,
-# DICOM datasets and texts; a text beginning ``pulserver:`` reports a refused or
-# failed series.
-#
-
-# %%
-# Water and fat
-# -------------
-#
-#
-# A fat ellipse carries its chemical shift, resolved at ``field_t`` in T;
-# ``off_resonance_hz`` adds a global offset:
-#
-# .. code-block:: python
-#
-#    water = virtual.Ellipse((0.02, 0.0, 0.0), (0.06, 0.05), t1=1.2, t2=0.08)
-#    fat = virtual.Ellipse(
-#        (0.02, 0.07, 0.0), (0.04, 0.01), shift_ppm=-3.45, t1=0.35, t2=0.07
-#    )
-#    tissue = virtual.Phantom([water, fat], coils=4).tissue(1e-3, field_t=3.0)
-#    readouts = virtual.simulate(sequence, tissue)
-#
-#
-# A chemical shift without ``field_t`` is refused. Generate the design under the
-# same ``B0``, at which its ppm offsets are resolved.
-#
-
-# %%
-# Real-time scan and sound
-# ------------------------
-#
-#
-# A :class:`~pulserver.virtual.Scan` releases each readout at its acquisition
-# time, with the sound of the gradients:
+# A :class:`~pulserver.virtual.Scan` can also release readouts in real time
+# and generate gradient sound. For the phantom and sequence above:
 #
 # .. code-block:: python
 #
 #    import wave
-#    import numpy as np
 #
-#    scan = virtual.Scan(sequence, tissue)
+#    virtual_scan = virtual.Scan(sequence, phantom.tissue(2e-3))
+#    sample_rate = 44100
 #    with wave.open("scan.wav", "wb") as audio:
 #        audio.setnchannels(2)
 #        audio.setsampwidth(2)
-#        audio.setframerate(int(virtual.SAMPLE_RATE))
+#        audio.setframerate(sample_rate)
+#        for chunk in virtual_scan.chunks(speed=1.0, sample_rate=sample_rate):
+#            audio.writeframes(np.round(32767 * chunk.sound.T).astype("<i2").tobytes())
 #
-#        def acquired():
-#            for chunk in scan.chunks(speed=1.0):
-#                print(f"{chunk.stop:6.2f} s of {scan.duration:.2f} s")
-#                audio.writeframes(np.round(32767 * chunk.sound.T).astype("<i2").tobytes())
-#                yield from chunk.readouts
+# Without ``speed``, readouts are released as fast as they are simulated.
 #
-#        received = virtual.send_series(
-#            ("127.0.0.1", 9002), "scan1", design, acquired(), config="pics"
-#        )
-#
-#
-# At ``speed=1.0`` the clock starts once the simulation will stay ahead, so the
-# scan lasts as long as on a scanner; ``preparing`` receives the wait. Without
-# ``speed``, readouts come as fast as they are simulated.
-#
-
-# %%
-# Oblique prescription
-# --------------------
-#
-#
-# Add the nine ``fov_rotation_ij`` entries of the logical-to-physical rotation
-# :math:`R` to the protocol block (:doc:`/explanations/protocol`), and derate
-# ``design_max_grad`` and ``design_max_slew`` for :math:`R` (:ref:`scanner-limits`). Give
-# the acquisition and the client the same :math:`R`, and :math:`R` times the offset as the
-# centre:
-#
-# .. code-block:: python
-#
-#    import numpy as np
-#
-#    rotation = np.array([[0.866025, -0.5, 0.0], [0.5, 0.866025, 0.0], [0.0, 0.0, 1.0]])
-#    centre = rotation @ (0.02, 0.0, 0.0)
-#    phantom = virtual.Phantom(
-#        [virtual.Ellipse((0.0, 0.0, 0.0), (0.08, 0.06))],
-#        coils=4,
-#        rotation=rotation,
-#        position=centre,
-#    )
-#    readouts = virtual.simulate(sequence, phantom.tissue(1e-3), rotation=rotation)
-#    received = virtual.send_series(
-#        ("127.0.0.1", 9002),
-#        "scan1",
-#        design,
-#        readouts,
-#        position_mm=1e3 * centre,
-#        rotation=rotation,
-#        config="pics",
-#    )
-#
-#
-# The phantom appears at the image centre, and the images carry the columns
-# of :math:`R` as read, phase and slice directions.
 
 # %%
 # Phantoms from BrainWeb and physiological field changes
@@ -678,6 +572,14 @@ plt.show()
 #    >>> round(float(field(1.0)), 3)
 #    1.5
 
+# %%
+# Further reading
+# ---------------
+#
+# - :doc:`/api/recon` — reconstruction plugins, gadgets and buffers.
+# - :doc:`/api/mrd` — MRD counters, flags and offline data containers.
+# - :doc:`/api/virtual` — phantoms and virtual acquisition.
+#
 # %%
 # Task statement
 # --------------

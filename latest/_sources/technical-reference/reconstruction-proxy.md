@@ -2,7 +2,7 @@
 
 Reconstruction units, their buffers and images, and the scheduling and
 enrichment of each series by the proxy
-({doc}`../../explanations/reconstruction`).
+({doc}`../explanations/reconstruction`).
 
 (reconstruction-units)=
 ## Reconstruction units
@@ -286,7 +286,7 @@ the client told so.
 ## Enrichment
 
 The header names the design the series was acquired with
-({doc}`../../explanations/architecture`). The proxy reads that design's sequence chain and tabulates
+({doc}`../explanations/architecture`). The proxy reads that design's sequence chain and tabulates
 its readouts in play order ({class}`~pulserver.proxy.SequenceTable`). The table
 is applied to the stream as follows.
 

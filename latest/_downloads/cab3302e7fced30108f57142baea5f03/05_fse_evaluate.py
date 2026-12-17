@@ -4,14 +4,13 @@
 ========================================
 
 In lesson 3 ``evaluate()`` designed one TR of a gradient echo and counted
-the rest. A 3D fast spin echo with a variable refocusing train, the kind of
-scan a product calls CUBE, SPACE or VISTA, has a TR of one whole echo train,
-and the train's flip angles come from an optimization that takes seconds,
-too long for every edit of the protocol.
+the rest. In a 3D fast spin echo with variable refocusing angles, a TR
+contains an entire echo train. Optimizing the refocusing angles takes too
+long to repeat for every protocol edit.
 
-So ``evaluate()`` approximates: each value the operator and the scanner need
-from the train is taken from the cheapest design that gives it exactly, or
-from a safe bound.
+Instead, construct a computationally efficient evaluation that preserves
+timing and other quantities exactly where possible, and uses conservative
+bounds otherwise.
 
 **Learning objectives**
 
@@ -537,53 +536,14 @@ plt.show()
 #
 
 # %%
-# .. _plugin-options:
-#
 # Options
 # -------
 #
+# A sequence may offer dynamic controls that affect which parameters the
+# operator can edit. Lesson 2 introduces these in :ref:`plugin-options`.
+# The option values are part of the design identity; requests for unavailable
+# entries are rejected.
 #
-# An option sets what a sequence is, not a value tuned per scan. It is a user
-# entry declared with ``reload=True``, holding the index of the choice (0 or 1
-# for a flag) and naming the codes in its ``description``. The plugin is loaded
-# at the options of each request, and the console lists it again when an option
-# changes. The hooks read it from ``self.options``; ``protocol_entries()``
-# shows or hides the user entries it brings, never changing their meaning.
-#
-# .. code-block:: python
-#
-#    from pulserver.design import SequencePlugin, Float, Int
-#    from pulserver.protocol import UserKey
-#
-#
-#    class Spiral(SequencePlugin):
-#        protocol = {
-#            ...,
-#            UserKey.USER42: Int(
-#                "variable_density", range_min=0, range_max=1, default=0, reload=True,
-#                description="Variable density: 0 off, 1 on",
-#            ),
-#        }
-#
-#        def protocol_entries(self, options):
-#            entries = dict(self.protocol)
-#            if options["variable_density"]:
-#                entries[UserKey.USER12] = Float(
-#                    "undersampling", default=2.0, range_min=1.0,
-#                    description="Periphery undersampling",
-#                )
-#            return entries
-#
-#        def generate(self, system, protocol):
-#            return spiral(system, **protocol.arguments)
-#
-#
-# A request with an option out of its range,
-# or stating an entry its options hide, is refused. Options are part of the
-# design's identity.
-#
-#
-
 # %%
 # Diffusion tables in the sequence
 # --------------------------------
@@ -630,7 +590,9 @@ plt.show()
 #            return dwi(system, **protocol.arguments)
 #
 #
-# Directions are in the logical gradient frame and turn with the prescription.
+# This schematic example shows the diffusion metadata interface rather than
+# a complete diffusion-weighted sequence. Directions are expressed in the
+# logical gradient frame and rotate with the spatial prescription.
 
 # %%
 # Configuration keys
@@ -682,3 +644,10 @@ plt.show()
 #    Check TR and scan time
 #    against generate() exactly, the effective TE to a fraction of a
 #    millisecond, and that the scan's RMS angle does not exceed the preview's.
+
+# %%
+# API reference
+# -------------
+#
+# - :class:`~pulserver.design.Evaluation`, :class:`~pulserver.design.RfLayout`, :class:`~pulserver.design.GradLayout` and :class:`~pulserver.design.GradRepetition`.
+# - :doc:`/api/design` for sequence plugin hooks and timing interfaces; :class:`~pulserver.protocol.ConfigKey` for interpreter configuration.

@@ -1,12 +1,12 @@
 # Reconstruction client messages
 
 The reconstruction client is the scanner-side program that streams each
-series to the proxy's TCP port ({doc}`../../user-guide/running`), one series
+series to the proxy's TCP port ({doc}`../user-guide/running`), one series
 per connection, as Gadgetron MRD streaming messages, and returns the images to
 the console.
 
 The proxy replaces counters, flags, encoding spaces and trajectory from the
-design ({doc}`../../explanations/raw-data`). A client sends what the scanner
+design ({doc}`../explanations/raw-data`). A client sends what the scanner
 measured, the design identifier and the recon plugin's name.
 
 ## Messages
@@ -135,8 +135,8 @@ when it ends without a `CLOSE` or a last acquisition flagged
 
 ## See also
 
-* {doc}`../../user-guide/running`: starting the proxy.
-* {doc}`../../explanations/raw-data`: MRD enrichment.
-* {doc}`../../explanations/reconstruction-session`: the messages, workers and forwarding.
-* {doc}`../../explanations/architecture`: the design store and the identifier of a design.
+* {doc}`../user-guide/running`: starting the proxy.
+* {doc}`../explanations/raw-data`: MRD enrichment.
+* {doc}`../explanations/reconstruction-session`: the messages, workers and forwarding.
+* {doc}`../explanations/architecture`: the design store and the identifier of a design.
 * {class}`~pulserver.proxy.ReconProxy`: the proxy.

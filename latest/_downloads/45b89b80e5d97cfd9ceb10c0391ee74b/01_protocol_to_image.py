@@ -3,16 +3,16 @@
 1. First scan on the virtual scanner
 ====================================
 
-You run a whole scan with two shipped plugins: ``gre2d``, a 2D gradient
-echo, and ``pics``, a compressed-sensing reconstruction. The virtual scanner
-plays the sequence on a phantom. You list the protocol, edit it, scan, and get
-the image back. The rest of the course replaces each step with your own code.
+Run an acquisition and reconstruction on a digital phantom using the shipped
+``gre2d`` sequence and ``pics`` reconstruction plugins. The same sequence
+design and reconstruction interfaces are used on a physical scanner. In
+subsequent lessons, you will implement the plugins that supply these steps.
 
 **Learning objectives**
 
-- Run the six steps of a scan.
-- See the protocol and the reply to an edit, as the operator does.
-- Know which lesson covers each step.
+- Inspect and edit a scanner protocol, distinguishing requested and achieved values.
+- Generate a design and reconstruct the simulated raw data.
+- Identify the acquisition and reconstruction steps implemented by plugins.
 
 Next: :doc:`02_three_hooks`, where you write the sequence plugin yourself.
 """
@@ -31,9 +31,10 @@ logging.disable(logging.WARNING)
 # The virtual scanner
 # -------------------
 #
-# A :class:`~pulserver.virtual.Console` stands in for the scanner. It makes a
-# scanner's calls, plays the sequence on a phantom, and reconstructs in this
-# process.
+# The :class:`~pulserver.virtual.Console` exposes the scanner workflow in
+# Python. Here we call the individual operations explicitly to learn their
+# roles. On a physical scanner these interactions are automatic; a sequence
+# or reconstruction plugin need not orchestrate them.
 #
 # The **system** is the hardware: field, gradient amplitude and slew rate, and
 # the RF, gradient, ADC and block rasters (2, 4, 2 and 4 µs on a GE scanner), the
@@ -221,7 +222,15 @@ plt.show()
 #
 # .. code-block:: text
 #
-#    On pulserver's virtual console at 3 T (40 mT/m, 150 T/m/s), list the
+#    Repeat the acquisition with weaker gradients (40 mT/m, 150 T/m/s) on
+#    the 3 T virtual scanner: list the
 #    shipped gre2d protocol, set a 64 x 64 matrix, generate the design, and
 #    scan it on the vials phantom in the body coil with the pics
 #    reconstruction. Show the localizer next to the image.
+
+# %%
+# API reference
+# -------------
+#
+# - :doc:`/api/virtual` for the virtual scanner, phantom and coils.
+# - :doc:`/api/design` and :doc:`/api/protocol` for the plugin and protocol interfaces developed in the next lessons.

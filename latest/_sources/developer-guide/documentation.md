@@ -14,7 +14,8 @@ this guide governs documentation type and register.
 | User guide | How do I accomplish this task? | Prerequisites, a reliable procedure, non-obvious choices |
 | Gallery: Course | Which workflow teaches the core? | Sequential lessons with learning objectives and a task statement; the only place addressing the reader as "you" |
 | Gallery: Tours | What does a representative workflow show? | Concise methodological prose; objective and prerequisites; no previous/next links |
-| Developer guide | How is this repository developed? | Procedure and conventions; `internals/` holds the rules, formulas and tables behind each explanation |
+| Technical reference | How is the system implemented? | Precise internal models, formats, algorithms and interfaces |
+| Developer guide | How is this repository developed? | Contribution procedures, conventions, testing and release processes |
 
 The types link to each other and do not repeat each other. A paragraph that
 answers the question of another type moves there or becomes a link. Material
@@ -118,7 +119,7 @@ links.
 
 ## Explanation
 
-An explanation teaches one concept from zero, in as much depth as the derivation needs; it is the one type that may be long. The layout follows the mri-nufft explanations. The index page is a bare toctree. A page, in order:
+An explanation teaches one concept from zero, in as much depth as the derivation needs; it is the one type that may be long. The layout follows the mri-nufft explanations. The index page introduces the section and groups its topics in reading order. A page, in order:
 
 1. **Title** naming the concept, as a textbook would: "Extended phase graphs", not "How EPG works".
 1. **TL;DR**, a `{admonition} TL;DR` with `:class: tldr`, three or four bullets stating the page's results as plain facts.
@@ -126,9 +127,10 @@ An explanation teaches one concept from zero, in as much depth as the derivation
 3. **Sections in teaching order**: the physical picture, the definitions and notation, the model with its equations, a worked example small enough to follow by hand, extensions and limits, and the package's conventions (axes, units, signs, ranges). Every heading names a concept.
 4. **Equations** in `$$` blocks, each followed by `where:` and a bullet list defining every symbol with its unit.
 5. **Figures**, one per idea, as a light and a dark pair, with a caption that states what to see.
-6. **One `note` box** with the cross-references to the API objects and **one `tip` box** with the gallery example. Nothing else links outward from the body.
+6. **Related material**: link to the relevant software documentation, API, technical reference and course material, in the text or a concise closing paragraph. Use a note or tip only when it adds information.
+7. **References** when publications are cited: author–year citations in the text and a short bibliography at the end of the page, with DOI links where available.
 
-Third person, present tense; no "you", no signpost sentences. A derivation lives on one page only: the gallery shows use, the API states the contract, the explanation states the reason. A page that grows a second concept is split. Implementation, file layouts, tolerances and test inventories go to `internals/`; the code and tests behind each explained behaviour are in `internals/test-coverage.md`, and `tests/test_docs.py` checks that every test it cites exists.
+Third person, present tense; no "you", no signpost sentences. A derivation lives on one page only: the gallery shows use, the API states the contract, the explanation states the reason. A page that grows a second concept is split. Implementation details, file layouts and tolerances go to `docs/technical-reference/`; the code and tests behind each explained behaviour are in `docs/developer-guide/test-coverage.md`, and `tests/test_docs.py` checks that every test it cites exists.
 
 ## Prose
 
@@ -178,14 +180,17 @@ limited check is not called a guarantee. A measured constant that is not
 guaranteed across releases or hardware is not printed: the page names the
 symbol and where it comes from, and the build supplies the number.
 
-## Developer documentation
+## Technical reference and developer documentation
 
-The pages under `internals/` hold the implementation design read by
-interpreter authors and maintainers: file layouts, tolerances, formats and test
-inventories. They may discuss architecture and abstractions directly, with the
-same terminology and register, and give the rationale of a current constraint.
-Abandoned alternatives and change history belong in the issue tracker, release
-notes or the repository history.
+The pages under `docs/technical-reference/` hold the implementation design
+read by interpreter authors and maintainers: file layouts, tolerances, wire
+formats and algorithms. They may discuss architecture and abstractions directly,
+with the same terminology and register, and give the rationale of a current
+constraint. The developer guide contains contribution procedures, coding and
+documentation conventions, testing, continuous integration and release processes.
+The README and documentation homepage are separate project and documentation
+entry points. Abandoned alternatives and change history belong in the issue
+tracker, release notes or the repository history.
 
 ## Editing
 

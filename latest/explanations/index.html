@@ -67,7 +67,7 @@
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="Scan pipeline and design store" href="architecture.html" />
-    <link rel="prev" title="Virtual scanner implementation" href="../developer-guide/internals/virtual-scanner.html" />
+    <link rel="prev" title="Fitting a spiral scan into the waveform memory" href="../generated/gallery/02-tours/02_waveform_memory.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="latest" />
@@ -192,7 +192,7 @@
         <ul class="nav bd-sidenav bd-sidenav__home-link">
             <li class="toctree-l1">
                 <a class="reference internal" href="../index.html">
-                    Homepage
+                    Pulserver
                 </a>
             </li>
         </ul>
@@ -201,40 +201,6 @@
 <li class="toctree-l2"><a class="reference internal" href="../user-guide/running.html">Command-line services</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../user-guide/scanner-limits.html">Scanner limits</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../user-guide/virtual-scanner.html">Running the virtual scanner</a></li>
-</ul>
-</details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../developer-guide/documentation.html">Documentation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../developer-guide/terminology.html">Terminology and conventions</a></li>
-<li class="toctree-l2 has-children"><a class="reference internal" href="../developer-guide/internals/index.html">Internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/calibration.html">Calibration, noise and coil compression</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/continuous-integration.html">Continuous integration and publishing</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/design-calls.html">Design call implementation</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/ir-cache.html">IR cache</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/layout.html">Design store and interfaces</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/protocol-wire.html">Protocol text blocks</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/reconstruction-client.html">Reconstruction client messages</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/reconstruction-proxy.html">Reconstruction proxy implementation</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/sar-ratios.html">SAR ratios against a reference pulse</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/sequence-definitions.html">Sequence definitions</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/shipped-recons.html">Shipped reconstructions</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/site-packages.html">Site packages</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/test-coverage.html">Test coverage of the explained behaviour</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/virtual-scanner.html">Virtual scanner implementation</a></li>
-</ul>
-</details></li>
-</ul>
-</details></li>
-<li class="toctree-l1 current active has-children"><a class="current reference internal" href="#">Explanations</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="architecture.html">Scan pipeline and design store</a></li>
-<li class="toctree-l2"><a class="reference internal" href="protocol.html">Protocol resolution</a></li>
-<li class="toctree-l2"><a class="reference internal" href="safety-checks.html">Safety checks</a></li>
-<li class="toctree-l2"><a class="reference internal" href="scanner-representation.html">PulSeg representation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="raw-data.html">MRD enrichment</a></li>
-<li class="toctree-l2"><a class="reference internal" href="reconstruction-session.html">Reconstruction session</a></li>
-<li class="toctree-l2"><a class="reference internal" href="reconstruction.html">Reconstruction units</a></li>
-<li class="toctree-l2"><a class="reference internal" href="calibration-context.html">Calibration context</a></li>
-<li class="toctree-l2"><a class="reference internal" href="virtual-scanner.html">Virtual scanner model</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -254,6 +220,19 @@
 <li class="toctree-l3"><a class="reference internal" href="../generated/gallery/02-tours/02_waveform_memory.html">Fitting a spiral scan into the waveform memory</a></li>
 </ul>
 </details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 current active has-children"><a class="current reference internal" href="#">Explanations</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="architecture.html">Scan pipeline and design store</a></li>
+<li class="toctree-l2"><a class="reference internal" href="protocol.html">Protocol resolution</a></li>
+<li class="toctree-l2"><a class="reference internal" href="safety-checks.html">Safety checks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="scanner-representation.html">PulSeg representation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="rf-phase-conventions.html">RF and ADC phase conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="raw-data.html">MRD enrichment</a></li>
+<li class="toctree-l2"><a class="reference internal" href="reconstruction.html">Reconstruction units</a></li>
+<li class="toctree-l2"><a class="reference internal" href="calibration-context.html">Calibration context</a></li>
+<li class="toctree-l2"><a class="reference internal" href="reconstruction-session.html">Reconstruction session</a></li>
+<li class="toctree-l2"><a class="reference internal" href="virtual-scanner.html">Virtual scanner model</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -277,6 +256,28 @@
 <li class="toctree-l3"><a class="reference internal" href="../api/proxy.html">Reconstruction proxy</a></li>
 </ul>
 </details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../technical-reference/index.html">Technical reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/layout.html">Design store and interfaces</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/protocol-wire.html">Protocol text blocks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/design-calls.html">Design call implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/sequence-definitions.html">Sequence definitions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/ir-cache.html">IR cache</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/sar-ratios.html">SAR ratios against a reference pulse</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/reconstruction-client.html">Reconstruction client messages</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/reconstruction-proxy.html">Reconstruction proxy implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/calibration.html">Calibration, noise and coil compression</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/shipped-recons.html">Shipped reconstructions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/virtual-scanner.html">Virtual scanner implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/site-packages.html">Site packages</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/documentation.html">Documentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/terminology.html">Terminology and conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/continuous-integration.html">Continuous integration and publishing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/test-coverage.html">Test coverage of the explained behaviour</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../misc/index.html">Miscellaneous</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -479,7 +480,9 @@
 <button class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
     <i class="fa-solid fa-magnifying-glass fa-lg"></i>
 </button>
-
+<button class="sidebar-toggle secondary-toggle btn btn-sm pst-navbar-icon" title="Toggle secondary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <span class="fa-solid fa-list"></span>
+</button>
 </div></div>
       
     </div>
@@ -495,6 +498,16 @@
     <div id="print-main-content">
         <div id="jb-print-toc">
             
+            <div>
+                <h2> Contents </h2>
+            </div>
+            <nav aria-label="Page">
+                <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#acquisition">Acquisition</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reconstruction">Reconstruction</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#simulation">Simulation</a></li>
+</ul>
+            </nav>
         </div>
     </div>
 </div>
@@ -506,46 +519,41 @@
                   
   <section class="tex2jax_ignore mathjax_ignore" id="explanations">
 <h1>Explanations<a class="headerlink" href="#explanations" title="Link to this heading">#</a></h1>
-<p>pulserver runs a Pulseq sequence on a clinical scanner as a product sequence runs. The console’s protocol resolves to what the design achieves, and the design is checked against the scanner’s limits and converted into what the scanner plays. The raw data it sends are completed from the stored design and reconstructed slice by slice, with calibration shared across the exam. A virtual scanner runs the same exam without hardware, with the scanner replaced by a signal model.</p>
-<div class="pst-scrollable-table-container"><table class="table">
-<thead>
-<tr class="row-odd"><th class="head"><p>Page</p></th>
-<th class="head"><p>Question it answers</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p><a class="reference internal" href="architecture.html"><span class="doc">Scan pipeline and design store</span></a></p></td>
-<td><p>Where does each stage of the exam run, and how does the reconstruction find the design?</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="protocol.html"><span class="doc">Protocol resolution</span></a></p></td>
-<td><p>What echo time does <em>Minimum</em> resolve to?</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="safety-checks.html"><span class="doc">Safety checks</span></a></p></td>
-<td><p>May the scanner play that design at a 45° prescription?</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="scanner-representation.html"><span class="doc">PulSeg representation</span></a></p></td>
-<td><p>How does the scanner play a design of thousands of blocks from a few waveforms?</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="raw-data.html"><span class="doc">MRD enrichment</span></a></p></td>
-<td><p>Which line and slice does each readout the scanner sends encode?</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="reconstruction-session.html"><span class="doc">Reconstruction session</span></a></p></td>
-<td><p>How are the exam’s series reconstructed as they arrive?</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="reconstruction.html"><span class="doc">Reconstruction units</span></a></p></td>
-<td><p>How does each slice become an image before the series ends?</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="calibration-context.html"><span class="doc">Calibration context</span></a></p></td>
-<td><p>Where do the coil maps of a slice come from?</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="virtual-scanner.html"><span class="doc">Virtual scanner model</span></a></p></td>
-<td><p>How does the exam run without a scanner?</p></td>
-</tr>
-</tbody>
-</table>
-</div>
+<p>Pulserver connects interactive protocol prescription, Pulseq sequence generation,
+scanner execution and image reconstruction. This section describes the physical
+models, data representations and computational principles underlying these
+stages.</p>
+<p>For practical examples of sequence and reconstruction development, follow the
+<a class="reference internal" href="../examples/course.html"><span class="doc">Course</span></a>. For detailed programming interfaces, consult the
+<a class="reference internal" href="../api/index.html"><span class="doc">API reference</span></a>; for implementation details and interoperability
+specifications, consult the <a class="reference internal" href="../technical-reference/index.html"><span class="doc">Technical reference</span></a>.</p>
+<section id="acquisition">
+<h2>Acquisition<a class="headerlink" href="#acquisition" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><a class="reference internal" href="architecture.html"><span class="doc">Scan pipeline and design store</span></a> — Coordination of sequence design, execution and reconstruction.</p></li>
+<li><p><a class="reference internal" href="protocol.html"><span class="doc">Protocol resolution</span></a> — Interactive parameterization and timing constraints.</p></li>
+<li><p><a class="reference internal" href="safety-checks.html"><span class="doc">Safety checks</span></a> — Hardware, physiological and acoustic constraints.</p></li>
+<li><p><a class="reference internal" href="scanner-representation.html"><span class="doc">PulSeg representation</span></a> — Representation of pulse sequences for scanner execution.</p></li>
+<li><p><a class="reference internal" href="rf-phase-conventions.html"><span class="doc">RF and ADC phase conventions</span></a> — Transmit and receive phase conventions and RF shimming.</p></li>
+</ul>
+</section>
+<section id="reconstruction">
+<h2>Reconstruction<a class="headerlink" href="#reconstruction" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><a class="reference internal" href="raw-data.html"><span class="doc">MRD enrichment</span></a> — Encoding information, trajectories and spatial conventions.</p></li>
+<li><p><a class="reference internal" href="reconstruction.html"><span class="doc">Reconstruction units</span></a> — Streaming data processing, buffering and image formation.</p></li>
+<li><p><a class="reference internal" href="calibration-context.html"><span class="doc">Calibration context</span></a> — Estimation and reuse of calibration data.</p></li>
+<li><p><a class="reference internal" href="reconstruction-session.html"><span class="doc">Reconstruction session</span></a> — Series processing and computational resource management.</p></li>
+</ul>
+</section>
+<section id="simulation">
+<h2>Simulation<a class="headerlink" href="#simulation" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><a class="reference internal" href="virtual-scanner.html"><span class="doc">Virtual scanner model</span></a> — Simulation of MR signal acquisition from the executed pulse sequence.</p></li>
+</ul>
 <div class="toctree-wrapper compound">
 </div>
+</section>
 </section>
 
 
@@ -560,12 +568,12 @@
                   
 <div class="prev-next-area">
     <a class="left-prev"
-       href="../developer-guide/internals/virtual-scanner.html"
+       href="../generated/gallery/02-tours/02_waveform_memory.html"
        title="previous page">
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">Virtual scanner implementation</p>
+        <p class="prev-next-title">Fitting a spiral scan into the waveform memory</p>
       </div>
     </a>
     <a class="right-next"
@@ -583,6 +591,25 @@
             </div>
             
             
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item"><div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> Contents
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#acquisition">Acquisition</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reconstruction">Reconstruction</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#simulation">Simulation</a></li>
+</ul>
+  </nav></div>
+
+</div></div>
               
             
           </div>

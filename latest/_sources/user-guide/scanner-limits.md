@@ -94,4 +94,4 @@ identity.
 
 * {doc}`running`: the design calls that read the limits.
 * {doc}`../explanations/safety-checks`: what each check holds a design to.
-* {doc}`../developer-guide/internals/design-calls`: the slew-rate search and the design caches.
+* {doc}`../technical-reference/design-calls`: the slew-rate search and the design caches.

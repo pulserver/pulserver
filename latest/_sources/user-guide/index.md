@@ -1,5 +1,9 @@
 # User guide
 
+This guide describes installation, configuration and operation of Pulserver.
+For sequence and reconstruction plugin development, start with the
+{doc}`../examples/course`.
+
 ```{toctree}
 :hidden:
 
@@ -7,6 +11,12 @@ running
 scanner-limits
 virtual-scanner
 ```
+
+## Choose a workflow
+
+- **Develop plugins:** the {doc}`course <../examples/course>` starts with an acquisition on the virtual scanner and introduces the programming interfaces.
+- **Run a virtual acquisition:** {doc}`virtual-scanner` describes command-line scans and the MaRGE console connected to the virtual scanner backend.
+- **Configure scanner services:** {doc}`running` describes the design and reconstruction services; {doc}`scanner-limits` describes the scanner configuration used for sequence design, verification and conversion.
 
 ## Installation
 
@@ -16,6 +26,8 @@ pip install pulserver
 
 This installs pypulseqpp, bartorch with PyTorch, blochsim, the ISMRMRD and DICOM
 libraries, brainweb-dl and websockets. Python 3.10 to 3.14.
+
+Optional dependency for the shipped EPI reconstruction:
 
 | Extra | Command | Adds |
 | --- | --- | --- |

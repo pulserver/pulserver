@@ -22,9 +22,10 @@
 4. Safety checks and PulSeg representation
 ==========================================
 
-On *Scan*, pulserver designs the whole scan, checks it against the
-scanner's limits, and converts it into what the scanner plays. Lesson 1 did
-this in one call; here you run each step.
+Pulserver checks and converts the complete sequence chain before a scan.
+Although this happens automatically on the scanner, the checks are useful
+when developing a sequence offline. This lesson shows how to verify the
+design and inspect its PulSeg representation.
 
 **Learning objectives**
 
@@ -35,7 +36,7 @@ this in one call; here you run each step.
 
 Previous: :doc:`03_evaluate`. Next: :doc:`05_fse_evaluate`.
 
-.. GENERATED FROM PYTHON SOURCE LINES 19-23
+.. GENERATED FROM PYTHON SOURCE LINES 20-24
 
 
 
@@ -44,14 +45,14 @@ Previous: :doc:`03_evaluate`. Next: :doc:`05_fse_evaluate`.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 24-28
+.. GENERATED FROM PYTHON SOURCE LINES 25-29
 
 The whole scan
 --------------
 
 ``gre2d`` at 64 x 64, as in lesson 1, written to a Pulseq file.
 
-.. GENERATED FROM PYTHON SOURCE LINES 28-52
+.. GENERATED FROM PYTHON SOURCE LINES 29-53
 
 .. code-block:: Python
 
@@ -92,7 +93,7 @@ The whole scan
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 53-67
+.. GENERATED FROM PYTHON SOURCE LINES 54-68
 
 Hardware checks
 ---------------
@@ -109,7 +110,7 @@ axes, oblique rotation included:
 The scanner sends its PNS model with its limits. An example
 rheobase-chronaxie model:
 
-.. GENERATED FROM PYTHON SOURCE LINES 67-77
+.. GENERATED FROM PYTHON SOURCE LINES 68-78
 
 .. code-block:: Python
 
@@ -136,7 +137,7 @@ rheobase-chronaxie model:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 78-84
+.. GENERATED FROM PYTHON SOURCE LINES 79-85
 
 Refused. pulserver then designs again at a lower slew rate, as done by hand
 below; a strict plugin (``strict_limits``) shows this message instead
@@ -145,7 +146,7 @@ below; a strict plugin (``strict_limits``) shows this message instead
 Gradients and slew rate stay within limits, but the slice rephaser drives
 the nerve response just above threshold.
 
-.. GENERATED FROM PYTHON SOURCE LINES 84-125
+.. GENERATED FROM PYTHON SOURCE LINES 85-126
 
 
 
@@ -159,7 +160,7 @@ the nerve response just above threshold.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 126-131
+.. GENERATED FROM PYTHON SOURCE LINES 127-132
 
 Design at a lower slew rate
 ---------------------------
@@ -167,7 +168,7 @@ Design at a lower slew rate
 Design at a lower slew rate and check against the same scanner. A scanner
 can send such a design limit (``design_max_slew``).
 
-.. GENERATED FROM PYTHON SOURCE LINES 131-164
+.. GENERATED FROM PYTHON SOURCE LINES 132-165
 
 .. code-block:: Python
 
@@ -206,18 +207,19 @@ can send such a design limit (``design_max_slew``).
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 165-173
+.. GENERATED FROM PYTHON SOURCE LINES 166-175
 
 Same TE and TR, nerve response under threshold.
 
 Segments
 --------
 
-:func:`~pulserver.ir.convert` finds the repeating TR, cuts it into
-**segments** the scanner prepares once, and lists their order. The result is
-the **cache** the scanner loads:
+:func:`~pulserver.ir.convert` identifies repeated block patterns and
+represents the sequence using reusable virtual segments and their
+instances in the execution stream. The converted sequence is stored in
+an IR cache. In this example the repetition corresponds to one TR:
 
-.. GENERATED FROM PYTHON SOURCE LINES 173-185
+.. GENERATED FROM PYTHON SOURCE LINES 175-187
 
 .. code-block:: Python
 
@@ -249,11 +251,11 @@ the **cache** the scanner loads:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 186-187
+.. GENERATED FROM PYTHON SOURCE LINES 188-189
 
 Segment 0 excites, encodes and reads out; segment 1 waits for the next TR:
 
-.. GENERATED FROM PYTHON SOURCE LINES 187-226
+.. GENERATED FROM PYTHON SOURCE LINES 189-228
 
 
 
@@ -267,12 +269,13 @@ Segment 0 excites, encodes and reads out; segment 1 waits for the next TR:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 227-239
+.. GENERATED FROM PYTHON SOURCE LINES 229-242
 
 Changes between TRs
 -------------------
 
-A segment's timing and shapes are prepared once. Each *instance* sets:
+A virtual segment describes a reusable block pattern; its instances can
+specify parameters for individual executions, including:
 
 - gradient amplitudes and rotation;
 - a replacement gradient waveform of the same timing;
@@ -282,7 +285,7 @@ A segment's timing and shapes are prepared once. Each *instance* sets:
 
 :func:`~pulserver.ir.played_blocks` walks the cache with the scanner's C library:
 
-.. GENERATED FROM PYTHON SOURCE LINES 239-259
+.. GENERATED FROM PYTHON SOURCE LINES 242-262
 
 .. code-block:: Python
 
@@ -304,7 +307,7 @@ A segment's timing and shapes are prepared once. Each *instance* sets:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 260-284
+.. GENERATED FROM PYTHON SOURCE LINES 263-287
 
 Dummy TRs play segment 0 without phase encoding or ADC. Then the phase
 encode steps through 64 lines, and the RF phase follows the 117° quadratic
@@ -316,7 +319,7 @@ Take-home
 
 - ``ir.check_limits`` tests the design on the physical axes, against the
   scanner's limits; a refusal names the limit.
-- ``ir.convert`` cuts the scan into segments the scanner prepares once.
+- ``ir.convert`` represents the scan as virtual segments and their instances.
 - Between TRs, only amplitudes, phases, offsets and acquisition change.
 
 Task statement
@@ -331,10 +334,19 @@ Task statement
    with pulserver.ir.convert, report its segments, and plot the
    phase-encoding amplitude and RF phase of every TR from pulserver.ir.played_blocks.
 
+.. GENERATED FROM PYTHON SOURCE LINES 289-295
+
+API reference
+-------------
+
+- :func:`~pulserver.ir.check_limits` and :class:`~pulserver.ir.CheckLimits` for offline verification.
+- :func:`~pulserver.ir.convert`, :func:`~pulserver.ir.segmentation` and :func:`~pulserver.ir.played_blocks` for conversion and inspection.
+- :doc:`/explanations/scanner-representation` for the underlying representation.
+
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 1.213 seconds)
+   **Total running time of the script:** (0 minutes 0.861 seconds)
 
 
 .. _sphx_glr_download_generated_gallery_01-course_04_scanner_representation.py:

@@ -1,7 +1,7 @@
 # IR cache
 
 Implementation of the scanner representation
-({doc}`../../explanations/scanner-representation`). The C headers an
+({doc}`../explanations/scanner-representation`). The C headers an
 interpreter includes are in
 [`src/c/include/pulseg/`](https://github.com/pulserver/pulserver/tree/main/src/c/include/pulseg).
 
@@ -31,7 +31,7 @@ The cache carries each readout's frequency and phase offsets, taken at the
 middle of its sampling window, and no phase modulation: the scanner
 demodulates by the offsets alone. The reconstruction proxy applies the rest
 about the window centre, from the readout's k-space and the offset the design
-was converted at ({doc}`../../explanations/raw-data`). Where the MRD header states the
+was converted at ({doc}`../explanations/raw-data`). Where the MRD header states the
 object at another position (`fov_offset_mm`), such as one a motion correction
 updates, the proxy also applies $2\pi\,\Delta\mathbf{d}\cdot\mathbf{k}(t)$
 for the difference, which needs no new cache. The reconstruction then
@@ -40,7 +40,7 @@ A chain whose stored modulation does not hold one phase per ADC sample is
 refused. The rotation of the prescription is not applied to the cache: the
 scanner plays it through its rotation matrix, composed after each block's own
 rotation. A cache is converted at one offset, so two offsets give two caches
-and two designs ({doc}`../../explanations/architecture`).
+and two designs ({doc}`../explanations/architecture`).
 
 ## Conversion passes
 
@@ -265,7 +265,7 @@ SEG, SET, ECO, PAR, LIN, ACQ.
 ## Checks
 
 The checks of {func}`~pulserver.ir.check_limits` are introduced in
-{doc}`../../explanations/safety-checks`; this section states their thresholds.
+{doc}`../explanations/safety-checks`; this section states their thresholds.
 
 ### Mechanical resonance
 
@@ -570,7 +570,7 @@ what a cache holds, whether or not the layout changes, so a cache an earlier
 build converted is refused rather than played with the values that build
 computed. A design store identifies every design, an imported chain included,
 by the versions and Python files of pypulseqpp and pulserver
-({doc}`../../explanations/architecture`), so the host converts a design again
+({doc}`../explanations/architecture`), so the host converts a design again
 under a new release instead of serving the cache it stored under the last.
 
 A cache may be tagged with a vendor code (`PULSEG_VENDOR_*`), which selects the

@@ -22,10 +22,10 @@
 3. Efficient evaluate()
 =======================
 
-In lesson 2 the operator saw no TE, TR or scan time while editing, and an
-unreachable TE passed until *Scan*. A product sequence answers every edit at
-once. That is ``evaluate()``. This lesson writes the ``evaluate()`` of the
-shipped ``gre2d``, step by step, and ends on the shipped plugin.
+The evaluation hook resolves the protocol and estimates scan time whenever
+the operator edits a parameter. It can reject a request before the full
+sequence is generated. This lesson builds an efficient evaluation of the
+2D gradient-echo sequence, then compares it with the shipped plugin.
 
 **Learning objectives**
 
@@ -729,14 +729,17 @@ dummies and every line, so the scan time grows with the packet count.
    </details>
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 586-691
+.. GENERATED FROM PYTHON SOURCE LINES 586-692
 
 Listing and validating a protocol
 ---------------------------------
 
 
-:meth:`~pulserver.design.SequencePlugin.listing` is the protocol with its
-schema, as ``list`` replies it:
+The scanner invokes these operations automatically. In a plugin test,
+:meth:`~pulserver.design.SequencePlugin.listing` and
+:meth:`~pulserver.design.SequencePlugin.validate` let you inspect the
+available parameters and the evaluated protocol without a scanner.
+The formatted listing below shows the wire representation:
 
 .. code-block:: pycon
 
@@ -831,13 +834,11 @@ protocol is invalid, with the error message as ``info``:
 ``duration`` is the scan time in seconds; ``0.0`` means unknown (``None`` in the
 reply).
 
-:meth:`~pulserver.design.SequencePlugin.design` writes the design as signed
-binary Pulseq, prescans first, starting at ``sequence.seq``, and returns the
-paths. ``generate`` then converts and stores it
-(:doc:`/explanations/architecture`).
+The normal scan workflow writes and prepares the sequence automatically.
+See :doc:`/explanations/architecture` for the design and conversion stages.
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 693-749
+.. GENERATED FROM PYTHON SOURCE LINES 694-750
 
 .. _evaluating-a-protocol:
 
@@ -896,7 +897,7 @@ by default; override it to build the sequence another way. Do not override
 ``validate`` or ``design``.
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 751-782
+.. GENERATED FROM PYTHON SOURCE LINES 752-783
 
 .. _stating-the-rf-layout:
 
@@ -930,7 +931,7 @@ For a sequence shorter than the TR, pass it: ``RfLayout.from_sequence(seq, perio
 The layout is optional; the scanner checks the stored design in any case.
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 784-822
+.. GENERATED FROM PYTHON SOURCE LINES 785-823
 
 .. _stating-the-gradient-layout:
 
@@ -971,7 +972,7 @@ it (:ref:`scanner-limits`). The layout is optional; the scanner checks the
 stored design in any case.
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 824-851
+.. GENERATED FROM PYTHON SOURCE LINES 825-855
 
 .. _exam-cache:
 
@@ -994,14 +995,17 @@ passed:
        def evaluate(self, system, protocol, exam=None):
            if exam is None:
                return Evaluation(protocol, 0.0, "no B0 map")
-           b0_map = load_exam(exam)["b0_map"]
-           return Evaluation(protocol, 0.0, f"B0 map {tuple(b0_map.shape)}")
+           b0_map = load_exam(exam).get("b0_map")
+           if b0_map is None:
+               return Evaluation(protocol, 0.0, "no B0 map")
+           return Evaluation(protocol, 0.0, f"B0 map {tuple(b0_map.data.shape)}")
 
 
-A missing key raises ``KeyError``. Values are on the grid of the series that
-measured them. A new map yields a new design.
+Exam images use the grid of the series that measured them. Use
+:meth:`~pulserver.recon.ExamImage.resample` when the required grid differs.
+Lesson :doc:`08_receive` covers the reconstruction side of this interface.
 
-.. GENERATED FROM PYTHON SOURCE LINES 855-894
+.. GENERATED FROM PYTHON SOURCE LINES 859-898
 
 Reported values and dummy repetitions
 -------------------------------------
@@ -1043,7 +1047,7 @@ within 1 % at the flip angle and TR:
    >>> dummy_count({"n_dummy": None, "flip_angle_deg": 15.0}, 5e-3) > 0
    True
 
-.. GENERATED FROM PYTHON SOURCE LINES 896-939
+.. GENERATED FROM PYTHON SOURCE LINES 900-943
 
 Prescan periods, saturation bands and slice packets
 ---------------------------------------------------
@@ -1089,7 +1093,7 @@ per_packet)`` deals the slices round-robin into packets of at most
    >>> [len(packet) for packet in pp.make_slice_packets(7, 4)]
    [4, 3]
 
-.. GENERATED FROM PYTHON SOURCE LINES 941-969
+.. GENERATED FROM PYTHON SOURCE LINES 945-973
 
 Take-home
 ---------
@@ -1120,10 +1124,19 @@ Task statement
    TR and scan time for three protocols, and time validate against design
    from 32 to 512 lines.
 
+.. GENERATED FROM PYTHON SOURCE LINES 975-981
+
+API reference
+-------------
+
+- :class:`~pulserver.design.Evaluation`, :class:`~pulserver.design.RfLayout` and :class:`~pulserver.design.GradLayout`.
+- :func:`~pulserver.design.load_exam` and :doc:`/api/design` for the remaining evaluation interfaces.
+- :doc:`/explanations/protocol` for the protocol resolution model.
+
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.433 seconds)
+   **Total running time of the script:** (0 minutes 0.308 seconds)
 
 
 .. _sphx_glr_download_generated_gallery_01-course_03_evaluate.py:

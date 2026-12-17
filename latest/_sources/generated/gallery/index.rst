@@ -46,7 +46,7 @@ Course
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="You run a whole scan with two shipped plugins: gre2d, a 2D gradient echo, and pics, a compressed-sensing reconstruction. The virtual scanner plays the sequence on a phantom. You list the protocol, edit it, scan, and get the image back. The rest of the course replaces each step with your own code.">
+    <div class="sphx-glr-thumbcontainer" tooltip="Run an acquisition and reconstruction on a digital phantom using the shipped gre2d sequence and pics reconstruction plugins. The same sequence design and reconstruction interfaces are used on a physical scanner. In subsequent lessons, you will implement the plugins that supply these steps.">
 
 .. only:: html
 
@@ -63,7 +63,7 @@ Course
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In this lesson you write the gre2d plugin of lesson 1 yourself.">
+    <div class="sphx-glr-thumbcontainer" tooltip="A sequence plugin exposes a Pulseq sequence function to the scanner through a protocol and two hooks:">
 
 .. only:: html
 
@@ -80,7 +80,7 @@ Course
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In lesson 2 the operator saw no TE, TR or scan time while editing, and an unreachable TE passed until Scan. A product sequence answers every edit at once. That is evaluate(). This lesson writes the evaluate() of the shipped gre2d, step by step, and ends on the shipped plugin.">
+    <div class="sphx-glr-thumbcontainer" tooltip="The evaluation hook resolves the protocol and estimates scan time whenever the operator edits a parameter. It can reject a request before the full sequence is generated. This lesson builds an efficient evaluation of the 2D gradient-echo sequence, then compares it with the shipped plugin.">
 
 .. only:: html
 
@@ -97,7 +97,7 @@ Course
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="On Scan, pulserver designs the whole scan, checks it against the scanner&#x27;s limits, and converts it into what the scanner plays. Lesson 1 did this in one call; here you run each step.">
+    <div class="sphx-glr-thumbcontainer" tooltip="Pulserver checks and converts the complete sequence chain before a scan. Although this happens automatically on the scanner, the checks are useful when developing a sequence offline. This lesson shows how to verify the design and inspect its PulSeg representation.">
 
 .. only:: html
 
@@ -114,7 +114,7 @@ Course
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In lesson 3 evaluate() designed one TR of a gradient echo and counted the rest. A 3D fast spin echo with a variable refocusing train, the kind of scan a product calls CUBE, SPACE or VISTA, has a TR of one whole echo train, and the train&#x27;s flip angles come from an optimization that takes seconds, too long for every edit of the protocol.">
+    <div class="sphx-glr-thumbcontainer" tooltip="In lesson 3 evaluate() designed one TR of a gradient echo and counted the rest. In a 3D fast spin echo with variable refocusing angles, a TR contains an entire echo train. Optimizing the refocusing angles takes too long to repeat for every protocol edit.">
 
 .. only:: html
 
@@ -131,7 +131,7 @@ Course
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an ISMRMRD (MRD) stream: a header, then one acquisition per readout. It knows little about your sequence, so pulserver fills in the rest from the design before your recon plugin sees a readout. You write a plugin that only shows what arrives; lesson 7 reconstructs.">
+    <div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an ISMRMRD (MRD) stream: a header followed by one acquisition per readout. Pulserver enriches this stream with information from the Pulseq sequence before it reaches your reconstruction plugin. In this lesson, you inspect the stream and learn how to group readouts into reconstruction units. Lesson 7 uses these units to reconstruct images.">
 
 .. only:: html
 
@@ -148,7 +148,7 @@ Course
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="Your plugin now returns an image: first by FFT, then by bartorch&#x27;s compressed sensing. Only recon changes between the two.">
+    <div class="sphx-glr-thumbcontainer" tooltip="In this lesson, you write a reconstruction plugin that returns an image. You start with the inverse FFT and then replace the reconstruction hook with a regularized reconstruction from undersampled k-space, using bartorch. The same plugin interface can be used for non-Cartesian data.">
 
 .. only:: html
 
@@ -165,7 +165,7 @@ Course
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="Readouts arrive one by one over the whole scan. A product reconstruction whitens, compresses and crops each one as it arrives, so recon only solves, on a much smaller buffer. In pulserver that work is the plugin&#x27;s gadgets. This lesson builds the chain for a 32-channel head coil.">
+    <div class="sphx-glr-thumbcontainer" tooltip="Noise prewhitening, coil compression and readout conditioning can operate on each acquisition before it enters the reconstruction buffer. A Pulserver reconstruction plugin specifies these operations as a chain of gadgets. This lesson reconstructs a simulated acquisition with a 32-channel head coil, then demonstrates how plugins share calibration between series of an exam.">
 
 .. only:: html
 

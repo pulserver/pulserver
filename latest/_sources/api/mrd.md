@@ -1,17 +1,14 @@
 # MRD data
 
-Acquisitions, header entries and images as a reconstruction plugin reads them,
-and the definitions and readouts a Pulseq sequence states.
+Raw-data acquisitions and header metadata read by reconstruction plugins.
 
 ```{eval-rst}
 .. currentmodule:: pulserver.mrd
 ```
 
-The acquisition and header objects are those of the `ismrmrd` package; the
-functions here read flags, counters and user parameters from them by their MRD
-names. `ReadoutTable` and `SequenceDefinitions` are read from the
-sequence files of a design and are what the reconstruction proxy enriches a
-stream from (see {doc}`../explanations/raw-data`).
+Acquisition and header objects are provided by the `ismrmrd` package. The functions below read flags, counters and user parameters by their MRD names. For the conversion of Pulseq sequence metadata to MRD, see {doc}`../explanations/raw-data`. The {doc}`recon` reference describes the reconstruction buffers and plugin contract.
+
+The Course lesson {doc}`MRD data received by the recon </generated/gallery/01-course/06_reconstruction_plugin>` illustrates the labels, headers and encoding spaces available to a plugin.
 
 ## Acquisitions
 
@@ -29,13 +26,3 @@ stream from (see {doc}`../explanations/raw-data`).
 | {obj}`~pulserver.mrd.EncodingSpace` | Buffer layout of one encoding space. |
 | {obj}`~pulserver.mrd.user_parameter` | A header user parameter by name. |
 | {obj}`~pulserver.mrd.diffusion_table` | The b-value and logical direction of each volume, as the proxy states them. |
-
-## Images
-
-| Object | Description |
-| --- | --- |
-
-## Sequence definitions and readouts
-
-| Object | Description |
-| --- | --- |

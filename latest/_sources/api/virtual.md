@@ -1,66 +1,61 @@
 # Virtual scanner
 
-Stand-ins for the scanner: the cache played on a phantom, the raw data sent as
-a reconstruction client sends them, and the cache exported as Pulseq for an
-external simulator.
+Run and test acquisitions on digital phantoms using the production sequence design, conversion and reconstruction interfaces. The signal model is described in {doc}`../explanations/virtual-scanner`.
 
 ```{eval-rst}
 .. currentmodule:: pulserver.virtual
 ```
 
-The design calls, the IR, the reconstruction proxy and the reconstruction
-plugins are the production code; what each stand-in exercises, and the signal
-model, are described in {doc}`../explanations/virtual-scanner`. Positions are
-in metres and k-space locations in 1/m, along the physical axes: the logical
-axes turned by the prescription's rotation, the identity unless one is given.
-Chemical shifts are in ppm from water, and frequencies in Hz from the
-scanner's centre frequency.
+Start with {doc}`First scan on the virtual scanner </generated/gallery/01-course/01_protocol_to_image>`. For operation from the command line and a browser console, see {doc}`../user-guide/virtual-scanner`.
 
-## Fourier engine
-
-Classes of tissue simulated by blochsim's extended phase graphs over the event
-stream each excitation plays, their signals spanned by a temporal basis, and
-the images of the terms encoded along the trajectory by bartorch's NUFFT.
+## Console
 
 | Object | Description |
 | --- | --- |
-| {obj}`~pulserver.virtual.simulate` | Every readout the cache beside a sequence file acquires of a phantom's tissue, demodulated as the playout demodulates. |
-| {obj}`~pulserver.virtual.RigidMotion` | A subject's rigid pose against scan time: a rotation about a centre and a translation from a start, the first imaging excitation where asked, applied to each readout at its echo, inside receive coils that stay in place. |
-| {obj}`~pulserver.virtual.Girf` | A gradient impulse response per physical axis, through which the played gradients' moment is filtered. |
-| {obj}`~pulserver.virtual.ReceiveNoise` | Complex Gaussian receive noise, correlated between channels, added to every readout; drawn from the array's sensitivities over the tissue plus each loop's own coil noise. |
-| {obj}`~pulserver.virtual.PhysiologicalField` | Respiratory and cardiac field offset common to the object, a sum of sinusoids of time, taken at each readout's excitation. |
-
-## Scan clock and sound
-
-| Object | Description |
-| --- | --- |
-| {obj}`~pulserver.virtual.Scan` | The cache beside a sequence file acquired of a phantom's tissue by the Fourier engine against a scan clock, in spans carrying their readouts and the sound of their gradients. |
-
-## External simulators
-
-| Object | Description |
-| --- | --- |
+| {obj}`~pulserver.virtual.Console` | Virtual scanner console for protocol editing, exam setup, acquisition and reconstruction. |
 
 ## Phantom
 
 | Object | Description |
 | --- | --- |
-| {obj}`~pulserver.virtual.Phantom` | Ellipses whose signals add, received by one coil or several of analytic sensitivity, placed in the physical frame by a rotation and a position; sampled as tissue for the Fourier engine. |
-| {obj}`~pulserver.virtual.BrainWeb` | BrainWeb's normal brain, downloaded on first use, placed head first and supine with its tissues' T1, T2 and proton density, in the field its susceptibility adds to B0; sampled as tissue for the Fourier engine. |
-| {obj}`~pulserver.virtual.Ellipse` | An ellipse of uniform magnetization in a plane of constant z, of one chemical shift and one pair of relaxation times. |
+| {obj}`~pulserver.virtual.Phantom` | Digital phantom composed of ellipses, with receive sensitivities and a spatial pose. |
+| {obj}`~pulserver.virtual.BrainWeb` | BrainWeb anatomical phantom with tissue relaxation and proton-density maps and susceptibility-induced off-resonance. |
+| {obj}`~pulserver.virtual.Ellipse` | Elliptical tissue region with uniform MR properties. |
 | {obj}`~pulserver.virtual.localizer` | The axial, coronal and sagittal images of a phantom's proton density through a point, as DICOM, drawn from its ground truth with no sequence played. |
 
 ## Coils
 
 | Object | Description |
 | --- | --- |
-| {obj}`~pulserver.virtual.Coil` | The RF coils of an exam, fixed in the physical frame: the transmit and receive sensitivities of BART's coil models, sampled by bartorch, or of each coil's field maps, the default shim a single-channel pulse plays through, and the VOP limits of mapped transmit coils. |
+| {obj}`~pulserver.virtual.Coil` | Transmit and receive coil models or field maps, including the default transmit shim and VOP data where supplied. |
 | {obj}`~pulserver.virtual.COILS` | The virtual scanner's coils by name, `transmit/receive`: the body coil both ways, the body coil with a 48-channel receive head array, and an 8-channel parallel-transmit head coil with a 32-channel receive head array. |
+
+## Fourier engine
+
+Positions are expressed in metres and k-space locations in 1/m, along the physical scanner axes. Chemical shifts are in ppm from water, and frequencies in Hz from the scanner's centre frequency.
+
+| Object | Description |
+| --- | --- |
+| {obj}`~pulserver.virtual.simulate` | Simulate the raw data of a prepared sequence on a digital phantom. |
+
+## Scan clock and sound
+
+| Object | Description |
+| --- | --- |
+| {obj}`~pulserver.virtual.Scan` | Simulate a virtual acquisition with a scan clock and optional gradient sound. |
 
 ## Reconstruction client
 
 | Object | Description |
 | --- | --- |
-| {obj}`~pulserver.virtual.send_series` | Send one series to a reconstruction proxy as the scanner's client sends it, each readout as it is acquired; return what comes back. |
-| {obj}`~pulserver.virtual.write_series` | Write one series to an ISMRMRD file as `send_series` sends it. |
-| {obj}`~pulserver.virtual.Console` | A scanner console's calls answered in process: the design calls on the interpreter's text blocks, an exam's coil and localizer, and a scan of a stored design whose clock and DICOM images stream back, reconstructed by a proxy or in process; `pulserver console` serves them over a WebSocket. |
+| {obj}`~pulserver.virtual.write_series` | Write a simulated series in MRD format. |
+| {obj}`~pulserver.virtual.send_series` | Stream a simulated series to the reconstruction proxy and receive its output. |
+
+## Physical effects
+
+| Object | Description |
+| --- | --- |
+| {obj}`~pulserver.virtual.RigidMotion` | Rigid-body motion of the subject during a virtual acquisition. |
+| {obj}`~pulserver.virtual.Girf` | Gradient impulse response function on each physical axis. |
+| {obj}`~pulserver.virtual.ReceiveNoise` | Correlated complex Gaussian noise in the receiver channels. |
+| {obj}`~pulserver.virtual.PhysiologicalField` | Time-varying off-resonance from physiological field fluctuations. |

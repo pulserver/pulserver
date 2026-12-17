@@ -298,7 +298,7 @@ Take-home
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.390 seconds)
+   **Total running time of the script:** (0 minutes 0.302 seconds)
 
 
 .. _sphx_glr_download_generated_gallery_02-tours_02_waveform_memory.py:

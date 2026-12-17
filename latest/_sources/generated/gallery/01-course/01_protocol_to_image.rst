@@ -22,16 +22,16 @@
 1. First scan on the virtual scanner
 ====================================
 
-You run a whole scan with two shipped plugins: ``gre2d``, a 2D gradient
-echo, and ``pics``, a compressed-sensing reconstruction. The virtual scanner
-plays the sequence on a phantom. You list the protocol, edit it, scan, and get
-the image back. The rest of the course replaces each step with your own code.
+Run an acquisition and reconstruction on a digital phantom using the shipped
+``gre2d`` sequence and ``pics`` reconstruction plugins. The same sequence
+design and reconstruction interfaces are used on a physical scanner. In
+subsequent lessons, you will implement the plugins that supply these steps.
 
 **Learning objectives**
 
-- Run the six steps of a scan.
-- See the protocol and the reply to an edit, as the operator does.
-- Know which lesson covers each step.
+- Inspect and edit a scanner protocol, distinguishing requested and achieved values.
+- Generate a design and reconstruct the simulated raw data.
+- Identify the acquisition and reconstruction steps implemented by plugins.
 
 Next: :doc:`02_three_hooks`, where you write the sequence plugin yourself.
 
@@ -44,14 +44,15 @@ Next: :doc:`02_three_hooks`, where you write the sequence plugin yourself.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 31-43
+.. GENERATED FROM PYTHON SOURCE LINES 31-44
 
 The virtual scanner
 -------------------
 
-A :class:`~pulserver.virtual.Console` stands in for the scanner. It makes a
-scanner's calls, plays the sequence on a phantom, and reconstructs in this
-process.
+The :class:`~pulserver.virtual.Console` exposes the scanner workflow in
+Python. Here we call the individual operations explicitly to learn their
+roles. On a physical scanner these interactions are automatic; a sequence
+or reconstruction plugin need not orchestrate them.
 
 The **system** is the hardware: field, gradient amplitude and slew rate, and
 the RF, gradient, ADC and block rasters (2, 4, 2 and 4 µs on a GE scanner), the
@@ -59,7 +60,7 @@ arguments of :class:`pypulseqpp.Opts` as the scanner sends them
 (:doc:`/user-guide/scanner-limits`). The **store** is the folder for finished
 designs.
 
-.. GENERATED FROM PYTHON SOURCE LINES 43-65
+.. GENERATED FROM PYTHON SOURCE LINES 44-66
 
 .. code-block:: Python
 
@@ -92,7 +93,7 @@ designs.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 66-71
+.. GENERATED FROM PYTHON SOURCE LINES 67-72
 
 1. Protocol
 -----------
@@ -100,7 +101,7 @@ designs.
 Opening a sequence, the scanner asks which parameters to show. The reply
 has one line per parameter: type, value, range and unit.
 
-.. GENERATED FROM PYTHON SOURCE LINES 71-77
+.. GENERATED FROM PYTHON SOURCE LINES 72-78
 
 .. code-block:: Python
 
@@ -135,7 +136,7 @@ has one line per parameter: type, value, range and unit.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 78-83
+.. GENERATED FROM PYTHON SOURCE LINES 79-84
 
 2. Editing a value
 ------------------
@@ -143,7 +144,7 @@ has one line per parameter: type, value, range and unit.
 The operator sets a 64 x 64 matrix. The reply gives validity, scan time and
 every value the sequence changed: here the receiver bandwidth.
 
-.. GENERATED FROM PYTHON SOURCE LINES 83-96
+.. GENERATED FROM PYTHON SOURCE LINES 84-97
 
 .. code-block:: Python
 
@@ -173,7 +174,7 @@ every value the sequence changed: here the receiver bandwidth.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 97-102
+.. GENERATED FROM PYTHON SOURCE LINES 98-103
 
 3. Sequence design
 ------------------
@@ -181,7 +182,7 @@ every value the sequence changed: here the receiver bandwidth.
 The operator presses *Scan*. pulserver designs the sequence, checks it,
 converts it into the cache the scanner plays, and stores both.
 
-.. GENERATED FROM PYTHON SOURCE LINES 102-107
+.. GENERATED FROM PYTHON SOURCE LINES 103-108
 
 .. code-block:: Python
 
@@ -198,14 +199,14 @@ converts it into the cache the scanner plays, and stores both.
 
  .. code-block:: none
 
-    GENERATED a21e1f009437ba4312
+    GENERATED 82ff19f67691ee7d3e
 
     ['manifest.json', 'resolved.protocol', 'sequence.pseg', 'sequence.seq', 'sequence_main.seq']
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 108-116
+.. GENERATED FROM PYTHON SOURCE LINES 109-117
 
 4 to 6. Scan and reconstruction
 -------------------------------
@@ -216,7 +217,7 @@ coil. It returns a localizer.
 The scan plays the design, pulserver labels the raw data, and ``pics``
 reconstructs it. Images return as DICOM.
 
-.. GENERATED FROM PYTHON SOURCE LINES 116-163
+.. GENERATED FROM PYTHON SOURCE LINES 117-164
 
 .. code-block:: Python
 
@@ -263,7 +264,7 @@ reconstructs it. Images return as DICOM.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 164-171
+.. GENERATED FROM PYTHON SOURCE LINES 165-172
 
 Your image is reconstructed from simulated raw data at 64 x 64, over the
 protocol's 220 mm field of view; the localizer covers a wider one.
@@ -273,7 +274,7 @@ Summary
 
 The course opens each step in order:
 
-.. GENERATED FROM PYTHON SOURCE LINES 171-214
+.. GENERATED FROM PYTHON SOURCE LINES 172-215
 
 
 
@@ -287,7 +288,7 @@ The course opens each step in order:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 215-228
+.. GENERATED FROM PYTHON SOURCE LINES 216-230
 
 - Lessons 2 and 3: your own sequence plugin (steps 1 and 2).
 - Lesson 4: the design and what the scanner plays (steps 3 and 4).
@@ -298,15 +299,24 @@ Task statement
 
 .. code-block:: text
 
-   On pulserver's virtual console at 3 T (40 mT/m, 150 T/m/s), list the
+   Repeat the acquisition with weaker gradients (40 mT/m, 150 T/m/s) on
+   the 3 T virtual scanner: list the
    shipped gre2d protocol, set a 64 x 64 matrix, generate the design, and
    scan it on the vials phantom in the body coil with the pics
    reconstruction. Show the localizer next to the image.
 
+.. GENERATED FROM PYTHON SOURCE LINES 232-237
+
+API reference
+-------------
+
+- :doc:`/api/virtual` for the virtual scanner, phantom and coils.
+- :doc:`/api/design` and :doc:`/api/protocol` for the plugin and protocol interfaces developed in the next lessons.
+
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.601 seconds)
+   **Total running time of the script:** (0 minutes 0.470 seconds)
 
 
 .. _sphx_glr_download_generated_gallery_01-course_01_protocol_to_image.py:

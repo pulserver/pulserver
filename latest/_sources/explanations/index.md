@@ -1,18 +1,33 @@
 # Explanations
 
-pulserver runs a Pulseq sequence on a clinical scanner as a product sequence runs. The console's protocol resolves to what the design achieves, and the design is checked against the scanner's limits and converted into what the scanner plays. The raw data it sends are completed from the stored design and reconstructed slice by slice, with calibration shared across the exam. A virtual scanner runs the same exam without hardware, with the scanner replaced by a signal model.
+Pulserver connects interactive protocol prescription, Pulseq sequence generation,
+scanner execution and image reconstruction. This section describes the physical
+models, data representations and computational principles underlying these
+stages.
 
-| Page | Question it answers |
-| --- | --- |
-| {doc}`architecture` | Where does each stage of the exam run, and how does the reconstruction find the design? |
-| {doc}`protocol` | What echo time does *Minimum* resolve to? |
-| {doc}`safety-checks` | May the scanner play that design at a 45° prescription? |
-| {doc}`scanner-representation` | How does the scanner play a design of thousands of blocks from a few waveforms? |
-| {doc}`raw-data` | Which line and slice does each readout the scanner sends encode? |
-| {doc}`reconstruction-session` | How are the exam's series reconstructed as they arrive? |
-| {doc}`reconstruction` | How does each slice become an image before the series ends? |
-| {doc}`calibration-context` | Where do the coil maps of a slice come from? |
-| {doc}`virtual-scanner` | How does the exam run without a scanner? |
+For practical examples of sequence and reconstruction development, follow the
+{doc}`../examples/course`. For detailed programming interfaces, consult the
+{doc}`../api/index`; for implementation details and interoperability
+specifications, consult the {doc}`../technical-reference/index`.
+
+## Acquisition
+
+- {doc}`architecture` — Coordination of sequence design, execution and reconstruction.
+- {doc}`protocol` — Interactive parameterization and timing constraints.
+- {doc}`safety-checks` — Hardware, physiological and acoustic constraints.
+- {doc}`scanner-representation` — Representation of pulse sequences for scanner execution.
+- {doc}`rf-phase-conventions` — Transmit and receive phase conventions and RF shimming.
+
+## Reconstruction
+
+- {doc}`raw-data` — Encoding information, trajectories and spatial conventions.
+- {doc}`reconstruction` — Streaming data processing, buffering and image formation.
+- {doc}`calibration-context` — Estimation and reuse of calibration data.
+- {doc}`reconstruction-session` — Series processing and computational resource management.
+
+## Simulation
+
+- {doc}`virtual-scanner` — Simulation of MR signal acquisition from the executed pulse sequence.
 
 ```{toctree}
 :hidden:
@@ -21,9 +36,10 @@ architecture
 protocol
 safety-checks
 scanner-representation
+rf-phase-conventions
 raw-data
-reconstruction-session
 reconstruction
 calibration-context
+reconstruction-session
 virtual-scanner
 ```

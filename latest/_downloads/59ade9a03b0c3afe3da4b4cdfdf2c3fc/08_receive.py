@@ -3,17 +3,18 @@
 8. Per-readout processing with gadgets
 ======================================
 
-Readouts arrive one by one over the whole scan. A product reconstruction
-whitens, compresses and crops each one as it arrives, so ``recon`` only
-solves, on a much smaller buffer. In pulserver that work is the plugin's
-**gadgets**. This lesson builds the chain for a 32-channel head coil.
+Noise prewhitening, coil compression and readout conditioning can operate on
+each acquisition before it enters the reconstruction buffer. A Pulserver
+reconstruction plugin specifies these operations as a chain of *gadgets*.
+This lesson reconstructs a simulated acquisition with a 32-channel head coil,
+then demonstrates how plugins share calibration between series of an exam.
 
 **Learning objectives**
 
-- Prewhiten every readout with the shipped noise prescan.
-- Compress 32 channels to 6 as readouts arrive, as the shipped ``pics`` does.
-- Write a gadget and see what each stage hands on.
-- Keep ``recon`` to the solve.
+- Prewhiten readouts using noise measurements acquired in a prescan.
+- Reduce 32 receiver channels to 6 virtual channels before buffering.
+- Write a gadget and inspect the data passed between stages.
+- Reuse coil sensitivity maps estimated in a calibration series.
 
 Previous: :doc:`07_recon_plugin`. Last lesson; the
 :doc:`tours </examples/tours>` follow.
@@ -76,9 +77,9 @@ virtual.write_series(series, scan, design, readouts)
 # Simulated series
 # ----------------
 #
-# The shipped ``gre2d`` of lesson 3 at 64 lines, in a 32-channel head array
-# with correlated noise. The stream holds the readouts of the noise prescan,
-# then 64 lines, each 32 channels of 256 samples.
+# We use the ``gre2d`` sequence from lesson 3 with 64
+# phase-encoding lines and simulate a 32-channel head array with correlated
+# noise. The noise prescan precedes the imaging readouts.
 import ismrmrd
 
 dataset = ismrmrd.Dataset(str(series), "dataset", create_if_needed=False)
@@ -105,13 +106,16 @@ dataset.close()
 # 4. :class:`~pulserver.recon.RemoveReadoutOversampling` crops to 128
 #    samples.
 #
-# Whitening first, so compression ranks channels against white noise.
+# Whitening precedes compression so the compression basis is estimated in the
+# prewhitened channel space.
 #
 # A custom gadget
 # ---------------
 #
-# A gadget's ``__call__(acquisition, data)`` returns the samples to hand on,
-# or ``None``. This one only records the shape passing through:
+# Implement the :class:`~pulserver.recon.Gadget` hook
+# ``__call__(acquisition, data)`` to transform the samples or return ``None``
+# to consume a readout. The following gadget records the shape of the data
+# without modifying it:
 from pulserver import recon
 from pulserver.mrd import AcquisitionFlag
 
@@ -132,8 +136,9 @@ class Watch(recon.Gadget):
 # The recon plugin
 # ----------------
 #
-# ``recon`` estimates coil maps (``bartorch.apps.nlinv_maps``) on the 6
-# virtual channels and solves with ``pics``, with the settings of lesson 7.
+# The plugin estimates coil sensitivity maps and reconstructs the image using
+# the bartorch routines introduced in :doc:`07_recon_plugin`. Each of its
+# reconstruction units now has 6 virtual channels.
 import time
 
 import torch
@@ -243,12 +248,12 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# Left: noise correlation between neighbouring loops. Middle: after
-# :math:`W`, the identity. Right: the image.
+# Left: noise correlations between receiver channels. Middle: after applying
+# :math:`W`. Right: the reconstructed image.
 #
-# ``recon`` receives an eighth of the raw data, filled during the scan. On a
-# long scan or a time series, that decides whether the reconstruction keeps
-# up.
+# Each imaging readout entering the reconstruction buffer has 6 channels
+# and 128 samples instead of 32 and 256. The noise readouts have already
+# been consumed. This reduces the size of the active buffers.
 #
 # Exercise
 # --------
@@ -272,6 +277,7 @@ plt.show()
 # .. code-block:: pycon
 #
 #    >>> import ismrmrd
+#    >>> import numpy as np
 #    >>> from pulserver import recon
 #    >>> acquisition = ismrmrd.Acquisition()
 #    >>> acquisition.resize(5, 2)
@@ -284,135 +290,146 @@ plt.show()
 #
 
 # %%
-# Coil sensitivities, noise and compression
-# -----------------------------------------
+# Calibration within a series
+# ---------------------------
 #
+# In the example above, we estimated coil sensitivity maps directly from
+# the imaging data. A series may instead contain dedicated calibration
+# readouts. :func:`~pulserver.recon.coil_maps` estimates maps from these
+# readouts and keeps them for later reconstruction units of the series. The
+# estimation routine is supplied by the plugin.
 #
-# :func:`~pulserver.recon.coil_maps` returns a unit's coil sensitivities, a
-# complex torch tensor ``(coils, [z,] y, x)`` on the host, estimated from
-# ``data.ref`` by the function passed, or taken from the stream or the exam
-# (:doc:`/developer-guide/internals/calibration`).
-# :class:`~pulserver.recon.Prewhiten` is a gadget,
-# :class:`~pulserver.recon.CoilCompression` a step called from ``recon``, and
-# :class:`~pulserver.recon.CompressChannels` a gadget that compresses readouts
-# on arrival. All compute with bartorch.
-#
-# .. code-block:: python
-#
-#    # recon/gre.py
-#    import torch
-#
-#    from bartorch import apps, priors
-#    from pulserver import mrd, recon
-#
-#
-#    class Pics(recon.ReconPlugin):
-#        def __init__(self):
-#            super().__init__(
-#                gadgets=[
-#                    recon.Prewhiten(),
-#                    recon.ZeroFillAsymmetricEcho(),
-#                    recon.RemoveReadoutOversampling(),
-#                ],
-#                triggers={"imaging": mrd.AcquisitionFlag.LAST_IN_SLICE},
-#            )
-#            self.compression = recon.CoilCompression(6)
-#
-#        def recon(self, context, branch, data):
-#            data = self.compression(context, data)
-#            maps = recon.coil_maps(context, data, estimate=apps.nlinv_maps)
-#            if data.data is None:  # a unit of calibration readouts only
-#                return None
-#            kspace = torch.from_numpy(data.data.kspace)
-#            image = apps.pics(kspace, maps, regularizers=priors.Wavelet((-1, -2), 0.005))
-#            return recon.ReconResult(image.abs().numpy())
-#
-#
-#    PLUGIN = Pics()
-#
-#
-# ``Prewhiten`` whitens every readout with the stream's noise readouts, or the
-# exam's noise covariance. Without either it passes readouts unchanged and warns
-# once; ``Prewhiten(required=True)`` raises.
-#
-# ``CoilCompression(n)`` keeps ``n`` virtual channels, with one basis per slice
-# location from its first unit's calibration (or imaging) k-space;
-# ``by_slice=False`` keeps one basis per stream. Compress before requesting maps.
-#
-# ``CompressChannels(n)`` goes after ``Prewhiten`` and before ``ZeroFillAsymmetricEcho``. Its
-# basis comes from:
-#
-# - the leading calibration readouts of the first contrast, held until the first
-#   imaging readout;
-# - otherwise, for Cartesian scans, the readouts up to the k-space centre line;
-# - otherwise, with ``leading=m``, the first ``m`` readouts. Without it a
-#   non-Cartesian scan passes unchanged, for a ``CoilCompression`` step.
-#
-# Navigator and phase-reference readouts are projected with their neighbours.
-# ``batch=b`` projects up to ``b`` readouts at once on ``context.device``.
-#
-
-# %%
-# Per-series memoization
-# ----------------------
-#
-#
-# :meth:`~pulserver.recon.ReconContext.memoized` computes a value once per
-# stream and key, such as a slice's coil maps, a density compensation or an
-# encoding's largest eigenvalue. The key names what the value depends on:
+# Channel compression can also be performed on completed reconstruction
+# units rather than on individual readouts, using
+# :class:`~pulserver.recon.CoilCompression`. If we choose this approach,
+# we remove ``CompressChannels`` from the gadget chain and compress the
+# unit before requesting maps:
 #
 # .. code-block:: python
 #
+#    # In the plugin's __init__:
+#    self.compression = recon.CoilCompression(6)
+#
+#    # Reconstruction hook:
 #    def recon(self, context, branch, data):
-#        location = (data.counters.get("slice", 0), data.counters.get("set", 0))
-#        maps = context.memoized(
-#            ("maps", *location), lambda: estimate(data), what="coil maps"
-#        )
+#        data = self.compression(context, data)
+#        maps = recon.coil_maps(context, data, estimate=apps.nlinv_maps)
+#        if data.data is None:
+#            return None  # calibration-only unit
+#        kspace = torch.from_numpy(data.data.kspace)
+#        image = apps.pics(kspace, maps, regularizers=priors.Wavelet((-1, -2), 0.005))
+#        return recon.ReconResult(image.abs().numpy())
 #
+# For other computations that can be shared by reconstruction units, such as
+# density compensation or the spectral norm of an encoding operator, use
+# :meth:`~pulserver.recon.ReconContext.memoized`. Its key must identify all
+# the inputs the cached value depends on. For instance, if geometry and
+# encoding are fixed within a series, a slice-specific computation can use
+# its slice counter as part of the key.
 #
-# ``what`` logs the computation once at ``INFO`` with its time.
-#
-# ``apps.pics`` computes where the maps are. An encoding built with
-# ``device=context.device``, such as ``bartorch.linop.CartesianSense``, runs on the
-# GPU with the data kept on the host.
-#
-# A calibration unit (``data.data`` is ``None``) stores maps for its slice. A
-# calibration series leaves maps to the exam through
-# ``context.coil_sensitivities``; a noise series leaves its whitening with
-# :meth:`~pulserver.recon.Prewhiten.publish`:
-#
-# .. code-block:: python
-#
-#    class Calibration(recon.ReconPlugin):
-#        def recon(self, context, branch, data):
-#            recon.coil_maps(context, data, estimate=apps.nlinv_maps)
-#            context.coil_sensitivities = context.coil_maps[data.counters["slice"]]
-#
-#
-#    class Noise(recon.ReconPlugin):
-#        def __init__(self):
-#            super().__init__(gadgets=[recon.Prewhiten()])
-#
-#        def recon(self, context, branch, data):
-#            return None
-#
-#        def finish(self, context):
-#            self.gadget(recon.Prewhiten).publish()
-#
-#
-# A later series receives the exam's maps where they apply; otherwise
-# :class:`~pulserver.recon.MissingCalibration` names each source and why it
-# failed, and the client shows it. ``required=False`` returns ``None``.
+# Use ``context.device`` when allocating tensors or constructing
+# device-aware reconstruction operators for the GPU assigned to the series.
 
 # %%
-# Exam images, encoding spaces and labels
-# ---------------------------------------
+# Calibration across series
+# -------------------------
 #
-# A calibration series stores an image under the exam as an
-# :class:`~pulserver.recon.ExamImage` (a B1 map, say) with the geometry it was
-# measured on. A later series reads it resampled onto its own grid with
-# ``context.b1_map.resample_to_unit(context, data)``, from the two geometries
-# alone and without registration.
+# A calibration series can publish its results to the exam cache, so that
+# subsequent series can reuse them. In contrast with ``context.coil_maps``
+# and ``context.memoized``, this cache is not limited to one series.
+#
+# Consider two series with compatible acquisition geometry and receiver
+# channels. The first contains calibration readouts; the second contains
+# imaging readouts only. We first prepare two synthetic reconstruction
+# units on the same small Cartesian grid.
+
+# sphinx_gallery_start_ignore
+from types import SimpleNamespace as NS
+
+from pulserver import mrd
+
+xyz = lambda x, y, z: NS(x=x, y=y, z=z)  # noqa: E731
+space = NS(matrixSize=xyz(8, 4, 1), fieldOfView_mm=xyz(200.0, 100.0, 5.0))
+header = NS(
+    encoding=[NS(encodedSpace=space, reconSpace=space)],
+    acquisitionSystemInformation=NS(receiverChannels=2),
+)
+bucket = mrd.AcquisitionBucket.from_arrays(
+    np.ones((4, 2, 8), dtype=np.complex64),
+    labels={"kspace_encode_step_1": np.arange(4)},
+)
+buffer = recon.ReconBuffer(mrd.EncodingSpace.all_from_header(header)[0])
+for acquisition in bucket.acquisitions:
+    buffer.add(acquisition)
+calibration_unit = recon.ReconData("imaging", ref=buffer)
+imaging_unit = recon.ReconData("imaging", data=buffer)
+# sphinx_gallery_end_ignore
+
+
+# %%
+# The calibration plugin estimates a unit's maps and publishes the complete
+# sensitivity-map object, including its geometry and receiver-channel
+# metadata. To focus on data sharing rather than map estimation, we use
+# synthetic unit-valued maps here; a real plugin would use an estimator
+# such as ``bartorch.apps.nlinv_maps``.
+class Calibrate(recon.ReconPlugin):
+    def recon(self, context, branch, data):  # noqa: ARG002
+        recon.coil_maps(context, data, estimate=torch.ones_like)
+        location = data.counters.get("slice", 0)
+        context.coil_sensitivities = context.coil_maps[location]
+
+
+class ReuseMaps(recon.ReconPlugin):
+    def recon(self, context, branch, data):  # noqa: ARG002
+        # This series has no calibration readouts of its own.
+        maps = recon.coil_maps(context, data, estimate=None)
+        print(f"Reused maps: {tuple(maps.shape)}")
+        torch.testing.assert_close(maps, maps.new_ones((2, 4, 8)))
+        # A real plugin would use the maps in its image reconstruction.
+        return None
+
+
+# %%
+# The scanner runtime supplies the appropriate context to each plugin hook.
+# We can reproduce the exchange offline by creating separate contexts with
+# the same exam cache. Notice that the second series requests the maps
+# without providing an estimator.
+exam = recon.ExamCache("calibration-demo", work / "exam-cache")
+first_context = recon.ReconContext(header=header, exam=exam)
+Calibrate().recon(first_context, "imaging", calibration_unit)
+
+later_context = recon.ReconContext(header=header, exam=exam)
+ReuseMaps().recon(later_context, "imaging", imaging_unit)
+exam.close()
+
+# %%
+# Reuse is not based on the slice number alone: the receiver-channel
+# configuration, prewhitening, frame of reference and table position must
+# agree. Pulserver can reslice maps onto a new prescribed grid when their
+# geometry is known and the calibration volume covers the target grid.
+# It can also project uncompressed maps onto the active channel compression
+# basis. If no compatible maps are available,
+# :class:`~pulserver.recon.MissingCalibration` describes why each source
+# failed (``required=False`` returns ``None`` instead).
+#
+# Similarly, a noise-only series can publish its whitening information
+# by calling ``self.gadget(recon.Prewhiten).publish()`` from its
+# ``finish(context)`` hook. A subsequent series using
+# :class:`~pulserver.recon.Prewhiten` can then share the noise covariance.
+# With ``required=True``, the gadget raises if no noise information is
+# available rather than passing unwhitened data.
+#
+# Other calibration images, such as B0 or B1 maps, can be stored as
+# :class:`~pulserver.recon.ExamImage` objects. For example, a later series
+# can use ``context.b1_map.resample_to_unit(context, data)`` to resample a
+# published B1 map using the recorded geometries.
+#
+# See :doc:`/technical-reference/calibration` for the rules governing
+# calibration reuse, map resampling and compatibility.
+
+# %%
+# Encoding spaces and labels
+# --------------------------
 #
 # :class:`~pulserver.mrd.EncodingSpace` describes the buffer layout of one
 # encoding space of the MRD header, and
@@ -433,10 +450,24 @@ plt.show()
 # Take-home
 # ---------
 #
-# - Per-readout work goes in gadgets; ``recon`` keeps maps and the solve.
-# - Prewhitening needs the noise prescan.
-# - Compress right after whitening, so everything downstream has 6 channels.
-# - A gadget hands on samples or drops a readout.
+# - Gadgets operate before buffering, reducing the data that the reconstruction
+#   hook must handle.
+# - Prewhitening requires a noise measurement from the series or the exam.
+# - Compress before estimating coil sensitivity maps, so the maps and data
+#   occupy the same channel space.
+# - Keep per-series computations on the context; share calibration between
+#   series in the exam cache.
+#
+# API reference
+# -------------
+#
+# - :class:`~pulserver.recon.Gadget` and :class:`~pulserver.recon.ReconPlugin`
+# - :class:`~pulserver.recon.Prewhiten`, :class:`~pulserver.recon.CompressChannels`,
+#   :class:`~pulserver.recon.ZeroFillAsymmetricEcho` and
+#   :class:`~pulserver.recon.RemoveReadoutOversampling`
+# - :func:`~pulserver.recon.coil_maps`, :class:`~pulserver.recon.CoilCompression`
+#   and :class:`~pulserver.recon.ReconContext`
+# - :class:`~pulserver.recon.ExamImage` and :class:`~pulserver.recon.ExamCache`
 #
 # Task statement
 # --------------

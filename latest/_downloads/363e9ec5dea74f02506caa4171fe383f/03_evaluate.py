@@ -3,10 +3,10 @@
 3. Efficient evaluate()
 =======================
 
-In lesson 2 the operator saw no TE, TR or scan time while editing, and an
-unreachable TE passed until *Scan*. A product sequence answers every edit at
-once. That is ``evaluate()``. This lesson writes the ``evaluate()`` of the
-shipped ``gre2d``, step by step, and ends on the shipped plugin.
+The evaluation hook resolves the protocol and estimates scan time whenever
+the operator edits a parameter. It can reject a request before the full
+sequence is generated. This lesson builds an efficient evaluation of the
+2D gradient-echo sequence, then compares it with the shipped plugin.
 
 **Learning objectives**
 
@@ -587,8 +587,11 @@ plt.show()
 # ---------------------------------
 #
 #
-# :meth:`~pulserver.design.SequencePlugin.listing` is the protocol with its
-# schema, as ``list`` replies it:
+# The scanner invokes these operations automatically. In a plugin test,
+# :meth:`~pulserver.design.SequencePlugin.listing` and
+# :meth:`~pulserver.design.SequencePlugin.validate` let you inspect the
+# available parameters and the evaluated protocol without a scanner.
+# The formatted listing below shows the wire representation:
 #
 # .. code-block:: pycon
 #
@@ -683,10 +686,8 @@ plt.show()
 # ``duration`` is the scan time in seconds; ``0.0`` means unknown (``None`` in the
 # reply).
 #
-# :meth:`~pulserver.design.SequencePlugin.design` writes the design as signed
-# binary Pulseq, prescans first, starting at ``sequence.seq``, and returns the
-# paths. ``generate`` then converts and stores it
-# (:doc:`/explanations/architecture`).
+# The normal scan workflow writes and prepares the sequence automatically.
+# See :doc:`/explanations/architecture` for the design and conversion stages.
 #
 
 # %%
@@ -842,12 +843,15 @@ plt.show()
 #        def evaluate(self, system, protocol, exam=None):
 #            if exam is None:
 #                return Evaluation(protocol, 0.0, "no B0 map")
-#            b0_map = load_exam(exam)["b0_map"]
-#            return Evaluation(protocol, 0.0, f"B0 map {tuple(b0_map.shape)}")
+#            b0_map = load_exam(exam).get("b0_map")
+#            if b0_map is None:
+#                return Evaluation(protocol, 0.0, "no B0 map")
+#            return Evaluation(protocol, 0.0, f"B0 map {tuple(b0_map.data.shape)}")
 #
 #
-# A missing key raises ``KeyError``. Values are on the grid of the series that
-# measured them. A new map yields a new design.
+# Exam images use the grid of the series that measured them. Use
+# :meth:`~pulserver.recon.ExamImage.resample` when the required grid differs.
+# Lesson :doc:`08_receive` covers the reconstruction side of this interface.
 
 # %%
 
@@ -966,3 +970,11 @@ plt.show()
 #    the slice as the sequence. Test that evaluate and generate give the same
 #    TR and scan time for three protocols, and time validate against design
 #    from 32 to 512 lines.
+
+# %%
+# API reference
+# -------------
+#
+# - :class:`~pulserver.design.Evaluation`, :class:`~pulserver.design.RfLayout` and :class:`~pulserver.design.GradLayout`.
+# - :func:`~pulserver.design.load_exam` and :doc:`/api/design` for the remaining evaluation interfaces.
+# - :doc:`/explanations/protocol` for the protocol resolution model.

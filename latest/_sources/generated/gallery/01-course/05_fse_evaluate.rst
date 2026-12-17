@@ -23,14 +23,13 @@
 ========================================
 
 In lesson 3 ``evaluate()`` designed one TR of a gradient echo and counted
-the rest. A 3D fast spin echo with a variable refocusing train, the kind of
-scan a product calls CUBE, SPACE or VISTA, has a TR of one whole echo train,
-and the train's flip angles come from an optimization that takes seconds,
-too long for every edit of the protocol.
+the rest. In a 3D fast spin echo with variable refocusing angles, a TR
+contains an entire echo train. Optimizing the refocusing angles takes too
+long to repeat for every protocol edit.
 
-So ``evaluate()`` approximates: each value the operator and the scanner need
-from the train is taken from the cheapest design that gives it exactly, or
-from a safe bound.
+Instead, construct a computationally efficient evaluation that preserves
+timing and other quantities exactly where possible, and uses conservative
+bounds otherwise.
 
 **Learning objectives**
 
@@ -45,7 +44,7 @@ Previous: :doc:`04_scanner_representation`. Next:
 :doc:`06_reconstruction_plugin`, where you follow the raw data on their way
 back.
 
-.. GENERATED FROM PYTHON SOURCE LINES 29-38
+.. GENERATED FROM PYTHON SOURCE LINES 28-37
 
 
 
@@ -54,7 +53,7 @@ back.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 39-55
+.. GENERATED FROM PYTHON SOURCE LINES 38-54
 
 The sequence
 ------------
@@ -73,7 +72,7 @@ The system is lesson 1's GE limits. The plugin fixes what the operator does
 not edit, by name: full sampling, its calibration region, and the startup
 echoes of the Busse train, at the shipped plugin's defaults.
 
-.. GENERATED FROM PYTHON SOURCE LINES 55-88
+.. GENERATED FROM PYTHON SOURCE LINES 54-87
 
 .. code-block:: Python
 
@@ -117,13 +116,13 @@ echoes of the Busse train, at the shipped plugin's defaults.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 89-92
+.. GENERATED FROM PYTHON SOURCE LINES 88-91
 
 One echo train, as ``generate()`` designs it: the default protocol, a
 1 mm isotropic brain volume with 45 acquired echoes per train, reduced to
 the views of a single train.
 
-.. GENERATED FROM PYTHON SOURCE LINES 92-110
+.. GENERATED FROM PYTHON SOURCE LINES 91-109
 
 .. code-block:: Python
 
@@ -148,12 +147,12 @@ the views of a single train.
 
  .. code-block:: none
 
-    one fitted train: 9.9 s, 51 refocusing pulses
+    one fitted train: 7.4 s, 51 refocusing pulses
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 111-192
+.. GENERATED FROM PYTHON SOURCE LINES 110-191
 
 That is one TR, and it takes seconds: far over the few tens of
 milliseconds an edit may take. Lesson 3's recipe, design one TR, does not
@@ -237,7 +236,7 @@ views dealt into trains in pseudo-centric order around the Busse centre
 echo (:func:`pypulseqpp.make_view_trains`), after the startup echoes,
 which encode nothing.
 
-.. GENERATED FROM PYTHON SOURCE LINES 192-358
+.. GENERATED FROM PYTHON SOURCE LINES 191-357
 
 .. code-block:: Python
 
@@ -414,7 +413,7 @@ which encode nothing.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 359-371
+.. GENERATED FROM PYTHON SOURCE LINES 358-370
 
 Same answers as the shipped plugin
 ----------------------------------
@@ -429,7 +428,7 @@ console designs within the gradient limits it derives for the
 prescription, which lengthen the echo spacing the Busse solve works with,
 while this page designs at the full limits of ``system``.
 
-.. GENERATED FROM PYTHON SOURCE LINES 371-416
+.. GENERATED FROM PYTHON SOURCE LINES 370-415
 
 .. code-block:: Python
 
@@ -493,14 +492,14 @@ while this page designs at the full limits of ``system``.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 417-421
+.. GENERATED FROM PYTHON SOURCE LINES 416-420
 
 Latency
 -------
 
 An edit of the TE, as the operator makes it:
 
-.. GENERATED FROM PYTHON SOURCE LINES 421-432
+.. GENERATED FROM PYTHON SOURCE LINES 420-431
 
 .. code-block:: Python
 
@@ -523,13 +522,13 @@ An edit of the TE, as the operator makes it:
 
  .. code-block:: none
 
-    validate: 127 ms, valid: True
+    validate: 90 ms, valid: True
     TE 53.8 ms, TR 1800 ms, echo spacing 4.39 ms, scan time 30.3 min
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 433-462
+.. GENERATED FROM PYTHON SOURCE LINES 432-461
 
 A fraction of the fitted train's time, for a protocol whose scan lasts
 more than half an hour: two short designs and some arithmetic. The
@@ -561,7 +560,7 @@ from the ``EchoSpacing`` definition of the bounding train, whose timing is
 the scan's. The reply carries the first three in ``validation.display``,
 the note in ``validation.info``:
 
-.. GENERATED FROM PYTHON SOURCE LINES 462-464
+.. GENERATED FROM PYTHON SOURCE LINES 461-463
 
 .. code-block:: Python
 
@@ -580,7 +579,7 @@ the note in ``validation.info``:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 465-472
+.. GENERATED FROM PYTHON SOURCE LINES 464-471
 
 Evaluation against the generated design
 ---------------------------------------
@@ -590,7 +589,7 @@ safe side. Check each piece against the scan ``generate()`` writes. A
 smaller protocol keeps the full design short enough for this page: 96 by
 64 views, 32 echoes per train.
 
-.. GENERATED FROM PYTHON SOURCE LINES 472-496
+.. GENERATED FROM PYTHON SOURCE LINES 471-495
 
 .. code-block:: Python
 
@@ -633,7 +632,7 @@ smaller protocol keeps the full design short enough for this page: 96 by
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 497-505
+.. GENERATED FROM PYTHON SOURCE LINES 496-504
 
 Scan time and TR are exact: the constant train lasts as long as the Busse
 train, and the noise prescan is the one ``generate()`` writes. The effective TE agrees to a fraction of a millisecond: the fit
@@ -644,7 +643,7 @@ The RF is a bound. The scanner computes SAR from the RF layout's energy,
 its pulses at the solve's RMS angle; the fitted angles the scan plays
 carry no more:
 
-.. GENERATED FROM PYTHON SOURCE LINES 505-524
+.. GENERATED FROM PYTHON SOURCE LINES 504-523
 
 .. code-block:: Python
 
@@ -675,13 +674,13 @@ carry no more:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 525-528
+.. GENERATED FROM PYTHON SOURCE LINES 524-527
 
 The fit lowers the angles and keeps their energy within the solve's, so the
 SAR the scanner previews is never below what plays. The largest angle is the maximum the operator typed in both.
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 530-538
+.. GENERATED FROM PYTHON SOURCE LINES 529-537
 
 Exercise
 --------
@@ -692,57 +691,17 @@ largest gradient of the two with ``seq.waveforms()``. Which one bounds the
 scan's nerve stimulation, and why is the cheaper one enough?
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 540-586
-
-.. _plugin-options:
+.. GENERATED FROM PYTHON SOURCE LINES 539-596
 
 Options
 -------
 
+A sequence may offer dynamic controls that affect which parameters the
+operator can edit. Lesson 2 introduces these in :ref:`plugin-options`.
+The option values are part of the design identity; requests for unavailable
+entries are rejected.
 
-An option sets what a sequence is, not a value tuned per scan. It is a user
-entry declared with ``reload=True``, holding the index of the choice (0 or 1
-for a flag) and naming the codes in its ``description``. The plugin is loaded
-at the options of each request, and the console lists it again when an option
-changes. The hooks read it from ``self.options``; ``protocol_entries()``
-shows or hides the user entries it brings, never changing their meaning.
-
-.. code-block:: python
-
-   from pulserver.design import SequencePlugin, Float, Int
-   from pulserver.protocol import UserKey
-
-
-   class Spiral(SequencePlugin):
-       protocol = {
-           ...,
-           UserKey.USER42: Int(
-               "variable_density", range_min=0, range_max=1, default=0, reload=True,
-               description="Variable density: 0 off, 1 on",
-           ),
-       }
-
-       def protocol_entries(self, options):
-           entries = dict(self.protocol)
-           if options["variable_density"]:
-               entries[UserKey.USER12] = Float(
-                   "undersampling", default=2.0, range_min=1.0,
-                   description="Periphery undersampling",
-               )
-           return entries
-
-       def generate(self, system, protocol):
-           return spiral(system, **protocol.arguments)
-
-
-A request with an option out of its range,
-or stating an entry its options hide, is refused. Options are part of the
-design's identity.
-
-
-
-.. GENERATED FROM PYTHON SOURCE LINES 588-634
-
+%%
 Diffusion tables in the sequence
 --------------------------------
 
@@ -788,9 +747,11 @@ the reconstruction (:ref:`offline-reconstruction`).
            return dwi(system, **protocol.arguments)
 
 
-Directions are in the logical gradient frame and turn with the prescription.
+This schematic example shows the diffusion metadata interface rather than
+a complete diffusion-weighted sequence. Directions are expressed in the
+logical gradient frame and rotate with the spatial prescription.
 
-.. GENERATED FROM PYTHON SOURCE LINES 636-650
+.. GENERATED FROM PYTHON SOURCE LINES 598-612
 
 Configuration keys
 ------------------
@@ -807,7 +768,7 @@ itself. A 3D FSE asks for SAR burst limits this way:
    >>> f"{ConfigKey.ENABLE_SAR_BURST_MODE}"
    'enable_sar_burst_mode'
 
-.. GENERATED FROM PYTHON SOURCE LINES 652-685
+.. GENERATED FROM PYTHON SOURCE LINES 614-647
 
 Take-home
 ---------
@@ -843,10 +804,18 @@ Task statement
    against generate() exactly, the effective TE to a fraction of a
    millisecond, and that the scan's RMS angle does not exceed the preview's.
 
+.. GENERATED FROM PYTHON SOURCE LINES 649-654
+
+API reference
+-------------
+
+- :class:`~pulserver.design.Evaluation`, :class:`~pulserver.design.RfLayout`, :class:`~pulserver.design.GradLayout` and :class:`~pulserver.design.GradRepetition`.
+- :doc:`/api/design` for sequence plugin hooks and timing interfaces; :class:`~pulserver.protocol.ConfigKey` for interpreter configuration.
+
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 18.457 seconds)
+   **Total running time of the script:** (0 minutes 13.728 seconds)
 
 
 .. _sphx_glr_download_generated_gallery_01-course_05_fse_evaluate.py:
