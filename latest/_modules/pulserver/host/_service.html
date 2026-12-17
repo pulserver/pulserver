@@ -1563,7 +1563,8 @@
 <span class="sd">    ends at is remembered for ``generate``, and for the plugin's next</span>
 <span class="sd">    request, which starts where the readings of this one, fitted, reach</span>
 <span class="sd">    their target. A request still past :data:`_HELD` of a limit after</span>
-<span class="sd">    ``_slew.PASSES`` passes is invalid.</span>
+<span class="sd">    ``_slew.PASSES`` passes is invalid, as is one whose representative</span>
+<span class="sd">    sequence, rotated, plays a gradient amplitude past its limit.</span>
 <span class="sd">    """</span>
     <span class="n">scanner</span> <span class="o">=</span> <span class="n">_plugin</span><span class="p">(</span><span class="n">variant</span><span class="p">)</span>
     <span class="n">any_rotation</span> <span class="o">=</span> <span class="n">_any_rotation</span><span class="p">(</span><span class="n">limits</span><span class="p">,</span> <span class="n">scanner</span><span class="p">)</span>
@@ -1610,6 +1611,15 @@
             <span class="n">any_rotation</span><span class="p">,</span>
         <span class="p">)</span>
         <span class="n">tried</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">design</span><span class="o">.</span><span class="n">max_slew</span><span class="p">,</span> <span class="n">readings</span><span class="p">))</span>
+        <span class="n">amplitude</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">readings</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">_slew</span><span class="o">.</span><span class="n">AMPLITUDES</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">amplitude</span> <span class="o">&gt;</span> <span class="mf">1.0</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">Validation</span><span class="p">(</span>
+                <span class="kc">False</span><span class="p">,</span>
+                <span class="kc">None</span><span class="p">,</span>
+                <span class="sa">f</span><span class="s2">"gradient amplitude at </span><span class="si">{</span><span class="mi">100</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">amplitude</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> % of its limit on a "</span>
+                <span class="s2">"physical axis at the prescribed orientation, which no slew rate eases"</span><span class="p">,</span>
+                <span class="n">validation</span><span class="o">.</span><span class="n">values</span><span class="p">,</span>
+            <span class="p">)</span>
         <span class="k">if</span> <span class="n">_slew</span><span class="o">.</span><span class="n">exceeds</span><span class="p">(</span><span class="n">readings</span><span class="p">,</span> <span class="n">_HELD</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">tried</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">_slew</span><span class="o">.</span><span class="n">PASSES</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">Validation</span><span class="p">(</span>
                 <span class="kc">False</span><span class="p">,</span>

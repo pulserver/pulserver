@@ -148,7 +148,7 @@ volume and 45 acquired echoes per train; only one train's views are retained.
 
  .. code-block:: none
 
-    one fitted train: 9.9 s, 51 refocusing pulses
+    one fitted train: 7.3 s, 51 refocusing pulses
 
 
 
@@ -529,7 +529,7 @@ Measure the latency of protocol evaluation for a change in effective TE:
 
  .. code-block:: none
 
-    validate: 126 ms, valid: True
+    validate: 89 ms, valid: True
     TE 53.8 ms, TR 1800 ms, echo spacing 4.39 ms, scan time 30.3 min
 
 
@@ -832,7 +832,7 @@ API reference
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 18.458 seconds)
+   **Total running time of the script:** (0 minutes 13.572 seconds)
 
 
 .. _sphx_glr_download_generated_gallery_01-course_05_fse_evaluate.py:
