@@ -442,6 +442,10 @@ class QsmRecon(WaveCaipi, PicsRecon):
         phase = np.arctan2(xyz.imag, xyz.real, out=np.empty(xyz.shape, np.float32))
         phase *= PHASE_SIGN
         device = context.device or ("cuda" if torch.cuda.is_available() else "cpu")
+        if str(device).startswith("cuda"):
+            # The echo solve's cached blocks would otherwise stay reserved under
+            # fast-qsm's own peak on a 16 GB recon GPU.
+            torch.cuda.empty_cache()
 
         def back(volume: Any) -> np.ndarray:
             if hasattr(volume, "detach"):
