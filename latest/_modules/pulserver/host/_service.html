@@ -1550,7 +1550,10 @@
 <span class="sd">    far (:func:`pulserver.host._slew.lowered`): the first on one reading,</span>
 <span class="sd">    with the nerve response the plugin's last search found or else that of</span>
 <span class="sd">    one ramp under the nerve model, so a request is mostly evaluated twice,</span>
-<span class="sd">    at the design limits and at the slew rate it keeps.</span>
+<span class="sd">    at the design limits and at the slew rate it keeps. A lowered design</span>
+<span class="sd">    whose readings stay under :data:`_NEAR` of their limits is evaluated once</span>
+<span class="sd">    more at the slew rate :func:`pulserver.host._slew.refined` raises it to,</span>
+<span class="sd">    kept where every reading stays within :data:`_HELD` of its limit.</span>
 
 <span class="sd">    A request searched before is evaluated at the slew rate it ended at. One</span>
 <span class="sd">    that was not is evaluated first at the slew rate the plugin's last</span>
@@ -1584,9 +1587,15 @@
         <span class="n">ceiling</span> <span class="o">=</span> <span class="n">_LOWERED</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">family</span><span class="p">)</span>
     <span class="n">tried</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]]]</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="n">stepped</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="c1"># The ceiling, validation and sequence of a design lowered by the step,</span>
+    <span class="c1"># while the slew rate it is raised to is evaluated.</span>
+    <span class="n">kept</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
         <span class="n">design</span> <span class="o">=</span> <span class="n">design_system</span><span class="p">(</span><span class="n">limits</span><span class="p">,</span> <span class="n">any_rotation</span><span class="o">=</span><span class="n">any_rotation</span><span class="p">,</span> <span class="n">max_slew</span><span class="o">=</span><span class="n">ceiling</span><span class="p">)</span>
         <span class="n">validation</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">sequence</span> <span class="o">=</span> <span class="n">scanner</span><span class="o">.</span><span class="n">_evaluated</span><span class="p">(</span><span class="n">design</span><span class="p">,</span> <span class="n">request</span><span class="p">,</span> <span class="n">exam</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">kept</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="p">(</span><span class="ow">not</span> <span class="n">validation</span><span class="o">.</span><span class="n">valid</span> <span class="ow">or</span> <span class="n">sequence</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">):</span>
+            <span class="n">ceiling</span><span class="p">,</span> <span class="n">validation</span><span class="p">,</span> <span class="n">sequence</span> <span class="o">=</span> <span class="n">kept</span>
+            <span class="k">break</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">validation</span><span class="o">.</span><span class="n">valid</span> <span class="ow">and</span> <span class="n">guessed</span><span class="p">:</span>
             <span class="c1"># Not a slew rate this request is laid out at: it is searched</span>
             <span class="c1"># from the design limits.</span>
@@ -1612,6 +1621,13 @@
         <span class="p">)</span>
         <span class="n">tried</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">design</span><span class="o">.</span><span class="n">max_slew</span><span class="p">,</span> <span class="n">readings</span><span class="p">))</span>
         <span class="n">amplitude</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">readings</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">_slew</span><span class="o">.</span><span class="n">AMPLITUDES</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">kept</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="c1"># The raised design: kept where every reading stays within</span>
+            <span class="c1"># :data:`_HELD` of its limit, else the stepped one is.</span>
+            <span class="k">if</span> <span class="n">_slew</span><span class="o">.</span><span class="n">exceeds</span><span class="p">(</span><span class="n">readings</span><span class="p">,</span> <span class="n">_HELD</span><span class="p">)</span> <span class="ow">or</span> <span class="n">amplitude</span> <span class="o">&gt;</span> <span class="mf">1.0</span><span class="p">:</span>
+                <span class="n">tried</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span>
+                <span class="n">ceiling</span><span class="p">,</span> <span class="n">validation</span><span class="p">,</span> <span class="n">sequence</span> <span class="o">=</span> <span class="n">kept</span>
+            <span class="k">break</span>
         <span class="k">if</span> <span class="n">amplitude</span> <span class="o">&gt;</span> <span class="mf">1.0</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">Validation</span><span class="p">(</span>
                 <span class="kc">False</span><span class="p">,</span>
@@ -1632,6 +1648,9 @@
             <span class="n">ceiling</span> <span class="o">=</span> <span class="n">_slew</span><span class="o">.</span><span class="n">fitted</span><span class="p">(</span>
                 <span class="n">tried</span><span class="p">,</span> <span class="n">design</span><span class="o">.</span><span class="n">max_slew</span> <span class="o">*</span> <span class="n">_slew</span><span class="o">.</span><span class="n">TARGET</span><span class="p">,</span> <span class="n">nerve</span><span class="p">,</span> <span class="n">response</span>
             <span class="p">)</span>
+        <span class="k">elif</span> <span class="p">(</span><span class="n">raised</span> <span class="o">:=</span> <span class="n">_slew</span><span class="o">.</span><span class="n">refined</span><span class="p">(</span><span class="n">tried</span><span class="p">,</span> <span class="n">nerve</span><span class="p">,</span> <span class="n">_NEAR</span><span class="p">))</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">kept</span> <span class="o">=</span> <span class="p">(</span><span class="n">ceiling</span><span class="p">,</span> <span class="n">validation</span><span class="p">,</span> <span class="n">sequence</span><span class="p">)</span>
+            <span class="n">ceiling</span> <span class="o">=</span> <span class="n">raised</span>
         <span class="k">elif</span> <span class="n">guessed</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">tried</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span> <span class="ow">and</span> <span class="n">_eased</span><span class="p">(</span><span class="n">readings</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">_NEAR</span><span class="p">:</span>
             <span class="c1"># The plugin's last request asked for less than this one may</span>
             <span class="c1"># play: its slew rate is raised to where the readings allow.</span>

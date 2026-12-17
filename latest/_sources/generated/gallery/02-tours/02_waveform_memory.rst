@@ -204,7 +204,7 @@ to load the waveforms within the available time.
 
  .. code-block:: none
 
-    1.0 us per sample: least spare 4508 us
+    1.0 us per sample: least spare 4148 us
     8.0 us per sample: A segment instance's waves cannot be loaded before it starts: subsequence 0, execution-stream position 4: loading its waves ends 17624.0 us after it starts
 
 
@@ -300,7 +300,7 @@ Take-home
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.509 seconds)
+   **Total running time of the script:** (0 minutes 0.593 seconds)
 
 
 .. _sphx_glr_download_generated_gallery_02-tours_02_waveform_memory.py:

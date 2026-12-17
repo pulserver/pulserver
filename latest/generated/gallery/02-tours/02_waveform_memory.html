@@ -629,7 +629,7 @@ to load the waveforms within the available time.</p>
 </span>    <span class="k">except</span> <span class="ne">ValueError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span><span class="w">
 </span>        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="float"><span class="n">load_us</span></a><span class="si">}</span><span class="s2"> us per sample: </span><span class="si">{</span><span class="n">error</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>1.0 us per sample: least spare 4508 us
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>1.0 us per sample: least spare 4148 us
 8.0 us per sample: A segment instance's waves cannot be loaded before it starts: subsequence 0, execution-stream position 4: loading its waves ends 17624.0 us after it starts
 </pre></div>
 </div>
@@ -679,7 +679,7 @@ circular buffer of slots, with loading checked against the execution timeline.</
 <li><p>Sequencer gaps are accounted for within existing inactive intervals and
 delays to preserve the designed scan duration.</p></li>
 </ul>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.509 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.593 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-generated-gallery-02-tours-02-waveform-memory-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../../_downloads/d2b121ad60324677affb6a3a454094f3/02_waveform_memory.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">02_waveform_memory.ipynb</span></code></a></p>
