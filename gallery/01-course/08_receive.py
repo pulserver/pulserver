@@ -364,6 +364,7 @@ calibration_unit = recon.ReconData("imaging", ref=buffer)
 imaging_unit = recon.ReconData("imaging", data=buffer)
 # sphinx_gallery_end_ignore
 
+
 # %%
 # The calibration plugin estimates a unit's maps and publishes the complete
 # sensitivity-map object, including its geometry and receiver-channel

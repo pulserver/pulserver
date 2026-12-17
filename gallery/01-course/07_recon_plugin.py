@@ -274,9 +274,10 @@ nspokes = 12
 fov_mm = 220.0
 angles = np.pi * np.arange(nspokes) / nspokes
 radius = (np.arange(n) - n // 2) / (1e-3 * fov_mm)
-trajectory = radius[None, :, None] * np.stack(
-    (np.cos(angles), np.sin(angles)), axis=-1
-)[:, None, :]
+trajectory = (
+    radius[None, :, None]
+    * np.stack((np.cos(angles), np.sin(angles)), axis=-1)[:, None, :]
+)
 radial_bucket = AcquisitionBucket.from_arrays(
     np.ones((nspokes, 2, n), dtype=np.complex64),
     trajectory=trajectory.astype(np.float32),
@@ -301,9 +302,7 @@ radial_header = SimpleNamespace(
     ],
     acquisitionSystemInformation=SimpleNamespace(receiverChannels=2),
 )
-radial_image = RadialAdjoint()(
-    radial_bucket, recon.ReconContext.offline(radial_header)
-)
+radial_image = RadialAdjoint()(radial_bucket, recon.ReconContext.offline(radial_header))
 print(radial_image.data.shape)
 
 # sphinx_gallery_start_ignore
