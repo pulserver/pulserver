@@ -1,6 +1,8 @@
 # Shipped plugins
 
-The scanner-sequence and reconstruction plugins pulserver ships.
+The ready-to-run acquisition and reconstruction plugins supplied by Pulserver.
+For the interfaces used to develop plugins, see {doc}`writing` and the
+{doc}`../examples/course`.
 
 Shipped plugins are searched last, so a file of the same name in a
 `--plugins` or `--recon-plugins` directory replaces one. PROPELLER, ZTE, MRA,

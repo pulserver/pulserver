@@ -37,8 +37,11 @@ constitute separate units. Two plugin parameters modify this grouping:
 
 For example, a multi-echo acquisition can be reconstructed one echo at a
 time or all echoes together by retaining the contrast counter as an
-additional array dimension. Repeated measurements can instead be merged to
-produce an averaged image.
+additional array dimension. In contrast, an echo train in which different
+echoes sample different phase-encoding lines can be combined into one k-space
+array using `merge`. Merging does not average overlapping readouts; averaging
+repeated measurements requires an explicit operation in the reconstruction
+plugin.
 
 ## K-space buffering
 

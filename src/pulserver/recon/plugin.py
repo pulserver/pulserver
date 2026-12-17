@@ -112,8 +112,7 @@ class ReconResult:
     - A ``(z, y, x)`` ``data`` array becomes one image per partition, each stating
       the smallest and largest value of the array, of its magnitude when complex,
       in its meta attributes ``ArrayMinimum`` and ``ArrayMaximum``.
-    - An RGB result is a ``(y, x, 3)`` array of values from 0 to 255, such as
-      ``figure_rgb`` draws, and becomes a DICOM secondary capture. In a DICOM image
+    - An RGB result is a ``(y, x, 3)`` array of values from 0 to 255 and becomes a DICOM secondary capture. In a DICOM image
       ``RescaleSlope`` and ``RescaleIntercept`` state the mapping
       ``value = stored * slope + intercept`` of its stored integers.
     - The MRD image holds the values of ``data`` unchanged, in ``float32`` for real

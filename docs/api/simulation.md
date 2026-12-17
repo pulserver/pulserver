@@ -1,6 +1,6 @@
 # Simulation
 
-A scanner and its interpreter simulated, to run plugins end to end without one.
+Run sequence and reconstruction plugins on a digital phantom without scanner access. The Course starts with {doc}`the first virtual acquisition </generated/gallery/01-course/01_protocol_to_image>`.
 
 | Page | Module | Contents |
 | --- | --- | --- |

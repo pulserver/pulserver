@@ -3,14 +3,18 @@
 7. Recon plugin
 ===============
 
-Your plugin now returns an image: first by FFT, then by bartorch's
-compressed sensing. Only ``recon`` changes between the two.
+In this lesson, you write a reconstruction plugin that returns an image. You
+start with the inverse FFT and then replace the reconstruction hook with a
+regularized reconstruction from undersampled k-space, using bartorch. The
+same plugin interface can be used for non-Cartesian data.
 
 **Learning objectives**
 
 - Return an image from ``recon``; pulserver writes its header and DICOM.
 - Remove readout oversampling with a shipped gadget.
 - Remove the aliasing of an undersampled scan with ``pics``.
+- Design a reconstruction for non-Cartesian data.
+- Pass reconstruction parameters from the sequence to the reconstruction plugin.
 - Put the plugin in a file the scanner loads.
 
 Previous: :doc:`06_reconstruction_plugin`. Next: :doc:`08_receive`.
@@ -135,18 +139,14 @@ fft_undersampled = reconstruct(FFT(), undersampled)
 # PICS recon
 # ----------
 #
-# With half the lines missing, the FFT image folds. ``pics`` fills them in
-# from coil sensitivities and a sparsity prior, with the settings of the
-# shipped ``pics`` reconstruction:
+# With undersampling, the FFT image exhibits aliasing. Here, we estimate
+# coil sensitivity maps from the central region of k-space and use
+# ``bartorch.apps.pics`` for a wavelet-regularized parallel imaging and
+# compressed sensing reconstruction. We use a regularization weight of
+# 0.005 and at most 30 solver iterations, as in the shipped reconstruction.
 #
-# - coil maps by ``bartorch.apps.nlinv_maps`` (``bart nlinv``) fitted to the
-#   central 48 lines, the phase poles the maps share moved into the image
-#   after Gauss-Newton step 6;
-# - a wavelet-regularized solve, weight 0.005 relative to the data scaling,
-#   30 iterations.
-#
-# bartorch takes coils, z, y, x, so a 2D slice gets ``[:, None]``.
-# Subclassing ``FFT`` keeps its gadget and trigger:
+# The bartorch functions expect an array with axes coil, z, y, x, so we add
+# a singleton z dimension. Subclassing ``FFT`` retains its gadget and trigger:
 from bartorch import apps, priors
 
 
@@ -178,8 +178,9 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# With calibration lines, only the fold's edges remain as ripples; ``pics``
-# removes them. Any engine can work inside ``recon``.
+# Here the regularized reconstruction reduces aliasing substantially.
+# Pulserver does not require a particular numerical reconstruction library;
+# you can implement the ``recon`` hook with any suitable tools.
 #
 # Plugin file
 # -----------
@@ -232,31 +233,97 @@ plt.show()
 # Non-Cartesian data
 # ------------------
 #
+# For non-Cartesian acquisitions, the buffer contains both the samples and
+# the corresponding k-space trajectory, expressed along the logical axes
+# in inverse metres. :meth:`~pulserver.recon.ReconBuffer.grid_trajectory`
+# scales the trajectory by the reconstructed field of view to obtain the
+# grid coordinates used by ``bartorch.linop.NUFFT``. Coil is a batch axis.
 #
-# A buffer holds the trajectory beside the k-space: k along the logical x, y
-# and z axes, in 1/m. :meth:`~pulserver.recon.ReconBuffer.grid_trajectory`
-# returns it in the grid units ``bartorch.linop.NUFFT`` takes, coils as a batch
-# axis:
+# For example, a 2D radial gradient-echo series can be reconstructed by applying
+# the adjoint NUFFT to the data and combining the channels. Keep the trajectory
+# and samples together: the Cartesian readout-oversampling gadget used above
+# is not appropriate for a radial readout.
 #
-# .. code-block:: python
+from types import SimpleNamespace
+
+from bartorch.linop import NUFFT
+
+from pulserver.mrd import AcquisitionBucket
+
+
+class RadialAdjoint(recon.ReconPlugin):
+    def __init__(self):
+        super().__init__(triggers={"imaging": AcquisitionFlag.LAST_IN_SLICE})
+
+    def recon(self, context, branch, data):  # noqa: ARG002
+        buffer = data.data
+        nufft = NUFFT(
+            torch.from_numpy(buffer.grid_trajectory()),
+            image_shape=(buffer.coils, *buffer.image_shape),
+        )
+        coils = nufft.adjoint(torch.from_numpy(buffer.kspace))
+        return recon.ReconResult(bartorch.rss(coils, axes=0).abs().numpy())
+
+
+# %%
+# We test the plugin on synthetic radial samples of a point at the centre of
+# a 220 mm field of view. There are 12 spokes, 16 samples per spoke and two
+# identical receive channels. As in lesson 6, the bucket is an offline input.
+n = 16
+nspokes = 12
+fov_mm = 220.0
+angles = np.pi * np.arange(nspokes) / nspokes
+radius = (np.arange(n) - n // 2) / (1e-3 * fov_mm)
+trajectory = radius[None, :, None] * np.stack(
+    (np.cos(angles), np.sin(angles)), axis=-1
+)[:, None, :]
+radial_bucket = AcquisitionBucket.from_arrays(
+    np.ones((nspokes, 2, n), dtype=np.complex64),
+    trajectory=trajectory.astype(np.float32),
+    labels={"kspace_encode_step_1": np.arange(nspokes)},
+)
+space = SimpleNamespace(
+    matrixSize=SimpleNamespace(x=n, y=n, z=1),
+    fieldOfView_mm=SimpleNamespace(x=fov_mm, y=fov_mm, z=5.0),
+)
+radial_header = SimpleNamespace(
+    encoding=[
+        SimpleNamespace(
+            encodedSpace=space,
+            reconSpace=space,
+            trajectory="radial",
+            encodingLimits=SimpleNamespace(
+                kspace_encoding_step_1=SimpleNamespace(
+                    minimum=0, maximum=nspokes - 1, center=0
+                )
+            ),
+        )
+    ],
+    acquisitionSystemInformation=SimpleNamespace(receiverChannels=2),
+)
+radial_image = RadialAdjoint()(
+    radial_bucket, recon.ReconContext.offline(radial_header)
+)
+print(radial_image.data.shape)
+
+# sphinx_gallery_start_ignore
+fig, ax = plt.subplots(figsize=(0.45 * PAGE_WIDTH, 0.45 * PAGE_WIDTH))
+ax.imshow(radial_image.data, cmap="gray")
+ax.set_title("Radial adjoint reconstruction")
+ax.set_axis_off()
+plt.show()
+# sphinx_gallery_end_ignore
+
+# %%
+# For a recorded radial series, use the same plugin's ``reconstruct_file``
+# method with its design store, as in the Cartesian examples.
 #
-#    import torch
-#
-#    from bartorch.linop import NUFFT
-#
-#    buffer = data.data
-#    nufft = NUFFT(
-#        torch.from_numpy(buffer.grid_trajectory()),
-#        image_shape=(buffer.coils, *buffer.image_shape),
-#    )
-#    coil_images = nufft.adjoint(torch.from_numpy(buffer.kspace))
-#
-#
-# Partitions of a stack of spokes or spirals are placed by
-# ``kspace_encode_step_2`` and carry no kz. Partition ``p`` of ``n`` is kz encode
-# ``p - n // 2``. With that kz the stack is one 3D encoding that
-# ``bartorch.linop.NoncartesianSense`` solves at once when the partitions share
-# the in-plane trajectory, as ``pics_noncart`` does.
+# The adjoint alone is not an inverse of non-uniform Fourier sampling.
+# A practical radial reconstruction requires density compensation or an
+# appropriate inverse problem; the shipped ``pics_noncart`` performs a
+# regularized solve using the non-Cartesian encoding operator. Stacks of
+# spokes or spirals also use the partition counter to identify Cartesian
+# kz encodes, in addition to the non-Cartesian in-plane trajectory.
 #
 
 # %%
@@ -276,13 +343,18 @@ plt.show()
 #    )
 #
 #
-# A plot reaches the scanner as an RGB secondary capture, a ``(y, x, 3)`` array
-# of 0 to 255, drawn from a matplotlib figure by ``figure_rgb``:
+# A matplotlib figure can be returned as an RGB secondary capture, with its
+# pixels in a ``(y, x, 3)`` array of unsigned 8-bit values:
 #
 # .. code-block:: python
 #
+#    from matplotlib.backends.backend_agg import FigureCanvasAgg
+#
+#    canvas = FigureCanvasAgg(figure)
+#    canvas.draw()
+#    rgb = np.asarray(canvas.buffer_rgba())[..., :3].copy()
 #    return recon.ReconResult(
-#        recon.figure_rgb(figure),
+#        rgb,
 #        image_type="rgb",
 #        series_index=10,
 #        dicom=True,
@@ -296,9 +368,20 @@ plt.show()
 # ----------------
 #
 #
-# A sequence passes values to its reconstruction with
-# :func:`pulserver.design.set_recon_parameters`. The proxy copies each into the MRD
-# header as a user parameter string of the same name:
+# A sequence plugin may need to pass reconstruction-specific settings that
+# are not part of the standard MRD header. Set them on the Pulseq sequence
+# before returning it from the sequence plugin's ``generate`` hook. For
+# example, to request an anatomical image from a QSM reconstruction:
+#
+# .. code-block:: python
+#
+#    from pulserver.design import set_recon_parameters
+#
+#    set_recon_parameters(sequence, QsmAnatomy=1)
+#
+# The proxy copies the named sequence definitions into MRD user parameter
+# strings. In the reconstruction plugin's ``recon`` hook (or ``startup``
+# hook, for a setting shared by all units), read the value with the same name:
 #
 # .. code-block:: python
 #
@@ -306,10 +389,10 @@ plt.show()
 #
 #    anatomy = int(float(mrd.user_parameter(context.header, "QsmAnatomy", 0)))
 #
-#
-# The shipped reconstructions read ``QsmAnatomy`` (``qsm``), ``KSpaceFilter``,
-# ``GradientUnwarp``, ``IntensityCorrection`` and ``IntensityCorrectionLevels``
-# (:ref:`shipped-reconstructions`).
+# Here, 0 is the default when the sequence does not specify the parameter.
+# Choose the names and defaults together when developing a sequence and its
+# reconstruction. See :func:`~pulserver.design.set_recon_parameters` and
+# :func:`~pulserver.mrd.user_parameter`.
 #
 
 # %%
@@ -329,24 +412,19 @@ plt.show()
 #    b, g = mrd.diffusion_table(context.header)
 #
 #
-# DICOM results state ``DiffusionBValue``, ``DiffusionGradientOrientation`` (in
-# the patient frame) and ``DiffusionDirectionality``, which dcm2niix turns into
-# ``.bval`` and ``.bvec`` and MRtrix reads directly.
-#
-# ``epi_2d`` and ``epi_3d`` also send, per slice, a trace-weighted image of each
-# shell above b = 0, the geometric mean of its directions (series
-# ``TRACE_SERIES``), and the ADC map of a log-linear fit (series ``ADC_SERIES``, in
-# ``ADC_UNIT`` mm²/s).
+# For diffusion-weighted DICOM results, use the corresponding diffusion
+# attributes, including gradient orientation in the patient frame. The
+# shipped EPI reconstructions also return trace-weighted images and ADC maps.
 
 # %%
 # Corrections
 # -----------
 #
-# The shipped reconstructions correct each image in three steps: a Fermi filter
-# of its k-space, gradient nonlinearity unwarping and receive-field intensity
-# correction. :class:`~pulserver.recon.Corrections` applies them to the images
-# of one stream; the header's recon parameters, or its arguments, turn a step
-# off, and ``applied()`` lists the history entries of the steps made:
+# :class:`~pulserver.recon.Corrections` is an optional helper for the image
+# corrections used by shipped reconstructions: Fermi filtering, gradient
+# nonlinearity unwarping and receive-field intensity correction. The header's
+# reconstruction parameters or constructor arguments control which corrections
+# are enabled; ``applied()`` lists the history entries of those applied:
 #
 # .. code-block:: pycon
 #
@@ -361,6 +439,14 @@ plt.show()
 #    >>> corrections.applied()
 #    ['FERMI']
 
+# %%
+# Further reading
+# ---------------
+#
+# - :doc:`/api/recon` — reconstruction plugins, buffer and image results.
+# - :doc:`/api/design` — passing reconstruction parameters from a sequence.
+# - :doc:`/api/mrd` — reading reconstruction parameters and diffusion metadata.
+#
 # %%
 # Task statement
 # --------------
