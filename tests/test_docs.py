@@ -21,13 +21,14 @@ SUBPACKAGES = (
     "validate",
     "virtual",
 )
-#: The six top-level sections, in the order pypulseqpp and bartorch show them.
+#: The top-level sections in the documentation's reading order.
 SECTIONS = (
     "user-guide/index",
-    "developer-guide/index",
-    "explanations/index",
     "examples/index",
+    "explanations/index",
     "api/index",
+    "technical-reference/index",
+    "developer-guide/index",
     "misc/index",
 )
 
@@ -42,7 +43,7 @@ def _toctree(page):
     ]
 
 
-def test_the_sidebar_lists_the_six_sections_in_order():
+def test_the_sidebar_lists_the_sections_in_order():
     assert tuple(_toctree(DOCS / "index.md")) == SECTIONS
 
 
@@ -126,7 +127,7 @@ def test_every_gallery_section_is_built():
 EXPLANATIONS = sorted(
     p for p in (DOCS / "explanations").glob("*.md") if p.name != "index.md"
 )
-COVERAGE = DOCS / "developer-guide" / "internals" / "test-coverage.md"
+COVERAGE = DOCS / "developer-guide" / "test-coverage.md"
 TLDR = "```{admonition} TL;DR\n:class: tldr\n"
 
 
@@ -144,10 +145,11 @@ def test_an_explanation_opens_with_a_tldr_and_has_no_capabilities_or_second_pers
 
 
 @pytest.mark.parametrize("page", EXPLANATIONS, ids=lambda page: page.stem)
-def test_an_explanation_ends_with_one_note_and_one_tip(page):
+def test_an_explanation_links_to_related_documentation(page):
     text = page.read_text()
-    assert text.count("```{note}") == 1
-    assert text.count("```{tip}") == 1
+    assert re.search(r"\{(?:doc|ref)\}`", text)
+    assert text.count("```{note}") <= 1
+    assert text.count("```{tip}") <= 1
 
 
 GALLERY_SCRIPTS = sorted(GALLERY.glob("*/[0-9]*.py"))

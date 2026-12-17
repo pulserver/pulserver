@@ -105,7 +105,7 @@ An edited plugin file is imported again.
 ### Design store
 
 The store holds `<store>/<scan>/<id>/`
-({doc}`../developer-guide/internals/layout`). A new design for a scan replaces
+({doc}`../technical-reference/layout`). A new design for a scan replaces
 the previous one. `prune` removes whole scans, least recently used first:
 those older than `--max-age-days`, then others until the store is under
 `--max-bytes`. Scans used within the last day are kept. Prune a store of
@@ -134,7 +134,7 @@ The server imports the engines and the plugins once, and answers each call in
 its own process: a plugin that ends its process fails only its call, with
 `ERROR the design call ended with exit status N`. Calls run concurrently. It
 keeps replies, lowered slew rates and designed pulses until it stops
-({doc}`../developer-guide/internals/design-calls`).
+({doc}`../technical-reference/design-calls`).
 
 `list`, `validate`, `generate` and `import` are forwarded when `--socket` (or
 `PULSERVER_DESIGN_SOCKET`) names a running server; the reply is the same
@@ -177,7 +177,7 @@ pulserver proxy --store DIR --port N --forward HOST:PORT [--forward-config NAME]
 | `--log-level` | `DEBUG`, `INFO` (default), `WARNING` or `ERROR` |
 
 See {doc}`../explanations/reconstruction-session` and, for the client's
-messages, {doc}`../developer-guide/internals/reconstruction-client`.
+messages, {doc}`../technical-reference/reconstruction-client`.
 
 ### Series routing
 
@@ -228,7 +228,7 @@ once the client's stream has ended.
 
 Each series carries ISMRMRD waveforms describing the sequence chain for
 simulation. `--intake-port` starts the HTTP design intake that stores pushed
-designs in `--store`. Formats: {doc}`../developer-guide/internals/design-calls`.
+designs in `--store`. Formats: {doc}`../technical-reference/design-calls`.
 
 ### Network exposure
 
@@ -320,11 +320,11 @@ pulserver site check --plugin /path/to/recon50.py
 ```
 
 Requirement declarations, wheel checks and provenance:
-{doc}`../developer-guide/internals/site-packages`.
+{doc}`../technical-reference/site-packages`.
 
 ## See also
 
 * {doc}`../explanations/architecture`: the services and the design store.
 * {doc}`../explanations/reconstruction-session`: the proxy, workers and forwarding.
-* {doc}`../developer-guide/internals/design-calls`: limits, slew-rate search, server caches and the design intake.
+* {doc}`../technical-reference/design-calls`: limits, slew-rate search, server caches and the design intake.
 * {doc}`../api/host` and {doc}`../api/proxy`: the API.

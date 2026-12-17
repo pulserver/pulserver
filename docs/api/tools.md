@@ -1,9 +1,8 @@
 # Plugin tools
 
-Measures an {meth}`~pulserver.design.SequencePlugin.evaluate` reads off one
-designed repetition: the dummy count, the bandwidths, and the RF and gradient
-layouts; and the explicit saturation bands a console prescribes. Each is
-imported by name where a plugin uses it.
+Helpers for {meth}`~pulserver.design.SequencePlugin.evaluate` to obtain acquisition properties from a designed sequence, and to include explicit saturation bands in its protocol.
+
+The Course lessons {doc}`Efficient evaluate() </generated/gallery/01-course/03_evaluate>` and {doc}`3D FSE with an approximate evaluate() </generated/gallery/01-course/05_fse_evaluate>` illustrate their use.
 
 ```{eval-rst}
 .. currentmodule:: pulserver.tools

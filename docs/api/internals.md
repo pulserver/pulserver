@@ -1,7 +1,9 @@
 # Service internals
 
-The objects the design calls, an interpreter and the reconstruction proxy use.
-A plugin author needs none of them.
+Interfaces for service and interpreter integration. The sequence checking and
+conversion tools described in {doc}`ir` are also useful during plugin development.
+For service operation, see {doc}`../user-guide/running`; for the implementation
+specifications, see {doc}`../technical-reference/index`.
 
 | Page | Module | Contents |
 | --- | --- | --- |

@@ -1,15 +1,23 @@
 # Writing plugins
 
-The objects a sequence plugin and a reconstruction plugin are written with.
+The {doc}`../examples/course` introduces sequence and reconstruction plugin development. The interfaces are grouped below by the stage of the acquisition in which they are used.
 
-| Page | Module | Contents |
-| --- | --- | --- |
-| {doc}`design` | `pulserver.design` | {class}`~pulserver.design.SequencePlugin`, its protocol entries, evaluation and layouts |
-| {doc}`protocol` | `pulserver.protocol` | Protocol keys, presets and the prescription |
-| {doc}`tools` | `pulserver.tools` | Measures an `evaluate()` states: heaviest encoding, readout, bandwidth |
-| {doc}`recon` | `pulserver.recon` | {class}`~pulserver.recon.ReconPlugin`, its data, buffers and results |
-| {doc}`mrd` | `pulserver.mrd` | MRD acquisitions, buckets, header entries and readout labels |
-| {doc}`zoo` | `pulserver._zoo` | The sequence and reconstruction plugins pulserver ships |
+## Sequence design
+
+| Page | Contents |
+| --- | --- |
+| {doc}`design` | Sequence plugin contract, protocol entries, evaluation and layouts |
+| {doc}`protocol` | Console parameter names, options and timing presets |
+| {doc}`tools` | Helpers for protocol evaluation and saturation bands |
+
+## Reconstruction
+
+| Page | Contents |
+| --- | --- |
+| {doc}`recon` | Reconstruction plugin contract, k-space buffers, gadgets and calibration |
+| {doc}`mrd` | Acquisition flags, encoding counters, header information and acquisition buckets |
+
+For ready-to-run applications, consult {doc}`zoo`. The {doc}`ir` reference describes offline checking and conversion of a sequence.
 
 ```{toctree}
 :hidden:

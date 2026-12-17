@@ -1,11 +1,17 @@
 # Developer guide
 
+This guide describes how to develop and contribute to Pulserver itself.
+The {doc}`../examples/course` introduces the development of acquisition and
+reconstruction plugins; the {doc}`../technical-reference/index` specifies the
+internal interfaces and algorithms.
+
 ```{toctree}
 :hidden:
 
 documentation
 terminology
-internals/index
+continuous-integration
+test-coverage
 ```
 
 ## Development install
@@ -69,7 +75,7 @@ The install compiles `pulserver._ext` from `src/cpp/` and `src/c/` and needs a C
 : Course and Tours, one directory per section, executed when the documentation is built.
 
 **docs**
-: Sphinx sources: `user-guide/`, `developer-guide/`, `explanations/`, `examples/`, `api/` and `misc/`.
+: Sphinx sources: `user-guide/`, `examples/`, `explanations/`, `api/`, `technical-reference/`, `developer-guide/` and `misc/`.
 
 **scripts**
 : Formatting, documentation build and publishing, and `make_artwork.py`, which draws the logo and static figures.
@@ -135,7 +141,7 @@ Examples are `.py` files with `# %%` cells in `gallery/`, one directory per sect
 5. Commit and push the branch to your fork.
 6. Open a pull request against `main`; the description states what changed, why, the validation commands with their results and the documentation impact.
 
-Issues, discussions and pull requests follow the [code of conduct](https://github.com/pulserver/pulserver/blob/main/CODE_OF_CONDUCT.md). CI is described in {doc}`internals/continuous-integration`.
+Issues, discussions and pull requests follow the [code of conduct](https://github.com/pulserver/pulserver/blob/main/CODE_OF_CONDUCT.md). CI is described in {doc}`continuous-integration`.
 
 ## Release strategy
 

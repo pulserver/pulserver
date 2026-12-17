@@ -3,7 +3,7 @@
 `sar_ratios` reduces the virtual observation points (VOPs)
 of a transmit coil to two numbers per subsequence, which the IR cache carries
 and the interpreter uses to cost each pulse in the vendor's SAR routine
-({doc}`../../explanations/safety-checks`).
+({doc}`../explanations/safety-checks`).
 
 VOPs are used only for pTx: a multichannel transmit coil is connected, and
 the file contains RF shim events or multichannel RF waveforms. The interpreter

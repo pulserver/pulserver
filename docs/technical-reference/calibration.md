@@ -215,7 +215,7 @@ no coil sensitivities for slice 0; sources consulted:
 
 The state in `context` belongs to one stream. What a series leaves to the next
 is what it stores in `context.exam` under the exam keys, which
-{doc}`../../explanations/reconstruction` describes. A calibration series publishes its whitening
+{doc}`../explanations/reconstruction` describes. A calibration series publishes its whitening
 with {meth}`Prewhiten.publish <pulserver.recon.Prewhiten.publish>` and its maps
 by assigning `context.coil_sensitivities`.
 
@@ -230,5 +230,5 @@ The course lessons on reconstruction plugins show the calls.
 ## See also
 
 * {ref}`offline-reconstruction` — requesting maps, prewhitening and compressing in a plugin.
-* {doc}`../../explanations/reconstruction` — units, the exam cache and workers.
-* {doc}`../../api/recon` — the interfaces named above.
+* {doc}`../explanations/reconstruction` — units, the exam cache and workers.
+* {doc}`../api/recon` — the interfaces named above.

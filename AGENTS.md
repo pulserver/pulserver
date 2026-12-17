@@ -119,7 +119,7 @@ The default branch is `main`; pull requests target it.
 | `src/c/` | The C89 library a scanner links: cache reader and writer, accessors, protocol |
 | `tests/` | pytest suite; `plugins/` and `recon_plugins/` are the plugin files the services load in tests |
 | `gallery/` | sphinx-gallery example scripts, one directory per section, executed when the pages are built |
-| `docs/` | Sphinx sources, in sidebar order: `user-guide/`, `developer-guide/` (with `internals/`), `explanations/` (flat), `examples/` (the gallery's landing pages), `api/`, `misc/`; `api_objects.py` writes the API stubs, `figure_style.py` is the figure style |
+| `docs/` | Sphinx sources, in sidebar order: `user-guide/`, `examples/` (the gallery's landing pages), `explanations/`, `api/`, `technical-reference/`, `developer-guide/`, `misc/`; `api_objects.py` writes the API stubs, `figure_style.py` is the figure style |
 | `scripts/make_artwork.py` | Draws the logo, the mark and the static figures under `docs/_static/`, each as a light and a dark SVG |
 
 ## The scanner IR, and where each half of it lives
@@ -326,25 +326,26 @@ above govern docstrings.
 
 | Location | Type | Answers |
 |---|---|---|
-| `README.md` | Project summary; also the documentation's landing page | What is this, and where is the rest? |
+| `README.md` | Project summary | What is this, and where is the rest? |
+| `docs/index.md` | Documentation landing page | Where should a reader start? |
 | `docs/user-guide/` | How-to | How do I install, run and extend pulserver? |
 | `docs/explanations/` | Conceptual explanation | Why does it work this way? |
 | `gallery/` | Executable examples, built into `docs/generated/gallery/`: a course, then Tours | What does a representative acquisition or reconstruction workflow look like? |
 | `docs/api/` | Reference | What exactly does this object do? |
 | `docs/developer-guide/` | Contributor procedure and conventions | How is this repository developed? |
-| `docs/developer-guide/internals/` | Implementation design, read by interpreter authors and maintainers | How is it built, and what does a playout rely on? |
+| `docs/technical-reference/` | Implementation design, read by interpreter authors and maintainers | How is it built, and what does a playout rely on? |
 | `docs/misc/` | Licensing, related projects, contributors | |
 
 The prose style of one type is not carried into another. An explanation page
 teaches one concept from zero: a TL;DR of three or four bullets under the
 title, an opening that states the problem, sections in
 teaching order with every equation followed by its symbol list, a worked
-example, figures, one note box naming the API objects and one tip box naming
-the gallery example; every heading names a concept, and the index is a bare
-toctree. `docs/developer-guide/documentation.md` states the layout.
-Explanations are conceptual: implementation design, file layouts, tolerances
-and test inventories go to `docs/developer-guide/internals/`. The explanations
-are one flat list, in the order of the data flow.
+example and figures where useful, links to the API and related material, and
+an author–year bibliography at the end when publications are cited. Every
+heading names a concept; the index groups topics in data-flow order.
+`docs/developer-guide/documentation.md` states the layout.
+Explanations are conceptual: implementation design, file layouts and tolerances
+go to `docs/technical-reference/`; test inventories belong in the developer guide.
 
 The IR is described in PulSeg's vocabulary: *base block*, *virtual segment*,
 *segment instance*, *execution stream*. *Repetition* is the period
@@ -363,8 +364,9 @@ necessary for that core competence. `docs/examples/index.md` carries a Course
 table and a Tours table, which `tests/test_docs.py` holds to the gallery.
 
 `tests/test_docs.py` holds every explanation page to that layout: a TL;DR
-admonition under the title, no Capabilities list, no second person, one note
-and one tip; and every gallery script to a **Learning objectives** list in its
+admonition under the title, no Capabilities list, no second person, related
+documentation links and no redundant note or tip boxes; and every gallery script
+to a **Learning objectives** list in its
 opening.
 
 Figures take their typography, size and layout from `docs/figure_style.py`,

@@ -3,69 +3,117 @@
 ```{admonition} TL;DR
 :class: tldr
 
-- A reconstruction plugin has two kinds of steps: gadgets on each readout as it arrives, and a `recon` function on gathered k-space.
-- A unit is the k-space collected up to a trigger flag, such as the last readout of a slice.
-- Returned images carry the geometry of the acquisition.
+- Gadgets process individual readouts as they arrive, while reconstruction algorithms operate on groups of acquisitions.
+- A reconstruction unit contains all the acquisitions required to reconstruct one or more images together.
+- Pulserver handles the assembly of k-space arrays and the generation of image metadata.
 ```
 
-An MR reconstruction processes data in two ways. Some steps act on a readout as it arrives: removing the readout oversampling, whitening the noise, compressing the receiver channels. Others need k-space gathered: a Fourier transform, a parallel-imaging solve, a coil-sensitivity estimate. A reconstruction plugin expresses both, and returns images that carry the geometry of the acquisition.
+Many reconstruction algorithms require multiple k-space readouts to be
+processed together, whereas operations such as noise prewhitening can be
+applied independently to each readout. Pulserver separates these stages
+so that data can be processed during acquisition and reconstructed as soon
+as the required readouts become available.
 
-## Gadgets and units
+## Gadgets and reconstruction units
 
-As in Gadgetron, the first kind of step is a **gadget** in a chain that runs on each readout before it is buffered, and the second is a `recon` function triggered when a flag such as the last readout of a slice arrives. The function receives a **unit**: the k-space collected up to the trigger.
+Inspired by [Gadgetron](https://gadgetron.github.io/), an open-source
+framework for MRI reconstruction (Hansen and Sørensen, 2013), Pulserver supports the processing of
+incoming readouts through a chain of *gadgets*. A gadget may transform the
+acquired samples, modify their acquisition header, consume the acquisition
+(e.g. a noise measurement), or temporarily retain it until sufficient
+calibration data are available.
 
-A unit is the readouts of one branch (such as `imaging` or `navigator`) and encoding space that share slice, contrast, phase, repetition, set and average counters. Counters named in the plugin's `axes`, such as echoes, become k-space axes instead of separating units. A unit closes when its flag has arrived at every position along its axes. Calibration readouts go to `ref`, calibration-and-imaging readouts to both `ref` and the data, and phase-correction readouts to neither, as in Gadgetron. A unit still open at the end of the stream is reconstructed then.
+The processed readouts are collected into **reconstruction units**, each
+containing the acquisitions that will be processed together by one invocation
+of the reconstruction plugin's `recon()` hook.
 
-A readout lands in k-space where its own counters say, so a partial Fourier scan keeps its lines where the centre puts them. Only the open units are held, not the series: the memory is that of one frame whatever the number of frames. Closed units are reconstructed in a worker thread while readouts arrive, and their outputs follow the order in which the units closed.
+The encoding counters and acquisition flags supplied by MRD enrichment
+determine how readouts are grouped into reconstruction units. By default,
+different slices, contrasts, cardiac phases, repetitions, sets and averages
+constitute separate units. Two plugin parameters modify this grouping:
 
-Worked example. The gradient echo's two interleaved slices send readouts in the order slice 0, slice 1, slice 0, slice 1, and so on. Each readout is whitened and compressed by gadgets as it arrives. The plugin triggers on the last line of a slice, so slice 0's unit closes at its flag with its own 64 lines, slice 1's closes at its own, and each is reconstructed when it closes.
+- `axes` retains selected encoding counters as dimensions of the k-space array within a reconstruction unit.
+- `merge` groups acquisitions across selected encoding counters without introducing additional array dimensions.
 
-## Conditioning gadgets
+For example, a multi-echo acquisition can be reconstructed one echo at a
+time or all echoes together by retaining the contrast counter as an
+additional array dimension. In contrast, an echo train in which different
+echoes sample different phase-encoding lines can be combined into one k-space
+array using `merge`. Merging does not average overlapping readouts; averaging
+repeated measurements requires an explicit operation in the reconstruction
+plugin.
 
-- **Prewhitening** applies the inverse Cholesky factor $L^{-1}$ of the noise covariance $\Psi = L L^H$ to the channel vector $\mathbf{d}$ of each readout, so that the noise of $L^{-1}\mathbf{d}$ is white with unit variance. The covariance comes from the series' noise readouts or the exam's stored covariance.
-- **Coil compression** projects the channels onto the leading $p$ virtual channels, which are uncorrelated and carry the leading eigenvalues. One basis per stream applies on arrival; one basis per slice applies on closing.
-- **Asymmetric echo** zero-fills a partial echo to be symmetric about its centre sample.
+## K-space buffering
 
-where $\Psi$ is the noise covariance across channels, $L$ its Cholesky factor and $p$ the number of virtual channels. The computations are bartorch's.
+Pulserver automatically assembles the acquired samples into k-space arrays
+according to their encoding counters and sampling parameters.
 
-## Images
+A reconstruction unit is ready when the acquisitions identified by its
+trigger flags have been received. For an interleaved multislice acquisition,
+the reconstruction of one slice can therefore begin while data for subsequent
+slices are still being acquired.
 
-An image takes its position, orientation and time stamps from the readout nearest the k-space centre. Values are written as returned, so intensity ratios within a series survive to the MRD images and the DICOM pixels. The shipped reconstructions correct each image in order by a Fermi filter, gradient nonlinearity unwarping and N4 receive-field correction, unless the header turns a step off. Per-series calibration is computed once and memoized, and a plugin runs offline on a kept series unchanged.
+This approach reduces memory requirements because only the currently active
+reconstruction units need to be retained. Reconstruction can also run in a
+separate thread while subsequent readouts are processed and buffered.
 
-The reconstruction engine does the numerical work, usually bartorch: the whitening, compression basis, coil maps, solve, Fermi window, gradient nonlinearity correction and N4 field. The plugin chooses the gadgets, axes, triggers and reconstruction.
+For algorithms that require direct access to the individual acquisitions
+rather than assembled k-space arrays, automatic buffering can be disabled.
 
-## A reconstruction plugin in code
+## Readout conditioning
 
-```python
-from pulserver import recon
-from pulserver.mrd import AcquisitionFlag
+Gadgets can perform common preprocessing operations such as noise
+prewhitening, coil compression and removal of readout oversampling.
 
-class FFT(recon.ReconPlugin):
-    def __init__(self):
-        super().__init__(
-            gadgets=[recon.RemoveReadoutOversampling()],
-            triggers={"imaging": AcquisitionFlag.LAST_IN_SLICE},
-        )
+Pulserver provides gadgets that integrate numerical routines from
+[bartorch](https://pulserver.github.io/bartorch/stable/) into the acquisition
+stream. For example, the noise prewhitening gadget collects the noise
+measurements, estimates the whitening transformation and applies it to
+subsequent readouts.
 
-    def recon(self, context, branch, data):
-        kspace = torch.from_numpy(data.data.kspace)   # (coils, lines, samples)
-        image = bartorch.rss(bartorch.ifft(kspace, axes=(-2, -1)), axes=0)
-        return recon.ReconResult(image.abs().numpy())
-```
+Similarly, coil compression can be performed before buffering, reducing the
+memory required by each reconstruction unit.
 
-- `gadgets` run on each readout as it arrives, before it is buffered; this one crops the readout oversampling.
-- `triggers` closes a unit of the `imaging` branch when the last line of a slice arrives.
-- `recon` receives the unit: `data.data.kspace` is its k-space, sorted by the counters the proxy wrote.
-- {class}`~pulserver.recon.ReconResult` carries the image; its geometry is that of the readout nearest the k-space centre.
+Reconstruction developers can combine these predefined gadgets or implement
+their own processing operations.
 
-## Wrapping up
+## Image reconstruction
 
-Each slice of the gradient echo closes as a unit at its own flag and is reconstructed while the other slice is still arriving. A unit of the gradient echo carries too few lines to estimate its own coil maps: the maps it needs were measured by another series ({doc}`calibration-context`).
+The reconstruction plugin defines the reconstruction algorithm and can use
+any compatible numerical library.
+
+For example, the reconstruction of accelerated acquisitions using parallel
+imaging requires the imaging data and coil sensitivity maps. Where the required
+calibration is not available in the reconstruction unit, it can be retrieved
+from another series of the exam, as described in {doc}`calibration-context`.
+
+The reconstruction plugin returns image arrays together with any additional
+metadata required by the application. Pulserver constructs the image headers
+from the corresponding acquisitions and encoding space, including the spatial
+position, orientation and field of view.
+
+Image values are preserved in floating-point MRD images. When converting to
+DICOM, Pulserver ordinarily uses a common rescale mapping for each image series
+to preserve relative image intensities.
+
+The reconstruction plugin can also be used offline with previously acquired
+MRD data.
 
 ```{note}
-{class}`~pulserver.recon.ReconPlugin` declares a reconstruction, {class}`~pulserver.recon.Gadget`, {class}`~pulserver.recon.Prewhiten` and {class}`~pulserver.recon.CompressChannels` condition readouts, {class}`~pulserver.recon.ReconBuffer` holds k-space and {class}`~pulserver.recon.ReconResult` the images; {doc}`../api/recon` lists the objects.
+The reconstruction programming model is defined by {class}`~pulserver.recon.ReconPlugin`,
+{class}`~pulserver.recon.Gadget`, {class}`~pulserver.recon.ReconData`,
+{class}`~pulserver.recon.ReconBuffer` and {class}`~pulserver.recon.ReconResult`.
+The {doc}`reconstruction API reference <../api/recon>` describes these
+interfaces and the available processing operations.
 ```
 
 ```{tip}
-{doc}`../generated/gallery/01-course/07_recon_plugin` writes a plugin over the units of `gre2d`.
+The course lessons on {doc}`reconstruction plugins <../generated/gallery/01-course/07_recon_plugin>`
+and {doc}`per-readout processing <../generated/gallery/01-course/08_receive>`
+demonstrate k-space assembly, image reconstruction, prewhitening and coil
+compression.
 ```
+
+## References
+
+Hansen MS and Sørensen TS (2013). Gadgetron: An open source framework for medical image reconstruction. *Magn Reson Med*, 69:1768–1776. [doi:10.1002/mrm.24389](https://doi.org/10.1002/mrm.24389).

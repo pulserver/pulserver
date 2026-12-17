@@ -38,7 +38,7 @@ def send_series(
 
     The header carries the scan and the design identifier, the resonance
     frequency, the coil count and, with ``exam``, the ``ExamID``. Nothing else of
-    the sequence is sent, as :doc:`/developer-guide/internals/reconstruction-client`
+    the sequence is sent, as :doc:`/technical-reference/reconstruction-client`
     specifies. The reply is the images, DICOM datasets and texts in the order they
     arrive.
 

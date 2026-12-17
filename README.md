@@ -90,7 +90,8 @@ pulserver scan --plugins sequences --plugin gre --limits system.txt --mrd raw.h5
 - [Explanations](https://pulserver.github.io/pulserver/stable/explanations/index.html): the concepts behind the design calls, the checks and the reconstruction proxy.
 - [Course](https://pulserver.github.io/pulserver/stable/examples/course.html): eight lessons from a protocol to an image.
 - [API reference](https://pulserver.github.io/pulserver/stable/api/index.html): the plugin interface.
-- [Developer guide](https://pulserver.github.io/pulserver/stable/developer-guide/index.html): development, documentation conventions and implementation design.
+- [Technical reference](https://pulserver.github.io/pulserver/stable/technical-reference/index.html): internal formats, algorithms and interoperability specifications.
+- [Developer guide](https://pulserver.github.io/pulserver/stable/developer-guide/index.html): development, testing and contribution to pulserver.
 
 ## Citation
 

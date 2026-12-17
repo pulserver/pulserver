@@ -3,9 +3,10 @@
 4. Safety checks and PulSeg representation
 ==========================================
 
-On *Scan*, pulserver designs the whole scan, checks it against the
-scanner's limits, and converts it into what the scanner plays. Lesson 1 did
-this in one call; here you run each step.
+Pulserver checks and converts the complete sequence chain before a scan.
+Although this happens automatically on the scanner, the checks are useful
+when developing a sequence offline. This lesson shows how to verify the
+design and inspect its PulSeg representation.
 
 **Learning objectives**
 
@@ -167,9 +168,10 @@ plt.show()
 # Segments
 # --------
 #
-# :func:`~pulserver.ir.convert` finds the repeating TR, cuts it into
-# **segments** the scanner prepares once, and lists their order. The result is
-# the **cache** the scanner loads:
+# :func:`~pulserver.ir.convert` identifies repeated block patterns and
+# represents the sequence using reusable virtual segments and their
+# instances in the execution stream. The converted sequence is stored in
+# an IR cache. In this example the repetition corresponds to one TR:
 print(ir.convert(path, system).name)
 
 report = ir.segmentation(path, system, cache_ext=".pseg")
@@ -227,7 +229,8 @@ plt.show()
 # Changes between TRs
 # -------------------
 #
-# A segment's timing and shapes are prepared once. Each *instance* sets:
+# A virtual segment describes a reusable block pattern; its instances can
+# specify parameters for individual executions, including:
 #
 # - gradient amplitudes and rotation;
 # - a replacement gradient waveform of the same timing;
@@ -267,7 +270,7 @@ plt.show()
 #
 # - ``ir.check_limits`` tests the design on the physical axes, against the
 #   scanner's limits; a refusal names the limit.
-# - ``ir.convert`` cuts the scan into segments the scanner prepares once.
+# - ``ir.convert`` represents the scan as virtual segments and their instances.
 # - Between TRs, only amplitudes, phases, offsets and acquisition change.
 #
 # Task statement
@@ -281,3 +284,11 @@ plt.show()
 #    redesign it at 100 T/m/s and check again. Convert the accepted design
 #    with pulserver.ir.convert, report its segments, and plot the
 #    phase-encoding amplitude and RF phase of every TR from pulserver.ir.played_blocks.
+
+# %%
+# API reference
+# -------------
+#
+# - :func:`~pulserver.ir.check_limits` and :class:`~pulserver.ir.CheckLimits` for offline verification.
+# - :func:`~pulserver.ir.convert`, :func:`~pulserver.ir.segmentation` and :func:`~pulserver.ir.played_blocks` for conversion and inspection.
+# - :doc:`/explanations/scanner-representation` for the underlying representation.

@@ -138,7 +138,7 @@ docker run -d --restart unless-stopped --name pulserver \
 ### Console messages
 
 A client sends JSON requests with `call` and `id`
-({doc}`../developer-guide/internals/virtual-scanner`).
+({doc}`../technical-reference/virtual-scanner`).
 {meth}`Console.answer <pulserver.virtual.Console.answer>` answers one in
 process, without a WebSocket.
 
@@ -162,4 +162,4 @@ its RF coil the coil. Its browser build
 
 * {doc}`../explanations/virtual-scanner`: the signal model.
 * {doc}`../api/virtual`: the phantom, the Fourier engine, the scan clock and the client.
-* {doc}`../developer-guide/internals/virtual-scanner`: the console's messages.
+* {doc}`../technical-reference/virtual-scanner`: the console's messages.
