@@ -522,14 +522,14 @@
 <span class="sig-prename descclassname"><span class="pre">ExamImage.</span></span><span class="sig-name descname"><span class="pre">resample_to_unit</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/pulserver/recon/_exam_image.html#ExamImage.resample_to_unit"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.recon.ExamImage.resample_to_unit" title="Link to this definition">#</a></dt>
 <dd><p>Return the image resampled onto the reconstruction grid of <code class="docutils literal notranslate"><span class="pre">unit</span></code>.</p>
 <p><code class="docutils literal notranslate"><span class="pre">(...,</span> <span class="pre">z,</span> <span class="pre">y,</span> <span class="pre">x)</span></code> with the unit’s matrix, <code class="docutils literal notranslate"><span class="pre">z</span></code> one for a plane.
-Keyword arguments go to <a class="reference external" href="https://pulserver.github.io/bartorch/latest/generated/bartorch.tools.reslice.html#bartorch.tools.reslice" title="(in bartorch latest)"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.tools.reslice()</span></code></a>: <code class="docutils literal notranslate"><span class="pre">interpolation</span></code>
+Keyword arguments go to <code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.correct.reslice()</span></code>: <code class="docutils literal notranslate"><span class="pre">interpolation</span></code>
 and <code class="docutils literal notranslate"><span class="pre">fill</span></code>. bartorch is imported here, and SimpleITK by it.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>context</strong> (<a class="reference internal" href="pulserver.recon.ReconContext.html#pulserver.recon.ReconContext" title="pulserver.recon.ReconContext"><em>ReconContext</em></a>) – Scan context of the series that reads the image.</p></li>
 <li><p><strong>unit</strong> (<a class="reference internal" href="pulserver.recon.ReconData.html#pulserver.recon.ReconData" title="pulserver.recon.ReconData"><em>ReconData</em></a>) – The unit whose reconstruction grid is the target.</p></li>
-<li><p><strong>**kwargs</strong> – Passed to <a class="reference external" href="https://pulserver.github.io/bartorch/latest/generated/bartorch.tools.reslice.html#bartorch.tools.reslice" title="(in bartorch latest)"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.tools.reslice()</span></code></a>.</p></li>
+<li><p><strong>**kwargs</strong> – Passed to <code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.correct.reslice()</span></code>.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>

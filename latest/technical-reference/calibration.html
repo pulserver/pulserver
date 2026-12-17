@@ -755,7 +755,7 @@ mismatch.</p>
 <p>Maps acquired in another series and stored in the exam can be reused
 when <code class="docutils literal notranslate"><span class="pre">coils</span></code>, <code class="docutils literal notranslate"><span class="pre">noise</span></code>, <code class="docutils literal notranslate"><span class="pre">frame_of_reference</span></code> and <code class="docutils literal notranslate"><span class="pre">table_position</span></code> match.
 A different position, orientation, grid or extent is handled by
-<code class="docutils literal notranslate"><span class="pre">bartorch.tools.reslice</span></code>. It transforms between the two known acquisition
+<code class="docutils literal notranslate"><span class="pre">bartorch.correct.reslice</span></code>. It transforms between the two known acquisition
 geometries without registration and linearly interpolates the real and
 imaginary components. Reuse fails if the target grid extends beyond the
 calibration volume or if either geometry lacks orientation information.

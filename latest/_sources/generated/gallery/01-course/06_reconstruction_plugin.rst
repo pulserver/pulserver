@@ -750,7 +750,7 @@ Task statement
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.846 seconds)
+   **Total running time of the script:** (0 minutes 0.749 seconds)
 
 
 .. _sphx_glr_download_generated_gallery_01-course_06_reconstruction_plugin.py:
