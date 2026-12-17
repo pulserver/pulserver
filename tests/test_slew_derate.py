@@ -269,6 +269,95 @@ def test_a_nerve_response_set_by_a_gradient_below_the_slew_rates_tried_is_lowere
     )
 
 
+def test_a_design_lowered_past_a_capped_gradient_is_raised_back_onto_the_target():
+    # The spoiler under its own 40 T/m/s ceiling holds the response above the
+    # limit until the step lowers past the ceiling, by more than needed; below
+    # it the response follows the slew rate as one ramp does.
+    chronaxie, rheobase, limit = 360e-6, 20.0, 1.0
+
+    def ramp(slew):
+        step = 21.6e-3  # T/m of the spoiler's ramp: 1.2 of the limit at its ceiling
+        return step / (rheobase * (chronaxie + step / slew)) / limit
+
+    def response(slew):
+        return ramp(min(slew, 40.0))
+
+    tried = []
+    slew = 135.0
+    for _ in range(_slew.PASSES + 1):
+        tried.append((slew, {"pns": response(slew)}))
+        if response(slew) <= 1.0:
+            break
+        slew = _slew.lowered(tried)
+    assert response(slew) < _slew.TARGET
+    raised = _slew.refined(tried, nerve=(rheobase, limit))
+    assert slew < raised <= tried[-2][0]
+    assert response(raised) == pytest.approx(_slew.TARGET, rel=1e-6)
+    # A design near its limit, or one not lowered, is kept.
+    assert _slew.refined([*tried[:-1], (slew, {"pns": 0.9})], below=0.85) is None
+    assert _slew.refined([(100.0, {"pns": 0.5}), (135.0, {"pns": 0.6})]) is None
+
+
+#: A 7 T scanner under a generic nerve model whose EPI fat-saturation spoiler,
+#: designed under its own 40 T/m/s ceiling, holds the nerve response past a
+#: limit of 0.8 while the design slew rate is above that ceiling.
+CAPPED_SPOILER = {
+    "max_grad": 40.0,
+    "grad_unit": "mT/m",
+    "max_slew": 150.0,
+    "slew_unit": "T/m/s",
+    "B0": 7.0,
+    "grad_raster_time": 4e-6,
+    "rf_raster_time": 2e-6,
+    "adc_raster_time": 2e-6,
+    "block_duration_raster": 4e-6,
+    "pns_chronaxie": 360e-6,
+    "pns_rheobase": 20.0,
+    "pns_alpha": 0.324,
+    "pns_limit": 0.8,
+}
+
+
+def test_a_shipped_epi_lowered_past_its_spoilers_ceiling_is_designed_near_its_nerve_limit(
+    tmp_path, monkeypatch
+):
+    from pulserver import _plugins
+
+    raised = []
+    refined = _slew.refined
+
+    def recording(*args, **kwargs):
+        slew = refined(*args, **kwargs)
+        raised.append(slew)
+        return slew
+
+    monkeypatch.setattr(_slew, "refined", recording)
+    block = (
+        f"{PROTOCOL_BEGIN}\nnx: 128\nny: 128\nnslices: 4\nbandwidth: 250000.0\n"
+        f"{PROTOCOL_END}\n"
+    )
+    store = DesignStore(tmp_path / "designs", "scan")
+    status, text = service.answer_design_call(
+        "generate",
+        plugins=(_plugins.SEQUENCES,),
+        plugin="epi2d",
+        limits=CAPPED_SPOILER,
+        block=block,
+        store=store,
+    )
+    assert status == 0, text
+    assert any(slew is not None for slew in raised)
+    design = text.split()[1]
+    main = sorted(store.directory(design).glob("*_main.seq"))[0]
+    readings = {}
+    system = service.design_system(CAPPED_SPOILER)
+    limits = ir.CheckLimits(
+        pns=pp.safety.ChronaxieModel(360e-6, 20.0, alpha=0.324), pns_limit=0.8
+    )
+    ir.check_limits(main, system, limits=limits, readings=readings)
+    assert 0.85 <= readings["pns"] <= 1.0
+
+
 def test_the_check_reports_its_gradient_readings(tmp_path):
     seq = pp.Sequence(pp.Opts(**LIMITS))
     lobe = pp.make_trapezoid(

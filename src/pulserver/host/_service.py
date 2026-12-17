@@ -1105,7 +1105,10 @@ def _validated(
     far (:func:`pulserver.host._slew.lowered`): the first on one reading,
     with the nerve response the plugin's last search found or else that of
     one ramp under the nerve model, so a request is mostly evaluated twice,
-    at the design limits and at the slew rate it keeps.
+    at the design limits and at the slew rate it keeps. A lowered design
+    whose readings stay under :data:`_NEAR` of their limits is evaluated once
+    more at the slew rate :func:`pulserver.host._slew.refined` raises it to,
+    kept where every reading stays within :data:`_HELD` of its limit.
 
     A request searched before is evaluated at the slew rate it ended at. One
     that was not is evaluated first at the slew rate the plugin's last
@@ -1139,9 +1142,15 @@ def _validated(
         ceiling = _LOWERED.get(family)
     tried: list[tuple[float, dict[str, float]]] = []
     stepped = 0
+    # The ceiling, validation and sequence of a design lowered by the step,
+    # while the slew rate it is raised to is evaluated.
+    kept = None
     while True:
         design = design_system(limits, any_rotation=any_rotation, max_slew=ceiling)
         validation, _, sequence = scanner._evaluated(design, request, exam)
+        if kept is not None and (not validation.valid or sequence is None):
+            ceiling, validation, sequence = kept
+            break
         if not validation.valid and guessed:
             # Not a slew rate this request is laid out at: it is searched
             # from the design limits.
@@ -1167,6 +1176,13 @@ def _validated(
         )
         tried.append((design.max_slew, readings))
         amplitude = max(readings.get(k, 0.0) for k in _slew.AMPLITUDES)
+        if kept is not None:
+            # The raised design: kept where every reading stays within
+            # :data:`_HELD` of its limit, else the stepped one is.
+            if _slew.exceeds(readings, _HELD) or amplitude > 1.0:
+                tried.pop()
+                ceiling, validation, sequence = kept
+            break
         if amplitude > 1.0:
             return Validation(
                 False,
@@ -1187,6 +1203,9 @@ def _validated(
             ceiling = _slew.fitted(
                 tried, design.max_slew * _slew.TARGET, nerve, response
             )
+        elif (raised := _slew.refined(tried, nerve, _NEAR)) is not None:
+            kept = (ceiling, validation, sequence)
+            ceiling = raised
         elif guessed and len(tried) == 1 and _eased(readings) < _NEAR:
             # The plugin's last request asked for less than this one may
             # play: its slew rate is raised to where the readings allow.

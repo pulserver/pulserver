@@ -124,6 +124,31 @@ def fitted(
     return min([*candidates, limit])
 
 
+def refined(
+    samples: Sequence[tuple[float, Mapping[str, float]]],
+    nerve: tuple[float, float] | None = None,
+    below: float = TARGET,
+) -> float | None:
+    """Return the slew rate a lowered design that reads under ``below`` of its limits is raised to, ``None`` where it is not.
+
+    A response held by a gradient under a slew-rate ceiling of its own falls
+    by :data:`STEP`, or by a line fitted across that ceiling, further than
+    needed, so the design lowered to may read well under its limits. Under
+    the ceiling the response follows the slew rate again: it is modelled on
+    the last sample alone, as one ramp under ``nerve`` (:func:`fitted`), and
+    raised onto :data:`TARGET`, at most to the slew rate tried before it.
+    ``None`` where the last design was not lowered from the one before it,
+    or one of its readings reaches ``below``.
+    """
+    if len(samples) < 2 or not samples[-1][0] < samples[-2][0]:
+        return None
+    slew, readings = samples[-1]
+    if any(readings.get(k, 0.0) >= below for k in READINGS):
+        return None
+    raised = fitted(samples[-1:], samples[-2][0], nerve)
+    return raised if raised > slew else None
+
+
 def response_of(samples: Sequence[tuple[float, Mapping[str, float]]]) -> float | None:
     """Return the ``x`` of the nerve response ``A S / (S + x)`` through the last two of ``samples`` that state one, ``None`` where they fix none."""
     felt = [(s, r["pns"]) for s, r in samples if r.get("pns", 0.0) > 0.0]
