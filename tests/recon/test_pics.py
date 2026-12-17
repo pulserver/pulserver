@@ -623,11 +623,11 @@ class Unwarped:
 @pytest.fixture
 def unwarp(monkeypatch):
     """Make ``Gradunwarp.from_mrd`` return an :class:`Unwarped` for every unit."""
-    tools = pytest.importorskip("bartorch.tools")
+    bartorch = pytest.importorskip("bartorch")
     correction = Unwarped()
     correction.shape = (2, MATRIX, MATRIX)
     monkeypatch.setattr(
-        tools.Gradunwarp,
+        bartorch.correct.Gradunwarp,
         "from_mrd",
         classmethod(lambda cls, header, reference: correction),
     )
@@ -904,8 +904,9 @@ def test_one_phase_pole_correction_removes_the_poles_the_maps_share():
 
 @pytest.mark.parametrize("posed", [False, True], ids=["cartesian", "posed"])
 def test_a_sense_encoding_is_built_from_maps_on_its_device(device, posed, monkeypatch):
+    import bartorch
     import torch
-    from bartorch import linop, tools
+    from bartorch import linop
 
     from pulserver.recon.handlers import pics
 
@@ -919,7 +920,9 @@ def test_a_sense_encoding_is_built_from_maps_on_its_device(device, posed, monkey
         return build
 
     monkeypatch.setattr(linop, "CartesianSense", recorded(linop.CartesianSense))
-    monkeypatch.setattr(tools, "rigid_encoding", recorded(tools.rigid_encoding))
+    monkeypatch.setattr(
+        bartorch.motion, "rigid_encoding", recorded(bartorch.motion.rigid_encoding)
+    )
     maps = torch.ones((2, 4, 8, 8), dtype=torch.complex64)
     pattern = torch.ones((4, 8, 8), dtype=torch.complex64)
     masks = torch.zeros((2, 4, 8), dtype=torch.bool)

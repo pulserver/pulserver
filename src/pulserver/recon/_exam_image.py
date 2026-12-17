@@ -32,7 +32,7 @@ class ExamImage:
     can resample it to a new unit with ``context.b1_map.resample_to_unit(context, data)``,
     and a design plugin can resample to a prescribed grid with :meth:`resample`. Reslicing
     uses the source and target geometries, without registration
-    (:func:`bartorch.tools.reslice`).
+    (:func:`bartorch.correct.reslice`).
 
     Attributes
     ----------
@@ -155,7 +155,7 @@ class ExamImage:
         """Return the image resampled onto the reconstruction grid of ``unit``.
 
         ``(..., z, y, x)`` with the unit's matrix, ``z`` one for a plane.
-        Keyword arguments go to :func:`bartorch.tools.reslice`: ``interpolation``
+        Keyword arguments go to :func:`bartorch.correct.reslice`: ``interpolation``
         and ``fill``. bartorch is imported here, and SimpleITK by it.
 
         Parameters
@@ -165,7 +165,7 @@ class ExamImage:
         unit : ReconData
             The unit whose reconstruction grid is the target.
         **kwargs
-            Passed to :func:`bartorch.tools.reslice`.
+            Passed to :func:`bartorch.correct.reslice`.
 
         Returns
         -------
@@ -210,14 +210,14 @@ class ExamImage:
         unit. ``geometry`` uses the fields of :attr:`geometry`, one dictionary per volume
         or plane. The result has shape ``(..., z, y, x)`` on that grid. Keyword arguments
         (e.g. ``interpolation`` and ``fill``) are passed to
-        :func:`bartorch.tools.reslice`.
+        :func:`bartorch.correct.reslice`.
 
         Parameters
         ----------
         geometry : dict or tuple of dict
             Target grid, with the fields of :attr:`geometry`.
         **kwargs
-            Passed to :func:`bartorch.tools.reslice`.
+            Passed to :func:`bartorch.correct.reslice`.
 
         Returns
         -------
@@ -253,7 +253,7 @@ class ExamImage:
         >>> image.resample(image.geometry).shape
         (1, 4, 8)
         """
-        from bartorch.tools import reslice
+        from bartorch.correct import reslice
 
         return reslice(self.data, self.geometry, geometry, **kwargs)
 

@@ -62,16 +62,16 @@ CG_MIN_L2 = 1e-6
 FISTA_STEP = 0.95
 
 #: How a segmented slab is encoded in its shot poses. ``"nufft"``: each
-#: shot's lines turned in k-space (:func:`bartorch.tools.rigid_encoding`),
+#: shot's lines turned in k-space (:func:`bartorch.motion.rigid_encoding`),
 #: which turns the coil sensitivities with the object. ``"shear"``: the
 #: object turned and shifted in image space inside fixed coils by Fourier
-#: shears (:func:`bartorch.tools.shot_sense`), each shot read on its own
+#: shears (:func:`bartorch.motion.ShotSense`), each shot read on its own
 #: Cartesian lines; the at-rest part is built once per series.
 POSED_ENCODING = "shear"
 
 #: Under ``POSED_ENCODING = "shear"``, ``None`` keeps the maps as given, at
 #: rest; ``"coil0"`` takes the phase of the first coil's sensitivity out of
-#: the maps and moves it with the object (``shot_sense(moving_phase=maps[0])``),
+#: the maps and moves it with the object (``ShotSense(moving_phase=maps[0])``),
 #: which a joint fit of an object turning in fixed coils reads as about a
 #: third less turn.
 POSED_MOVING_PHASE = None
@@ -645,14 +645,15 @@ def pics_encoding(kspace, maps, sampled, device, phase=None):
 
 
 def sense_encoding(maps, pattern, device, motion=None):
-    """Return the SENSE encoding of ``maps`` ``(coils, *grid)`` over ``pattern``, or, with ``motion`` ``(masks, voxel_size, rotations, shifts)``, of each shot's lines in its rigid pose (:func:`bartorch.tools.rigid_encoding`), or, where ``motion`` carries a fifth item, a shot SENSE base (:func:`shot_sense_base`), that base posed (``maps`` and ``pattern`` are then the base's).
+    """Return the SENSE encoding of ``maps`` ``(coils, *grid)`` over ``pattern``, or, with ``motion`` ``(masks, voxel_size, rotations, shifts)``, of each shot's lines in its rigid pose (:func:`bartorch.motion.rigid_encoding`), or, where ``motion`` carries a fifth item, a shot SENSE base (:func:`shot_sense_base`), that base posed (``maps`` and ``pattern`` are then the base's).
 
     The maps and pattern are moved to ``device`` once: an operator on a card
     given host maps copies them at every application, which on an A40 more
     than doubled a CG iteration of a 72 x 120 x 120 slab of 12 coils.
     """
+    import bartorch
     import torch
-    from bartorch import linop, tools
+    from bartorch import linop
 
     if device is not None:
         maps = torch.as_tensor(maps).to(device)
@@ -662,7 +663,7 @@ def sense_encoding(maps, pattern, device, motion=None):
         masks, voxel, rotations, shifts, *base = motion
         if base and base[0] is not None:
             return base[0].posed(rotations, shifts)
-        return tools.rigid_encoding(
+        return bartorch.motion.rigid_encoding(
             maps, masks, voxel, rotations, shifts, device=device
         )
     return linop.CartesianSense(
@@ -675,11 +676,13 @@ def sense_encoding(maps, pattern, device, motion=None):
 
 
 def shot_sense_base(maps, masks, voxel, device):
-    """Return the at-rest shot SENSE base of a segmented slab (:func:`bartorch.tools.shot_sense`), posed per volume: the maps on ``device``, each shot's lines and their transforms, its maps at rest, or with the first coil's phase moving with the object under ``POSED_MOVING_PHASE = "coil0"``."""
-    from bartorch import tools
+    """Return the at-rest shot SENSE base of a segmented slab (:func:`bartorch.motion.ShotSense`), posed per volume: the maps on ``device``, each shot's lines and their transforms, its maps at rest, or with the first coil's phase moving with the object under ``POSED_MOVING_PHASE = "coil0"``."""
+    import bartorch
 
     moving = maps[0] if POSED_MOVING_PHASE == "coil0" else None
-    return tools.shot_sense(maps, masks, voxel, device=device, moving_phase=moving)
+    return bartorch.motion.ShotSense(
+        maps, masks, voxel, device=device, moving_phase=moving
+    )
 
 
 def sense_coil_batch(coils: int, grid: tuple[int, ...]) -> int:
