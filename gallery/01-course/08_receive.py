@@ -342,6 +342,7 @@ plt.show()
 # channels. The first contains calibration readouts; the second contains
 # imaging readouts only. We first prepare two synthetic reconstruction
 # units on the same small Cartesian grid.
+
 # sphinx_gallery_start_ignore
 from types import SimpleNamespace as NS
 
