@@ -247,6 +247,28 @@ def test_two_designs_fix_the_nerve_response_of_a_ramp():
     assert response(third) == pytest.approx(_slew.TARGET)
 
 
+def test_a_nerve_response_set_by_a_gradient_below_the_slew_rates_tried_is_lowered_to_it():
+    # A spoiler designed under a ceiling of its own sets the response, which
+    # stays put while the slew rate falls past it.
+    def response(slew):
+        return 0.80 / 0.75 * min(slew, 40.0) / (min(slew, 40.0) + 60.0) * 2.5
+
+    tried = []
+    slew = 135.0
+    for _ in range(_slew.PASSES):
+        tried.append((slew, {"pns": response(slew)}))
+        if response(slew) <= 1.0:
+            break
+        slew = _slew.lowered(tried)
+    assert response(slew) <= 1.0
+    assert _slew.unresponsive([(70.0, {"pns": 1.1}), (54.0, {"pns": 1.1})])
+    assert not _slew.unresponsive([(70.0, {"pns": 1.2}), (54.0, {"pns": 1.1})])
+    assert (
+        _slew.fitted([(70.0, {"pns": 1.1}), (54.0, {"pns": 1.1})], 135.0)
+        == 54.0 * _slew.STEP
+    )
+
+
 def test_the_check_reports_its_gradient_readings(tmp_path):
     seq = pp.Sequence(pp.Opts(**LIMITS))
     lobe = pp.make_trapezoid(
@@ -499,3 +521,56 @@ def _rotation(about_x, about_y, about_z):
     turn_y = [[np.cos(b), 0, np.sin(b)], [0, 1, 0], [-np.sin(b), 0, np.cos(b)]]
     turn_z = [[np.cos(c), -np.sin(c), 0], [np.sin(c), np.cos(c), 0], [0, 0, 1]]
     return np.array(turn_z) @ np.array(turn_y) @ np.array(turn_x)
+
+
+#: Lobes on x and y together, each at nine tenths of the amplitude limit,
+#: stated as the evaluation's representative sequence.
+DIAGONAL = '''"""Lobes on two axes at once."""
+
+import pypulseqpp as pp
+
+from pulserver.design import Evaluation, Int, SequencePlugin
+from pulserver.protocol import UIParam
+
+
+def lobes(system, nx=8):
+    seq = pp.Sequence(system)
+    on_x = pp.make_trapezoid("x", amplitude=0.9 * system.max_grad, flat_time=1e-3, system=system)
+    on_y = pp.make_trapezoid("y", amplitude=0.9 * system.max_grad, flat_time=1e-3, system=system)
+    seq.add_block(on_x, on_y)
+    seq.add_block(pp.make_delay(5e-3))
+    return seq
+
+
+class Diagonal(SequencePlugin):
+    protocol = {UIParam.NX: Int("nx", default=8, range_max=100)}
+
+    def generate(self, system, protocol):
+        return lobes(system, **protocol.arguments)
+
+    def evaluate(self, system, protocol):
+        return Evaluation(protocol, sequence=lobes(system, **protocol.arguments))
+'''
+
+
+def test_a_request_whose_representative_sequence_turned_past_the_amplitude_limit_is_invalid(
+    tmp_path,
+):
+    import numpy as np
+
+    folder = tmp_path / "plugins"
+    folder.mkdir()
+    (folder / "diagonal.py").write_text(DIAGONAL)
+    turned = _rotation(0.0, 0.0, 45.0)
+    rotation = "\n".join(
+        f"fov_rotation_{i + 1}{j + 1}: {turned[i, j]:.6f}"
+        for i in range(3)
+        for j in range(3)
+    )
+    block = f"{PROTOCOL_BEGIN}\nnx: 8\n{rotation}\n{PROTOCOL_END}\n"
+    status, text = service.answer_design_call(
+        "validate", plugins=folder, plugin="diagonal", limits=SITE, block=block
+    )
+    assert np.max(np.abs(turned @ [0.9, 0.9, 0.0])) > 1.0
+    assert status != 0 or text.startswith("INVALID"), text
+    assert "gradient amplitude" in text
