@@ -247,6 +247,28 @@ def test_two_designs_fix_the_nerve_response_of_a_ramp():
     assert response(third) == pytest.approx(_slew.TARGET)
 
 
+def test_a_nerve_response_set_by_a_gradient_below_the_slew_rates_tried_is_lowered_to_it():
+    # A spoiler designed under a ceiling of its own sets the response, which
+    # stays put while the slew rate falls past it.
+    def response(slew):
+        return 0.80 / 0.75 * min(slew, 40.0) / (min(slew, 40.0) + 60.0) * 2.5
+
+    tried = []
+    slew = 135.0
+    for _ in range(_slew.PASSES):
+        tried.append((slew, {"pns": response(slew)}))
+        if response(slew) <= 1.0:
+            break
+        slew = _slew.lowered(tried)
+    assert response(slew) <= 1.0
+    assert _slew.unresponsive([(70.0, {"pns": 1.1}), (54.0, {"pns": 1.1})])
+    assert not _slew.unresponsive([(70.0, {"pns": 1.2}), (54.0, {"pns": 1.1})])
+    assert (
+        _slew.fitted([(70.0, {"pns": 1.1}), (54.0, {"pns": 1.1})], 135.0)
+        == 54.0 * _slew.STEP
+    )
+
+
 def test_the_check_reports_its_gradient_readings(tmp_path):
     seq = pp.Sequence(pp.Opts(**LIMITS))
     lobe = pp.make_trapezoid(

@@ -26,6 +26,16 @@ READINGS = ("pns", "slew", "vector_slew")
 #: The readings of :func:`pulserver.ir.check_limits` no slew rate eases.
 AMPLITUDES = ("grad", "vector_grad")
 
+#: Fraction of the last slew rate tried that a design is lowered to when its
+#: nerve response did not fall with the slew rate: the gradient setting it is
+#: designed under a slew-rate ceiling of its own, below the slew rates tried,
+#: which a model of the response cannot see.
+STEP = 0.5
+
+#: Fraction of the previous nerve response below which a lowered design's
+#: response counts as having fallen with the slew rate.
+_FALLEN = 0.99
+
 # The entries of :mod:`pulserver.host._memo` the remembered slew rates are.
 _KIND = "slew"
 
@@ -42,6 +52,15 @@ def exceeds(readings: Mapping[str, float], held: float = 1.0) -> bool:
     )
 
 
+def unresponsive(samples: Sequence[tuple[float, Mapping[str, float]]]) -> bool:
+    """Whether the nerve response of the last of ``samples`` did not fall although its slew rate did."""
+    if len(samples) < 2:
+        return False
+    (s0, r0), (s1, r1) = samples[-2], samples[-1]
+    before, after = r0.get("pns", 0.0), r1.get("pns", 0.0)
+    return s1 < s0 and after > 0.0 and after >= _FALLEN * before
+
+
 def lowered(samples: Sequence[tuple[float, Mapping[str, float]]]) -> float:
     """Return the slew rate the next design is made under, from the designs made so far.
 
@@ -53,7 +72,10 @@ def lowered(samples: Sequence[tuple[float, Mapping[str, float]]]) -> float:
     it, and one is extrapolated as proportional, which, the response being
     concave in ``S``, never lowers it enough, so a second pass then fits the
     line. The slew rate returned brings every reading past its limit to
-    :data:`TARGET` of it, and is below the last one tried.
+    :data:`TARGET` of it, and is below the last one tried. A nerve response
+    that did not fall with the slew rate (:func:`unresponsive`) is set by a
+    gradient designed under a lower ceiling of its own; the slew rate is then
+    lowered by :data:`STEP` until it reaches that gradient.
     """
     slew, readings = samples[-1]
     candidates = [
@@ -63,7 +85,7 @@ def lowered(samples: Sequence[tuple[float, Mapping[str, float]]]) -> float:
     ]
     nerve = [(s, r["pns"]) for s, r in samples if r.get("pns", 0.0) > 0.0]
     if readings.get("pns", 0.0) > 1.0:
-        candidates.append(_nerve_slew(nerve))
+        candidates.append(slew * STEP if unresponsive(samples) else _nerve_slew(nerve))
     chosen = min(candidates) if candidates else slew * TARGET
     return min(chosen, slew * TARGET)
 
@@ -84,7 +106,9 @@ def fitted(
     state it, or through the last alone with ``x`` known -- ``response``, the
     ``x`` an earlier search found (:func:`response_of`), or else that of one
     ramp, ``A`` times the rheobase and the limit, with ``nerve`` the rheobase
-    in the unit of the slew rates and the largest response allowed.
+    in the unit of the slew rates and the largest response allowed. A nerve
+    response past :data:`TARGET` that did not fall with the slew rate is
+    lowered by :data:`STEP`, as in :func:`lowered`.
     """
     slew, readings = samples[-1]
     candidates = [
@@ -93,7 +117,9 @@ def fitted(
         if readings.get(k, 0.0) > 1.0
     ]
     felt = [(s, r["pns"]) for s, r in samples if r.get("pns", 0.0) > 0.0]
-    if felt and readings.get("pns", 0.0) > 0.0:
+    if readings.get("pns", 0.0) > TARGET and unresponsive(samples):
+        candidates.append(slew * STEP)
+    elif felt and readings.get("pns", 0.0) > 0.0:
         candidates.append(_nerve_slew(felt, nerve, response))
     return min([*candidates, limit])
 
