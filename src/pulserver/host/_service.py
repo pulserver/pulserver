@@ -1118,7 +1118,8 @@ def _validated(
     ends at is remembered for ``generate``, and for the plugin's next
     request, which starts where the readings of this one, fitted, reach
     their target. A request still past :data:`_HELD` of a limit after
-    ``_slew.PASSES`` passes is invalid.
+    ``_slew.PASSES`` passes is invalid, as is one whose representative
+    sequence, rotated, plays a gradient amplitude past its limit.
     """
     scanner = _plugin(variant)
     any_rotation = _any_rotation(limits, scanner)
@@ -1165,6 +1166,15 @@ def _validated(
             any_rotation,
         )
         tried.append((design.max_slew, readings))
+        amplitude = max(readings.get(k, 0.0) for k in _slew.AMPLITUDES)
+        if amplitude > 1.0:
+            return Validation(
+                False,
+                None,
+                f"gradient amplitude at {100 * amplitude:.0f} % of its limit on a "
+                "physical axis at the prescribed orientation, which no slew rate eases",
+                validation.values,
+            )
         if _slew.exceeds(readings, _HELD) and len(tried) > _slew.PASSES:
             return Validation(
                 False,

@@ -107,7 +107,7 @@ This page links the behaviour described in the explanations to the implementing 
   Code: `design_max_grad`, `design_max_b1`; the `DesignMaxGrad` and `DesignMaxB1` definitions. Tests: *a request is validated and designed under a lowered design peak b1*; *every file records the gradient amplitude and peak b1 it was designed under* (`test_design_service.py`).
 - **Sequence redesign at a lower slew rate after a PNS limit violation.**
 
-  Code: `pulserver.host._slew`, {attr}`~pulserver.design.SequencePlugin.strict_limits`, the `DesignMaxSlew` and `StrictLimits` definitions. Tests: *a design past the nerve limit is designed again at a lower slew rate*; *a nerve response set by a gradient below the slew rates tried is lowered to it*; *a strict plugin is refused as designed and says so in its files* (`test_slew_derate.py`).
+  Code: `pulserver.host._slew`, {attr}`~pulserver.design.SequencePlugin.strict_limits`, the `DesignMaxSlew` and `StrictLimits` definitions. Tests: *a design past the nerve limit is designed again at a lower slew rate*; *a nerve response set by a gradient below the slew rates tried is lowered to it*; *a request whose representative sequence turned past the amplitude limit is invalid*; *a strict plugin is refused as designed and says so in its files* (`test_slew_derate.py`).
 - **Design constraints and checks for arbitrary rotations during prospective motion correction.**
 
   Code: `design_max_grad_any_rotation`, `design_max_slew_any_rotation`, `pmc_enable`; `CheckLimits.follows_poses`. Tests: *a navigated scan at a site following poses is designed for every rotation*; *a sequence setting EnablePmc unannounced is refused where poses could turn it* (`test_any_rotation.py`).
