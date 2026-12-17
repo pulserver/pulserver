@@ -38,7 +38,7 @@ $$
 r_i = \frac{\alpha_i \lvert S_i\rvert\tau}{b_i(c+\tau)},
 $$
 
-where $S_i$ is the slew rate on physical axis $i$ in T/(m·s), $\tau$ is the ramp duration in s, $b_i$ is the rheobase in T/(m·s), $c$ is the chronaxie in s, and $\alpha_i$ is the dimensionless response scale. The full model evaluates the temporal response to the slew-rate waveform on each axis. The axis responses are combined as a root sum of squares; the peak combined response is expressed as a fraction of the nerve model's threshold. The check supports both the chronaxie model and the SAFE model.
+where $S_i$ is the slew rate on physical axis $i$ in T/(m·s), $\tau$ is the ramp duration in s, $b_i$ is the rheobase in T/(m·s), $c$ is the chronaxie in s, and $\alpha_i$ is the dimensionless response scale. The full model evaluates the temporal response to the slew-rate waveform on each axis. The axis responses are combined as a root sum of squares; the peak combined response is expressed as a fraction of the nerve model's threshold. The check supports both the chronaxie model and the SAFE model (Schulte and Noeske, 2015).
 
 When a generated sequence exceeds the specified PNS limit, the design service can reduce the slew-rate limit and redesign the sequence. For a sequence plugin configured with strict limits, a design exceeding the limit is rejected instead of being redesigned. An evaluation that supplies a representative sequence can also support this adjustment during protocol prescription.
 
@@ -70,7 +70,7 @@ Gradient waveform checks in the physical coordinate system and conversion to the
 
 The scanner computes specific absorption rate (SAR), RF coil heating and gradient coil heating using its own routines. The optional RF and gradient layouts provided during protocol evaluation support preliminary estimates ({doc}`protocol`).
 
-For parallel transmit (pTx), Pulserver also calculates relative RF energy deposition using the virtual observation points (VOPs) and head SAR matrices supplied for the transmit configuration. The reference is a 1 ms, 180° hard pulse in the default shim. For each subsequence, the ratios describe the maximum over its repetitions of the energy per RF pulse relative to the reference pulse. The local SAR ratio includes the ratio of the scanner's head and local SAR limits. A supplied VOP file must correspond to the transmit configuration reported by the scanner.
+For parallel transmit (pTx), Pulserver also calculates relative RF energy deposition using the virtual observation points (VOPs; Eichfelder and Gebhardt, 2011) and head SAR matrices supplied for the transmit configuration. The reference is a 1 ms, 180° hard pulse in the default shim. For each subsequence, the ratios describe the maximum over its repetitions of the energy per RF pulse relative to the reference pulse. The local SAR ratio includes the ratio of the scanner's head and local SAR limits. A supplied VOP file must correspond to the transmit configuration reported by the scanner.
 
 These ratios are stored in the IR cache and provide inputs to the scanner's SAR routines; Pulserver does not use a threshold on the computed ratios as a substitute for the scanner's SAR checks. The calculation is described in {doc}`../developer-guide/internals/sar-ratios`.
 
@@ -89,3 +89,9 @@ corresponding configuration parameters.
 ```{tip}
 The course lesson on {doc}`the scanner representation <../generated/gallery/01-course/04_scanner_representation>` demonstrates rejection on the basis of PNS and redesign at a lower slew rate.
 ```
+
+## References
+
+Schulte RF and Noeske R (2015). Peripheral nerve stimulation-optimal gradient waveform design. *Magn Reson Med*, 74:518–522. [doi:10.1002/mrm.25440](https://doi.org/10.1002/mrm.25440).
+
+Eichfelder G and Gebhardt M (2011). Local specific absorption rate control for parallel transmission by virtual observation points. *Magn Reson Med*, 66:1468–1476. [doi:10.1002/mrm.22927](https://doi.org/10.1002/mrm.22927).

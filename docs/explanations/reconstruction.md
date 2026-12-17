@@ -17,7 +17,7 @@ as the required readouts become available.
 ## Gadgets and reconstruction units
 
 Inspired by [Gadgetron](https://gadgetron.github.io/), an open-source
-framework for MRI reconstruction, Pulserver supports the processing of
+framework for MRI reconstruction (Hansen and Sørensen, 2013), Pulserver supports the processing of
 incoming readouts through a chain of *gadgets*. A gadget may transform the
 acquired samples, modify their acquisition header, consume the acquisition
 (e.g. a noise measurement), or temporarily retain it until sufficient
@@ -110,3 +110,7 @@ and {doc}`per-readout processing <../generated/gallery/01-course/08_receive>`
 demonstrate k-space assembly, image reconstruction, prewhitening and coil
 compression.
 ```
+
+## References
+
+Hansen MS and Sørensen TS (2013). Gadgetron: An open source framework for medical image reconstruction. *Magn Reson Med*, 69:1768–1776. [doi:10.1002/mrm.24389](https://doi.org/10.1002/mrm.24389).

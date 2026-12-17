@@ -8,7 +8,7 @@
 - The reconstruction proxy retrieves the stored Pulseq sequence files to enrich the acquired MRD stream before reconstruction.
 ```
 
-The pulserver framework integrates Pulseq sequences and their reconstructions
+The pulserver framework integrates [Pulseq](https://pulseq.github.io/) sequences (Layton et al., 2017) and their reconstructions
 with a clinical scanner's acquisition workflow, including interactive protocol
 editing and scan preparation. In the current GE scanner integration, sequence
 design runs on the scanner host, the vendor-specific interpreter executes the
@@ -93,3 +93,7 @@ reconstruction services.
 {doc}`../generated/gallery/01-course/01_protocol_to_image` demonstrates the
 acquisition workflow on the virtual scanner.
 ```
+
+## References
+
+Layton KJ et al. (2017). Pulseq: A rapid and hardware-independent pulse sequence prototyping framework. *Magn Reson Med*, 77:1544–1552. [doi:10.1002/mrm.26235](https://doi.org/10.1002/mrm.26235).

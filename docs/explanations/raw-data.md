@@ -8,7 +8,7 @@
 - The proxy also applies receive phase corrections associated with the spatial prescription.
 ```
 
-MR raw data are represented using the [Magnetic Resonance Data (MRD) format](https://ismrmrd.readthedocs.io/en/stable/overview.html) developed by the ISMRMRD project. Each acquisition
+MR raw data are represented using the [Magnetic Resonance Data (MRD) format](https://ismrmrd.readthedocs.io/en/stable/overview.html) developed by the ISMRMRD project (Inati et al., 2017). Each acquisition
 contains one readout of complex samples from the receiver channels, together
 with a header describing the acquisition.
 
@@ -128,3 +128,7 @@ are described in the technical reference.
 The {doc}`../generated/gallery/01-course/06_reconstruction_plugin` lesson
 compares acquisition information before and after enrichment.
 ```
+
+## References
+
+Inati SJ et al. (2017). ISMRM Raw data format: A proposed standard for MRI raw datasets. *Magn Reson Med*, 77:411–421. [doi:10.1002/mrm.26089](https://doi.org/10.1002/mrm.26089).
