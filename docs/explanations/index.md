@@ -18,6 +18,7 @@ verification → Scanner execution → MRD enrichment → Image reconstruction.
 - {doc}`protocol` — Interactive parameterization and timing constraints.
 - {doc}`safety-checks` — Hardware, physiological and acoustic constraints.
 - {doc}`scanner-representation` — Representation of pulse sequences for scanner execution.
+- {doc}`rf-phase-conventions` — Transmit and receive phase conventions and RF shimming.
 
 ## Reconstruction
 
@@ -37,6 +38,7 @@ architecture
 protocol
 safety-checks
 scanner-representation
+rf-phase-conventions
 raw-data
 reconstruction
 calibration-context
