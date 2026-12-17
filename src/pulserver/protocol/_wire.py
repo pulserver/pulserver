@@ -520,6 +520,7 @@ def format_validation(
     Notes
     -----
     Before ``[Display]``, a valid reply includes:
+
     - ``[RfLayout]`` when requested and available; RF amplitudes reference
       ``listed_peak_hz``, as in ``format_rf_layout``.
     - ``[GradLayout]`` when requested and available.
