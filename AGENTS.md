@@ -162,6 +162,17 @@ evaluation builds as many blocks however many slices and frames are
 prescribed, and states the values, the scan time and the layouts of the
 generated chain. A new plugin joins both.
 
+## Sequence assembly: events designed once
+
+A plugin's sequence function designs every RF pulse, gradient and ADC event,
+and every pypulseqpp module, before its acquisition loop, once per physically
+distinct variant. The loop plays them: it scales gradient amplitudes
+(`scale_grad`), sets RF and ADC phase and frequency offsets, and adds delays,
+rotations and labels; it calls no `make_*` factory that designs an RF,
+gradient or ADC event and constructs no module, directly or through a helper.
+Course lessons follow the same rule. `tests/test_zoo_events_once.py` holds
+every shipped plugin to it.
+
 ## Tests
 
 pytest with plain functions and fixtures — never `unittest.TestCase`. A test
