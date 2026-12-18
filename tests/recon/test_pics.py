@@ -627,7 +627,7 @@ def unwarp(monkeypatch):
     correction = Unwarped()
     correction.shape = (2, MATRIX, MATRIX)
     monkeypatch.setattr(
-        bartorch.correct.Gradunwarp,
+        bartorch.tools.Gradunwarp,
         "from_mrd",
         classmethod(lambda cls, header, reference: correction),
     )
@@ -921,7 +921,7 @@ def test_a_sense_encoding_is_built_from_maps_on_its_device(device, posed, monkey
 
     monkeypatch.setattr(linop, "CartesianSense", recorded(linop.CartesianSense))
     monkeypatch.setattr(
-        bartorch.motion, "rigid_encoding", recorded(bartorch.motion.rigid_encoding)
+        bartorch.tools, "rigid_encoding", recorded(bartorch.tools.rigid_encoding)
     )
     maps = torch.ones((2, 4, 8, 8), dtype=torch.complex64)
     pattern = torch.ones((4, 8, 8), dtype=torch.complex64)

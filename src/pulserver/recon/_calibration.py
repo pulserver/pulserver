@@ -233,7 +233,7 @@ def coil_maps(
       ``CoilSensitivities.incompatibility``. Exam-wide maps require matching receiver
       coils, prewhitening, frame of reference and table position. Different grids,
       positions or orientations are handled by geometry-based reslicing
-      (:func:`bartorch.correct.reslice`), provided the unit's grid remains within the
+      (:func:`bartorch.tools.reslice`), provided the unit's grid remains within the
       calibration coverage. Maps for uncompressed channels are projected onto the
       compression basis used for the unit's k-space. Cached maps reused by a unit are
       logged at ``DEBUG``.
@@ -778,7 +778,7 @@ def _fitted(
                 f"{stored.method} from {origin})"
             )
             return None
-        from bartorch.correct import reslice
+        from bartorch.tools import reslice
 
         planes = (1, 1, *stored.geometry["grid"])[-3:]
         maps = reslice(
@@ -797,7 +797,7 @@ def _fitted(
 
 
 def _placement(geometry: dict[str, Any]) -> dict[str, tuple] | None:
-    """Return the grid of a :attr:`CoilSensitivities.geometry` as :func:`bartorch.correct.reslice` reads it.
+    """Return the grid of a :attr:`CoilSensitivities.geometry` as :func:`bartorch.tools.reslice` reads it.
 
     ``None`` when a component it needs is not stated.
     """

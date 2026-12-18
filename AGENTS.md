@@ -53,7 +53,7 @@ resolve, the installed API is right and this table is wrong: fix the table.
 | NUFFT | `bt.nufft`, `bt.nufft_adjoint`, `bt.linop.NUFFT(traj, image_shape)`; density `bt.estimate_density` |
 | Non-Cartesian onto the grid | `bt.tools.igrog(kspace, traj, shape, calib)`, then `bt.linop.CartesianSense` |
 | SENSE encoding | `bt.linop.CartesianSense(maps, image_shape, pattern)`, `bt.linop.NoncartesianSense`, `bt.linop.WaveSense` |
-| Off-resonance in the model | `bt.linop.FieldCorrected(encoding, field_map, readout_time, method="svd")`; field from phase `bt.correct.field_map_from_phase` |
+| Off-resonance in the model | `bt.linop.FieldCorrected(encoding, field_map, readout_time, method="svd")`; field from phase `bt.tools.field_map_from_phase` |
 | CG and other solvers | `bt.optim.cg(y, A, lambda_, maxiter=n)`; `bt.optim.fista(y, A, term, maxiter=n)`, `bt.optim.admm`, `ist`, `pridu`, `pocs`; step size `bt.optim.maxeigen` |
 | Regularised SENSE (PICS) | `bt.apps.pics(kspace, maps, regularizers=[...])` with `bt.priors.Wavelet`, `TotalVariation`, `TotalGeneralizedVariation`, `LocallyLowRank`; `bt.apps.pocsense` |
 | Noise prewhitening | `bt.tools.whiten(kspace, noise)` |
@@ -64,7 +64,7 @@ resolve, the installed API is right and this table is wrong: fix the table.
 | GRAPPA / SPIRiT / slice GRAPPA | `bt.tools.spirit_kernel`, `bt.linop.spirit_consistency`, `bt.tools.slice_grappa_kernel`, `bt.tools.slice_grappa`, `bt.tools.calmat` |
 | Partial Fourier | `bt.apps.partial_fourier(image, sampled)` (homodyne), `bt.tools.homodyne`; POCS through `bt.optim.pocs` |
 | Wavelets | `bt.fwt`, `bt.iwt` |
-| EPI corrections | `bt.correct.estimate_epi_phase`, `bt.correct.estimate_epi_echo_phase`, `bt.correct.epi_ramp_operator`, `bt.correct.correct_susceptibility` |
+| EPI corrections | `bt.tools.estimate_epi_phase`, `bt.tools.estimate_epi_echo_phase`, `bt.tools.epi_ramp_operator`, `bt.tools.correct_susceptibility` |
 | Shift and registration | `bt.tools.estimate_shift`, `bt.tools.fovshift`, `bt.tools.register_affine`, `bt.tools.register_nonrigid`, `bt.tools.warp` |
 | Image metrics | `bt.tools.nrmse`, `bt.tools.ssim`, `bt.tools.psnr`, `bt.tools.mse` |
 | Model-based reconstruction | `bt.apps.moba`, `bt.apps.mobafit`, `bt.nlop.*`, `bt.nlop.irgnm` |

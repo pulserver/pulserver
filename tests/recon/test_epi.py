@@ -399,10 +399,10 @@ class _Correction:
 
 @pytest.fixture
 def correction(monkeypatch):
-    from bartorch import correct
+    from bartorch import tools
 
     stand_in = _Correction()
-    monkeypatch.setattr(correct, "correct_susceptibility", stand_in)
+    monkeypatch.setattr(tools, "correct_susceptibility", stand_in)
     return stand_in
 
 
@@ -653,14 +653,14 @@ def test_a_readout_without_a_trajectory_is_cropped_to_the_epi_readout_grid():
 def test_without_pyhysco_the_field_raises_rather_than_passing_the_image_on(
     monkeypatch,
 ):
-    from bartorch import correct
+    from bartorch import tools
 
     from pulserver.recon.handlers.epi2d import susceptibility_field
 
     def missing(*args, **kwargs):
         raise ImportError("no PyHySCO")
 
-    monkeypatch.setattr(correct, "correct_susceptibility", missing)
+    monkeypatch.setattr(tools, "correct_susceptibility", missing)
 
     with pytest.raises(ImportError):
         susceptibility_field(np.ones((6, 8)), np.ones((6, 8)), (2.0, 3.0))
@@ -1317,7 +1317,7 @@ def test_epi_compresses_first_with_a_geometric_basis_and_leaves_its_readouts_on_
 
 def test_each_readout_of_an_excitation_is_corrected_as_bartorch_corrects_it():
     import torch
-    from bartorch import correct
+    from bartorch import tools
 
     gadget = EpiPhaseCorrection()
     gadget.startup(SimpleNamespace(header=None))
@@ -1331,7 +1331,7 @@ def test_each_readout_of_an_excitation_is_corrected_as_bartorch_corrects_it():
     data = data.astype(np.complex64)
 
     for line in data:
-        want = correct.correct_lines(
+        want = tools.correct_lines(
             [(torch.from_numpy(line), True)], gadget.excitation
         )[0]
         got = gadget(_acquisition(AcquisitionFlag.IS_REVERSE), line)
@@ -1342,7 +1342,7 @@ def test_the_pair_echo_time_and_t2star_weight_the_field_and_the_unwarp_alike(
     monkeypatch,
 ):
     import torch
-    from bartorch import correct
+    from bartorch import tools
 
     from pulserver.recon.handlers.epi2d import (
         PAIR_T2STAR,
@@ -1374,8 +1374,8 @@ def test_the_pair_echo_time_and_t2star_weight_the_field_and_the_unwarp_alike(
         )
         return image
 
-    monkeypatch.setattr(correct, "correct_susceptibility", fit)
-    monkeypatch.setattr(correct, "apply_susceptibility", unwarp)
+    monkeypatch.setattr(tools, "correct_susceptibility", fit)
+    monkeypatch.setattr(tools, "apply_susceptibility", unwarp)
     header = _timed_header(0.022, 0.005)
     options = jacobian_options(None, PAIR_T2STAR, _pair_echo_time(header))
     image = np.ones((6, 8))
