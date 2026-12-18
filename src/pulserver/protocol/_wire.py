@@ -61,6 +61,12 @@ class Display:
     frame_time
         The time one frame of a scan of several takes, in seconds; ``None``
         where the design states none.
+
+    Examples
+    --------
+    >>> from pulserver.protocol import Display
+    >>> Display(echo_spacing=0.0005).echo_spacing
+    0.0005
     """
 
     echo_spacing: float | None = None
@@ -154,19 +160,27 @@ class Validation:
         The resolved protocol for a valid request, the request itself for an
         invalid one, as wire values by key.
     rf_layout
-        The RF layout of a valid evaluation; ``None`` where the plugin states
-        none or plays no RF, for an invalid request, and for a reply read from
-        text. Excluded from equality and from the representation.
+        RF layout of a valid evaluation; ``None`` if absent, invalid or parsed
+        from text.
     display
         The figures the evaluation states for a console to show; none for an
         invalid request.
     grad_layout
-        The gradient layout of a valid evaluation; ``None`` where the plugin
-        states none, for an invalid request, and for a reply read from text.
-        Excluded from equality and from the representation.
+        Gradient layout of a valid evaluation; ``None`` if absent, invalid
+        or parsed from text.
     periods
         The periods of a valid evaluation a scanner may lengthen; none for an
         invalid request and for a reply read from text.
+
+    Notes
+    -----
+    The RF and gradient layouts are excluded from equality and representation.
+
+    Examples
+    --------
+    >>> from pulserver.protocol import Validation
+    >>> Validation(False, None, "invalid request", {}).valid
+    False
     """
 
     valid: bool
@@ -251,8 +265,8 @@ def format_listing(parameters: Mapping[ProtocolKey, Parameter]) -> str:
 
     Examples
     --------
-    >>> from pulserver.protocol import UIParam, SequenceType, format_listing
-    >>> from pulserver.protocol._schema import InputMode, Kind, Parameter
+    >>> from pulserver.protocol import InputMode, Kind, Parameter, UIParam
+    >>> from pulserver.protocol import SequenceType, format_listing
     >>> listing = {
     ...     UIParam.NX: Parameter(Kind.INT, 128, InputMode.TYPEIN, 64, 512, 2),
     ...     UIParam.FAT_SAT: Parameter(Kind.BOOL, True),

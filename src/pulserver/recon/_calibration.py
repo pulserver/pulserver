@@ -106,13 +106,11 @@ class CoilSensitivities:
     Attributes
     ----------
     maps : ndarray
-        ``(coils, [z,] y, x)`` complex64, one set of sensitivities on the grid
-        of the calibration k-space, as the estimate returned them. The channels
-        are those of the data after compression, when it was compressed.
+        ``(coils, [z,] y, x)`` complex64 sensitivities on the calibration grid,
+        in the channel basis used for calibration.
     coils : tuple of str
-        Receive coil labels of the header in channel order,
-        ``acquisitionSystemInformation.coilLabel`` by ``coilNumber``; the
-        channel indices where the header states none.
+        Receive coil labels of the header in channel order, or the channel
+        indices where the header states none.
     noise : str or None
         Identifier of the prewhitening the calibration data went through;
         ``None`` when it was not whitened.
@@ -120,19 +118,35 @@ class CoilSensitivities:
         Identifier of the compression basis the calibration data was
         projected onto; ``None`` when it was not compressed.
     geometry : dict
-        Where the maps are defined, by component: ``frame_of_reference``
-        (header ``measurementInformation.frameOfReferenceUID``);
-        ``table_position``, ``position`` in mm, and ``read_dir``,
-        ``phase_dir`` and ``slice_dir`` of the calibration k-space's reference
-        acquisition; ``fov`` in metres and ``matrix`` of the reconstruction
-        space, ordered as ``(z,) y, x``; ``grid``, the shape of the voxel
-        axes of ``maps``; and ``extent``, the size of that grid in mm as
-        ``(z, y, x)``, ``z`` the slice thickness for a plane. A component the
-        header or acquisition does not state is ``None``.
+        Geometry of the calibration data, including its frame, position,
+        orientation and grid (see Notes).
     method : str
         The estimate that produced the maps.
     source : str or None
         ``measurementID`` of the series that measured them.
+
+    Notes
+    -----
+    The ``coils`` are ``acquisitionSystemInformation.coilLabel`` by
+    ``coilNumber``. The components of ``geometry`` are:
+    ``frame_of_reference`` (header ``measurementInformation.frameOfReferenceUID``);
+    ``table_position``, ``position`` in mm, and ``read_dir``, ``phase_dir``
+    and ``slice_dir`` of the calibration reference acquisition; ``fov`` in
+    metres and ``matrix`` of the reconstruction space, as ``(z,) y, x``;
+    ``grid``, the shape of the voxel axes of ``maps``; and ``extent``, the
+    size of that grid in mm as ``(z, y, x)``, with ``z`` the slice thickness
+    for a plane. A component not stated by the header or acquisition is
+    ``None``.
+
+    Examples
+    --------
+    Inspect records stored by :func:`coil_maps` in a scan context:
+
+    >>> from pulserver.recon import CoilSensitivities, ReconContext
+    >>> context = ReconContext.offline()
+    >>> all(isinstance(record, CoilSensitivities)
+    ...     for record in context.coil_maps.values())
+    True
     """
 
     maps: np.ndarray
@@ -146,6 +160,21 @@ class CoilSensitivities:
     def incompatibility(self, data: ReconData, context: ReconContext) -> str | None:
         """Return why the maps cannot serve a unit, or ``None`` when they can.
 
+        Parameters
+        ----------
+        data : ReconData
+            Imaging or calibration data to compare.
+        context : ReconContext
+            Scan context with receiver labels and preprocessing identity.
+
+        Returns
+        -------
+        str or None
+            The first field that differs, with the stored value and the
+            unit's.
+
+        Notes
+        -----
         Each field is compared for equality, in this order: ``coils`` with the
         labels of the context's header, ``noise`` with the prewhitening in
         ``context.noise``, ``basis`` with the compression in
@@ -154,12 +183,6 @@ class CoilSensitivities:
         it holds no imaging data. Continuous geometry fields admit an absolute
         tolerance of 1e-6 (mm for positions and extents, dimensionless for
         direction cosines); identifiers and matrix sizes must match exactly.
-
-        Returns
-        -------
-        str or None
-            The first field that differs, with the stored value and the
-            unit's.
         """
         buffer = data.data if data.data is not None else data.ref
         if buffer is None:
@@ -268,6 +291,8 @@ def coil_maps(
     ... )
     >>> tuple(maps.shape)
     (4, 4, 8)
+    >>> isinstance(context.coil_maps[0], recon.CoilSensitivities)
+    True
     >>> later = recon.ReconData("imaging", data=buffer)
     >>> tuple(recon.coil_maps(context, later, estimate=None).shape)
     (4, 4, 8)
@@ -337,26 +362,42 @@ def coil_maps(
 def volume_coil_maps(
     context: ReconContext, units: list[ReconData], *, estimate: Any
 ) -> None:
-    """Estimate one set of coil sensitivities for the slices of a stack, and store each slice's in the stream.
+    """Estimate coil sensitivities jointly for one stack and cache them by slice.
 
-    ``units`` are the calibration units of the slices of one stack, each
-    holding its slice's calibration k-space ``data.ref`` and no imaging
-    readouts, all with one set counter and one grid. Their k-spaces, zero-filled
-    onto the grid of their space as :func:`coil_maps` takes them, are stacked
-    in the order of the slice positions along the slice direction, Fourier
-    transformed along that order, and given to ``estimate`` as one volume
-    ``(coils, slices, y, x)``. The maps it returns are smooth across the
-    stack, and the sensitivities of each slice, its plane of them, are stored
-    in ``context.coil_maps`` as :func:`coil_maps` stores those of one slice:
-    under the slice counter, or under ``(slice, set)`` where the set is not 0.
-    A stack of one slice is estimated as :func:`coil_maps` estimates it.
+    Parameters
+    ----------
+    context : ReconContext
+        Scan context in which the estimated maps are stored.
+    units : list of ReconData
+        Calibration units of one stack, with the same set and grid.
+    estimate : callable
+        Estimate maps on the grid of the supplied Cartesian k-space tensor.
 
     Raises
     ------
     ValueError
-        If a unit holds imaging readouts or no calibration readouts, the units
-        do not share one set and one grid, or the estimate returns maps on
-        another grid than it was given.
+        If units hold imaging readouts or lack calibration readouts, the
+        units differ by set or grid, or the returned maps are on another grid.
+
+    Notes
+    -----
+    The calibration k-spaces are zero-filled, stacked in the order of the
+    slice positions along the slice direction, Fourier transformed along
+    that order, and given to ``estimate`` as one volume
+    ``(coils, slices, y, x)``. The maps it returns are smooth across the
+    stack. Each slice's plane is stored in ``context.coil_maps`` under the
+    slice counter, or under ``(slice, set)`` for a nonzero set. A one-slice
+    stack is estimated as :func:`coil_maps` estimates it.
+
+    Examples
+    --------
+    With no calibration units, there is nothing to estimate or store:
+
+    >>> from pulserver.recon import ReconContext, volume_coil_maps
+    >>> context = ReconContext.offline()
+    >>> volume_coil_maps(context, [], estimate=None)
+    >>> context.coil_maps
+    {}
     """
     import torch
 

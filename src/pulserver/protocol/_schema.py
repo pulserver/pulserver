@@ -10,7 +10,14 @@ MAX_DROPDOWN_OPTIONS = 5
 
 
 class Kind(str, Enum):
-    """Type tag of a protocol entry on the wire."""
+    """Type tag of a protocol entry on the wire.
+
+    Examples
+    --------
+    >>> from pulserver.protocol import Kind
+    >>> Kind("float") is Kind.FLOAT
+    True
+    """
 
     FLOAT = "float"
     INT = "int"
@@ -21,7 +28,14 @@ class Kind(str, Enum):
 
 
 class InputMode(str, Enum):
-    """How a numeric entry is presented in the scanner UI."""
+    """How a numeric entry is presented in the scanner UI.
+
+    Examples
+    --------
+    >>> from pulserver.protocol import InputMode
+    >>> InputMode("dropdown") is InputMode.DROPDOWN
+    True
+    """
 
     OFF = "off"
     TYPEIN = "typein"
@@ -83,6 +97,15 @@ class Parameter:
     ValueError
         If a dropdown has zero or more than five options, or a string-list
         value is not among its options.
+
+    Examples
+    --------
+    >>> from pulserver.protocol import Kind, Parameter
+    >>> entry = Parameter(Kind.INT, 128, range_min=64, range_max=256)
+    >>> entry.value
+    128
+    >>> entry.editable
+    True
     """
 
     kind: Kind
