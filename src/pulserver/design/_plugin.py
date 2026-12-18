@@ -501,7 +501,7 @@ class SequencePlugin:
 
     def generate(
         self, system: pp.Opts, protocol: Protocol
-    ) -> pp.Sequence | list[pp.Sequence]:
+    ) -> pp.Sequence | list[pp.Sequence] | tuple[pp.Sequence, ...]:
         """Generate a sequence or sequence chain for a requested protocol.
 
         A subclass implements this hook, typically by invoking its sequence
@@ -517,7 +517,7 @@ class SequencePlugin:
 
         Returns
         -------
-        pypulseqpp.Sequence or list of pypulseqpp.Sequence
+        pypulseqpp.Sequence or list or tuple of pypulseqpp.Sequence
             Single sequence or sequence chain, with prescans first and the
             main sequence last.
 
@@ -656,7 +656,7 @@ class SequencePlugin:
         Raises
         ------
         TypeError
-            If :meth:`~pulserver.design.SequencePlugin.generate` returns neither a sequence nor a list of sequences.
+            If :meth:`~pulserver.design.SequencePlugin.generate` returns neither a sequence nor a non-empty list or tuple of sequences.
 
         Notes
         -----
@@ -945,7 +945,7 @@ def _averages(entries: Mapping[ProtocolKey, Entry], protocol: Protocol) -> int:
 
 
 def _write(
-    built: pp.Sequence | list[pp.Sequence],
+    built: pp.Sequence | list[pp.Sequence] | tuple[pp.Sequence, ...],
     first: Path,
     averages: int = 1,
     definitions: Mapping[str, Any] | None = None,
@@ -963,7 +963,7 @@ def _write(
         or not all(isinstance(seq, pp.Sequence) for seq in chain)
     ):
         raise TypeError(
-            "generate() returned neither a Sequence nor a list of Sequences: "
+            "generate() returned neither a Sequence nor a list or tuple of Sequences: "
             f"{type(built).__name__}"
         )
     later = [f"prescan{n}" for n in range(2, len(chain))] + ["main"]
@@ -983,7 +983,7 @@ def _write(
 
 
 def load_sequence_plugin(
-    path: Path, options: Mapping[str, Any] | None = None
+    path: Path | str, options: Mapping[str, Any] | None = None
 ) -> SequencePlugin:
     """Import a plugin file and instantiate its unique SequencePlugin subclass.
 
@@ -994,7 +994,7 @@ def load_sequence_plugin(
 
     Parameters
     ----------
-    path : Path
+    path : Path or str
         Plugin file.
     options : Mapping[str, int], default=None
         Plugin option values by name.
