@@ -10,6 +10,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -26,29 +27,49 @@ REQUIRED = {
 
 
 def require(condition, message):
+    """Fail closed with a readable diagnostic when an invariant is false."""
     if not condition:
         raise RuntimeError(message)
 
 
+def executable(name):
+    """Resolve a fixed tool from the trusted runner PATH to an absolute path."""
+    require(name in {"git", "gh"}, "Unexpected executable")
+    path = shutil.which(name)
+    require(path is not None, f"Missing required tool: {name}")
+    return str(Path(path).resolve(strict=True))
+
+
 def api(path):
-    return json.loads(subprocess.check_output(["gh", "api", path]))
+    """Read JSON from an authenticated GitHub Actions REST endpoint."""
+    # Endpoints are constructed below from fixed paths and validated IDs; no shell.
+    return json.loads(
+        subprocess.check_output([executable("gh"), "api", path])  # noqa: S603
+    )
 
 
 def git(*args):
-    return subprocess.check_output(["git", *args], text=True).strip()
+    """Run a fixed Git operation against the checked-out repository."""
+    # Only the fixed rev-parse operation and a validated tag are passed here.
+    return subprocess.check_output(  # noqa: S603
+        [executable("git"), *args], text=True
+    ).strip()
 
 
 def canonical(name):
+    """Normalize a distribution name according to PyPI conventions."""
     return re.sub(r"[-_.]+", "-", name).lower()
 
 
 def metadata(data, package, version):
+    """Validate distribution metadata against the requested package and version."""
     info = email.message_from_bytes(data)
     require(canonical(info["Name"]) == package, f"Unexpected name: {info['Name']}")
     require(info["Version"] == version, f"Unexpected version: {info['Version']}")
 
 
 def check_files(directory, package, platform, version):
+    """Require the complete supported distribution set and exact metadata."""
     files = sorted(directory.iterdir())
     require(files and all(f.is_file() for f in files), f"No flat files in {directory}")
     if platform == "sdist":
@@ -101,6 +122,7 @@ def check_files(directory, package, platform, version):
 
 
 def ensure_unpublished(package, version):
+    """Refuse recovery if the version already exists on PyPI."""
     url = f"https://pypi.org/pypi/{package}/{version}/json"
     try:
         with urllib.request.urlopen(url, timeout=30):
@@ -112,12 +134,19 @@ def ensure_unpublished(package, version):
 
 
 def recover(repo, tag, run_id, output):
+    """Verify provenance and extract unchanged distributions without publishing."""
     require(re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", tag), "Invalid release tag")
     require(re.fullmatch(r"[0-9]+", run_id), "Invalid source run ID")
     version = tag[1:]
     sha = git("rev-parse", f"refs/tags/{tag}^{{commit}}")
-    subprocess.run(
-        ["git", "merge-base", "--is-ancestor", sha, "origin/main"], check=True
+    require(re.fullmatch(r"[0-9a-f]{40}", sha), "Invalid resolved commit SHA")
+    # Fixed ancestry command with the validated SHA, never a shell expression.
+    subprocess.run(  # noqa: S603
+        [executable("git"), "merge-base", "--is-ancestor", sha, "origin/main"],
+        check=True,
+    )
+    require(
+        re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo), "Invalid repository"
     )
     root = f"repos/{repo}/actions"
     workflow = api(f"{root}/workflows/tags-release.yml")
@@ -163,10 +192,14 @@ def recover(repo, tag, run_id, output):
         )
         digest = artifact.get("digest", "")
         require(re.fullmatch(r"sha256:[0-9a-f]{64}", digest), f"Missing SHA256: {name}")
+        require(
+            isinstance(artifact["id"], int) and artifact["id"] > 0, "Invalid artifact ID"
+        )
         archive = output / f"{name}.zip"
         with archive.open("wb") as stream:
-            subprocess.run(
-                ["gh", "api", f"{root}/artifacts/{artifact['id']}/zip"],
+            # The endpoint and artifact ID were verified above; no shell.
+            subprocess.run(  # noqa: S603
+                [executable("gh"), "api", f"{root}/artifacts/{artifact['id']}/zip"],
                 stdout=stream,
                 check=True,
             )
@@ -192,7 +225,7 @@ def recover(repo, tag, run_id, output):
         check_files(directory, package, platform, version)
         print(f"Verified {name}: artifact {artifact['id']} {digest}", flush=True)
     print(f"Verified release {tag} at {sha} from run {run_id}")
-    with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+    with Path(os.environ["GITHUB_OUTPUT"]).open("a") as out:
         out.write(f"sha={sha}\n")
 
 
