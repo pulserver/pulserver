@@ -42,10 +42,12 @@ The corresponding acquisition flags, encoding counters and encoding spaces are l
 | Object | Description |
 | --- | --- |
 | {obj}`~pulserver.recon.coil_maps` | Return coil sensitivities for a reconstruction unit from its calibration k-space, the series or the exam. |
+| {obj}`~pulserver.recon.CoilSensitivities` | Coil maps with their geometry, channel order, calibration source and preprocessing identity. |
+| {obj}`~pulserver.recon.volume_coil_maps` | Estimate coil maps jointly from a stack of calibration slices and store their individual maps in the scan context. |
 | {obj}`~pulserver.recon.CoilCompression` | Compress a reconstruction unit's receiver-channel k-space into virtual channels. |
 | {obj}`~pulserver.recon.MissingCalibration` | Exception indicating that no source provides compatible coil sensitivities for the reconstruction unit. |
 
-For the calibration model, see {doc}`../explanations/calibration-context` and {doc}`../technical-reference/calibration`.
+For a unit with no calibration readouts, pass `estimate=None` to `coil_maps` to look for compatible maps in the series or exam. For the calibration model, see {doc}`../explanations/calibration-context` and {doc}`../technical-reference/calibration`.
 
 ## Scan context
 
