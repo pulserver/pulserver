@@ -99,10 +99,10 @@ reconstruction, in the indicated order:
 1. :class:`~pulserver.recon.Prewhiten` consumes the noise readouts and
    estimates the whitening matrix :math:`W` from the noise covariance
    :math:`\Psi`, so that :math:`W \Psi W^H = I`
-   (``bartorch.tools.whiten``). It applies the matrix to subsequent
+   (``bartorch.tools.NoiseWhitening``). It applies the matrix to subsequent
    non-noise readouts.
 2. :class:`~pulserver.recon.CompressChannels` projects data onto 6 virtual
-   channels (``bartorch.tools.cc`), using a basis estimated from the
+   channels (``bartorch.tools.CoilCompression`), using a basis estimated from the
    readouts through the centre of k-space.
 3. :class:`~pulserver.recon.ZeroFillAsymmetricEcho` extends a partial
    echo to a symmetric echo by zero-filling. Readouts in this sequence
@@ -250,7 +250,7 @@ chain, the 64 imaging readouts contain 6 virtual channels and 128 samples each.
  .. code-block:: none
 
     buffer recon receives: (6, 64, 128), 0.39 MB
-    recon after the last line: 0.12 s
+    recon after the last line: 0.14 s
 
 
 
@@ -522,7 +522,7 @@ Task statement
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 6.937 seconds)
+   **Total running time of the script:** (0 minutes 12.106 seconds)
 
 
 .. _sphx_glr_download_generated_gallery_01-course_08_receive.py:

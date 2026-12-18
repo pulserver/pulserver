@@ -1055,7 +1055,7 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">IntensityCorrection</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Division of the magnitude images of a unit by the receive field N4 estimates from them.</span>
 
-<span class="sd">    The field is :func:`bartorch.tools.bias_field_correct`'s (SimpleITK's</span>
+<span class="sd">    The field is :class:`bartorch.tools.BiasFieldCorrection`'s (SimpleITK's</span>
 <span class="sd">    N4) over Otsu's threshold of the log magnitude, its holes filled</span>
 <span class="sd">    (:func:`receive_field`), divided by its mean inside the mask and clipped</span>
 <span class="sd">    to the range it takes there, so the image keeps its mean over the object</span>
@@ -1245,7 +1245,7 @@
 
 <span class="c1">#: Most iterations of each N4 fitting level; a level stops sooner where the</span>
 <span class="c1">#: change between iterations falls below SimpleITK's default convergence</span>
-<span class="c1">#: threshold (:func:`bartorch.tools.bias_field_correct` sets no other).</span>
+<span class="c1">#: threshold (:class:`bartorch.tools.BiasFieldCorrection` sets no other).</span>
 <span class="n">N4_ITERATIONS</span> <span class="o">=</span> <span class="mi">50</span>
 
 <span class="c1">#: Fraction of the image's maximum below which the magnitude is raised before</span>
@@ -1340,7 +1340,7 @@
 <span class="sd">    holds less than :data:`N4_MIN_CONNECTED_FRACTION` of it.</span>
 <span class="sd">    """</span>
     <span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">bartorch.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">bias_field_correct</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">bartorch.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">BiasFieldCorrection</span>
 
     <span class="n">image</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ascontiguousarray</span><span class="p">(</span><span class="n">magnitude</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
     <span class="n">mask</span> <span class="o">=</span> <span class="n">_object_mask</span><span class="p">(</span><span class="n">image</span><span class="p">)</span>
@@ -1348,13 +1348,12 @@
         <span class="k">return</span> <span class="kc">None</span>
     <span class="k">if</span> <span class="n">_largest_part</span><span class="p">(</span><span class="n">mask</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">N4_MIN_CONNECTED_FRACTION</span> <span class="o">*</span> <span class="n">mask</span><span class="o">.</span><span class="n">sum</span><span class="p">():</span>
         <span class="k">return</span> <span class="kc">None</span>
-    <span class="n">_</span><span class="p">,</span> <span class="n">field</span> <span class="o">=</span> <span class="n">bias_field_correct</span><span class="p">(</span>
+    <span class="n">correction</span> <span class="o">=</span> <span class="n">BiasFieldCorrection</span><span class="p">(</span>
         <span class="n">torch</span><span class="o">.</span><span class="n">from_numpy</span><span class="p">(</span><span class="n">image</span><span class="p">),</span>
         <span class="n">mask</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">from_numpy</span><span class="p">(</span><span class="n">mask</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">uint8</span><span class="p">)),</span>
         <span class="n">iterations</span><span class="o">=</span><span class="p">(</span><span class="n">N4_ITERATIONS</span><span class="p">,)</span> <span class="o">*</span> <span class="nb">int</span><span class="p">(</span><span class="n">levels</span><span class="p">),</span>
-        <span class="n">return_field</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
     <span class="p">)</span>
-    <span class="n">field</span> <span class="o">=</span> <span class="n">field</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+    <span class="n">field</span> <span class="o">=</span> <span class="n">correction</span><span class="o">.</span><span class="n">field</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
     <span class="n">inside</span> <span class="o">=</span> <span class="n">field</span><span class="p">[</span><span class="n">mask</span><span class="p">]</span>
     <span class="k">return</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">field</span><span class="p">,</span> <span class="n">inside</span><span class="o">.</span><span class="n">min</span><span class="p">(),</span> <span class="n">inside</span><span class="o">.</span><span class="n">max</span><span class="p">())</span> <span class="o">/</span> <span class="n">inside</span><span class="o">.</span><span class="n">mean</span><span class="p">())</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span>
         <span class="n">np</span><span class="o">.</span><span class="n">float32</span>

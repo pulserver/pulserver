@@ -527,7 +527,7 @@
 for subsequent units at that location. With <code class="docutils literal notranslate"><span class="pre">by_slice=False</span></code>, estimate a single
 basis for the stream. The basis comprises the <code class="docutils literal notranslate"><span class="pre">n_virtual</span></code> leading eigenvectors of
 the channel covariance over acquired samples in calibration k-space (or imaging
-k-space if calibration is unavailable; <a class="reference external" href="https://pulserver.github.io/bartorch/latest/generated/bartorch.tools.cc.html#bartorch.tools.cc" title="(in bartorch latest)"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.tools.cc()</span></code></a>).</p>
+k-space if calibration is unavailable; <code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.tools.CoilCompression</span></code>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -539,7 +539,7 @@ k-space if calibration is unavailable; <a class="reference external" href="https
 <p class="rubric">Notes</p>
 <ul class="simple">
 <li><p>The virtual channels are uncorrelated and ordered by decreasing power.
-<a class="reference external" href="https://pulserver.github.io/bartorch/latest/generated/bartorch.tools.ccapply.html#bartorch.tools.ccapply" title="(in bartorch latest)"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.tools.ccapply()</span></code></a> projects the k-space of <code class="docutils literal notranslate"><span class="pre">data.data</span></code> and
+<code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.tools.CoilCompression</span></code> projects the k-space of <code class="docutils literal notranslate"><span class="pre">data.data</span></code> and
 <code class="docutils literal notranslate"><span class="pre">data.ref</span></code> onto the basis, on the host.</p></li>
 <li><p>Bases are cached in <code class="docutils literal notranslate"><span class="pre">context.coil_compressions</span></code> by slice location (<code class="docutils literal notranslate"><span class="pre">None</span></code> for a
 stream-wide basis). The current basis is recorded in <code class="docutils literal notranslate"><span class="pre">context.coil_compression</span></code>

@@ -458,6 +458,7 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">cached_property</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
@@ -520,12 +521,18 @@
     <span class="n">dwell_us</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span>
     <span class="nb">id</span><span class="p">:</span> <span class="nb">str</span>
 
+    <span class="nd">@cached_property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">transform</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">bartorch.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">NoiseWhitening</span>
+
+        <span class="k">return</span> <span class="n">NoiseWhitening</span><span class="o">.</span><span class="n">from_matrix</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">matrix</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">dwell_us</span><span class="p">)</span>
+
 
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">eq</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">Basis</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""The basis a :class:`CoilCompression` projects the channels of k-space onto.</span>
 
-<span class="sd">    ``matrix`` is the unitary ``(coils, coils)`` matrix ``bartorch.tools.cc``</span>
+<span class="sd">    ``matrix`` is the unitary ``(coils, coils)`` matrix from BARTorch coil calibration</span>
 <span class="sd">    returns, of which ``n_virtual`` virtual channels are kept; ``id``</span>
 <span class="sd">    identifies the basis. A geometric basis (``geometric_basis_of``) is</span>
 <span class="sd">    ``(readout, n_virtual, coils)``: the projection onto the virtual channels</span>
@@ -535,6 +542,14 @@
     <span class="n">matrix</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
     <span class="n">n_virtual</span><span class="p">:</span> <span class="nb">int</span>
     <span class="nb">id</span><span class="p">:</span> <span class="nb">str</span>
+
+    <span class="nd">@cached_property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">transform</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">bartorch.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">CoilCompression</span>
+
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">matrix</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">2</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">CoilCompression</span><span class="o">.</span><span class="n">from_bart_matrix</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">matrix</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">n_virtual</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">CoilCompression</span><span class="o">.</span><span class="n">from_projection</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">matrix</span><span class="p">)</span>
 
 
 <div class="viewcode-block" id="CoilSensitivities">
@@ -937,7 +952,7 @@
 <span class="sd">    for subsequent units at that location. With ``by_slice=False``, estimate a single</span>
 <span class="sd">    basis for the stream. The basis comprises the ``n_virtual`` leading eigenvectors of</span>
 <span class="sd">    the channel covariance over acquired samples in calibration k-space (or imaging</span>
-<span class="sd">    k-space if calibration is unavailable; :func:`bartorch.tools.cc`).</span>
+<span class="sd">    k-space if calibration is unavailable; :class:`bartorch.tools.CoilCompression`).</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -949,7 +964,7 @@
 <span class="sd">    Notes</span>
 <span class="sd">    -----</span>
 <span class="sd">    - The virtual channels are uncorrelated and ordered by decreasing power.</span>
-<span class="sd">      :func:`bartorch.tools.ccapply` projects the k-space of ``data.data`` and</span>
+<span class="sd">      :class:`bartorch.tools.CoilCompression` projects the k-space of ``data.data`` and</span>
 <span class="sd">      ``data.ref`` onto the basis, on the host.</span>
 <span class="sd">    - Bases are cached in ``context.coil_compressions`` by slice location (``None`` for a</span>
 <span class="sd">      stream-wide basis). The current basis is recorded in ``context.coil_compression``</span>
@@ -1316,25 +1331,14 @@
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_projected</span><span class="p">(</span><span class="n">maps</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">basis</span><span class="p">:</span> <span class="n">Basis</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Return maps of the physical channels on the virtual channels of ``basis``, as k-space is projected."""</span>
+<span class="w">    </span><span class="sd">"""Project physical coil maps onto the calibrated virtual channels."""</span>
     <span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">bartorch</span><span class="w"> </span><span class="kn">import</span> <span class="n">tools</span>
 
-    <span class="n">coils</span> <span class="o">=</span> <span class="n">maps</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-    <span class="k">if</span> <span class="n">coils</span> <span class="o">!=</span> <span class="n">basis</span><span class="o">.</span><span class="n">matrix</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">coils</span><span class="si">}</span><span class="s2"> channels cannot be projected onto a basis of "</span>
-            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">basis</span><span class="o">.</span><span class="n">matrix</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
-        <span class="p">)</span>
-    <span class="k">if</span> <span class="n">basis</span><span class="o">.</span><span class="n">matrix</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">3</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span><span class="s2">"xvc,c...x-&gt;v...x"</span><span class="p">,</span> <span class="n">basis</span><span class="o">.</span><span class="n">matrix</span><span class="p">,</span> <span class="n">maps</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">complex64</span><span class="p">)</span>
-    <span class="n">virtual</span> <span class="o">=</span> <span class="n">tools</span><span class="o">.</span><span class="n">ccapply</span><span class="p">(</span>
-        <span class="n">torch</span><span class="o">.</span><span class="n">from_numpy</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ascontiguousarray</span><span class="p">(</span><span class="n">maps</span><span class="p">))</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">coils</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span>
-        <span class="n">torch</span><span class="o">.</span><span class="n">from_numpy</span><span class="p">(</span><span class="n">basis</span><span class="o">.</span><span class="n">matrix</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">coils</span><span class="p">,</span> <span class="n">coils</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span>
-        <span class="n">channels</span><span class="o">=</span><span class="n">basis</span><span class="o">.</span><span class="n">n_virtual</span><span class="p">,</span>
-        <span class="n">svd</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="k">return</span> <span class="p">(</span>
+        <span class="n">basis</span><span class="o">.</span><span class="n">transform</span><span class="o">.</span><span class="n">apply_maps</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">from_numpy</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ascontiguousarray</span><span class="p">(</span><span class="n">maps</span><span class="p">)))</span>
+        <span class="o">.</span><span class="n">cpu</span><span class="p">()</span>
+        <span class="o">.</span><span class="n">numpy</span><span class="p">()</span>
     <span class="p">)</span>
-    <span class="k">return</span> <span class="n">virtual</span><span class="o">.</span><span class="n">cpu</span><span class="p">()</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">basis</span><span class="o">.</span><span class="n">n_virtual</span><span class="p">,</span> <span class="o">*</span><span class="n">maps</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">:])</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_basis</span><span class="p">(</span><span class="n">buffer</span><span class="p">:</span> <span class="n">ReconBuffer</span><span class="p">,</span> <span class="n">n_virtual</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Basis</span><span class="p">:</span>
@@ -1342,22 +1346,13 @@
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">basis_of</span><span class="p">(</span><span class="n">samples</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">n_virtual</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Basis</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Return the basis of the ``n_virtual`` strongest virtual channels of ``(coils, n)`` samples (:func:`bartorch.tools.cc`)."""</span>
-    <span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">bartorch</span><span class="w"> </span><span class="kn">import</span> <span class="n">tools</span>
+<span class="w">    </span><span class="sd">"""Calibrate SVD virtual coils from coil-first samples."""</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">bartorch.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">CoilCompression</span>
 
-    <span class="n">coils</span> <span class="o">=</span> <span class="n">samples</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-    <span class="k">if</span> <span class="n">n_virtual</span> <span class="o">&gt;</span> <span class="n">coils</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"cannot keep </span><span class="si">{</span><span class="n">n_virtual</span><span class="si">}</span><span class="s2"> virtual channels of </span><span class="si">{</span><span class="n">coils</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-    <span class="n">samples</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ascontiguousarray</span><span class="p">(</span><span class="n">samples</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">complex64</span><span class="p">)</span>
-    <span class="n">matrix</span> <span class="o">=</span> <span class="n">tools</span><span class="o">.</span><span class="n">cc</span><span class="p">(</span>
-        <span class="n">torch</span><span class="o">.</span><span class="n">from_numpy</span><span class="p">(</span><span class="n">samples</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">coils</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span>
-        <span class="n">channels</span><span class="o">=</span><span class="n">n_virtual</span><span class="p">,</span>
-        <span class="n">matrix</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-        <span class="n">all_data</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-        <span class="n">svd</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">transform</span> <span class="o">=</span> <span class="n">CoilCompression</span><span class="p">(</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">ascontiguousarray</span><span class="p">(</span><span class="n">samples</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">complex64</span><span class="p">),</span> <span class="n">n_virtual</span>
     <span class="p">)</span>
-    <span class="n">matrix</span> <span class="o">=</span> <span class="n">matrix</span><span class="o">.</span><span class="n">cpu</span><span class="p">()</span><span class="o">.</span><span class="n">numpy</span><span class="p">()[:,</span> <span class="p">:,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span>
+    <span class="n">matrix</span> <span class="o">=</span> <span class="n">transform</span><span class="o">.</span><span class="n">bart_matrix</span><span class="o">.</span><span class="n">cpu</span><span class="p">()</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span>
     <span class="k">return</span> <span class="n">Basis</span><span class="p">(</span><span class="n">matrix</span><span class="p">,</span> <span class="n">n_virtual</span><span class="p">,</span> <span class="n">digest</span><span class="p">(</span><span class="n">matrix</span><span class="p">[:,</span> <span class="p">:</span><span class="n">n_virtual</span><span class="p">],</span> <span class="n">n_virtual</span><span class="p">))</span>
 
 
@@ -1372,7 +1367,7 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">projected_readout</span><span class="p">(</span>
     <span class="n">data</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">basis</span><span class="p">:</span> <span class="n">Basis</span><span class="p">,</span> <span class="n">grid</span><span class="p">:</span> <span class="nb">tuple</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Return a ``(coils, samples)`` readout on the virtual channels of ``basis``, by :func:`bartorch.tools.ccapply_readout` for an SVD basis.</span>
+<span class="w">    </span><span class="sd">"""Return a ``(coils, samples)`` readout on the virtual channels of ``basis``, by :class:`bartorch.tools.CoilCompression` for an SVD basis.</span>
 
 <span class="sd">    A geometric basis acts at each position along the readout: the readout is</span>
 <span class="sd">    taken onto its grid by ``grid``, ``(matrix, reverse[, on_grid])`` with</span>
@@ -1389,29 +1384,20 @@
 <span class="sd">    ValueError</span>
 <span class="sd">        If a geometric basis has another length than the readout's grid.</span>
 <span class="sd">    """</span>
-    <span class="k">if</span> <span class="n">basis</span><span class="o">.</span><span class="n">matrix</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">2</span><span class="p">:</span>
-        <span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
-        <span class="kn">from</span><span class="w"> </span><span class="nn">bartorch</span><span class="w"> </span><span class="kn">import</span> <span class="n">tools</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
 
-        <span class="n">virtual</span> <span class="o">=</span> <span class="n">tools</span><span class="o">.</span><span class="n">ccapply_readout</span><span class="p">(</span>
-            <span class="n">torch</span><span class="o">.</span><span class="n">from_numpy</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ascontiguousarray</span><span class="p">(</span><span class="n">data</span><span class="p">)),</span>
-            <span class="n">torch</span><span class="o">.</span><span class="n">from_numpy</span><span class="p">(</span><span class="n">basis</span><span class="o">.</span><span class="n">matrix</span><span class="p">),</span>
-            <span class="n">channels</span><span class="o">=</span><span class="n">basis</span><span class="o">.</span><span class="n">n_virtual</span><span class="p">,</span>
-        <span class="p">)</span>
-        <span class="k">return</span> <span class="n">virtual</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">dtype</span><span class="p">,</span> <span class="n">copy</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
     <span class="n">matrix</span><span class="p">,</span> <span class="n">reverse</span><span class="p">,</span> <span class="n">on_grid</span> <span class="o">=</span> <span class="n">_grid_of</span><span class="p">(</span><span class="n">grid</span><span class="p">)</span>
-    <span class="n">columns</span> <span class="o">=</span> <span class="n">basis</span><span class="o">.</span><span class="n">matrix</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-    <span class="k">if</span> <span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="n">matrix</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">matrix</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span> <span class="o">!=</span> <span class="n">columns</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-            <span class="sa">f</span><span class="s2">"a readout of "</span>
-            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">matrix</span><span class="w"> </span><span class="ow">is</span><span class="w"> </span><span class="kc">None</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="n">matrix</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2"> grid "</span>
-            <span class="sa">f</span><span class="s2">"points cannot be projected onto a geometric basis of </span><span class="si">{</span><span class="n">columns</span><span class="si">}</span><span class="s2">"</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">basis</span><span class="o">.</span><span class="n">transform</span><span class="o">.</span><span class="n">apply_readouts</span><span class="p">(</span>
+            <span class="n">torch</span><span class="o">.</span><span class="n">from_numpy</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ascontiguousarray</span><span class="p">(</span><span class="n">data</span><span class="p">)),</span>
+            <span class="n">matrix</span><span class="o">=</span><span class="n">matrix</span><span class="p">,</span>
+            <span class="n">reverse</span><span class="o">=</span><span class="n">reverse</span><span class="p">,</span>
+            <span class="n">on_grid</span><span class="o">=</span><span class="n">on_grid</span><span class="p">,</span>
         <span class="p">)</span>
-    <span class="n">into</span><span class="p">,</span> <span class="n">out_of</span> <span class="o">=</span> <span class="n">_grid_transforms</span><span class="p">(</span><span class="n">matrix</span><span class="p">,</span> <span class="n">reverse</span><span class="p">,</span> <span class="n">columns</span><span class="p">,</span> <span class="n">on_grid</span><span class="p">)</span>
-    <span class="n">hybrid</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">complex64</span><span class="p">,</span> <span class="n">copy</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span> <span class="o">@</span> <span class="n">into</span>
-    <span class="n">virtual</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span><span class="s2">"xvc,cx-&gt;vx"</span><span class="p">,</span> <span class="n">basis</span><span class="o">.</span><span class="n">matrix</span><span class="p">,</span> <span class="n">hybrid</span><span class="p">)</span> <span class="o">@</span> <span class="n">out_of</span>
-    <span class="n">virtual</span> <span class="o">=</span> <span class="n">virtual</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">dtype</span><span class="p">,</span> <span class="n">copy</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">virtual</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="n">OnGrid</span><span class="p">)</span> <span class="k">if</span> <span class="n">on_grid</span> <span class="k">else</span> <span class="n">virtual</span>
+        <span class="o">.</span><span class="n">numpy</span><span class="p">()</span>
+        <span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">dtype</span><span class="p">,</span> <span class="n">copy</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">result</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="n">OnGrid</span><span class="p">)</span> <span class="k">if</span> <span class="n">basis</span><span class="o">.</span><span class="n">matrix</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">3</span> <span class="ow">and</span> <span class="n">on_grid</span> <span class="k">else</span> <span class="n">result</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_grid_of</span><span class="p">(</span><span class="n">grid</span><span class="p">:</span> <span class="nb">tuple</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">:</span>
@@ -1433,7 +1419,7 @@
 <span class="sd">    Readouts that share their shape and their grid, ``grids[i]`` as</span>
 <span class="sd">    :func:`projected_readout` takes it, are stacked and projected by one</span>
 <span class="sd">    batched product (``None``: the host); an SVD basis is applied by</span>
-<span class="sd">    :func:`bartorch.tools.ccapply_readout`. The results are host arrays in the</span>
+<span class="sd">    :class:`bartorch.tools.CoilCompression`. The results are host arrays in the</span>
 <span class="sd">    order of ``readouts``.</span>
 
 <span class="sd">    Raises</span>
@@ -1442,7 +1428,6 @@
 <span class="sd">        If a geometric basis has another length than a readout's grid.</span>
 <span class="sd">    """</span>
     <span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">bartorch</span><span class="w"> </span><span class="kn">import</span> <span class="n">tools</span>
 
     <span class="n">grids</span> <span class="o">=</span> <span class="p">[</span><span class="kc">None</span><span class="p">]</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">readouts</span><span class="p">)</span> <span class="k">if</span> <span class="n">grids</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">grids</span>
     <span class="n">on</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"cpu"</span><span class="p">)</span> <span class="k">if</span> <span class="n">device</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">torch</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
@@ -1457,26 +1442,10 @@
         <span class="n">stacked</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">from_numpy</span><span class="p">(</span>
             <span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">([</span><span class="n">readouts</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">indices</span><span class="p">])</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">complex64</span><span class="p">,</span> <span class="n">copy</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
         <span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">on</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">basis</span><span class="o">.</span><span class="n">matrix</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">2</span><span class="p">:</span>
-            <span class="n">virtual</span> <span class="o">=</span> <span class="n">tools</span><span class="o">.</span><span class="n">ccapply_readout</span><span class="p">(</span>
-                <span class="n">stacked</span><span class="o">.</span><span class="n">transpose</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span>
-                <span class="n">_on_device</span><span class="p">(</span><span class="n">basis</span><span class="o">.</span><span class="n">matrix</span><span class="p">,</span> <span class="n">on</span><span class="p">),</span>
-                <span class="n">channels</span><span class="o">=</span><span class="n">basis</span><span class="o">.</span><span class="n">n_virtual</span><span class="p">,</span>
-            <span class="p">)</span><span class="o">.</span><span class="n">transpose</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="n">matrix</span><span class="p">,</span> <span class="n">reverse</span><span class="p">,</span> <span class="n">on_grid</span> <span class="o">=</span> <span class="n">_grid_of</span><span class="p">(</span><span class="n">grids</span><span class="p">[</span><span class="n">indices</span><span class="p">[</span><span class="mi">0</span><span class="p">]])</span>
-            <span class="n">columns</span> <span class="o">=</span> <span class="n">basis</span><span class="o">.</span><span class="n">matrix</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-            <span class="n">length</span> <span class="o">=</span> <span class="n">first</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="n">matrix</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">matrix</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
-            <span class="k">if</span> <span class="n">length</span> <span class="o">!=</span> <span class="n">columns</span><span class="p">:</span>
-                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                    <span class="sa">f</span><span class="s2">"a readout of </span><span class="si">{</span><span class="n">length</span><span class="si">}</span><span class="s2"> grid points cannot be projected onto a "</span>
-                    <span class="sa">f</span><span class="s2">"geometric basis of </span><span class="si">{</span><span class="n">columns</span><span class="si">}</span><span class="s2">"</span>
-                <span class="p">)</span>
-            <span class="n">into</span><span class="p">,</span> <span class="n">out_of</span> <span class="o">=</span> <span class="n">_grid_transforms</span><span class="p">(</span><span class="n">matrix</span><span class="p">,</span> <span class="n">reverse</span><span class="p">,</span> <span class="n">columns</span><span class="p">,</span> <span class="n">on_grid</span><span class="p">)</span>
-            <span class="n">hybrid</span> <span class="o">=</span> <span class="n">stacked</span> <span class="o">@</span> <span class="n">_on_device</span><span class="p">(</span><span class="n">into</span><span class="p">,</span> <span class="n">on</span><span class="p">)</span>
-            <span class="n">virtual</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span>
-                <span class="s2">"xvc,bcx-&gt;bvx"</span><span class="p">,</span> <span class="n">_on_device</span><span class="p">(</span><span class="n">basis</span><span class="o">.</span><span class="n">matrix</span><span class="p">,</span> <span class="n">on</span><span class="p">),</span> <span class="n">hybrid</span>
-            <span class="p">)</span> <span class="o">@</span> <span class="n">_on_device</span><span class="p">(</span><span class="n">out_of</span><span class="p">,</span> <span class="n">on</span><span class="p">)</span>
+        <span class="n">matrix</span><span class="p">,</span> <span class="n">reverse</span><span class="p">,</span> <span class="n">on_grid</span> <span class="o">=</span> <span class="n">_grid_of</span><span class="p">(</span><span class="n">grids</span><span class="p">[</span><span class="n">indices</span><span class="p">[</span><span class="mi">0</span><span class="p">]])</span>
+        <span class="n">virtual</span> <span class="o">=</span> <span class="n">basis</span><span class="o">.</span><span class="n">transform</span><span class="o">.</span><span class="n">apply_readouts</span><span class="p">(</span>
+            <span class="n">stacked</span><span class="p">,</span> <span class="n">matrix</span><span class="o">=</span><span class="n">matrix</span><span class="p">,</span> <span class="n">reverse</span><span class="o">=</span><span class="n">reverse</span><span class="p">,</span> <span class="n">on_grid</span><span class="o">=</span><span class="n">on_grid</span>
+        <span class="p">)</span>
         <span class="n">result</span> <span class="o">=</span> <span class="n">virtual</span><span class="o">.</span><span class="n">contiguous</span><span class="p">()</span><span class="o">.</span><span class="n">cpu</span><span class="p">()</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">first</span><span class="o">.</span><span class="n">dtype</span><span class="p">,</span> <span class="n">copy</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
         <span class="n">on_grid</span> <span class="o">=</span> <span class="n">basis</span><span class="o">.</span><span class="n">matrix</span><span class="o">.</span><span class="n">ndim</span> <span class="o">!=</span> <span class="mi">2</span> <span class="ow">and</span> <span class="n">_grid_of</span><span class="p">(</span><span class="n">grids</span><span class="p">[</span><span class="n">indices</span><span class="p">[</span><span class="mi">0</span><span class="p">]])[</span><span class="mi">2</span><span class="p">]</span>
         <span class="k">for</span> <span class="n">row</span><span class="p">,</span> <span class="n">index</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">indices</span><span class="p">):</span>
@@ -1484,143 +1453,26 @@
     <span class="k">return</span> <span class="n">projected</span>
 
 
-<span class="n">_ON_DEVICE</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">tuple</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
-
-
-<span class="k">def</span><span class="w"> </span><span class="nf">_on_device</span><span class="p">(</span><span class="n">array</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">device</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Return ``array`` as a complex64 tensor on ``device``, copied once for as long as ``array`` is kept."""</span>
-    <span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
-
-    <span class="n">key</span> <span class="o">=</span> <span class="p">(</span><span class="nb">id</span><span class="p">(</span><span class="n">array</span><span class="p">),</span> <span class="nb">str</span><span class="p">(</span><span class="n">device</span><span class="p">))</span>
-    <span class="n">held</span> <span class="o">=</span> <span class="n">_ON_DEVICE</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">held</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">held</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="n">array</span><span class="p">:</span>
-        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">_ON_DEVICE</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">64</span><span class="p">:</span>
-            <span class="n">_ON_DEVICE</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
-        <span class="n">tensor</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">from_numpy</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ascontiguousarray</span><span class="p">(</span><span class="n">array</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">complex64</span><span class="p">))</span>
-        <span class="n">held</span> <span class="o">=</span> <span class="p">(</span><span class="n">array</span><span class="p">,</span> <span class="n">tensor</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">))</span>
-        <span class="n">_ON_DEVICE</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">held</span>
-    <span class="k">return</span> <span class="n">held</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
-
-
-<span class="n">_GRID_TRANSFORMS</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">tuple</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
-
-
-<span class="k">def</span><span class="w"> </span><span class="nf">_grid_transforms</span><span class="p">(</span>
-    <span class="n">matrix</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">reverse</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span> <span class="n">columns</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">on_grid</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""Return the linear maps of a readout onto image space along its grid and back to its samples, kept for as long as ``matrix`` is.</span>
-
-<span class="sd">    ``into`` takes the samples onto the grid, runs it backwards where</span>
-<span class="sd">    ``reverse``, and transforms it to image space (:func:`_to_hybrid`);</span>
-<span class="sd">    ``out_of`` transforms back (:func:`_to_kspace`), undoes the reversal and</span>
-<span class="sd">    returns to the samples through the pseudo-inverse of ``matrix``, or with</span>
-<span class="sd">    ``on_grid`` stays on the grid.</span>
-<span class="sd">    """</span>
-    <span class="n">key</span> <span class="o">=</span> <span class="p">(</span><span class="nb">id</span><span class="p">(</span><span class="n">matrix</span><span class="p">),</span> <span class="nb">bool</span><span class="p">(</span><span class="n">reverse</span><span class="p">),</span> <span class="n">columns</span><span class="p">,</span> <span class="nb">bool</span><span class="p">(</span><span class="n">on_grid</span><span class="p">))</span>
-    <span class="n">held</span> <span class="o">=</span> <span class="n">_GRID_TRANSFORMS</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">held</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">held</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="n">matrix</span><span class="p">:</span>
-        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">_GRID_TRANSFORMS</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">256</span><span class="p">:</span>
-            <span class="n">_GRID_TRANSFORMS</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
-        <span class="n">identity</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="n">columns</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">complex64</span><span class="p">)</span>
-        <span class="n">order</span> <span class="o">=</span> <span class="nb">slice</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span> <span class="k">if</span> <span class="n">reverse</span> <span class="k">else</span> <span class="nb">slice</span><span class="p">(</span><span class="kc">None</span><span class="p">)</span>
-        <span class="n">to_image</span> <span class="o">=</span> <span class="n">_to_hybrid</span><span class="p">(</span><span class="n">identity</span><span class="p">[</span><span class="n">order</span><span class="p">])</span>
-        <span class="n">to_kspace</span> <span class="o">=</span> <span class="n">_to_kspace</span><span class="p">(</span><span class="n">identity</span><span class="p">)[:,</span> <span class="n">order</span><span class="p">]</span>
-        <span class="k">if</span> <span class="n">matrix</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">to_image</span> <span class="o">=</span> <span class="n">matrix</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">complex64</span><span class="p">)</span> <span class="o">@</span> <span class="n">to_image</span>
-            <span class="k">if</span> <span class="ow">not</span> <span class="n">on_grid</span><span class="p">:</span>
-                <span class="n">to_kspace</span> <span class="o">=</span> <span class="n">to_kspace</span> <span class="o">@</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">pinv</span><span class="p">(</span><span class="n">matrix</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">complex64</span><span class="p">)</span>
-        <span class="n">held</span> <span class="o">=</span> <span class="p">(</span><span class="n">matrix</span><span class="p">,</span> <span class="n">to_image</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">complex64</span><span class="p">),</span> <span class="n">to_kspace</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">complex64</span><span class="p">))</span>
-        <span class="n">_GRID_TRANSFORMS</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">held</span>
-    <span class="k">return</span> <span class="n">held</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">held</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span>
-
-
 <span class="k">def</span><span class="w"> </span><span class="nf">geometric_basis_of</span><span class="p">(</span><span class="n">lines</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">n_virtual</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Basis</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Return the geometric basis of ``(coils, lines, readout)`` grid readouts: BART's per-position coil compression (``bart cc -G``).</span>
+<span class="w">    </span><span class="sd">"""Calibrate geometric virtual coils along a Cartesian readout grid."""</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">bartorch.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">CoilCompression</span>
 
-<span class="sd">    At each position of the readout in image space, the channels' covariance</span>
-<span class="sd">    over the lines gives the ``n_virtual`` strongest virtual channels, so a</span>
-<span class="sd">    channel that sees one side of the head is kept where that side lies, and</span>
-<span class="sd">    neighbouring positions are aligned so each virtual channel's sensitivity</span>
-<span class="sd">    stays smooth along the readout (Zhang et al., Magn Reson Med 2013,</span>
-<span class="sd">    doi:10.1002/mrm.24267; :func:`bartorch.tools.cc` and</span>
-<span class="sd">    :func:`bartorch.tools.ccapply`). The basis holds the projection</span>
-<span class="sd">    ``bart ccapply -G`` applies at each position, ``(readout, n_virtual,</span>
-<span class="sd">    coils)``, read off by applying it to one channel at a time.</span>
-
-<span class="sd">    Raises</span>
-<span class="sd">    ------</span>
-<span class="sd">    ValueError</span>
-<span class="sd">        If ``n_virtual`` exceeds the channels.</span>
-<span class="sd">    """</span>
-    <span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">bartorch</span><span class="w"> </span><span class="kn">import</span> <span class="n">tools</span>
-
-    <span class="n">coils</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">columns</span> <span class="o">=</span> <span class="n">lines</span><span class="o">.</span><span class="n">shape</span>
-    <span class="k">if</span> <span class="n">n_virtual</span> <span class="o">&gt;</span> <span class="n">coils</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"cannot keep </span><span class="si">{</span><span class="n">n_virtual</span><span class="si">}</span><span class="s2"> virtual channels of </span><span class="si">{</span><span class="n">coils</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-    <span class="n">calibration</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">from_numpy</span><span class="p">(</span>
-        <span class="n">np</span><span class="o">.</span><span class="n">ascontiguousarray</span><span class="p">(</span><span class="n">lines</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">complex64</span><span class="p">)</span>
-    <span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">coils</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">lines</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">columns</span><span class="p">)</span>
-    <span class="n">compression</span> <span class="o">=</span> <span class="n">tools</span><span class="o">.</span><span class="n">cc</span><span class="p">(</span>
-        <span class="n">calibration</span><span class="p">,</span> <span class="n">channels</span><span class="o">=</span><span class="n">n_virtual</span><span class="p">,</span> <span class="n">matrix</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">all_data</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">geometric</span><span class="o">=</span><span class="kc">True</span>
+    <span class="n">transform</span> <span class="o">=</span> <span class="n">CoilCompression</span><span class="p">(</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">ascontiguousarray</span><span class="p">(</span><span class="n">lines</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">complex64</span><span class="p">),</span> <span class="n">n_virtual</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">"geometric"</span>
     <span class="p">)</span>
-    <span class="n">channels</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">coils</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">coils</span><span class="p">,</span> <span class="n">columns</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">complex64</span><span class="p">)</span>
-    <span class="n">channels</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">coils</span><span class="p">),</span> <span class="mi">0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">coils</span><span class="p">)]</span> <span class="o">=</span> <span class="mf">1.0</span>
-    <span class="n">applied</span> <span class="o">=</span> <span class="n">tools</span><span class="o">.</span><span class="n">ccapply</span><span class="p">(</span>
-        <span class="n">torch</span><span class="o">.</span><span class="n">from_numpy</span><span class="p">(</span><span class="n">_to_kspace</span><span class="p">(</span><span class="n">channels</span><span class="p">)),</span>
-        <span class="n">compression</span><span class="p">,</span>
-        <span class="n">channels</span><span class="o">=</span><span class="n">n_virtual</span><span class="p">,</span>
-        <span class="n">geometric</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-    <span class="p">)</span>
-    <span class="n">matrix</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ascontiguousarray</span><span class="p">(</span>
-        <span class="n">_to_hybrid</span><span class="p">(</span><span class="n">applied</span><span class="o">.</span><span class="n">cpu</span><span class="p">()</span><span class="o">.</span><span class="n">numpy</span><span class="p">())[:,</span> <span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">transpose</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
-    <span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">complex64</span><span class="p">)</span>
+    <span class="n">matrix</span> <span class="o">=</span> <span class="n">transform</span><span class="o">.</span><span class="n">projection</span><span class="o">.</span><span class="n">cpu</span><span class="p">()</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span>
     <span class="k">return</span> <span class="n">Basis</span><span class="p">(</span><span class="n">matrix</span><span class="p">,</span> <span class="n">n_virtual</span><span class="p">,</span> <span class="n">digest</span><span class="p">(</span><span class="n">matrix</span><span class="p">,</span> <span class="n">n_virtual</span><span class="p">,</span> <span class="s2">"geometric"</span><span class="p">))</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">geometric_basis_on</span><span class="p">(</span><span class="n">basis</span><span class="p">:</span> <span class="n">Basis</span><span class="p">,</span> <span class="n">fov</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">columns</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">to_fov</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Basis</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Return a geometric ``basis`` estimated on a readout grid over ``fov`` sampled at the ``columns`` positions of a grid over ``to_fov``.</span>
+<span class="w">    </span><span class="sd">"""Bind the geometric calibration to a new readout grid and field of view."""</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">bartorch.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">CoilCompression</span>
 
-<span class="sd">    Both grids are centred as an FFT centres them (position ``n // 2`` at the</span>
-<span class="sd">    centre). The projection at each new position is interpolated linearly</span>
-<span class="sd">    between its neighbours, the outermost held beyond the basis's grid, and</span>
-<span class="sd">    made orthonormal again by its polar factor (:func:`bartorch.tools.ccregrid`),</span>
-<span class="sd">    so the virtual channels of a readout on the new grid are those of the</span>
-<span class="sd">    basis where the two grids meet: a field pair sampled on another matrix</span>
-<span class="sd">    than its scan is compressed onto the scan's channels.</span>
-<span class="sd">    """</span>
-    <span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">bartorch</span><span class="w"> </span><span class="kn">import</span> <span class="n">tools</span>
-
-    <span class="n">matrix</span> <span class="o">=</span> <span class="n">tools</span><span class="o">.</span><span class="n">ccregrid</span><span class="p">(</span>
-        <span class="n">torch</span><span class="o">.</span><span class="n">from_numpy</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ascontiguousarray</span><span class="p">(</span><span class="n">basis</span><span class="o">.</span><span class="n">matrix</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">complex64</span><span class="p">)),</span>
-        <span class="n">fov</span><span class="p">,</span>
-        <span class="n">columns</span><span class="p">,</span>
-        <span class="n">to_fov</span><span class="p">,</span>
-    <span class="p">)</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span>
+    <span class="n">transform</span> <span class="o">=</span> <span class="n">CoilCompression</span><span class="o">.</span><span class="n">from_projection</span><span class="p">(</span><span class="n">basis</span><span class="o">.</span><span class="n">matrix</span><span class="p">,</span> <span class="n">fov_mm</span><span class="o">=</span><span class="n">fov</span><span class="p">)</span>
+    <span class="n">matrix</span> <span class="o">=</span> <span class="n">transform</span><span class="o">.</span><span class="n">regrid</span><span class="p">(</span><span class="n">columns</span><span class="p">,</span> <span class="n">to_fov</span><span class="p">)</span><span class="o">.</span><span class="n">projection</span><span class="o">.</span><span class="n">cpu</span><span class="p">()</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span>
     <span class="k">return</span> <span class="n">Basis</span><span class="p">(</span>
         <span class="n">matrix</span><span class="p">,</span> <span class="n">basis</span><span class="o">.</span><span class="n">n_virtual</span><span class="p">,</span> <span class="n">digest</span><span class="p">(</span><span class="n">matrix</span><span class="p">,</span> <span class="n">basis</span><span class="o">.</span><span class="n">n_virtual</span><span class="p">,</span> <span class="s2">"geometric"</span><span class="p">,</span> <span class="n">basis</span><span class="o">.</span><span class="n">id</span><span class="p">)</span>
     <span class="p">)</span>
-
-
-<span class="k">def</span><span class="w"> </span><span class="nf">_to_hybrid</span><span class="p">(</span><span class="n">line</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Return k-space along its last axis in image space (:func:`bartorch.fft`, centred, unitary)."""</span>
-    <span class="kn">import</span><span class="w"> </span><span class="nn">bartorch</span>
-    <span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
-
-    <span class="k">return</span> <span class="n">bartorch</span><span class="o">.</span><span class="n">fft</span><span class="p">(</span>
-        <span class="n">torch</span><span class="o">.</span><span class="n">from_numpy</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ascontiguousarray</span><span class="p">(</span><span class="n">line</span><span class="p">)),</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">inverse</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">unitary</span><span class="o">=</span><span class="kc">True</span>
-    <span class="p">)</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span>
-
-
-<span class="k">def</span><span class="w"> </span><span class="nf">_to_kspace</span><span class="p">(</span><span class="n">line</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Return image space along its last axis in k-space (:func:`bartorch.fft`, centred, unitary)."""</span>
-    <span class="kn">import</span><span class="w"> </span><span class="nn">bartorch</span>
-    <span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
-
-    <span class="k">return</span> <span class="n">bartorch</span><span class="o">.</span><span class="n">fft</span><span class="p">(</span>
-        <span class="n">torch</span><span class="o">.</span><span class="n">from_numpy</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ascontiguousarray</span><span class="p">(</span><span class="n">line</span><span class="p">)),</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">unitary</span><span class="o">=</span><span class="kc">True</span>
-    <span class="p">)</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_compressed</span><span class="p">(</span><span class="n">buffer</span><span class="p">:</span> <span class="n">ReconBuffer</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">basis</span><span class="p">:</span> <span class="n">Basis</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ReconBuffer</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>

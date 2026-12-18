@@ -525,7 +525,7 @@
 <p>Whiten the channels of each readout with the stream’s noise measurement.</p>
 <p>Readouts flagged <code class="docutils literal notranslate"><span class="pre">IS_NOISE_MEASUREMENT</span></code> are collected and consumed before
 reconstruction. At the first non-noise readout, compute the whitening matrix <code class="docutils literal notranslate"><span class="pre">W</span></code>
-from the accumulated noise samples (<a class="reference external" href="https://pulserver.github.io/bartorch/latest/generated/bartorch.tools.whiten.html#bartorch.tools.whiten" title="(in bartorch latest)"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.tools.whiten()</span></code></a>), store it in
+from the accumulated noise samples (<code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.tools.NoiseWhitening</span></code>), store it in
 <code class="docutils literal notranslate"><span class="pre">context.noise</span></code>, and left-multiply this and subsequent readouts by <code class="docutils literal notranslate"><span class="pre">W</span></code> to obtain
 unit channel noise covariance.</p>
 <dl class="field-list simple">

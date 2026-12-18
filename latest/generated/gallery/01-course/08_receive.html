@@ -580,10 +580,10 @@ reconstruction, in the indicated order:</p>
 <li><p><a class="reference internal" href="../../pulserver.recon.Prewhiten.html#pulserver.recon.Prewhiten" title="pulserver.recon.Prewhiten"><code class="xref py py-class docutils literal notranslate"><span class="pre">Prewhiten</span></code></a> consumes the noise readouts and
 estimates the whitening matrix <span class="math notranslate nohighlight">\(W\)</span> from the noise covariance
 <span class="math notranslate nohighlight">\(\Psi\)</span>, so that <span class="math notranslate nohighlight">\(W \Psi W^H = I\)</span>
-(<code class="docutils literal notranslate"><span class="pre">bartorch.tools.whiten</span></code>). It applies the matrix to subsequent
+(<code class="docutils literal notranslate"><span class="pre">bartorch.tools.NoiseWhitening</span></code>). It applies the matrix to subsequent
 non-noise readouts.</p></li>
 <li><p><a class="reference internal" href="../../pulserver.recon.CompressChannels.html#pulserver.recon.CompressChannels" title="pulserver.recon.CompressChannels"><code class="xref py py-class docutils literal notranslate"><span class="pre">CompressChannels</span></code></a> projects data onto 6 virtual
-channels (<a href="#id1"><span class="problematic" id="id2">``</span></a>bartorch.tools.cc`), using a basis estimated from the
+channels (<a href="#id1"><span class="problematic" id="id2">``</span></a>bartorch.tools.CoilCompression`), using a basis estimated from the
 readouts through the centre of k-space.</p></li>
 <li><p><a class="reference internal" href="../../pulserver.recon.ZeroFillAsymmetricEcho.html#pulserver.recon.ZeroFillAsymmetricEcho" title="pulserver.recon.ZeroFillAsymmetricEcho"><code class="xref py py-class docutils literal notranslate"><span class="pre">ZeroFillAsymmetricEcho</span></code></a> extends a partial
 echo to a symmetric echo by zero-filling. Readouts in this sequence
@@ -679,7 +679,7 @@ chain, the 64 imaging readouts contain 6 virtual channels and 128 samples each.<
 </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="s2">recon after the last line: </span><span class="si">{</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">timing</span></a><span class="p">[</span><span class="s1">'</span><span class="s1">recon</span><span class="s1">'</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> s</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
 <img src="../../../_images/sphx_glr_08_receive_001.png" srcset="../../../_images/sphx_glr_08_receive_001.png" alt="noise, as received, noise, whitened, image, 6 virtual channels" class = "sphx-glr-single-img"/><div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>buffer recon receives: (6, 64, 128), 0.39 MB
-recon after the last line: 0.12 s
+recon after the last line: 0.14 s
 </pre></div>
 </div>
 <p>Left: noise correlations between receiver channels. Middle: after applying
@@ -866,7 +866,7 @@ each gadget with a pass-through gadget, the channel noise correlation
 before and after whitening, and the size of the buffer recon receives.
 </pre></div>
 </div>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 6.937 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 12.106 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-generated-gallery-01-course-08-receive-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../../_downloads/2200454540995d22ebd358ec40cc5bb8/08_receive.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">08_receive.ipynb</span></code></a></p>
