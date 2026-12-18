@@ -6,7 +6,7 @@
 
 Computation times
 =================
-**00:22.333** total execution time for 10 files **from all galleries**:
+**00:39.621** total execution time for 10 files **from all galleries**:
 
 .. container::
 
@@ -33,32 +33,32 @@ Computation times
      - Time
      - Mem (MB)
    * - :ref:`sphx_glr_generated_gallery_01-course_05_fse_evaluate.py` (``../gallery/01-course/05_fse_evaluate.py``)
-     - 00:13.732
+     - 00:21.930
      - 0.0
    * - :ref:`sphx_glr_generated_gallery_01-course_08_receive.py` (``../gallery/01-course/08_receive.py``)
-     - 00:05.260
+     - 00:11.942
      - 0.0
    * - :ref:`sphx_glr_generated_gallery_01-course_04_scanner_representation.py` (``../gallery/01-course/04_scanner_representation.py``)
-     - 00:00.873
+     - 00:01.558
      - 0.0
    * - :ref:`sphx_glr_generated_gallery_01-course_07_recon_plugin.py` (``../gallery/01-course/07_recon_plugin.py``)
-     - 00:00.612
+     - 00:00.975
      - 0.0
    * - :ref:`sphx_glr_generated_gallery_01-course_06_reconstruction_plugin.py` (``../gallery/01-course/06_reconstruction_plugin.py``)
-     - 00:00.532
+     - 00:00.838
      - 0.0
    * - :ref:`sphx_glr_generated_gallery_01-course_01_protocol_to_image.py` (``../gallery/01-course/01_protocol_to_image.py``)
-     - 00:00.449
-     - 0.0
-   * - :ref:`sphx_glr_generated_gallery_01-course_03_evaluate.py` (``../gallery/01-course/03_evaluate.py``)
-     - 00:00.313
+     - 00:00.793
      - 0.0
    * - :ref:`sphx_glr_generated_gallery_02-tours_02_waveform_memory.py` (``../gallery/02-tours/02_waveform_memory.py``)
-     - 00:00.295
+     - 00:00.611
+     - 0.0
+   * - :ref:`sphx_glr_generated_gallery_01-course_03_evaluate.py` (``../gallery/01-course/03_evaluate.py``)
+     - 00:00.548
      - 0.0
    * - :ref:`sphx_glr_generated_gallery_02-tours_01_evaluation_tools.py` (``../gallery/02-tours/01_evaluation_tools.py``)
-     - 00:00.167
+     - 00:00.268
      - 0.0
    * - :ref:`sphx_glr_generated_gallery_01-course_02_three_hooks.py` (``../gallery/01-course/02_three_hooks.py``)
-     - 00:00.101
+     - 00:00.157
      - 0.0
