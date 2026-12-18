@@ -54,7 +54,7 @@ entries available under that configuration ({ref}`plugin-options`).
 | {obj}`~pulserver.design.DesignPeriod` | A repetition period that the interpreter can request to be lengthened. |
 | {obj}`~pulserver.design.design_period` | Return the interpreter's requested duration for a named period, if specified. |
 
-The helpers in {doc}`tools` derive timing and acquisition parameters from a designed sequence.
+The helpers in {doc}`tools` derive timing and acquisition parameters from a designed sequence. Offline calls to `SequencePlugin.validate()` and `SequencePlugin.design()` return a {class}`~pulserver.protocol.Validation` with the resolved wire values and estimates.
 
 ## RF layout
 

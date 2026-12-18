@@ -10,8 +10,10 @@ from ._keys import (
     UIParam,
     UserKey,
 )
-from ._schema import TEPreset, TRPreset
+from ._schema import InputMode, Kind, Parameter, TEPreset, TRPreset
 from ._wire import (
+    Display,
+    Validation,
     format_listing,
     format_validation,
     format_values,
@@ -22,8 +24,12 @@ from ._wire import (
 
 __all__ = [
     "ConfigKey",
+    "Display",
     "Excitation",
     "ImagingMode",
+    "InputMode",
+    "Kind",
+    "Parameter",
     "PreparationType",
     "SequenceType",
     "TEPreset",
@@ -31,6 +37,7 @@ __all__ = [
     "TriggerType",
     "UIParam",
     "UserKey",
+    "Validation",
     "format_listing",
     "format_validation",
     "format_values",
