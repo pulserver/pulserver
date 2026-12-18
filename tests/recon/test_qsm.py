@@ -476,7 +476,7 @@ def _wave_echoes_problem(echoes=3):
     k = np.stack(
         [60.0 * np.cos(2 * np.pi * 3 * t), 60.0 * np.sin(2 * np.pi * 3 * t)], axis=-1
     )
-    psf = linop.wave_psf(k, shape, (0.04, 0.08))
+    psf = linop.WaveCalibration.from_trajectory(k, shape, (0.04, 0.08)).psf
     _, y, x = torch.meshgrid(*(torch.linspace(-1, 1, n) for n in shape), indexing="ij")
     maps = torch.stack(
         [

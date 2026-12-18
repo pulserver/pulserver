@@ -51,20 +51,20 @@ resolve, the installed API is right and this table is wrong: fix the table.
 |---|---|
 | Centred FFT / IFFT | `bt.fft(x, axes)`, `bt.ifft(x, axes)` (`unitary=True` for orthonormal); operator `bt.linop.FFT(shape, axes)`; `bt.fftmod` |
 | NUFFT | `bt.nufft`, `bt.nufft_adjoint`, `bt.linop.NUFFT(traj, image_shape)`; density `bt.estimate_density` |
-| Non-Cartesian onto the grid | `bt.tools.igrog(kspace, traj, shape, calib)`, then `bt.linop.CartesianSense` |
+| Non-Cartesian onto the grid | `bt.tools.iGROG(calib)(kspace, traj, shape)`, then `bt.linop.CartesianSense` |
 | SENSE encoding | `bt.linop.CartesianSense(maps, image_shape, pattern)`, `bt.linop.NoncartesianSense`, `bt.linop.WaveSense` |
 | Off-resonance in the model | `bt.linop.FieldCorrected(encoding, field_map, readout_time, method="svd")`; field from phase `bt.tools.field_map_from_phase` |
 | CG and other solvers | `bt.optim.cg(y, A, lambda_, maxiter=n)`; `bt.optim.fista(y, A, term, maxiter=n)`, `bt.optim.admm`, `ist`, `pridu`, `pocs`; step size `bt.optim.maxeigen` |
 | Regularised SENSE (PICS) | `bt.apps.pics(kspace, maps, regularizers=[...])` with `bt.priors.Wavelet`, `TotalVariation`, `TotalGeneralizedVariation`, `LocallyLowRank`; `bt.apps.pocsense` |
-| Noise prewhitening | `bt.tools.whiten(kspace, noise)` |
-| Coil compression (SVD / geometric) | `bt.tools.cc(calib, channels=8, matrix=True, geometric=True)` for the matrix, `bt.tools.ccapply(kspace, matrix, channels=8, geometric=True)` to apply it (`svd=True` for SVD) |
-| Field-of-view rejection before compression | `bt.tools.rovir_fov(kspace, traj, coils)` (non-Cartesian), `bt.tools.rovir` |
+| Noise prewhitening | `bt.tools.NoiseWhitening(noise)(kspace)` |
+| Coil compression (SVD / geometric) | `bt.tools.CoilCompression(calib, channels=8, method="geometric")(kspace)` (method="svd" for SVD) |
+| Field-of-view rejection before compression | `bt.tools.ROViR.from_noncartesian(kspace, traj, coils)` (non-Cartesian), `bt.tools.ROViR` |
 | Coil maps | `bt.apps.nlinv_maps(kspace, traj, size=24)` (default choice), `bt.tools.nlinv`; ESPIRiT `bt.tools.ecalib`; Walsh `bt.tools.walsh` |
 | Coil combination | `bt.rss(x, axes)` |
-| GRAPPA / SPIRiT / slice GRAPPA | `bt.tools.spirit_kernel`, `bt.linop.spirit_consistency`, `bt.tools.slice_grappa_kernel`, `bt.tools.slice_grappa`, `bt.tools.calmat` |
-| Partial Fourier | `bt.apps.partial_fourier(image, sampled)` (homodyne), `bt.tools.homodyne`; POCS through `bt.optim.pocs` |
+| GRAPPA / SPIRiT / slice GRAPPA | `bt.linop.SPIRiT`, `bt.linop.Grappa`, `bt.linop.SliceGrappa`, `bt.tools.calmat` |
+| Partial Fourier | `bt.apps.PartialFourier(sampled).complete(image)` (homodyne), `bt.tools.homodyne`; POCS through `bt.optim.pocs` |
 | Wavelets | `bt.fwt`, `bt.iwt` |
-| EPI corrections | `bt.tools.estimate_epi_phase`, `bt.tools.estimate_epi_echo_phase`, `bt.tools.epi_ramp_operator`, `bt.tools.correct_susceptibility` |
+| EPI corrections | `bt.tools.EpiPhaseCorrection`, `bt.linop.RampResampling`, `bt.tools.SusceptibilityCorrection` |
 | Shift and registration | `bt.tools.estimate_shift`, `bt.tools.fovshift`, `bt.tools.register_affine`, `bt.tools.register_nonrigid`, `bt.tools.warp` |
 | Image metrics | `bt.tools.nrmse`, `bt.tools.ssim`, `bt.tools.psnr`, `bt.tools.mse` |
 | Model-based reconstruction | `bt.apps.moba`, `bt.apps.mobafit`, `bt.nlop.*`, `bt.nlop.irgnm` |

@@ -16,6 +16,7 @@ import hashlib
 import logging
 import time
 from dataclasses import dataclass
+from functools import cached_property
 from typing import Any
 
 import numpy as np
@@ -75,6 +76,13 @@ class Whitening:
     dwell_us: float | None
     id: str
 
+    @cached_property
+    def transform(self):
+        from bartorch.tools import NoiseWhitening
+
+        return NoiseWhitening.from_matrix(self.matrix, self.dwell_us)
+
+
 
 @dataclass(frozen=True, eq=False)
 class Basis:
@@ -90,6 +98,15 @@ class Basis:
     matrix: np.ndarray
     n_virtual: int
     id: str
+
+    @cached_property
+    def transform(self):
+        from bartorch.tools import CoilCompression
+
+        if self.matrix.ndim == 2:
+            return CoilCompression.from_bart_matrix(self.matrix, self.n_virtual)
+        return CoilCompression.from_projection(self.matrix)
+
 
 
 @dataclass(frozen=True, eq=False)
@@ -478,7 +495,7 @@ class CoilCompression:
     for subsequent units at that location. With ``by_slice=False``, estimate a single
     basis for the stream. The basis comprises the ``n_virtual`` leading eigenvectors of
     the channel covariance over acquired samples in calibration k-space (or imaging
-    k-space if calibration is unavailable; :func:`bartorch.tools.cc`).
+    k-space if calibration is unavailable; :class:`bartorch.tools.CoilCompression`).
 
     Parameters
     ----------
@@ -490,7 +507,7 @@ class CoilCompression:
     Notes
     -----
     - The virtual channels are uncorrelated and ordered by decreasing power.
-      :func:`bartorch.tools.ccapply` projects the k-space of ``data.data`` and
+      :class:`bartorch.tools.CoilCompression` projects the k-space of ``data.data`` and
       ``data.ref`` onto the basis, on the host.
     - Bases are cached in ``context.coil_compressions`` by slice location (``None`` for a
       stream-wide basis). The current basis is recorded in ``context.coil_compression``
@@ -856,25 +873,10 @@ def _placement(geometry: dict[str, Any]) -> dict[str, tuple] | None:
 
 
 def _projected(maps: np.ndarray, basis: Basis) -> np.ndarray:
-    """Return maps of the physical channels on the virtual channels of ``basis``, as k-space is projected."""
+    """Project physical coil maps onto the calibrated virtual channels."""
     import torch
-    from bartorch import tools
 
-    coils = maps.shape[0]
-    if coils != basis.matrix.shape[-1]:
-        raise ValueError(
-            f"{coils} channels cannot be projected onto a basis of "
-            f"{basis.matrix.shape[-1]}"
-        )
-    if basis.matrix.ndim == 3:
-        return np.einsum("xvc,c...x->v...x", basis.matrix, maps).astype(np.complex64)
-    virtual = tools.ccapply(
-        torch.from_numpy(np.ascontiguousarray(maps)).reshape(coils, -1, 1, 1),
-        torch.from_numpy(basis.matrix).reshape(coils, coils, 1, 1, 1),
-        channels=basis.n_virtual,
-        svd=True,
-    )
-    return virtual.cpu().numpy().reshape(basis.n_virtual, *maps.shape[1:])
+    return basis.transform.apply_maps(torch.from_numpy(np.ascontiguousarray(maps))).cpu().numpy()
 
 
 def _basis(buffer: ReconBuffer, n_virtual: int) -> Basis:
@@ -882,22 +884,11 @@ def _basis(buffer: ReconBuffer, n_virtual: int) -> Basis:
 
 
 def basis_of(samples: np.ndarray, n_virtual: int) -> Basis:
-    """Return the basis of the ``n_virtual`` strongest virtual channels of ``(coils, n)`` samples (:func:`bartorch.tools.cc`)."""
-    import torch
-    from bartorch import tools
+    """Calibrate SVD virtual coils from coil-first samples."""
+    from bartorch.tools import CoilCompression
 
-    coils = samples.shape[0]
-    if n_virtual > coils:
-        raise ValueError(f"cannot keep {n_virtual} virtual channels of {coils}")
-    samples = np.ascontiguousarray(samples, dtype=np.complex64)
-    matrix = tools.cc(
-        torch.from_numpy(samples).reshape(coils, -1, 1, 1),
-        channels=n_virtual,
-        matrix=True,
-        all_data=True,
-        svd=True,
-    )
-    matrix = matrix.cpu().numpy()[:, :, 0, 0, 0]
+    transform = CoilCompression(np.ascontiguousarray(samples, dtype=np.complex64), n_virtual)
+    matrix = transform.bart_matrix.cpu().numpy()
     return Basis(matrix, n_virtual, digest(matrix[:, :n_virtual], n_virtual))
 
 
@@ -912,7 +903,7 @@ class OnGrid(np.ndarray):
 def projected_readout(
     data: np.ndarray, basis: Basis, grid: tuple | None = None
 ) -> np.ndarray:
-    """Return a ``(coils, samples)`` readout on the virtual channels of ``basis``, by :func:`bartorch.tools.ccapply_readout` for an SVD basis.
+    """Return a ``(coils, samples)`` readout on the virtual channels of ``basis``, by :class:`bartorch.tools.CoilCompression` for an SVD basis.
 
     A geometric basis acts at each position along the readout: the readout is
     taken onto its grid by ``grid``, ``(matrix, reverse[, on_grid])`` with
@@ -929,29 +920,14 @@ def projected_readout(
     ValueError
         If a geometric basis has another length than the readout's grid.
     """
-    if basis.matrix.ndim == 2:
-        import torch
-        from bartorch import tools
+    import torch
 
-        virtual = tools.ccapply_readout(
-            torch.from_numpy(np.ascontiguousarray(data)),
-            torch.from_numpy(basis.matrix),
-            channels=basis.n_virtual,
-        )
-        return virtual.numpy().astype(data.dtype, copy=False)
     matrix, reverse, on_grid = _grid_of(grid)
-    columns = basis.matrix.shape[0]
-    if (data.shape[-1] if matrix is None else matrix.shape[-1]) != columns:
-        raise ValueError(
-            f"a readout of "
-            f"{data.shape[-1] if matrix is None else matrix.shape[-1]} grid "
-            f"points cannot be projected onto a geometric basis of {columns}"
-        )
-    into, out_of = _grid_transforms(matrix, reverse, columns, on_grid)
-    hybrid = data.astype(np.complex64, copy=False) @ into
-    virtual = np.einsum("xvc,cx->vx", basis.matrix, hybrid) @ out_of
-    virtual = virtual.astype(data.dtype, copy=False)
-    return virtual.view(OnGrid) if on_grid else virtual
+    result = basis.transform.apply_readouts(
+        torch.from_numpy(np.ascontiguousarray(data)),
+        matrix=matrix, reverse=reverse, on_grid=on_grid,
+    ).numpy().astype(data.dtype, copy=False)
+    return result.view(OnGrid) if basis.matrix.ndim == 3 and on_grid else result
 
 
 def _grid_of(grid: tuple | None) -> tuple:
@@ -973,7 +949,7 @@ def projected_readouts(
     Readouts that share their shape and their grid, ``grids[i]`` as
     :func:`projected_readout` takes it, are stacked and projected by one
     batched product (``None``: the host); an SVD basis is applied by
-    :func:`bartorch.tools.ccapply_readout`. The results are host arrays in the
+    :class:`bartorch.tools.CoilCompression`. The results are host arrays in the
     order of ``readouts``.
 
     Raises
@@ -982,7 +958,6 @@ def projected_readouts(
         If a geometric basis has another length than a readout's grid.
     """
     import torch
-    from bartorch import tools
 
     grids = [None] * len(readouts) if grids is None else grids
     on = torch.device("cpu") if device is None else torch.device(device)
@@ -997,26 +972,10 @@ def projected_readouts(
         stacked = torch.from_numpy(
             np.stack([readouts[i] for i in indices]).astype(np.complex64, copy=False)
         ).to(on)
-        if basis.matrix.ndim == 2:
-            virtual = tools.ccapply_readout(
-                stacked.transpose(0, 1),
-                _on_device(basis.matrix, on),
-                channels=basis.n_virtual,
-            ).transpose(0, 1)
-        else:
-            matrix, reverse, on_grid = _grid_of(grids[indices[0]])
-            columns = basis.matrix.shape[0]
-            length = first.shape[-1] if matrix is None else matrix.shape[-1]
-            if length != columns:
-                raise ValueError(
-                    f"a readout of {length} grid points cannot be projected onto a "
-                    f"geometric basis of {columns}"
-                )
-            into, out_of = _grid_transforms(matrix, reverse, columns, on_grid)
-            hybrid = stacked @ _on_device(into, on)
-            virtual = torch.einsum(
-                "xvc,bcx->bvx", _on_device(basis.matrix, on), hybrid
-            ) @ _on_device(out_of, on)
+        matrix, reverse, on_grid = _grid_of(grids[indices[0]])
+        virtual = basis.transform.apply_readouts(
+            stacked, matrix=matrix, reverse=reverse, on_grid=on_grid
+        )
         result = virtual.contiguous().cpu().numpy().astype(first.dtype, copy=False)
         on_grid = basis.matrix.ndim != 2 and _grid_of(grids[indices[0]])[2]
         for row, index in enumerate(indices):
@@ -1024,143 +983,24 @@ def projected_readouts(
     return projected
 
 
-_ON_DEVICE: dict[tuple, tuple] = {}
-
-
-def _on_device(array: np.ndarray, device: Any) -> Any:
-    """Return ``array`` as a complex64 tensor on ``device``, copied once for as long as ``array`` is kept."""
-    import torch
-
-    key = (id(array), str(device))
-    held = _ON_DEVICE.get(key)
-    if held is None or held[0] is not array:
-        if len(_ON_DEVICE) > 64:
-            _ON_DEVICE.clear()
-        tensor = torch.from_numpy(np.ascontiguousarray(array, dtype=np.complex64))
-        held = (array, tensor.to(device))
-        _ON_DEVICE[key] = held
-    return held[1]
-
-
-_GRID_TRANSFORMS: dict[tuple, tuple] = {}
-
-
-def _grid_transforms(
-    matrix: np.ndarray | None, reverse: bool, columns: int, on_grid: bool = False
-) -> tuple[np.ndarray, np.ndarray]:
-    """Return the linear maps of a readout onto image space along its grid and back to its samples, kept for as long as ``matrix`` is.
-
-    ``into`` takes the samples onto the grid, runs it backwards where
-    ``reverse``, and transforms it to image space (:func:`_to_hybrid`);
-    ``out_of`` transforms back (:func:`_to_kspace`), undoes the reversal and
-    returns to the samples through the pseudo-inverse of ``matrix``, or with
-    ``on_grid`` stays on the grid.
-    """
-    key = (id(matrix), bool(reverse), columns, bool(on_grid))
-    held = _GRID_TRANSFORMS.get(key)
-    if held is None or held[0] is not matrix:
-        if len(_GRID_TRANSFORMS) > 256:
-            _GRID_TRANSFORMS.clear()
-        identity = np.eye(columns, dtype=np.complex64)
-        order = slice(None, None, -1) if reverse else slice(None)
-        to_image = _to_hybrid(identity[order])
-        to_kspace = _to_kspace(identity)[:, order]
-        if matrix is not None:
-            to_image = matrix.astype(np.complex64) @ to_image
-            if not on_grid:
-                to_kspace = to_kspace @ np.linalg.pinv(matrix).astype(np.complex64)
-        held = (matrix, to_image.astype(np.complex64), to_kspace.astype(np.complex64))
-        _GRID_TRANSFORMS[key] = held
-    return held[1], held[2]
-
-
 def geometric_basis_of(lines: np.ndarray, n_virtual: int) -> Basis:
-    """Return the geometric basis of ``(coils, lines, readout)`` grid readouts: BART's per-position coil compression (``bart cc -G``).
+    """Calibrate geometric virtual coils along a Cartesian readout grid."""
+    from bartorch.tools import CoilCompression
 
-    At each position of the readout in image space, the channels' covariance
-    over the lines gives the ``n_virtual`` strongest virtual channels, so a
-    channel that sees one side of the head is kept where that side lies, and
-    neighbouring positions are aligned so each virtual channel's sensitivity
-    stays smooth along the readout (Zhang et al., Magn Reson Med 2013,
-    doi:10.1002/mrm.24267; :func:`bartorch.tools.cc` and
-    :func:`bartorch.tools.ccapply`). The basis holds the projection
-    ``bart ccapply -G`` applies at each position, ``(readout, n_virtual,
-    coils)``, read off by applying it to one channel at a time.
-
-    Raises
-    ------
-    ValueError
-        If ``n_virtual`` exceeds the channels.
-    """
-    import torch
-    from bartorch import tools
-
-    coils, _, columns = lines.shape
-    if n_virtual > coils:
-        raise ValueError(f"cannot keep {n_virtual} virtual channels of {coils}")
-    calibration = torch.from_numpy(
-        np.ascontiguousarray(lines, dtype=np.complex64)
-    ).reshape(coils, 1, lines.shape[1], columns)
-    compression = tools.cc(
-        calibration, channels=n_virtual, matrix=True, all_data=True, geometric=True
+    transform = CoilCompression(
+        np.ascontiguousarray(lines, dtype=np.complex64), n_virtual, method="geometric"
     )
-    channels = np.zeros((coils, 1, coils, columns), dtype=np.complex64)
-    channels[np.arange(coils), 0, np.arange(coils)] = 1.0
-    applied = tools.ccapply(
-        torch.from_numpy(_to_kspace(channels)),
-        compression,
-        channels=n_virtual,
-        geometric=True,
-    )
-    matrix = np.ascontiguousarray(
-        _to_hybrid(applied.cpu().numpy())[:, 0].transpose(2, 0, 1)
-    ).astype(np.complex64)
+    matrix = transform.projection.cpu().numpy()
     return Basis(matrix, n_virtual, digest(matrix, n_virtual, "geometric"))
 
 
 def geometric_basis_on(basis: Basis, fov: float, columns: int, to_fov: float) -> Basis:
-    """Return a geometric ``basis`` estimated on a readout grid over ``fov`` sampled at the ``columns`` positions of a grid over ``to_fov``.
+    """Bind the geometric calibration to a new readout grid and field of view."""
+    from bartorch.tools import CoilCompression
 
-    Both grids are centred as an FFT centres them (position ``n // 2`` at the
-    centre). The projection at each new position is interpolated linearly
-    between its neighbours, the outermost held beyond the basis's grid, and
-    made orthonormal again by its polar factor (:func:`bartorch.tools.ccregrid`),
-    so the virtual channels of a readout on the new grid are those of the
-    basis where the two grids meet: a field pair sampled on another matrix
-    than its scan is compressed onto the scan's channels.
-    """
-    import torch
-    from bartorch import tools
-
-    matrix = tools.ccregrid(
-        torch.from_numpy(np.ascontiguousarray(basis.matrix, np.complex64)),
-        fov,
-        columns,
-        to_fov,
-    ).numpy()
-    return Basis(
-        matrix, basis.n_virtual, digest(matrix, basis.n_virtual, "geometric", basis.id)
-    )
-
-
-def _to_hybrid(line: np.ndarray) -> np.ndarray:
-    """Return k-space along its last axis in image space (:func:`bartorch.fft`, centred, unitary)."""
-    import bartorch
-    import torch
-
-    return bartorch.fft(
-        torch.from_numpy(np.ascontiguousarray(line)), -1, inverse=True, unitary=True
-    ).numpy()
-
-
-def _to_kspace(line: np.ndarray) -> np.ndarray:
-    """Return image space along its last axis in k-space (:func:`bartorch.fft`, centred, unitary)."""
-    import bartorch
-    import torch
-
-    return bartorch.fft(
-        torch.from_numpy(np.ascontiguousarray(line)), -1, unitary=True
-    ).numpy()
+    transform = CoilCompression.from_projection(basis.matrix, fov_mm=fov)
+    matrix = transform.regrid(columns, to_fov).projection.cpu().numpy()
+    return Basis(matrix, basis.n_virtual, digest(matrix, basis.n_virtual, "geometric", basis.id))
 
 
 def _compressed(buffer: ReconBuffer | None, basis: Basis) -> ReconBuffer | None:

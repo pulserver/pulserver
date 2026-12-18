@@ -595,7 +595,7 @@ class Corrections:
 class IntensityCorrection:
     """Division of the magnitude images of a unit by the receive field N4 estimates from them.
 
-    The field is :func:`bartorch.tools.bias_field_correct`'s (SimpleITK's
+    The field is :class:`bartorch.tools.BiasFieldCorrection`'s (SimpleITK's
     N4) over Otsu's threshold of the log magnitude, its holes filled
     (:func:`receive_field`), divided by its mean inside the mask and clipped
     to the range it takes there, so the image keeps its mean over the object
@@ -785,7 +785,7 @@ N4_MIN_CONNECTED_FRACTION = 0.5
 
 #: Most iterations of each N4 fitting level; a level stops sooner where the
 #: change between iterations falls below SimpleITK's default convergence
-#: threshold (:func:`bartorch.tools.bias_field_correct` sets no other).
+#: threshold (:class:`bartorch.tools.BiasFieldCorrection` sets no other).
 N4_ITERATIONS = 50
 
 #: Fraction of the image's maximum below which the magnitude is raised before
@@ -880,7 +880,7 @@ def receive_field(
     holds less than :data:`N4_MIN_CONNECTED_FRACTION` of it.
     """
     import torch
-    from bartorch.tools import bias_field_correct
+    from bartorch.tools import BiasFieldCorrection
 
     image = np.ascontiguousarray(magnitude, dtype=np.float32)
     mask = _object_mask(image)
@@ -888,13 +888,12 @@ def receive_field(
         return None
     if _largest_part(mask) < N4_MIN_CONNECTED_FRACTION * mask.sum():
         return None
-    _, field = bias_field_correct(
+    correction = BiasFieldCorrection(
         torch.from_numpy(image),
         mask=torch.from_numpy(mask.astype(np.uint8)),
         iterations=(N4_ITERATIONS,) * int(levels),
-        return_field=True,
     )
-    field = field.numpy().astype(np.float64)
+    field = correction.field.numpy().astype(np.float64)
     inside = field[mask]
     return (np.clip(field, inside.min(), inside.max()) / inside.mean()).astype(
         np.float32

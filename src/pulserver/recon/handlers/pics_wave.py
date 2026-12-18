@@ -52,9 +52,9 @@ class WaveCaipi:
         The wave is the k-space trajectory along the phase encodes, in 1/m as
         the proxy stamps it, of a wave-encoded readout less that of the
         wave-free readout of its line. Its gradient scale and delay are fitted
-        to the calibration region (:func:`bartorch.linop.wave_calibrate`), the
+        to the calibration region (:class:`bartorch.linop.WaveCalibration`), the
         point-spread function made from it with them
-        (:func:`bartorch.linop.wave_psf`), and the image minimises
+        (:class:`bartorch.linop.WaveCalibration`), and the image minimises
         ``|P F_yz Psi F_x S x - y|^2 + lambda |W x|_1``, ``Psi`` the
         point-spread function (:func:`bartorch.linop.WaveSense`), over the maps
         :func:`nlinv_estimate` estimates from the calibration region, cropped
@@ -69,7 +69,7 @@ class WaveCaipi:
         import torch
         from bartorch import linop, optim, priors
 
-        shape, wave, maps, psf = self.wave_operands(data)
+        shape, wave, maps, calibration = self.wave_operands(data)
         readout = wave.shape[-1]
         if data.data.compact:
             lines, readouts, samples = _sampled_readouts(data.data)
@@ -88,7 +88,8 @@ class WaveCaipi:
             shape,
             readout,
             centred=True,
-            psf=psf,
+            **({"calibration": calibration} if isinstance(calibration, linop.WaveCalibration)
+               else {"psf": calibration}),
             device=context.device,
             **sampling,
         )
@@ -102,7 +103,7 @@ class WaveCaipi:
     def wave_operands(
         self, data: ReconData
     ) -> tuple[tuple[int, ...], np.ndarray, Any, Any]:
-        """Return the image shape, the wave-encoded k-space ``(coils, z, y, readout)``, the maps and the point-spread function of a wave-CAIPI unit, as :meth:`wave_image` solves it.
+        """Return the image shape, the wave-encoded k-space ``(coils, z, y, readout)``, the maps and the WaveCalibration of a wave-CAIPI unit, as :meth:`wave_image` solves it.
 
         Raises
         ------
@@ -130,11 +131,10 @@ class WaveCaipi:
         fov = buffer.space.recon_fov[:2]
         wave, reference = _volume(buffer, shape), _volume(ref, shape)
         k = _wave_trajectory(buffer, ref)
-        scale, delay = linop.wave_calibrate(reference, wave, k, fov)
-        psf = linop.wave_psf(k, shape, fov, scale=scale, delay=delay, centred=True)
+        calibration = linop.WaveCalibration(reference, wave, k, shape, fov, centred=True)
         maps = nlinv_estimate(_complex(reference))
         maps = bartorch.resize(maps, (*maps.shape[:-1], shape[-1]))
-        return shape, wave, maps.contiguous(), _complex(psf.numpy())
+        return shape, wave, maps.contiguous(), calibration
 
 
 class PicsWaveRecon(WaveCaipi, PicsRecon):
@@ -167,7 +167,7 @@ def _complex(array: Any) -> Any:
 def wave_echoes(
     waves: Any,
     maps: Any,
-    psf: Any,
+    calibration: Any,
     shape: tuple[int, ...],
     weight: float,
     iterations: int,
@@ -229,8 +229,10 @@ def wave_echoes(
             pattern = waves[0].abs().sum(dim=0) > 0
         sampling = {"pattern": torch.as_tensor(pattern).to(torch.complex64)}
     readout = int(waves.shape[-1])
+    wave_model = ({"calibration": calibration} if isinstance(calibration, linop.WaveCalibration)
+                  else {"psf": calibration})
     first = linop.WaveSense(
-        maps, shape, readout, centred=True, psf=psf, device=device, **sampling
+        maps, shape, readout, centred=True, device=device, **wave_model, **sampling
     )
     first_samples = (
         waves[0][:, : int(sampling["positions"].shape[0])] if per_echo else waves[0]
@@ -247,7 +249,7 @@ def wave_echoes(
         (echoes, *shape),
         readout,
         centred=True,
-        psf=psf,
+        **wave_model,
         device=device,
         **sampling,
     )

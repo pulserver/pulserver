@@ -70,7 +70,7 @@ class Prewhiten(Gadget):
 
     Readouts flagged ``IS_NOISE_MEASUREMENT`` are collected and consumed before
     reconstruction. At the first non-noise readout, compute the whitening matrix ``W``
-    from the accumulated noise samples (:func:`bartorch.tools.whiten`), store it in
+    from the accumulated noise samples (:class:`bartorch.tools.NoiseWhitening`), store it in
     ``context.noise``, and left-multiply this and subsequent readouts by ``W`` to obtain
     unit channel noise covariance.
 
@@ -262,7 +262,7 @@ class CompressChannels(Gadget):
     Buffer the initial calibration readouts (``REF`` or ``IMA``) until the first
     non-calibration readout and, for multislice encodings, until every prescribed slice
     has contributed calibration data. The compression basis contains the ``n_virtual``
-    leading eigenvectors of channel covariance (:func:`bartorch.tools.cc`), estimated from
+    leading eigenvectors of channel covariance (:class:`bartorch.tools.CoilCompression`), estimated from
     the first contrast (all calibration readouts if that contrast is absent), and is
     stored in ``context.coil_compression``.
 
@@ -891,20 +891,10 @@ def _whitening(
     readouts: list[np.ndarray], dwell_us: float | None, header: Any
 ) -> Whitening:
     """Return the whitening of noise readouts ``(coils, samples)`` sampled with ``dwell_us``, a dwell of 0 or ``None`` stating none."""
-    import torch
-    from bartorch import tools
+    from bartorch.tools import NoiseWhitening
 
-    noise = np.concatenate(readouts, axis=1)
-    coils, samples = noise.shape
-    if samples <= coils:
-        raise ValueError(
-            f"{samples} noise samples cannot give the covariance of {coils} "
-            f"channels; it takes more samples than channels"
-        )
-    noise = torch.from_numpy(np.ascontiguousarray(noise, dtype=np.complex64))
-    noise = noise.reshape(coils, 1, 1, samples)
-    _, matrix = tools.whiten(noise[..., :1], noise, return_matrix=True)
-    matrix = matrix.numpy()[:, :, 0, 0, 0]
+    noise = np.ascontiguousarray(np.concatenate(readouts, axis=1), dtype=np.complex64)
+    matrix = NoiseWhitening(noise, dwell_us).matrix.cpu().numpy()
     labels = coil_labels(header)
     dwell_us = float(dwell_us) if dwell_us else None
     return Whitening(matrix, labels, dwell_us, digest(matrix, labels, dwell_us))
@@ -912,14 +902,8 @@ def _whitening(
 
 def _whitened(whitening: Whitening, acquisition: Any, data: np.ndarray) -> np.ndarray:
     """Return ``(coils, samples)`` readout ``data`` multiplied by the whitening matrix, scaled for the dwell time."""
-    coils = whitening.matrix.shape[0]
-    if data.shape[0] != coils:
-        raise ValueError(
-            f"a readout of {data.shape[0]} channels cannot be whitened by a "
-            f"matrix of {coils}"
-        )
-    dwell = _dwell(acquisition)
-    scale = 1.0
-    if dwell is not None and whitening.dwell_us is not None:
-        scale = float(np.sqrt(dwell / whitening.dwell_us))
-    return (scale * whitening.matrix).astype(data.dtype, copy=False) @ data
+    import torch
+
+    return whitening.transform(
+        torch.from_numpy(np.ascontiguousarray(data)), dwell_us=_dwell(acquisition)
+    ).numpy()

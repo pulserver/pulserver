@@ -921,7 +921,7 @@ def test_a_sense_encoding_is_built_from_maps_on_its_device(device, posed, monkey
 
     monkeypatch.setattr(linop, "CartesianSense", recorded(linop.CartesianSense))
     monkeypatch.setattr(
-        bartorch.tools, "rigid_encoding", recorded(bartorch.tools.rigid_encoding)
+        linop, "ShotSense", recorded(linop.ShotSense)
     )
     maps = torch.ones((2, 4, 8, 8), dtype=torch.complex64)
     pattern = torch.ones((4, 8, 8), dtype=torch.complex64)
