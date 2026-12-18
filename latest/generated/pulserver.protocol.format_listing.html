@@ -67,7 +67,7 @@
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="parse_listing" href="pulserver.protocol.parse_listing.html" />
-    <link rel="prev" title="design_id" href="pulserver.host.design_id.html" />
+    <link rel="prev" title="Display" href="pulserver.protocol.Display.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="latest" />
@@ -534,8 +534,8 @@
 </dd>
 </dl>
 <p class="rubric">Examples</p>
-<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">pulserver.protocol</span><span class="w"> </span><span class="kn">import</span> <span class="n">UIParam</span><span class="p">,</span> <span class="n">SequenceType</span><span class="p">,</span> <span class="n">format_listing</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">pulserver.protocol._schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">InputMode</span><span class="p">,</span> <span class="n">Kind</span><span class="p">,</span> <span class="n">Parameter</span>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">pulserver.protocol</span><span class="w"> </span><span class="kn">import</span> <span class="n">InputMode</span><span class="p">,</span> <span class="n">Kind</span><span class="p">,</span> <span class="n">Parameter</span><span class="p">,</span> <span class="n">UIParam</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">pulserver.protocol</span><span class="w"> </span><span class="kn">import</span> <span class="n">SequenceType</span><span class="p">,</span> <span class="n">format_listing</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">listing</span> <span class="o">=</span> <span class="p">{</span>
 <span class="gp">... </span>    <span class="n">UIParam</span><span class="o">.</span><span class="n">NX</span><span class="p">:</span> <span class="n">Parameter</span><span class="p">(</span><span class="n">Kind</span><span class="o">.</span><span class="n">INT</span><span class="p">,</span> <span class="mi">128</span><span class="p">,</span> <span class="n">InputMode</span><span class="o">.</span><span class="n">TYPEIN</span><span class="p">,</span> <span class="mi">64</span><span class="p">,</span> <span class="mi">512</span><span class="p">,</span> <span class="mi">2</span><span class="p">),</span>
 <span class="gp">... </span>    <span class="n">UIParam</span><span class="o">.</span><span class="n">FAT_SAT</span><span class="p">:</span> <span class="n">Parameter</span><span class="p">(</span><span class="n">Kind</span><span class="o">.</span><span class="n">BOOL</span><span class="p">,</span> <span class="kc">True</span><span class="p">),</span>
@@ -576,12 +576,12 @@
                   
 <div class="prev-next-area">
     <a class="left-prev"
-       href="pulserver.host.design_id.html"
+       href="pulserver.protocol.Display.html"
        title="previous page">
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">design_id</p>
+        <p class="prev-next-title">Display</p>
       </div>
     </a>
     <a class="right-next"

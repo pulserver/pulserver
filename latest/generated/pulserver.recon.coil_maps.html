@@ -66,7 +66,7 @@
     <link rel="icon" href="../_static/pulserver-mark.svg"/>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="CoilCompression" href="pulserver.recon.CoilCompression.html" />
+    <link rel="next" title="CoilSensitivities" href="pulserver.recon.CoilSensitivities.html" />
     <link rel="prev" title="RemoveReadoutOversampling.startup" href="pulserver.recon.RemoveReadoutOversampling.startup.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
@@ -598,6 +598,8 @@ slice.</p></li>
 <span class="gp">... </span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="nb">tuple</span><span class="p">(</span><span class="n">maps</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
 <span class="go">(4, 4, 8)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">isinstance</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">coil_maps</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">recon</span><span class="o">.</span><span class="n">CoilSensitivities</span><span class="p">)</span>
+<span class="go">True</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">later</span> <span class="o">=</span> <span class="n">recon</span><span class="o">.</span><span class="n">ReconData</span><span class="p">(</span><span class="s2">"imaging"</span><span class="p">,</span> <span class="n">data</span><span class="o">=</span><span class="n">buffer</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="nb">tuple</span><span class="p">(</span><span class="n">recon</span><span class="o">.</span><span class="n">coil_maps</span><span class="p">(</span><span class="n">context</span><span class="p">,</span> <span class="n">later</span><span class="p">,</span> <span class="n">estimate</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
 <span class="go">(4, 4, 8)</span>
@@ -634,11 +636,11 @@ slice.</p></li>
       </div>
     </a>
     <a class="right-next"
-       href="pulserver.recon.CoilCompression.html"
+       href="pulserver.recon.CoilSensitivities.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">CoilCompression</p>
+        <p class="prev-next-title">CoilSensitivities</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>

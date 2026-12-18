@@ -608,6 +608,12 @@
 <tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.recon.coil_maps.html#pulserver.recon.coil_maps" title="pulserver.recon.coil_maps"><code class="xref py py-obj docutils literal notranslate"><span class="pre">coil_maps</span></code></a></p></td>
 <td><p>Return coil sensitivities for a reconstruction unit from its calibration k-space, the series or the exam.</p></td>
 </tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.recon.CoilSensitivities.html#pulserver.recon.CoilSensitivities" title="pulserver.recon.CoilSensitivities"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CoilSensitivities</span></code></a></p></td>
+<td><p>Coil maps with their geometry, channel order, calibration source and preprocessing identity.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="../generated/pulserver.recon.volume_coil_maps.html#pulserver.recon.volume_coil_maps" title="pulserver.recon.volume_coil_maps"><code class="xref py py-obj docutils literal notranslate"><span class="pre">volume_coil_maps</span></code></a></p></td>
+<td><p>Estimate coil maps jointly from a stack of calibration slices and store their individual maps in the scan context.</p></td>
+</tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="../generated/pulserver.recon.CoilCompression.html#pulserver.recon.CoilCompression" title="pulserver.recon.CoilCompression"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CoilCompression</span></code></a></p></td>
 <td><p>Compress a reconstruction unit’s receiver-channel k-space into virtual channels.</p></td>
 </tr>
@@ -617,7 +623,7 @@
 </tbody>
 </table>
 </div>
-<p>For the calibration model, see <a class="reference internal" href="../explanations/calibration-context.html"><span class="doc">Calibration context</span></a> and <a class="reference internal" href="../technical-reference/calibration.html"><span class="doc">Calibration, noise and coil compression</span></a>.</p>
+<p>For a unit with no calibration readouts, pass <code class="docutils literal notranslate"><span class="pre">estimate=None</span></code> to <code class="docutils literal notranslate"><span class="pre">coil_maps</span></code> to look for compatible maps in the series or exam. For the calibration model, see <a class="reference internal" href="../explanations/calibration-context.html"><span class="doc">Calibration context</span></a> and <a class="reference internal" href="../technical-reference/calibration.html"><span class="doc">Calibration, noise and coil compression</span></a>.</p>
 </section>
 <section id="scan-context">
 <h2>Scan context<a class="headerlink" href="#scan-context" title="Link to this heading">#</a></h2>

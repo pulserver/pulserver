@@ -451,23 +451,43 @@
 <span class="n">MAX_DROPDOWN_OPTIONS</span> <span class="o">=</span> <span class="mi">5</span>
 
 
+<div class="viewcode-block" id="Kind">
+<a class="viewcode-back" href="../../../generated/pulserver.protocol.Kind.html#pulserver.protocol.Kind">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">Kind</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">Enum</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Type tag of a protocol entry on the wire."""</span>
+<span class="w">    </span><span class="sd">"""Type tag of a protocol entry on the wire.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver.protocol import Kind</span>
+<span class="sd">    &gt;&gt;&gt; Kind("float") is Kind.FLOAT</span>
+<span class="sd">    True</span>
+<span class="sd">    """</span>
 
     <span class="n">FLOAT</span> <span class="o">=</span> <span class="s2">"float"</span>
     <span class="n">INT</span> <span class="o">=</span> <span class="s2">"int"</span>
     <span class="n">BOOL</span> <span class="o">=</span> <span class="s2">"bool"</span>
     <span class="n">STRINGLIST</span> <span class="o">=</span> <span class="s2">"stringlist"</span>
     <span class="n">CONFIG</span> <span class="o">=</span> <span class="s2">"config"</span>
-    <span class="n">DESCRIPTION</span> <span class="o">=</span> <span class="s2">"description"</span>
+    <span class="n">DESCRIPTION</span> <span class="o">=</span> <span class="s2">"description"</span></div>
 
 
+
+<div class="viewcode-block" id="InputMode">
+<a class="viewcode-back" href="../../../generated/pulserver.protocol.InputMode.html#pulserver.protocol.InputMode">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">InputMode</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">Enum</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""How a numeric entry is presented in the scanner UI."""</span>
+<span class="w">    </span><span class="sd">"""How a numeric entry is presented in the scanner UI.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver.protocol import InputMode</span>
+<span class="sd">    &gt;&gt;&gt; InputMode("dropdown") is InputMode.DROPDOWN</span>
+<span class="sd">    True</span>
+<span class="sd">    """</span>
 
     <span class="n">OFF</span> <span class="o">=</span> <span class="s2">"off"</span>
     <span class="n">TYPEIN</span> <span class="o">=</span> <span class="s2">"typein"</span>
-    <span class="n">DROPDOWN</span> <span class="o">=</span> <span class="s2">"dropdown"</span>
+    <span class="n">DROPDOWN</span> <span class="o">=</span> <span class="s2">"dropdown"</span></div>
+
 
 
 <div class="viewcode-block" id="TEPreset">
@@ -515,6 +535,8 @@
 <span class="n">EDITABLE</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">({</span><span class="n">Kind</span><span class="o">.</span><span class="n">FLOAT</span><span class="p">,</span> <span class="n">Kind</span><span class="o">.</span><span class="n">INT</span><span class="p">,</span> <span class="n">Kind</span><span class="o">.</span><span class="n">BOOL</span><span class="p">,</span> <span class="n">Kind</span><span class="o">.</span><span class="n">STRINGLIST</span><span class="p">})</span>
 
 
+<div class="viewcode-block" id="Parameter">
+<a class="viewcode-back" href="../../../generated/pulserver.protocol.Parameter.html#pulserver.protocol.Parameter">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">Parameter</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Current value and console schema of one protocol entry.</span>
@@ -531,6 +553,15 @@
 <span class="sd">    ValueError</span>
 <span class="sd">        If a dropdown has zero or more than five options, or a string-list</span>
 <span class="sd">        value is not among its options.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver.protocol import Kind, Parameter</span>
+<span class="sd">    &gt;&gt;&gt; entry = Parameter(Kind.INT, 128, range_min=64, range_max=256)</span>
+<span class="sd">    &gt;&gt;&gt; entry.value</span>
+<span class="sd">    128</span>
+<span class="sd">    &gt;&gt;&gt; entry.editable</span>
+<span class="sd">    True</span>
 <span class="sd">    """</span>
 
     <span class="n">kind</span><span class="p">:</span> <span class="n">Kind</span>
@@ -573,6 +604,8 @@
 <span class="w">        </span><span class="sd">"""Whether the entry travels in request and reply value blocks."""</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">kind</span> <span class="ow">in</span> <span class="n">EDITABLE</span>
 
+<div class="viewcode-block" id="Parameter.coerce">
+<a class="viewcode-back" href="../../../generated/pulserver.protocol.Parameter.coerce.html#pulserver.protocol.Parameter.coerce">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">coerce</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span> <span class="o">|</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">bool</span> <span class="o">|</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Read a value of this entry from its wire text.</span>
 
@@ -597,7 +630,9 @@
             <span class="k">if</span> <span class="ow">not</span> <span class="n">text</span><span class="o">.</span><span class="n">isdecimal</span><span class="p">()</span> <span class="ow">or</span> <span class="nb">int</span><span class="p">(</span><span class="n">text</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="p">):</span>
                 <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">text</span><span class="si">!r}</span><span class="s2"> is not one of </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
             <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">options</span><span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">text</span><span class="p">)]</span>
-        <span class="k">return</span> <span class="n">text</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"</span><span class="se">\\</span><span class="s2">n"</span><span class="p">,</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">text</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"</span><span class="se">\\</span><span class="s2">n"</span><span class="p">,</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span></div>
+</div>
+
 </pre></div>
 
                 </article>

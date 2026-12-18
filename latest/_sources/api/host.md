@@ -53,6 +53,11 @@ and ignores unrelated blocks.
 
 | Object | Description |
 | --- | --- |
+| {obj}`~pulserver.protocol.Parameter` | Current value and schema of a protocol entry. |
+| {obj}`~pulserver.protocol.Kind` | Type of a protocol entry on the wire. |
+| {obj}`~pulserver.protocol.InputMode` | Presentation mode of a numeric console entry. |
+| {obj}`~pulserver.protocol.Validation` | Protocol validation outcome with values, duration, status and optional layouts. |
+| {obj}`~pulserver.protocol.Display` | Read-only console estimates: echo spacing, pixel bandwidth and frame time. |
 | {obj}`~pulserver.protocol.format_listing` | Format a protocol with its schema. |
 | {obj}`~pulserver.protocol.parse_listing` | Read a protocol with its schema from a listing block. |
 | {obj}`~pulserver.protocol.format_values` | Format a value block. |

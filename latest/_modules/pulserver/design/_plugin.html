@@ -962,7 +962,7 @@
 <a class="viewcode-back" href="../../../generated/pulserver.design.SequencePlugin.generate.html#pulserver.design.SequencePlugin.generate">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">generate</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span> <span class="n">system</span><span class="p">:</span> <span class="n">pp</span><span class="o">.</span><span class="n">Opts</span><span class="p">,</span> <span class="n">protocol</span><span class="p">:</span> <span class="n">Protocol</span>
-    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pp</span><span class="o">.</span><span class="n">Sequence</span> <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="n">pp</span><span class="o">.</span><span class="n">Sequence</span><span class="p">]:</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pp</span><span class="o">.</span><span class="n">Sequence</span> <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="n">pp</span><span class="o">.</span><span class="n">Sequence</span><span class="p">]</span> <span class="o">|</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">pp</span><span class="o">.</span><span class="n">Sequence</span><span class="p">,</span> <span class="o">...</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""Generate a sequence or sequence chain for a requested protocol.</span>
 
 <span class="sd">        A subclass implements this hook, typically by invoking its sequence</span>
@@ -978,7 +978,7 @@
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
-<span class="sd">        pypulseqpp.Sequence or list of pypulseqpp.Sequence</span>
+<span class="sd">        pypulseqpp.Sequence or list or tuple of pypulseqpp.Sequence</span>
 <span class="sd">            Single sequence or sequence chain, with prescans first and the</span>
 <span class="sd">            main sequence last.</span>
 
@@ -1123,7 +1123,7 @@
 <span class="sd">        Raises</span>
 <span class="sd">        ------</span>
 <span class="sd">        TypeError</span>
-<span class="sd">            If :meth:`~pulserver.design.SequencePlugin.generate` returns neither a sequence nor a list of sequences.</span>
+<span class="sd">            If :meth:`~pulserver.design.SequencePlugin.generate` returns neither a sequence nor a non-empty list or tuple of sequences.</span>
 
 <span class="sd">        Notes</span>
 <span class="sd">        -----</span>
@@ -1417,7 +1417,7 @@
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_write</span><span class="p">(</span>
-    <span class="n">built</span><span class="p">:</span> <span class="n">pp</span><span class="o">.</span><span class="n">Sequence</span> <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="n">pp</span><span class="o">.</span><span class="n">Sequence</span><span class="p">],</span>
+    <span class="n">built</span><span class="p">:</span> <span class="n">pp</span><span class="o">.</span><span class="n">Sequence</span> <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="n">pp</span><span class="o">.</span><span class="n">Sequence</span><span class="p">]</span> <span class="o">|</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">pp</span><span class="o">.</span><span class="n">Sequence</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span>
     <span class="n">first</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span>
     <span class="n">averages</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span>
     <span class="n">definitions</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -1435,7 +1435,7 @@
         <span class="ow">or</span> <span class="ow">not</span> <span class="nb">all</span><span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">seq</span><span class="p">,</span> <span class="n">pp</span><span class="o">.</span><span class="n">Sequence</span><span class="p">)</span> <span class="k">for</span> <span class="n">seq</span> <span class="ow">in</span> <span class="n">chain</span><span class="p">)</span>
     <span class="p">):</span>
         <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
-            <span class="s2">"generate() returned neither a Sequence nor a list of Sequences: "</span>
+            <span class="s2">"generate() returned neither a Sequence nor a list or tuple of Sequences: "</span>
             <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">built</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">"</span>
         <span class="p">)</span>
     <span class="n">later</span> <span class="o">=</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"prescan</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">chain</span><span class="p">))]</span> <span class="o">+</span> <span class="p">[</span><span class="s2">"main"</span><span class="p">]</span>
@@ -1457,7 +1457,7 @@
 <div class="viewcode-block" id="load_sequence_plugin">
 <a class="viewcode-back" href="../../../generated/pulserver.design.load_sequence_plugin.html#pulserver.design.load_sequence_plugin">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">load_sequence_plugin</span><span class="p">(</span>
-    <span class="n">path</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">options</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">path</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="nb">str</span><span class="p">,</span> <span class="n">options</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">SequencePlugin</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Import a plugin file and instantiate its unique SequencePlugin subclass.</span>
 
@@ -1468,7 +1468,7 @@
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
-<span class="sd">    path : Path</span>
+<span class="sd">    path : Path or str</span>
 <span class="sd">        Plugin file.</span>
 <span class="sd">    options : Mapping[str, int], default=None</span>
 <span class="sd">        Plugin option values by name.</span>

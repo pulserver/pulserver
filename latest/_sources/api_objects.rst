@@ -47,12 +47,23 @@ from.
    :toctree: generated
    :nosignatures:
 
+   Parameter
+   Validation
+   Display
    format_listing
    parse_listing
    format_values
    parse_values
    format_validation
    parse_validation
+
+.. autosummary::
+   :toctree: generated
+   :nosignatures:
+   :template: autosummary/enum.rst
+
+   Kind
+   InputMode
 
 .. currentmodule:: pulserver.ir
 
@@ -155,6 +166,8 @@ from.
    ZeroFillAsymmetricEcho
    RemoveReadoutOversampling
    coil_maps
+   CoilSensitivities
+   volume_coil_maps
    CoilCompression
    MissingCalibration
    ExamCache

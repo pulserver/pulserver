@@ -485,6 +485,8 @@
 <span class="n">_FORMER_END</span> <span class="o">=</span> <span class="s2">"[NimPulseqGUI Protocol End]"</span>
 
 
+<div class="viewcode-block" id="Display">
+<a class="viewcode-back" href="../../../generated/pulserver.protocol.Display.html#pulserver.design.Display">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">Display</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""What a design states about itself that a console shows and nobody sets.</span>
@@ -503,11 +505,18 @@
 <span class="sd">    frame_time</span>
 <span class="sd">        The time one frame of a scan of several takes, in seconds; ``None``</span>
 <span class="sd">        where the design states none.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver.protocol import Display</span>
+<span class="sd">    &gt;&gt;&gt; Display(echo_spacing=0.0005).echo_spacing</span>
+<span class="sd">    0.0005</span>
 <span class="sd">    """</span>
 
     <span class="n">echo_spacing</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="n">pixel_bandwidth</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-    <span class="n">frame_time</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">frame_time</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span></div>
+
 
 
 <span class="c1">#: The names of the figures of a ``[Display]`` block, by attribute of</span>
@@ -583,6 +592,8 @@
 
 
 
+<div class="viewcode-block" id="Validation">
+<a class="viewcode-back" href="../../../generated/pulserver.protocol.Validation.html#pulserver.design.Validation">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">Validation</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Reply of the ``validate`` design call.</span>
@@ -599,19 +610,27 @@
 <span class="sd">        The resolved protocol for a valid request, the request itself for an</span>
 <span class="sd">        invalid one, as wire values by key.</span>
 <span class="sd">    rf_layout</span>
-<span class="sd">        The RF layout of a valid evaluation; ``None`` where the plugin states</span>
-<span class="sd">        none or plays no RF, for an invalid request, and for a reply read from</span>
-<span class="sd">        text. Excluded from equality and from the representation.</span>
+<span class="sd">        RF layout of a valid evaluation; ``None`` if absent, invalid or parsed</span>
+<span class="sd">        from text.</span>
 <span class="sd">    display</span>
 <span class="sd">        The figures the evaluation states for a console to show; none for an</span>
 <span class="sd">        invalid request.</span>
 <span class="sd">    grad_layout</span>
-<span class="sd">        The gradient layout of a valid evaluation; ``None`` where the plugin</span>
-<span class="sd">        states none, for an invalid request, and for a reply read from text.</span>
-<span class="sd">        Excluded from equality and from the representation.</span>
+<span class="sd">        Gradient layout of a valid evaluation; ``None`` if absent, invalid</span>
+<span class="sd">        or parsed from text.</span>
 <span class="sd">    periods</span>
 <span class="sd">        The periods of a valid evaluation a scanner may lengthen; none for an</span>
 <span class="sd">        invalid request and for a reply read from text.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    The RF and gradient layouts are excluded from equality and representation.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver.protocol import Validation</span>
+<span class="sd">    &gt;&gt;&gt; Validation(False, None, "invalid request", {}).valid</span>
+<span class="sd">    False</span>
 <span class="sd">    """</span>
 
     <span class="n">valid</span><span class="p">:</span> <span class="nb">bool</span>
@@ -621,7 +640,8 @@
     <span class="n">rf_layout</span><span class="p">:</span> <span class="n">RfLayout</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">compare</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="nb">repr</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
     <span class="n">display</span><span class="p">:</span> <span class="n">Display</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="n">Display</span><span class="p">)</span>
     <span class="n">grad_layout</span><span class="p">:</span> <span class="n">GradLayout</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">compare</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="nb">repr</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
-    <span class="n">periods</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">DesignPeriod</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">()</span>
+    <span class="n">periods</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">DesignPeriod</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">()</span></div>
+
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_key</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ProtocolKey</span> <span class="o">|</span> <span class="nb">str</span><span class="p">:</span>
@@ -698,8 +718,8 @@
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
-<span class="sd">    &gt;&gt;&gt; from pulserver.protocol import UIParam, SequenceType, format_listing</span>
-<span class="sd">    &gt;&gt;&gt; from pulserver.protocol._schema import InputMode, Kind, Parameter</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver.protocol import InputMode, Kind, Parameter, UIParam</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver.protocol import SequenceType, format_listing</span>
 <span class="sd">    &gt;&gt;&gt; listing = {</span>
 <span class="sd">    ...     UIParam.NX: Parameter(Kind.INT, 128, InputMode.TYPEIN, 64, 512, 2),</span>
 <span class="sd">    ...     UIParam.FAT_SAT: Parameter(Kind.BOOL, True),</span>

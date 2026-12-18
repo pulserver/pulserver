@@ -537,6 +537,8 @@
     <span class="nb">id</span><span class="p">:</span> <span class="nb">str</span>
 
 
+<div class="viewcode-block" id="CoilSensitivities">
+<a class="viewcode-back" href="../../../generated/pulserver.recon.CoilSensitivities.html#pulserver.recon.CoilSensitivities">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">eq</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">CoilSensitivities</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Receive coil sensitivity maps, with what they were estimated from.</span>
@@ -551,13 +553,11 @@
 <span class="sd">    Attributes</span>
 <span class="sd">    ----------</span>
 <span class="sd">    maps : ndarray</span>
-<span class="sd">        ``(coils, [z,] y, x)`` complex64, one set of sensitivities on the grid</span>
-<span class="sd">        of the calibration k-space, as the estimate returned them. The channels</span>
-<span class="sd">        are those of the data after compression, when it was compressed.</span>
+<span class="sd">        ``(coils, [z,] y, x)`` complex64 sensitivities on the calibration grid,</span>
+<span class="sd">        in the channel basis used for calibration.</span>
 <span class="sd">    coils : tuple of str</span>
-<span class="sd">        Receive coil labels of the header in channel order,</span>
-<span class="sd">        ``acquisitionSystemInformation.coilLabel`` by ``coilNumber``; the</span>
-<span class="sd">        channel indices where the header states none.</span>
+<span class="sd">        Receive coil labels of the header in channel order, or the channel</span>
+<span class="sd">        indices where the header states none.</span>
 <span class="sd">    noise : str or None</span>
 <span class="sd">        Identifier of the prewhitening the calibration data went through;</span>
 <span class="sd">        ``None`` when it was not whitened.</span>
@@ -565,19 +565,35 @@
 <span class="sd">        Identifier of the compression basis the calibration data was</span>
 <span class="sd">        projected onto; ``None`` when it was not compressed.</span>
 <span class="sd">    geometry : dict</span>
-<span class="sd">        Where the maps are defined, by component: ``frame_of_reference``</span>
-<span class="sd">        (header ``measurementInformation.frameOfReferenceUID``);</span>
-<span class="sd">        ``table_position``, ``position`` in mm, and ``read_dir``,</span>
-<span class="sd">        ``phase_dir`` and ``slice_dir`` of the calibration k-space's reference</span>
-<span class="sd">        acquisition; ``fov`` in metres and ``matrix`` of the reconstruction</span>
-<span class="sd">        space, ordered as ``(z,) y, x``; ``grid``, the shape of the voxel</span>
-<span class="sd">        axes of ``maps``; and ``extent``, the size of that grid in mm as</span>
-<span class="sd">        ``(z, y, x)``, ``z`` the slice thickness for a plane. A component the</span>
-<span class="sd">        header or acquisition does not state is ``None``.</span>
+<span class="sd">        Geometry of the calibration data, including its frame, position,</span>
+<span class="sd">        orientation and grid (see Notes).</span>
 <span class="sd">    method : str</span>
 <span class="sd">        The estimate that produced the maps.</span>
 <span class="sd">    source : str or None</span>
 <span class="sd">        ``measurementID`` of the series that measured them.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    The ``coils`` are ``acquisitionSystemInformation.coilLabel`` by</span>
+<span class="sd">    ``coilNumber``. The components of ``geometry`` are:</span>
+<span class="sd">    ``frame_of_reference`` (header ``measurementInformation.frameOfReferenceUID``);</span>
+<span class="sd">    ``table_position``, ``position`` in mm, and ``read_dir``, ``phase_dir``</span>
+<span class="sd">    and ``slice_dir`` of the calibration reference acquisition; ``fov`` in</span>
+<span class="sd">    metres and ``matrix`` of the reconstruction space, as ``(z,) y, x``;</span>
+<span class="sd">    ``grid``, the shape of the voxel axes of ``maps``; and ``extent``, the</span>
+<span class="sd">    size of that grid in mm as ``(z, y, x)``, with ``z`` the slice thickness</span>
+<span class="sd">    for a plane. A component not stated by the header or acquisition is</span>
+<span class="sd">    ``None``.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    Inspect records stored by :func:`coil_maps` in a scan context:</span>
+
+<span class="sd">    &gt;&gt;&gt; from pulserver.recon import CoilSensitivities, ReconContext</span>
+<span class="sd">    &gt;&gt;&gt; context = ReconContext.offline()</span>
+<span class="sd">    &gt;&gt;&gt; all(isinstance(record, CoilSensitivities)</span>
+<span class="sd">    ...     for record in context.coil_maps.values())</span>
+<span class="sd">    True</span>
 <span class="sd">    """</span>
 
     <span class="n">maps</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
@@ -588,9 +604,26 @@
     <span class="n">method</span><span class="p">:</span> <span class="nb">str</span>
     <span class="n">source</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>
 
+<div class="viewcode-block" id="CoilSensitivities.incompatibility">
+<a class="viewcode-back" href="../../../generated/pulserver.recon.CoilSensitivities.incompatibility.html#pulserver.recon.CoilSensitivities.incompatibility">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">incompatibility</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">ReconData</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">ReconContext</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Return why the maps cannot serve a unit, or ``None`` when they can.</span>
 
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        data : ReconData</span>
+<span class="sd">            Imaging or calibration data to compare.</span>
+<span class="sd">        context : ReconContext</span>
+<span class="sd">            Scan context with receiver labels and preprocessing identity.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        str or None</span>
+<span class="sd">            The first field that differs, with the stored value and the</span>
+<span class="sd">            unit's.</span>
+
+<span class="sd">        Notes</span>
+<span class="sd">        -----</span>
 <span class="sd">        Each field is compared for equality, in this order: ``coils`` with the</span>
 <span class="sd">        labels of the context's header, ``noise`` with the prewhitening in</span>
 <span class="sd">        ``context.noise``, ``basis`` with the compression in</span>
@@ -599,12 +632,6 @@
 <span class="sd">        it holds no imaging data. Continuous geometry fields admit an absolute</span>
 <span class="sd">        tolerance of 1e-6 (mm for positions and extents, dimensionless for</span>
 <span class="sd">        direction cosines); identifiers and matrix sizes must match exactly.</span>
-
-<span class="sd">        Returns</span>
-<span class="sd">        -------</span>
-<span class="sd">        str or None</span>
-<span class="sd">            The first field that differs, with the stored value and the</span>
-<span class="sd">            unit's.</span>
 <span class="sd">        """</span>
         <span class="n">buffer</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">data</span> <span class="k">if</span> <span class="n">data</span><span class="o">.</span><span class="n">data</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">data</span><span class="o">.</span><span class="n">ref</span>
         <span class="k">if</span> <span class="n">buffer</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
@@ -622,7 +649,9 @@
         <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">stored</span><span class="p">,</span> <span class="n">requested</span> <span class="ow">in</span> <span class="n">fields</span><span class="p">:</span>
             <span class="k">if</span> <span class="ow">not</span> <span class="n">_field_matches</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">stored</span><span class="p">,</span> <span class="n">requested</span><span class="p">):</span>
                 <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> differs: stored </span><span class="si">{</span><span class="n">stored</span><span class="si">!r}</span><span class="s2">, this unit </span><span class="si">{</span><span class="n">requested</span><span class="si">!r}</span><span class="s2">"</span>
-        <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">return</span> <span class="kc">None</span></div>
+</div>
+
 
 
 <div class="viewcode-block" id="coil_maps">
@@ -715,6 +744,8 @@
 <span class="sd">    ... )</span>
 <span class="sd">    &gt;&gt;&gt; tuple(maps.shape)</span>
 <span class="sd">    (4, 4, 8)</span>
+<span class="sd">    &gt;&gt;&gt; isinstance(context.coil_maps[0], recon.CoilSensitivities)</span>
+<span class="sd">    True</span>
 <span class="sd">    &gt;&gt;&gt; later = recon.ReconData("imaging", data=buffer)</span>
 <span class="sd">    &gt;&gt;&gt; tuple(recon.coil_maps(context, later, estimate=None).shape)</span>
 <span class="sd">    (4, 4, 8)</span>
@@ -782,29 +813,47 @@
 
 
 
+<div class="viewcode-block" id="volume_coil_maps">
+<a class="viewcode-back" href="../../../generated/pulserver.recon.volume_coil_maps.html#pulserver.recon.volume_coil_maps">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">volume_coil_maps</span><span class="p">(</span>
     <span class="n">context</span><span class="p">:</span> <span class="n">ReconContext</span><span class="p">,</span> <span class="n">units</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">ReconData</span><span class="p">],</span> <span class="o">*</span><span class="p">,</span> <span class="n">estimate</span><span class="p">:</span> <span class="n">Any</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Estimate one set of coil sensitivities for the slices of a stack, and store each slice's in the stream.</span>
+<span class="w">    </span><span class="sd">"""Estimate coil sensitivities jointly for one stack and cache them by slice.</span>
 
-<span class="sd">    ``units`` are the calibration units of the slices of one stack, each</span>
-<span class="sd">    holding its slice's calibration k-space ``data.ref`` and no imaging</span>
-<span class="sd">    readouts, all with one set counter and one grid. Their k-spaces, zero-filled</span>
-<span class="sd">    onto the grid of their space as :func:`coil_maps` takes them, are stacked</span>
-<span class="sd">    in the order of the slice positions along the slice direction, Fourier</span>
-<span class="sd">    transformed along that order, and given to ``estimate`` as one volume</span>
-<span class="sd">    ``(coils, slices, y, x)``. The maps it returns are smooth across the</span>
-<span class="sd">    stack, and the sensitivities of each slice, its plane of them, are stored</span>
-<span class="sd">    in ``context.coil_maps`` as :func:`coil_maps` stores those of one slice:</span>
-<span class="sd">    under the slice counter, or under ``(slice, set)`` where the set is not 0.</span>
-<span class="sd">    A stack of one slice is estimated as :func:`coil_maps` estimates it.</span>
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    context : ReconContext</span>
+<span class="sd">        Scan context in which the estimated maps are stored.</span>
+<span class="sd">    units : list of ReconData</span>
+<span class="sd">        Calibration units of one stack, with the same set and grid.</span>
+<span class="sd">    estimate : callable</span>
+<span class="sd">        Estimate maps on the grid of the supplied Cartesian k-space tensor.</span>
 
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
 <span class="sd">    ValueError</span>
-<span class="sd">        If a unit holds imaging readouts or no calibration readouts, the units</span>
-<span class="sd">        do not share one set and one grid, or the estimate returns maps on</span>
-<span class="sd">        another grid than it was given.</span>
+<span class="sd">        If units hold imaging readouts or lack calibration readouts, the</span>
+<span class="sd">        units differ by set or grid, or the returned maps are on another grid.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    The calibration k-spaces are zero-filled, stacked in the order of the</span>
+<span class="sd">    slice positions along the slice direction, Fourier transformed along</span>
+<span class="sd">    that order, and given to ``estimate`` as one volume</span>
+<span class="sd">    ``(coils, slices, y, x)``. The maps it returns are smooth across the</span>
+<span class="sd">    stack. Each slice's plane is stored in ``context.coil_maps`` under the</span>
+<span class="sd">    slice counter, or under ``(slice, set)`` for a nonzero set. A one-slice</span>
+<span class="sd">    stack is estimated as :func:`coil_maps` estimates it.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    With no calibration units, there is nothing to estimate or store:</span>
+
+<span class="sd">    &gt;&gt;&gt; from pulserver.recon import ReconContext, volume_coil_maps</span>
+<span class="sd">    &gt;&gt;&gt; context = ReconContext.offline()</span>
+<span class="sd">    &gt;&gt;&gt; volume_coil_maps(context, [], estimate=None)</span>
+<span class="sd">    &gt;&gt;&gt; context.coil_maps</span>
+<span class="sd">    {}</span>
 <span class="sd">    """</span>
     <span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
 
@@ -875,7 +924,8 @@
         <span class="n">method</span><span class="p">,</span>
         <span class="nb">tuple</span><span class="p">(</span><span class="n">stack</span><span class="o">.</span><span class="n">shape</span><span class="p">),</span>
         <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span> <span class="o">-</span> <span class="n">start</span><span class="p">,</span>
-    <span class="p">)</span>
+    <span class="p">)</span></div>
+
 
 
 <div class="viewcode-block" id="CoilCompression">
