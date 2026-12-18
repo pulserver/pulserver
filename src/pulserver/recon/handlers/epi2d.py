@@ -2604,32 +2604,12 @@ def shot_masks(buffer, shape):
 
 
 def shot_corrected(kspace, masks, phases, iterations=SHOT_PHASE_COIL_STEPS):
-    """Return ``(coils, z, y, x)`` k-space with the phase of each shot removed, coil by coil.
+    """Remove per-shot phase from coil data using BARTorch's multi-shot solve."""
+    from bartorch import tools
 
-    Each coil's image ``u`` minimises ``sum_s |M_s F(c_s u) - y_s|^2`` over
-    the shots' lines ``masks`` and unit-magnitude ``phases`` ``c_s``, by
-    ``iterations`` conjugate-gradient steps from the coil image as read; the
-    k-space returned is that of ``u``.
-    """
-    import torch
-    from bartorch import linop, optim
-
-    shape = tuple(kspace.shape)
-    axes = (-1, -2, -3) if shape[1] > 1 else (-1, -2)
-    transform = linop.FFT(shape, axes)
-    shots = []
-    for mask, phase in zip(masks, phases, strict=True):
-        select = linop.Diagonal(
-            mask.to(kspace.dtype)[None, ..., None].contiguous(), shape
-        )
-        rotate = linop.Diagonal(phase[None].to(kspace.dtype).contiguous(), shape)
-        shots.append(select @ transform @ rotate)
-    data = torch.stack([kspace * mask.to(kspace.dtype)[..., None] for mask in masks])
-    images = transform.H(kspace.contiguous())
-    solved = optim.cg(
-        data.contiguous(), linop.stack(shots), x0=images, maxiter=int(iterations)
+    return tools.ShotPhaseModel.correct_coil_kspace(
+        kspace, masks, phases, iterations=iterations
     )
-    return transform(solved.reshape(shape).contiguous()).reshape(shape)
 
 
 def matched_template(template, image):

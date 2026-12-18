@@ -87,7 +87,7 @@ class Whitening:
 class Basis:
     """The basis a :class:`CoilCompression` projects the channels of k-space onto.
 
-    ``matrix`` is the unitary ``(coils, coils)`` matrix ``bartorch.tools.cc``
+    ``matrix`` is the unitary ``(coils, coils)`` matrix from BARTorch coil calibration
     returns, of which ``n_virtual`` virtual channels are kept; ``id``
     identifies the basis. A geometric basis (``geometric_basis_of``) is
     ``(readout, n_virtual, coils)``: the projection onto the virtual channels

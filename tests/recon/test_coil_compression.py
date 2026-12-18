@@ -725,21 +725,21 @@ def test_neighbouring_geometric_bases_give_each_virtual_channel_a_smooth_sensiti
 
 def test_a_geometric_projection_of_each_readout_is_barts_geometric_ccapply():
     import torch
-    from bartorch import tools
+    from bartorch.tools import _calib
 
     from pulserver.recon._calibration import geometric_basis_of, projected_readout
 
     sens, obj = _readout_varying_array()
     lines = _readout_kspace(sens * obj[None])
     basis = geometric_basis_of(lines, 3)
-    compression = tools.cc(
+    compression = _calib.cc(
         torch.from_numpy(lines).reshape(lines.shape[0], 1, *lines.shape[1:]),
         channels=3,
         matrix=True,
         all_data=True,
         geometric=True,
     )
-    bart = tools.ccapply(
+    bart = _calib.ccapply(
         torch.from_numpy(lines).reshape(lines.shape[0], 1, *lines.shape[1:]),
         compression,
         channels=3,
