@@ -389,6 +389,74 @@ def test_the_phantom_maps_are_rss_t2star_and_a_medi_qsm_with_positive_paramagnet
     assert np.median(chi[minus]) == pytest.approx(-0.2, rel=0.2)
 
 
+def test_t2star_masks_the_object_on_a_real_rss_of_the_echo_magnitudes(monkeypatch):
+    import sys
+    import types
+
+    seen = {}
+
+    def object_mask(rss):
+        seen["dtype"] = rss.dtype
+        return np.ones(rss.shape, bool)
+
+    class Fit:
+        def __init__(self, magnitude):
+            self.r2star = np.full(magnitude.shape[1:], 40.0)
+
+    modules = {
+        "fastqsm": types.SimpleNamespace(unwrap=lambda dphi, magnitude, mask: dphi),
+        "fastqsm.lab": types.ModuleType("fastqsm.lab"),
+        "fastqsm.lab.compartments": types.SimpleNamespace(object_mask=object_mask),
+        "fastqsm.lab.fieldfit": types.SimpleNamespace(
+            echo_difference=lambda magnitude, phase: phase[1] - phase[0],
+            core_fit_field=lambda magnitude, phase, dphi, te, device: Fit(magnitude),
+        ),
+    }
+    for name, module in modules.items():
+        monkeypatch.setitem(sys.modules, name, module)
+    magnitude = np.ones((3, 4, 4, 4), np.float32)
+
+    t2 = qsm._t2star_ms(magnitude, np.zeros_like(magnitude), [0.005, 0.01, 0.015])
+
+    assert not np.issubdtype(seen["dtype"], np.complexfloating)
+    np.testing.assert_allclose(t2, 25.0)
+
+
+def test_fast_qsm_on_a_gpu_starts_after_the_solves_cached_memory_is_released(
+    monkeypatch,
+):
+    import sys
+    import types
+
+    import bartorch
+    import torch
+
+    events = []
+
+    def run(magnitude, phase, te, voxel, **kwargs):
+        events.append(("run", kwargs["device"]))
+        return SimpleNamespace(
+            maps={"chi": np.ones(magnitude.shape[1:], np.float32)}, info={}
+        )
+
+    fastqsm = types.SimpleNamespace(
+        pipeline=types.SimpleNamespace(run=run), swi=lambda echo, voxel: None
+    )
+    monkeypatch.setitem(sys.modules, "fastqsm", fastqsm)
+    monkeypatch.setattr(torch.cuda, "empty_cache", lambda: events.append("torch"))
+    monkeypatch.setattr(bartorch, "empty_cuda_memcache", lambda: events.append("bart"))
+    monkeypatch.setattr(qsm, "_t2star_ms", lambda m, p, te: np.zeros(m.shape[1:]))
+    echoes = np.ones((3, 8, 8, 8), np.complex64)
+    context, data = _maps_inputs(8, "phantom")
+    context.device = "cuda"
+    te = [0.004, 0.008, 0.012]
+
+    QsmRecon().maps(context, data, echoes, te)
+
+    assert sorted(events[:2]) == ["bart", "torch"]
+    assert events[2:] == [("run", "cuda")]
+
+
 def test_synthstrip_weights_in_the_site_library_come_before_the_environments(
     tmp_path, monkeypatch
 ):
