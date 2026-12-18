@@ -402,7 +402,7 @@ def figure(results: dict, baseline: dict | None, path: Path) -> None:
     fig.savefig(path, dpi=150)
 
 
-def main(argv: list[str] | None = None) -> int:
+def _parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--work", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
@@ -443,6 +443,11 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--streams 2 requires a CUDA reconstruction device")
     if args.vram_budget_gib is not None and args.vram_budget_gib <= 0:
         parser.error("--vram-budget-gib must be positive")
+    return args
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = _parse_args(argv)
     if args.dry_run:
         for name in args.cases:
             print(name, CASES[name], args.device, args.streams, flush=True)
