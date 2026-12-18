@@ -32,7 +32,9 @@ def test_the_protocol_listing_and_validation_have_public_types():
     assert result.valid
 
 
-def test_a_sequence_plugin_can_be_loaded_from_a_string_path_and_return_a_tuple(tmp_path):
+def test_a_sequence_plugin_can_be_loaded_from_a_string_path_and_return_a_tuple(
+    tmp_path,
+):
     source = tmp_path / "delay.py"
     source.write_text(
         """import pypulseqpp as pp
