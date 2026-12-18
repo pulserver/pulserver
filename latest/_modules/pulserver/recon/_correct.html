@@ -606,7 +606,7 @@
     <span class="n">header</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">reference</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">cache</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">plane</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Return the gradient nonlinearity correction of ``reference``'s geometry, in its plane where ``plane`` is true or its encoding has one partition, from ``cache`` where it holds it."""</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">bartorch.correct</span><span class="w"> </span><span class="kn">import</span> <span class="n">Gradunwarp</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">bartorch.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">Gradunwarp</span>
 
     <span class="n">key</span> <span class="o">=</span> <span class="p">(</span>
         <span class="nb">int</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">reference</span><span class="p">,</span> <span class="s2">"encoding_space_ref"</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">),</span>
@@ -633,7 +633,7 @@
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_moved</span><span class="p">(</span><span class="n">reference</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">position</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Return the geometry of ``reference`` moved along its slice direction to ``position`` (mm), as :meth:`bartorch.correct.Gradunwarp.from_mrd` reads it."""</span>
+<span class="w">    </span><span class="sd">"""Return the geometry of ``reference`` moved along its slice direction to ``position`` (mm), as :meth:`bartorch.tools.Gradunwarp.from_mrd` reads it."""</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">types</span><span class="w"> </span><span class="kn">import</span> <span class="n">SimpleNamespace</span>
 
     <span class="n">normal</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">reference</span><span class="o">.</span><span class="n">slice_dir</span><span class="p">,</span> <span class="nb">float</span><span class="p">)</span>
@@ -651,9 +651,9 @@
 <span class="w">    </span><span class="sd">"""Return ``correction``, of one partition, on the slice's ``(lines, columns)`` grid.</span>
 
 <span class="sd">    Same table, matrix, field of view and centre, with ``position`` the centre</span>
-<span class="sd">    of voxel ``n // 2`` as :meth:`bartorch.correct.Gradunwarp.from_mrd` reads it.</span>
+<span class="sd">    of voxel ``n // 2`` as :meth:`bartorch.tools.Gradunwarp.from_mrd` reads it.</span>
 <span class="sd">    """</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">bartorch.correct</span><span class="w"> </span><span class="kn">import</span> <span class="n">Gradunwarp</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">bartorch.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">Gradunwarp</span>
 
     <span class="n">space</span> <span class="o">=</span> <span class="n">header</span><span class="o">.</span><span class="n">encoding</span><span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">reference</span><span class="p">,</span> <span class="s2">"encoding_space_ref"</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">)]</span>
     <span class="n">matrix</span><span class="p">,</span> <span class="n">extent</span> <span class="o">=</span> <span class="n">space</span><span class="o">.</span><span class="n">reconSpace</span><span class="o">.</span><span class="n">matrixSize</span><span class="p">,</span> <span class="n">space</span><span class="o">.</span><span class="n">reconSpace</span><span class="o">.</span><span class="n">fieldOfView_mm</span>
@@ -1055,7 +1055,7 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">IntensityCorrection</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Division of the magnitude images of a unit by the receive field N4 estimates from them.</span>
 
-<span class="sd">    The field is :func:`bartorch.correct.bias_field_correct`'s (SimpleITK's</span>
+<span class="sd">    The field is :func:`bartorch.tools.bias_field_correct`'s (SimpleITK's</span>
 <span class="sd">    N4) over Otsu's threshold of the log magnitude, its holes filled</span>
 <span class="sd">    (:func:`receive_field`), divided by its mean inside the mask and clipped</span>
 <span class="sd">    to the range it takes there, so the image keeps its mean over the object</span>
@@ -1245,7 +1245,7 @@
 
 <span class="c1">#: Most iterations of each N4 fitting level; a level stops sooner where the</span>
 <span class="c1">#: change between iterations falls below SimpleITK's default convergence</span>
-<span class="c1">#: threshold (:func:`bartorch.correct.bias_field_correct` sets no other).</span>
+<span class="c1">#: threshold (:func:`bartorch.tools.bias_field_correct` sets no other).</span>
 <span class="n">N4_ITERATIONS</span> <span class="o">=</span> <span class="mi">50</span>
 
 <span class="c1">#: Fraction of the image's maximum below which the magnitude is raised before</span>
@@ -1340,7 +1340,7 @@
 <span class="sd">    holds less than :data:`N4_MIN_CONNECTED_FRACTION` of it.</span>
 <span class="sd">    """</span>
     <span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">bartorch.correct</span><span class="w"> </span><span class="kn">import</span> <span class="n">bias_field_correct</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">bartorch.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">bias_field_correct</span>
 
     <span class="n">image</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ascontiguousarray</span><span class="p">(</span><span class="n">magnitude</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
     <span class="n">mask</span> <span class="o">=</span> <span class="n">_object_mask</span><span class="p">(</span><span class="n">image</span><span class="p">)</span>
