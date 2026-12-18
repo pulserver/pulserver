@@ -276,6 +276,8 @@ class ReconBuffer:
         >>> buffer.kspace.shape, int(buffer.mask.sum())
         ((0,), 32)
         """
+        if self._kspace is not None and self._kspace.shape != (0,):
+            self._shape = tuple(self._kspace.shape)
         self._rows = None
         self._kspace = np.zeros((0,), dtype=self._dtype)
         self._trajectory = None
@@ -365,7 +367,11 @@ class ReconBuffer:
         Singleton counter axes are omitted; ``extents.get("slice", 1)`` returns the slice
         extent for any scan.
         """
-        shape = self._shape if self.compact else self._kspace.shape
+        shape = (
+            self._shape
+            if self.compact or self._kspace.shape == (0,)
+            else self._kspace.shape
+        )
         return dict(zip(self.axes, shape, strict=True))
 
     @property
