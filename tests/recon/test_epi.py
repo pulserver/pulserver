@@ -402,7 +402,11 @@ def correction(monkeypatch):
     from bartorch import tools
 
     stand_in = _Correction()
-    monkeypatch.setattr(tools, "correct_susceptibility", stand_in)
+
+    def initialize(self, *args, **kwargs):
+        self.field_map = stand_in(*args, **kwargs).field_map
+
+    monkeypatch.setattr(tools.SusceptibilityCorrection, "__init__", initialize)
     return stand_in
 
 
@@ -660,7 +664,7 @@ def test_without_pyhysco_the_field_raises_rather_than_passing_the_image_on(
     def missing(*args, **kwargs):
         raise ImportError("no PyHySCO")
 
-    monkeypatch.setattr(tools, "correct_susceptibility", missing)
+    monkeypatch.setattr(tools.SusceptibilityCorrection, "__init__", missing)
 
     with pytest.raises(ImportError):
         susceptibility_field(np.ones((6, 8)), np.ones((6, 8)), (2.0, 3.0))
@@ -1331,9 +1335,9 @@ def test_each_readout_of_an_excitation_is_corrected_as_bartorch_corrects_it():
     data = data.astype(np.complex64)
 
     for line in data:
-        want = tools.correct_lines([(torch.from_numpy(line), True)], gadget.excitation)[
-            0
-        ]
+        want = tools.EpiPhaseCorrection.from_coefficients(gadget.excitation)(
+            torch.from_numpy(line), reversed=True
+        )
         got = gadget(_acquisition(AcquisitionFlag.IS_REVERSE), line)
         np.testing.assert_allclose(got, want.numpy(), atol=1e-5 * np.abs(line).max())
 
@@ -1374,8 +1378,16 @@ def test_the_pair_echo_time_and_t2star_weight_the_field_and_the_unwarp_alike(
         )
         return image
 
-    monkeypatch.setattr(tools, "correct_susceptibility", fit)
-    monkeypatch.setattr(tools, "apply_susceptibility", unwarp)
+    def initialize(self, *args, **kwargs):
+        self.field_map = fit(*args, **kwargs).field_map
+
+    def restore(cls, field, **options):
+        return SimpleNamespace(apply=lambda image: unwarp(image, field, **options))
+
+    monkeypatch.setattr(tools.SusceptibilityCorrection, "__init__", initialize)
+    monkeypatch.setattr(
+        tools.SusceptibilityCorrection, "from_displacement", classmethod(restore)
+    )
     header = _timed_header(0.022, 0.005)
     options = jacobian_options(None, PAIR_T2STAR, _pair_echo_time(header))
     image = np.ones((6, 8))

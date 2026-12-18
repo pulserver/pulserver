@@ -443,7 +443,9 @@ class EpiPhaseCorrection(Gadget):
 
             def fit(delay=None, lines=lines, polarity=polarity):
                 return bartorch.tools.EpiPhaseCorrection(
-                    self._lines(lines, delay), reference_kind="echo_train", reversed_lines=polarity
+                    self._lines(lines, delay),
+                    reference_kind="echo_train",
+                    reversed_lines=polarity,
                 ).coefficients
 
             try:
@@ -477,7 +479,9 @@ class EpiPhaseCorrection(Gadget):
     def _navigator_phase(self, delay=None):
         import bartorch
 
-        phase = bartorch.tools.EpiPhaseCorrection(self._lines(self.navigator, delay)).coefficients
+        phase = bartorch.tools.EpiPhaseCorrection(
+            self._lines(self.navigator, delay)
+        ).coefficients
         return -phase if self.navigator[0][2] else phase
 
     def _reference_phase(self, acquisition):
@@ -569,7 +573,11 @@ class EpiPhaseCorrection(Gadget):
         if operator is None:
             if len(operators) >= LINE_OPERATORS:
                 operators.clear()
-            operator = bartorch.tools.EpiPhaseCorrection.from_coefficients(phase).matrix(samples).numpy()
+            operator = (
+                bartorch.tools.EpiPhaseCorrection.from_coefficients(phase)
+                .matrix(samples)
+                .numpy()
+            )
             operators[known] = operator
         return data.astype(np.complex64, copy=False) @ operator
 
@@ -770,12 +778,12 @@ class Epi2dRecon(PicsRecon):
     (Chen et al., NeuroImage 2013, doi:10.1016/j.neuroimage.2013.01.076).
     Each shot's phase relative to the first shot's is a sum of Legendre
     polynomials in plane of degree ``SHOT_PHASE_ORDER``, per partition, so per
-    band of a multiband unit (:func:`bartorch.tools.shot_phase_basis`),
+    band of a multiband unit (:class:`bartorch.tools.ShotPhaseModel`),
     fitted by Gauss-Newton against an image of the unit
     (:func:`fit_shot_phases`): the SBRef of its slice, its field pair's
     forward planes for a unit read with the phase encode forward, or else the
     SENSE image of its first shot alone. From each, the fit and the joint
-    solve (:func:`bartorch.tools.shot_encoding`, ``SHOT_PHASE_CG_ITERATIONS``
+    solve (:class:`bartorch.tools.ShotPhaseModel`, ``SHOT_PHASE_CG_ITERATIONS``
     steps) alternate until the data residual settles
     (``SHOT_PHASE_TOLERANCE``, at most ``SHOT_PHASE_ITERATIONS`` times), and
     the phases that leave the least residual are kept if they lower it at
@@ -1396,11 +1404,15 @@ class Epi2dRecon(PicsRecon):
                 return None
             key = ("plane", position, reversed_, str(on), tuple(plane.shape))
             candidates = self.grappa_operators.setdefault(key, [])
-            fill = next((op for op in candidates if op.matches_sampling(acquired)), None)
+            fill = next(
+                (op for op in candidates if op.matches_sampling(acquired)), None
+            )
             if fill is None:
                 fill = linop.Grappa(
                     torch.as_tensor(_acquired_region(calibration)).to(on, volume.dtype),
-                    acquired, EPI_GRAPPA_KERNEL, EPI_GRAPPA_LAMBDA,
+                    acquired,
+                    EPI_GRAPPA_KERNEL,
+                    EPI_GRAPPA_LAMBDA,
                 )
                 candidates.append(fill)
             plane = fill(plane)
@@ -1531,7 +1543,7 @@ class Epi2dRecon(PicsRecon):
         SENSE image of its first shot alone (as MUSE starts), scaled onto the
         unit's solve as one by :func:`matched_template`. From each, the fit
         and the joint solve with the phases
-        (:func:`bartorch.tools.shot_encoding`, ``SHOT_PHASE_CG_ITERATIONS``
+        (:class:`bartorch.tools.ShotPhaseModel`, ``SHOT_PHASE_CG_ITERATIONS``
         steps) alternate until an alternation lowers the data residual by
         less than ``SHOT_PHASE_TOLERANCE``, at most ``SHOT_PHASE_ITERATIONS``
         times. The phases of the start that leaves the least residual are kept
@@ -1551,7 +1563,9 @@ class Epi2dRecon(PicsRecon):
         merged = cg_sense(volume, maps, sampled, steps, device, l2=l2)
         count = int(masks.shape[0])
         flat = torch.zeros((count, *volume.shape[1:]), device=on)
-        model = bartorch.tools.ShotPhaseModel(placed[1], placed[2], order=SHOT_PHASE_ORDER)
+        model = bartorch.tools.ShotPhaseModel(
+            placed[1], placed[2], order=SHOT_PHASE_ORDER
+        )
         before = model.residual(placed[0], merged.to(on), flat)
         if before <= SHOT_PHASE_FLOOR:
             return None, merged
@@ -1581,8 +1595,14 @@ class Epi2dRecon(PicsRecon):
             image, phases = matched_template(template.to(on), merged.to(on)), flat
             residual = math.inf
             for _ in range(SHOT_PHASE_ITERATIONS):
-                fitted = model.estimate(placed[0], image, phases, steps=SHOT_PHASE_STEPS,
-                                        damping=SHOT_PHASE_DAMPING, terms_at_once=SHOT_PHASE_TERMS_AT_ONCE)
+                fitted = model.estimate(
+                    placed[0],
+                    image,
+                    phases,
+                    steps=SHOT_PHASE_STEPS,
+                    damping=SHOT_PHASE_DAMPING,
+                    terms_at_once=SHOT_PHASE_TERMS_AT_ONCE,
+                )
                 solved = joint(fitted)
                 lower = model.residual(placed[0], solved, fitted)
                 if lower >= residual:
@@ -2183,7 +2203,9 @@ def full_resolution_maps(kspace, calibration, device, voxel_mm=None):
         region = calibration[:, int(lines[0]) : int(lines[-1]) + 1]
         pattern = (kspace.abs().sum(dim=0, keepdim=True) > 0).to(torch.complex64)
         sampling = linop.Diagonal(pattern, shape)
-        consistency = linop.SPIRiT(region.to(device, torch.complex64).contiguous(), grid, SPIRIT_KERNEL)
+        consistency = linop.SPIRiT(
+            region.to(device, torch.complex64).contiguous(), grid, SPIRIT_KERNEL
+        )
         tikhonov = optim.Tikhonov(SPIRIT_WEIGHT, operator=consistency)
         kspace = optim.cg(
             kspace, sampling, terms=tikhonov, maxiter=SPIRIT_ITERATIONS
@@ -2458,7 +2480,7 @@ def cg_sense(
     The encoding is :class:`bartorch.linop.CartesianSense` of ``maps`` over
     the ``sampled`` lines, with ``shots``, the ``(masks, phases)`` of a
     segmented unit, each shot's phase in it
-    (:func:`bartorch.tools.shot_encoding`), or with ``motion``, the
+    (:class:`bartorch.tools.ShotPhaseModel`), or with ``motion``, the
     ``(masks, voxel_size, rotations, shifts)`` of a segmented 3D unit, each
     shot's lines read in its rigid pose
     (:class:`bartorch.linop.ShotSense`); stopping after ``iterations``
@@ -2480,7 +2502,9 @@ def cg_sense(
         if isinstance(shots[0], bartorch.tools.ShotPhaseModel):
             encoding = shots[0].encoding(shots[1], encoding)
         else:
-            encoding = bartorch.tools.shot_encoding(encoding, *shots)
+            masks, factors = shots
+            model = bartorch.tools.ShotPhaseModel(maps, masks, order=0, device=device)
+            encoding = model.encoding(torch.angle(factors), encoding)
     on = torch.device(device) if device is not None else measured.device
     shifted = bartorch.fftmod(measured, axes=(-1, -2, -3), inverse=True)
     scaling = optim.data_scaling(
@@ -2502,7 +2526,7 @@ def cg_sense(
 
 
 #: Degree of the Legendre polynomials in plane, per partition, that a shot's
-#: phase is fitted on (:func:`bartorch.tools.shot_phase_basis`). The fit error turns into frame-
+#: phase is fitted on (:class:`bartorch.tools.ShotPhaseModel`). The fit error turns into frame-
 #: to-frame magnitude change: in a 7T simulation of R2 x MB2 in 3 shots, 20
 #: frames each with its own shot phase (0.04 to 0.2 rad across the head plus
 #: blobs of 0.06 to 0.12 rad), brain tSNR was 73, 88, 93, 95 and 97 at degrees
@@ -2626,22 +2650,14 @@ def matched_template(template, image):
 
 
 def fit_shot_phases(kspace, maps, masks, image, phases, basis):
-    """Return the ``(shots, z, y, x)`` phases (rad) each shot adds to ``image``, relative to the first shot's.
+    """Fit shot phase in radians using an externally supplied basis."""
+    from bartorch.tools import ShotPhaseModel
 
-    :func:`bartorch.tools.estimate_shot_phases` with ``SHOT_PHASE_STEPS``
-    Gauss-Newton steps, ``SHOT_PHASE_DAMPING`` and
-    ``SHOT_PHASE_TERMS_AT_ONCE``; ``basis`` is
-    :func:`bartorch.tools.shot_phase_basis`.
-    """
-    import bartorch
-
-    return bartorch.tools.estimate_shot_phases(
+    model = ShotPhaseModel.from_basis(maps, masks, basis)
+    return model.estimate(
         kspace,
-        maps,
-        masks,
         image,
         phases,
-        basis,
         steps=SHOT_PHASE_STEPS,
         damping=SHOT_PHASE_DAMPING,
         terms_at_once=SHOT_PHASE_TERMS_AT_ONCE,

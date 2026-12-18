@@ -603,9 +603,10 @@ def _readout_varying_array(coils=8, lines=24, columns=32, seed=0):
 
 
 def _readout_kspace(image):
-    from pulserver.recon._calibration import _to_kspace
+    import torch
+    from bartorch import fft
 
-    return _to_kspace(image)
+    return fft(torch.from_numpy(np.ascontiguousarray(image)), -1, unitary=True).numpy()
 
 
 def test_a_geometric_basis_keeps_more_of_an_array_that_varies_along_the_readout_than_one_svd_basis():

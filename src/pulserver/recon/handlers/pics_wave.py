@@ -88,8 +88,11 @@ class WaveCaipi:
             shape,
             readout,
             centred=True,
-            **({"calibration": calibration} if isinstance(calibration, linop.WaveCalibration)
-               else {"psf": calibration}),
+            **(
+                {"calibration": calibration}
+                if isinstance(calibration, linop.WaveCalibration)
+                else {"psf": calibration}
+            ),
             device=context.device,
             **sampling,
         )
@@ -131,7 +134,9 @@ class WaveCaipi:
         fov = buffer.space.recon_fov[:2]
         wave, reference = _volume(buffer, shape), _volume(ref, shape)
         k = _wave_trajectory(buffer, ref)
-        calibration = linop.WaveCalibration(reference, wave, k, shape, fov, centred=True)
+        calibration = linop.WaveCalibration(
+            reference, wave, k, shape, fov, centred=True
+        )
         maps = nlinv_estimate(_complex(reference))
         maps = bartorch.resize(maps, (*maps.shape[:-1], shape[-1]))
         return shape, wave, maps.contiguous(), calibration
@@ -229,8 +234,11 @@ def wave_echoes(
             pattern = waves[0].abs().sum(dim=0) > 0
         sampling = {"pattern": torch.as_tensor(pattern).to(torch.complex64)}
     readout = int(waves.shape[-1])
-    wave_model = ({"calibration": calibration} if isinstance(calibration, linop.WaveCalibration)
-                  else {"psf": calibration})
+    wave_model = (
+        {"calibration": calibration}
+        if isinstance(calibration, linop.WaveCalibration)
+        else {"psf": calibration}
+    )
     first = linop.WaveSense(
         maps, shape, readout, centred=True, device=device, **wave_model, **sampling
     )

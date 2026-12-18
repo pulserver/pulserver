@@ -438,7 +438,9 @@ class EpiPhaseCorrection(Gadget):
 
             def fit(delay=None, lines=lines, polarity=polarity):
                 return bartorch.tools.EpiPhaseCorrection(
-                    self._lines(lines, delay), reference_kind="echo_train", reversed_lines=polarity
+                    self._lines(lines, delay),
+                    reference_kind="echo_train",
+                    reversed_lines=polarity,
                 ).coefficients
 
             try:
@@ -472,7 +474,9 @@ class EpiPhaseCorrection(Gadget):
     def _navigator_phase(self, delay=None):
         import bartorch
 
-        phase = bartorch.tools.EpiPhaseCorrection(self._lines(self.navigator, delay)).coefficients
+        phase = bartorch.tools.EpiPhaseCorrection(
+            self._lines(self.navigator, delay)
+        ).coefficients
         return -phase if self.navigator[0][2] else phase
 
     def _reference_phase(self, acquisition):
@@ -564,7 +568,11 @@ class EpiPhaseCorrection(Gadget):
         if operator is None:
             if len(operators) >= LINE_OPERATORS:
                 operators.clear()
-            operator = bartorch.tools.EpiPhaseCorrection.from_coefficients(phase).matrix(samples).numpy()
+            operator = (
+                bartorch.tools.EpiPhaseCorrection.from_coefficients(phase)
+                .matrix(samples)
+                .numpy()
+            )
             operators[known] = operator
         return data.astype(np.complex64, copy=False) @ operator
 
@@ -1123,11 +1131,19 @@ class Epi3dRecon(PicsRecon):
         if min(volume.shape[1:]) * centre < SHOT_MOTION_CENTRE_POINTS:
             centre = 1.0
         model = bartorch.linop.ShotSense(
-            maps, masks, voxel, coil_frame="scanner" if fixed else "object",
-            moving_phase=moving, device=context.device,
+            maps,
+            masks,
+            voxel,
+            coil_frame="scanner" if fixed else "object",
+            moving_phase=moving,
+            device=context.device,
         )
         rotations, shifts, _, residual = bartorch.tools.estimate_rigid_motion(
-            volume, model, start, rotations, shifts,
+            volume,
+            model,
+            start,
+            rotations,
+            shifts,
             steps=SHOT_MOTION_STEPS,
             iterations=SHOT_MOTION_ITERATIONS,
             centre=centre,
@@ -1196,10 +1212,14 @@ class Epi3dRecon(PicsRecon):
             start = time.perf_counter()
             fill = linop.Grappa(
                 torch.as_tensor(calibration).to(on, volume.dtype),
-                sampled, (None, *EPI_GRAPPA_KERNEL), EPI_GRAPPA_LAMBDA,
+                sampled,
+                (None, *EPI_GRAPPA_KERNEL),
+                EPI_GRAPPA_LAMBDA,
             )
             candidates.append(fill)
-            _log.info("EPI slab GRAPPA calibrated in %.2f s", time.perf_counter() - start)
+            _log.info(
+                "EPI slab GRAPPA calibrated in %.2f s", time.perf_counter() - start
+            )
         filled = fill(volume.to(on)) * _acquired_box(sampled).to(on)
         return filled.to(home)
 
@@ -1999,7 +2019,7 @@ def cg_sense(
     The encoding is :class:`bartorch.linop.CartesianSense` of ``maps`` over
     the ``sampled`` lines, with ``shots``, the ``(masks, phases)`` of a
     segmented unit, each shot's phase in it
-    (:func:`bartorch.tools.shot_encoding`), or with ``motion``, the
+    (:class:`bartorch.tools.ShotPhaseModel`), or with ``motion``, the
     ``(masks, voxel_size, rotations, shifts)`` of a segmented 3D unit, each
     shot's lines read in its rigid pose
     (:class:`bartorch.linop.ShotSense`); stopping after ``iterations``
@@ -2018,7 +2038,9 @@ def cg_sense(
         maps.reshape(maps.shape[0], *grid), pattern, device, motion
     )
     if shots is not None:
-        encoding = bartorch.tools.shot_encoding(encoding, *shots)
+        masks, factors = shots
+        model = bartorch.tools.ShotPhaseModel(maps, masks, order=0, device=device)
+        encoding = model.encoding(torch.angle(factors), encoding)
     on = torch.device(device) if device is not None else measured.device
     shifted = bartorch.fftmod(measured, axes=(-1, -2, -3), inverse=True)
     scaling = optim.data_scaling(

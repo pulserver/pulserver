@@ -647,7 +647,7 @@ def _shot_phase(shape=(1, 48, 48), constant=0.9):
 
 
 def test_the_phase_a_second_shot_adds_is_fitted_against_a_reference_image():
-    from bartorch.tools import shot_phase_basis as phase_basis
+    from bartorch.tools import ShotPhaseModel
 
     from pulserver.recon.handlers.epi2d import fit_shot_phases
 
@@ -657,7 +657,7 @@ def test_the_phase_a_second_shot_adds_is_fitted_against_a_reference_image():
     start = torch.zeros((2, *image.shape))
 
     fitted = fit_shot_phases(
-        kspace, maps, masks, reference, start, phase_basis(image.shape, 3)
+        kspace, maps, masks, reference, start, ShotPhaseModel(maps, masks, 3).basis
     )
 
     inside = np.abs(image) > 0
@@ -678,7 +678,7 @@ def test_a_template_is_scaled_onto_the_image_by_its_least_squares_complex_factor
 
 def test_a_template_off_by_a_global_gain_and_phase_still_gives_the_shot_phases():
     """The field pair's forward planes, the SBRef's template, differ from its own image by a complex factor."""
-    from bartorch.tools import shot_phase_basis as phase_basis
+    from bartorch.tools import ShotPhaseModel
 
     from pulserver.recon.handlers.epi2d import fit_shot_phases, matched_template
 
@@ -690,7 +690,7 @@ def test_a_template_off_by_a_global_gain_and_phase_still_gives_the_shot_phases()
 
     def error(template):
         fitted = fit_shot_phases(
-            kspace, maps, masks, template, start, phase_basis(image.shape, 3)
+            kspace, maps, masks, template, start, ShotPhaseModel(maps, masks, 3).basis
         )
         return np.abs(np.angle(np.exp(1j * (fitted.numpy() - phase)))[:, inside]).max()
 
@@ -700,7 +700,7 @@ def test_a_template_off_by_a_global_gain_and_phase_still_gives_the_shot_phases()
 
 def test_the_default_phase_basis_fits_a_local_shot_phase_that_degree_three_misses():
     """A blob of phase a fifth of the object wide: the frame-to-frame shot phase of breathing below the head."""
-    from bartorch.tools import shot_phase_basis as phase_basis
+    from bartorch.tools import ShotPhaseModel
 
     from pulserver.recon.handlers.epi2d import SHOT_PHASE_ORDER, fit_shot_phases
 
@@ -718,7 +718,7 @@ def test_the_default_phase_basis_fits_a_local_shot_phase_that_degree_three_misse
             masks,
             torch.from_numpy(image),
             torch.zeros((2, *shape)),
-            phase_basis(shape, order),
+            ShotPhaseModel(maps, masks, order).basis,
         )
         return np.abs(np.angle(np.exp(1j * (fitted.numpy() - phase)))[1][inside]).mean()
 
@@ -861,7 +861,7 @@ def test_the_shot_masks_take_each_line_to_its_segment_and_a_single_segment_none(
 def test_the_shot_phase_fit_is_the_same_whichever_number_of_basis_terms_it_carries_at_once(
     monkeypatch,
 ):
-    from bartorch.tools import shot_phase_basis as phase_basis
+    from bartorch.tools import ShotPhaseModel
 
     from pulserver.recon.handlers import epi2d as epi
     from pulserver.recon.handlers.epi2d import fit_shot_phases
@@ -871,7 +871,7 @@ def test_the_shot_phase_fit_is_the_same_whichever_number_of_basis_terms_it_carri
     image, maps, kspace, masks = _segmented(phase, shape=shape)
     reference = torch.from_numpy(image)
     start = torch.zeros((2, *shape))
-    basis = phase_basis(shape, 3)
+    basis = ShotPhaseModel(maps, masks, 3).basis
 
     fitted = {}
     for terms in (1, 7, basis.shape[0]):

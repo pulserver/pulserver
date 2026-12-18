@@ -904,7 +904,6 @@ def test_one_phase_pole_correction_removes_the_poles_the_maps_share():
 
 @pytest.mark.parametrize("posed", [False, True], ids=["cartesian", "posed"])
 def test_a_sense_encoding_is_built_from_maps_on_its_device(device, posed, monkeypatch):
-    import bartorch
     import torch
     from bartorch import linop
 
@@ -920,9 +919,7 @@ def test_a_sense_encoding_is_built_from_maps_on_its_device(device, posed, monkey
         return build
 
     monkeypatch.setattr(linop, "CartesianSense", recorded(linop.CartesianSense))
-    monkeypatch.setattr(
-        linop, "ShotSense", recorded(linop.ShotSense)
-    )
+    monkeypatch.setattr(linop, "ShotSense", recorded(linop.ShotSense))
     maps = torch.ones((2, 4, 8, 8), dtype=torch.complex64)
     pattern = torch.ones((4, 8, 8), dtype=torch.complex64)
     masks = torch.zeros((2, 4, 8), dtype=torch.bool)

@@ -83,7 +83,6 @@ class Whitening:
         return NoiseWhitening.from_matrix(self.matrix, self.dwell_us)
 
 
-
 @dataclass(frozen=True, eq=False)
 class Basis:
     """The basis a :class:`CoilCompression` projects the channels of k-space onto.
@@ -106,7 +105,6 @@ class Basis:
         if self.matrix.ndim == 2:
             return CoilCompression.from_bart_matrix(self.matrix, self.n_virtual)
         return CoilCompression.from_projection(self.matrix)
-
 
 
 @dataclass(frozen=True, eq=False)
@@ -876,7 +874,11 @@ def _projected(maps: np.ndarray, basis: Basis) -> np.ndarray:
     """Project physical coil maps onto the calibrated virtual channels."""
     import torch
 
-    return basis.transform.apply_maps(torch.from_numpy(np.ascontiguousarray(maps))).cpu().numpy()
+    return (
+        basis.transform.apply_maps(torch.from_numpy(np.ascontiguousarray(maps)))
+        .cpu()
+        .numpy()
+    )
 
 
 def _basis(buffer: ReconBuffer, n_virtual: int) -> Basis:
@@ -887,7 +889,9 @@ def basis_of(samples: np.ndarray, n_virtual: int) -> Basis:
     """Calibrate SVD virtual coils from coil-first samples."""
     from bartorch.tools import CoilCompression
 
-    transform = CoilCompression(np.ascontiguousarray(samples, dtype=np.complex64), n_virtual)
+    transform = CoilCompression(
+        np.ascontiguousarray(samples, dtype=np.complex64), n_virtual
+    )
     matrix = transform.bart_matrix.cpu().numpy()
     return Basis(matrix, n_virtual, digest(matrix[:, :n_virtual], n_virtual))
 
@@ -923,10 +927,16 @@ def projected_readout(
     import torch
 
     matrix, reverse, on_grid = _grid_of(grid)
-    result = basis.transform.apply_readouts(
-        torch.from_numpy(np.ascontiguousarray(data)),
-        matrix=matrix, reverse=reverse, on_grid=on_grid,
-    ).numpy().astype(data.dtype, copy=False)
+    result = (
+        basis.transform.apply_readouts(
+            torch.from_numpy(np.ascontiguousarray(data)),
+            matrix=matrix,
+            reverse=reverse,
+            on_grid=on_grid,
+        )
+        .numpy()
+        .astype(data.dtype, copy=False)
+    )
     return result.view(OnGrid) if basis.matrix.ndim == 3 and on_grid else result
 
 
@@ -1000,7 +1010,9 @@ def geometric_basis_on(basis: Basis, fov: float, columns: int, to_fov: float) ->
 
     transform = CoilCompression.from_projection(basis.matrix, fov_mm=fov)
     matrix = transform.regrid(columns, to_fov).projection.cpu().numpy()
-    return Basis(matrix, basis.n_virtual, digest(matrix, basis.n_virtual, "geometric", basis.id))
+    return Basis(
+        matrix, basis.n_virtual, digest(matrix, basis.n_virtual, "geometric", basis.id)
+    )
 
 
 def _compressed(buffer: ReconBuffer | None, basis: Basis) -> ReconBuffer | None:

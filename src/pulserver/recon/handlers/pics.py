@@ -651,7 +651,6 @@ def sense_encoding(maps, pattern, device, motion=None):
     given host maps copies them at every application, which on an A40 more
     than doubled a CG iteration of a 72 x 120 x 120 slab of 12 coils.
     """
-    import bartorch
     import torch
     from bartorch import linop
 
