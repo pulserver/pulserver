@@ -193,7 +193,8 @@ def recover(repo, tag, run_id, output):
         digest = artifact.get("digest", "")
         require(re.fullmatch(r"sha256:[0-9a-f]{64}", digest), f"Missing SHA256: {name}")
         require(
-            isinstance(artifact["id"], int) and artifact["id"] > 0, "Invalid artifact ID"
+            isinstance(artifact["id"], int) and artifact["id"] > 0,
+            "Invalid artifact ID",
         )
         archive = output / f"{name}.zip"
         with archive.open("wb") as stream:
