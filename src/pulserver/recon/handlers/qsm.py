@@ -443,8 +443,11 @@ class QsmRecon(WaveCaipi, PicsRecon):
         phase *= PHASE_SIGN
         device = context.device or ("cuda" if torch.cuda.is_available() else "cpu")
         if str(device).startswith("cuda"):
-            # The echo solve's cached blocks would otherwise stay reserved under
-            # fast-qsm's own peak on a 16 GB recon GPU.
+            # The echo solve's cached blocks, torch's and BART's, would otherwise
+            # stay reserved under fast-qsm's own peak on a 16 GB recon GPU.
+            import bartorch
+
+            bartorch.empty_cuda_memcache()
             torch.cuda.empty_cache()
 
         def back(volume: Any) -> np.ndarray:

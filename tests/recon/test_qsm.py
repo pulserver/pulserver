@@ -428,6 +428,7 @@ def test_fast_qsm_on_a_gpu_starts_after_the_solves_cached_memory_is_released(
     import sys
     import types
 
+    import bartorch
     import torch
 
     events = []
@@ -442,7 +443,8 @@ def test_fast_qsm_on_a_gpu_starts_after_the_solves_cached_memory_is_released(
         pipeline=types.SimpleNamespace(run=run), swi=lambda echo, voxel: None
     )
     monkeypatch.setitem(sys.modules, "fastqsm", fastqsm)
-    monkeypatch.setattr(torch.cuda, "empty_cache", lambda: events.append("release"))
+    monkeypatch.setattr(torch.cuda, "empty_cache", lambda: events.append("torch"))
+    monkeypatch.setattr(bartorch, "empty_cuda_memcache", lambda: events.append("bart"))
     monkeypatch.setattr(qsm, "_t2star_ms", lambda m, p, te: np.zeros(m.shape[1:]))
     echoes = np.ones((3, 8, 8, 8), np.complex64)
     context, data = _maps_inputs(8, "phantom")
@@ -451,7 +453,8 @@ def test_fast_qsm_on_a_gpu_starts_after_the_solves_cached_memory_is_released(
 
     QsmRecon().maps(context, data, echoes, te)
 
-    assert events == ["release", ("run", "cuda")]
+    assert sorted(events[:2]) == ["bart", "torch"]
+    assert events[2:] == [("run", "cuda")]
 
 
 def test_synthstrip_weights_in_the_site_library_come_before_the_environments(
