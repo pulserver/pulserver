@@ -45,7 +45,7 @@ A built-in virtual scanner runs the same plugins in simulation, without hardware
 pip install pulserver
 ```
 
-Python 3.10 to 3.14; the services need Linux.
+Python 3.10 to 3.14; services need Linux and Windows supports sequence design only. macOS support is temporarily suspended and unvalidated.
 
 ## Usage
 

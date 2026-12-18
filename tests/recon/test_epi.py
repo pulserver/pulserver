@@ -1331,9 +1331,9 @@ def test_each_readout_of_an_excitation_is_corrected_as_bartorch_corrects_it():
     data = data.astype(np.complex64)
 
     for line in data:
-        want = tools.correct_lines(
-            [(torch.from_numpy(line), True)], gadget.excitation
-        )[0]
+        want = tools.correct_lines([(torch.from_numpy(line), True)], gadget.excitation)[
+            0
+        ]
         got = gadget(_acquisition(AcquisitionFlag.IS_REVERSE), line)
         np.testing.assert_allclose(got, want.numpy(), atol=1e-5 * np.abs(line).max())
 
