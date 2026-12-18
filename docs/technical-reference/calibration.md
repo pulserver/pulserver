@@ -196,7 +196,7 @@ mismatch.
 Maps acquired in another series and stored in the exam can be reused
 when `coils`, `noise`, `frame_of_reference` and `table_position` match.
 A different position, orientation, grid or extent is handled by
-`bartorch.correct.reslice`. It transforms between the two known acquisition
+`bartorch.tools.reslice`. It transforms between the two known acquisition
 geometries without registration and linearly interpolates the real and
 imaginary components. Reuse fails if the target grid extends beyond the
 calibration volume or if either geometry lacks orientation information.

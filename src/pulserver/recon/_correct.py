@@ -164,7 +164,7 @@ def _correction(
     header: Any, reference: Any, cache: dict | None, plane: bool = False
 ) -> Any:
     """Return the gradient nonlinearity correction of ``reference``'s geometry, in its plane where ``plane`` is true or its encoding has one partition, from ``cache`` where it holds it."""
-    from bartorch.correct import Gradunwarp
+    from bartorch.tools import Gradunwarp
 
     key = (
         int(getattr(reference, "encoding_space_ref", 0) or 0),
@@ -191,7 +191,7 @@ def _correction(
 
 
 def _moved(reference: Any, position: float) -> Any:
-    """Return the geometry of ``reference`` moved along its slice direction to ``position`` (mm), as :meth:`bartorch.correct.Gradunwarp.from_mrd` reads it."""
+    """Return the geometry of ``reference`` moved along its slice direction to ``position`` (mm), as :meth:`bartorch.tools.Gradunwarp.from_mrd` reads it."""
     from types import SimpleNamespace
 
     normal = np.asarray(reference.slice_dir, float)
@@ -209,9 +209,9 @@ def _in_plane(correction: Any, header: Any, reference: Any) -> Any:
     """Return ``correction``, of one partition, on the slice's ``(lines, columns)`` grid.
 
     Same table, matrix, field of view and centre, with ``position`` the centre
-    of voxel ``n // 2`` as :meth:`bartorch.correct.Gradunwarp.from_mrd` reads it.
+    of voxel ``n // 2`` as :meth:`bartorch.tools.Gradunwarp.from_mrd` reads it.
     """
-    from bartorch.correct import Gradunwarp
+    from bartorch.tools import Gradunwarp
 
     space = header.encoding[int(getattr(reference, "encoding_space_ref", 0) or 0)]
     matrix, extent = space.reconSpace.matrixSize, space.reconSpace.fieldOfView_mm
@@ -595,7 +595,7 @@ class Corrections:
 class IntensityCorrection:
     """Division of the magnitude images of a unit by the receive field N4 estimates from them.
 
-    The field is :func:`bartorch.correct.bias_field_correct`'s (SimpleITK's
+    The field is :func:`bartorch.tools.bias_field_correct`'s (SimpleITK's
     N4) over Otsu's threshold of the log magnitude, its holes filled
     (:func:`receive_field`), divided by its mean inside the mask and clipped
     to the range it takes there, so the image keeps its mean over the object
@@ -785,7 +785,7 @@ N4_MIN_CONNECTED_FRACTION = 0.5
 
 #: Most iterations of each N4 fitting level; a level stops sooner where the
 #: change between iterations falls below SimpleITK's default convergence
-#: threshold (:func:`bartorch.correct.bias_field_correct` sets no other).
+#: threshold (:func:`bartorch.tools.bias_field_correct` sets no other).
 N4_ITERATIONS = 50
 
 #: Fraction of the image's maximum below which the magnitude is raised before
@@ -880,7 +880,7 @@ def receive_field(
     holds less than :data:`N4_MIN_CONNECTED_FRACTION` of it.
     """
     import torch
-    from bartorch.correct import bias_field_correct
+    from bartorch.tools import bias_field_correct
 
     image = np.ascontiguousarray(magnitude, dtype=np.float32)
     mask = _object_mask(image)

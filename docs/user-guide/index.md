@@ -44,7 +44,8 @@ Wheels are published for:
 | Windows | x86-64 |
 
 Windows supports sequence design only. The design server and reconstruction
-require Linux. Building from source requires a C compiler, a C++17 compiler,
+require Linux. macOS support is temporarily suspended and unvalidated.
+Building from source requires a C compiler, a C++17 compiler,
 CMake and the Python development headers ({doc}`../developer-guide/index`).
 
 ## Configuration
