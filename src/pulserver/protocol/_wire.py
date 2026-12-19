@@ -45,22 +45,20 @@ _FORMER_END = "[NimPulseqGUI Protocol End]"
 
 @dataclass(frozen=True)
 class Display:
-    """What a design states about itself that a console shows and nobody sets.
+    """Read-only scan parameters displayed on the scanner console.
 
-    A valid ``validate`` reply carries the figures stated in its ``[Display]``
-    block.
+    The ``[Display]`` block of a successful ``validate`` reply provides
+    these calculated values.
 
     Attributes
     ----------
     echo_spacing
-        The spacing of the echoes of the train the protocol plays, in
-        seconds; ``None`` where the design states none.
+        Echo spacing in seconds, or ``None`` if unspecified.
     pixel_bandwidth
-        The receive bandwidth across one pixel of the readout field of view,
-        in Hz; ``None`` where the design states none.
+        Receive bandwidth per readout pixel in Hz, or ``None`` if unspecified.
     frame_time
-        The time one frame of a scan of several takes, in seconds; ``None``
-        where the design states none.
+        Duration of one frame of a dynamic acquisition in seconds, or
+        ``None`` if unspecified.
 
     Examples
     --------

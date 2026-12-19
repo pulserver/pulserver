@@ -146,8 +146,8 @@ class ReconBuffer:
         First and last sample of the readout axis placed, inclusive; ``None``
         until an acquisition is placed. The samples outside it are zero fill.
     trajectory : ndarray or None
-        ``(dimensions, ...)`` over the axes of ``mask``, in the units the
-        acquisitions carry. ``None`` until one carries a trajectory.
+        ``(dimensions, *mask.shape)`` trajectory in the units of the source
+        acquisitions (1/m for enriched Pulserver data), or ``None`` if absent.
     center_sample : int or None
         Echo index along the readout axis: ``samples // 2`` in a Cartesian
         space; in a non-Cartesian one, the first stated, after alignment.
@@ -242,6 +242,7 @@ class ReconBuffer:
 
     @property
     def trajectory(self) -> Any:
+        """Trajectory on the buffer grid, or None if absent (see class Attributes)."""
         self._lay_out_points()
         return self._trajectory
 
@@ -251,7 +252,7 @@ class ReconBuffer:
         self._trajectory = value
 
     def release(self) -> None:
-        """Release :attr:`~pulserver.recon.ReconBuffer.kspace` and :attr:`~pulserver.recon.ReconBuffer.trajectory`, retaining the mask, headers and geometry.
+        """Release k-space and trajectory storage, retaining the mask, headers and geometry.
 
         Subsequent access to :attr:`~pulserver.recon.ReconBuffer.kspace` returns an empty
         array and :attr:`~pulserver.recon.ReconBuffer.trajectory` returns ``None``.
@@ -919,8 +920,7 @@ class ReconUnit:
         Raises
         ------
         KeyError
-            If the header describes encoding spaces and not the one this unit
-            is in.
+            If the acquisition's encoding space is absent from the header.
         ValueError
             As :meth:`~pulserver.recon.ReconBuffer.add`.
         """

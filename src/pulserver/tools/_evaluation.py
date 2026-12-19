@@ -56,7 +56,7 @@ def imaging_readout(main: pp.Sequence) -> tuple[int, float]:
 
 
 def pixel_bandwidth(main: pp.Sequence) -> float:
-    """Return the pixel bandwidth in Hz of ``main``: the inverse of the window of its first ADC event outside a navigator.
+    """Return bandwidth per pixel (Hz) from the first non-navigator ADC event.
 
     Parameters
     ----------
@@ -83,7 +83,7 @@ def pixel_bandwidth(main: pp.Sequence) -> float:
 
 
 def readout_bandwidth(main: pp.Sequence) -> float:
-    """Return the receiver bandwidth in Hz of ``main``: the inverse of the dwell time of its first ADC event outside a navigator.
+    """Return receiver bandwidth (Hz) from the first non-navigator ADC event.
 
     Parameters
     ----------

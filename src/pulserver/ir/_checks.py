@@ -150,7 +150,7 @@ class CheckLimits:
             raise ValueError("an acoustic file needs a positive acoustic_interval")
 
     def acoustic_response(self) -> safety.AcousticResponse | None:
-        """Return the acoustic transfer function, read from its file where given as one.
+        """Return the acoustic transfer function, loading it from a file if specified.
 
         Returns
         -------

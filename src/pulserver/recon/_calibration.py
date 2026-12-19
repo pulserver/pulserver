@@ -109,14 +109,13 @@ class Basis:
 
 @dataclass(frozen=True, eq=False)
 class CoilSensitivities:
-    """Receive coil sensitivity maps, with what they were estimated from.
+    """Receive coil sensitivity maps and their calibration metadata.
 
-    Maps stored in the stream serve only data with the coils, prewhitening,
-    compression and geometry of the calibration data they were estimated
-    from; :meth:`incompatibility` states the comparison. Maps stored in the
-    exam also serve data at another position, orientation or grid, resliced
-    onto it, and data compressed by a basis of its own when they were
-    estimated from uncompressed channels; :func:`coil_maps` states when.
+    Stream-local maps require matching receive channels, prewhitening,
+    compression and acquisition geometry; see :meth:`incompatibility`.
+    Exam-wide maps can be resampled to a different position, orientation
+    or grid. Maps estimated from uncompressed channels can also be projected
+    into a later series' compression basis; see :func:`coil_maps`.
 
     Attributes
     ----------
