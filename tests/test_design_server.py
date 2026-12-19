@@ -395,7 +395,7 @@ def test_a_warm_server_imports_the_train_design_and_leaves_autograd_and_cuda_to_
         timeout=DEADLINE,
     )
     parent, child = warmed.stdout.strip().splitlines()[-2:]
-    assert parent == "['blochsim.optim', 'blochsim.models', 'torch'] False 0"
+    assert parent == "['blochsim.models', 'blochsim.optim', 'torch'] False 0"
     # On macOS a child forked after the gradient echo design aborts in the
     # Objective-C runtime, train warm-up or not.
     if sys.platform != "darwin":
