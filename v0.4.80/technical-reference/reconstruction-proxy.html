@@ -1,0 +1,1014 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Reconstruction proxy implementation &#8212; pulserver documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../_static/styles/theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/sphinx-book-theme.css?v=4418a689" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sg_gallery.css?v=c83e6b79" />
+    <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-binder.css?v=f4aeca0c" />
+    <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-dataframe.css?v=2082cf3c" />
+    <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
+    <link rel="stylesheet" type="text/css" href="../_static/pulserver.css?v=5a57a824" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
+
+    <script src="../_static/documentation_options.js?v=3c762064"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=f281be69"></script>
+    <script src="../_static/sg-tags.js?v=d80f6fa4"></script>
+    <script src="../_static/scripts/sphinx-book-theme.js?v=fab101a9"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'technical-reference/reconstruction-proxy';</script>
+    <script>
+        DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/pulserver/versions.json';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.4.80';
+        DOCUMENTATION_OPTIONS.show_version_warning_banner =
+            true;
+        </script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <script src="../_static/capabilities.js?v=421ebb92"></script>
+    <link rel="canonical" href="https://pulserver.github.io/pulserver/stable/technical-reference/reconstruction-proxy.html" />
+    <link rel="icon" href="../_static/pulserver-mark.svg"/>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Calibration, noise and coil compression" href="calibration.html" />
+    <link rel="prev" title="Reconstruction client messages" href="reconstruction-client.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="v0.4.80" />
+  
+    
+    <script src="../_static/searchtools.js"></script>
+    <script src="../_static/language_data.js"></script>
+    <script src="../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search..."
+         aria-label="Search..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../_static/pulserver-mark.svg" class="logo__image only-light" alt="pulserver"/>
+    <img src="../_static/pulserver-mark-dark.svg" class="logo__image only-dark pst-js-only" alt="pulserver"/>
+  
+  
+</a></div>
+        <div class="sidebar-primary-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-2"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-2"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-2"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-2">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+        <div class="sidebar-primary-item">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button></div>
+        <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
+    <div class="bd-toc-item navbar-nav active">
+        
+        <ul class="nav bd-sidenav bd-sidenav__home-link">
+            <li class="toctree-l1">
+                <a class="reference internal" href="../index.html">
+                    Pulserver
+                </a>
+            </li>
+        </ul>
+        <ul class="current nav bd-sidenav">
+<li class="toctree-l1 has-children"><a class="reference internal" href="../user-guide/index.html">User guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../user-guide/running.html">Command-line services</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../user-guide/scanner-limits.html">Scanner limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../user-guide/virtual-scanner.html">Running the virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../examples/course.html">Course</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/01_protocol_to_image.html">1. First scan on the virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/02_three_hooks.html">2. Sequence plugin hooks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/03_evaluate.html">3. Efficient evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/04_scanner_representation.html">4. Safety checks and PulSeg representation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/05_fse_evaluate.html">5. 3D FSE with an approximate evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/06_reconstruction_plugin.html">6. MRD data received by the recon</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/07_recon_plugin.html">7. Recon plugin</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/08_receive.html">8. Per-readout processing with gadgets</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../examples/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/02-tours/01_evaluation_tools.html">Evaluation tools on a 3D gradient echo</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/02-tours/02_waveform_memory.html">Fitting a spiral scan into the waveform memory</a></li>
+</ul>
+</details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/architecture.html">Scan pipeline and design store</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/protocol.html">Protocol resolution</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/safety-checks.html">Safety checks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/scanner-representation.html">PulSeg representation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/rf-phase-conventions.html">RF and ADC phase conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/raw-data.html">MRD enrichment</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/reconstruction.html">Reconstruction units</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/calibration-context.html">Calibration context</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/reconstruction-session.html">Reconstruction session</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/virtual-scanner.html">Virtual scanner model</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/writing.html">Writing plugins</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/design.html">Sequence plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/protocol.html">Protocol keys</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools.html">Plugin tools</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/recon.html">Reconstruction plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/mrd.html">MRD data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/zoo.html">Shipped plugins</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/virtual.html">Virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/internals.html">Service internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/host.html">Design calls</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/ir.html">IR conversion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/validate.html">Playout validation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/proxy.html">Reconstruction proxy</a></li>
+</ul>
+</details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">Technical reference</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="layout.html">Design store and interfaces</a></li>
+<li class="toctree-l2"><a class="reference internal" href="protocol-wire.html">Protocol text blocks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="design-calls.html">Design call implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="sequence-definitions.html">Sequence definitions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ir-cache.html">IR cache</a></li>
+<li class="toctree-l2"><a class="reference internal" href="sar-ratios.html">SAR ratios against a reference pulse</a></li>
+<li class="toctree-l2"><a class="reference internal" href="reconstruction-client.html">Reconstruction client messages</a></li>
+<li class="toctree-l2 current active"><a class="current reference internal" href="#">Reconstruction proxy implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="calibration.html">Calibration, noise and coil compression</a></li>
+<li class="toctree-l2"><a class="reference internal" href="shipped-recons.html">Shipped reconstructions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="virtual-scanner.html">Virtual scanner implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="site-packages.html">Site packages</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/documentation.html">Documentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/terminology.html">Terminology and conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/continuous-integration.html">Continuous integration and publishing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/test-coverage.html">Test coverage of the explained behaviour</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../misc/index.html">Miscellaneous</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../misc/license.html">License and notices</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../misc/related.html">Related projects</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../misc/contributors.html">Contributors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../misc/support.html">Reporting problems</a></li>
+</ul>
+</details></li>
+</ul>
+
+    </div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+<div class="sbt-scroll-pixel-helper"></div>
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button class="sidebar-toggle primary-toggle btn btn-sm" title="Toggle primary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="article-header-buttons">
+
+
+
+
+
+<div class="dropdown dropdown-source-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Source repositories">
+    <i class="fab fa-github"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="https://github.com/pulserver/pulserver" target="_blank"
+   class="btn btn-sm btn-source-repository-button dropdown-item"
+   title="Source repository"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fab fa-github"></i>
+  </span>
+<span class="btn__text-container">Repository</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/pulserver/pulserver/edit/main/docs/technical-reference/reconstruction-proxy.md" target="_blank"
+   class="btn btn-sm btn-source-edit-button dropdown-item"
+   title="Suggest edit"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-pencil-alt"></i>
+  </span>
+<span class="btn__text-container">Suggest edit</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/pulserver/pulserver/issues/new?title=Issue%20on%20page%20%2Ftechnical-reference/reconstruction-proxy.html&body=Your%20issue%20content%20here." target="_blank"
+   class="btn btn-sm btn-source-issues-button dropdown-item"
+   title="Open an issue"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-lightbulb"></i>
+  </span>
+<span class="btn__text-container">Open issue</span>
+</a>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+
+
+<div class="dropdown dropdown-download-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Download this page">
+    <i class="fas fa-download"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="../_sources/technical-reference/reconstruction-proxy.md" target="_blank"
+   class="btn btn-sm btn-download-source-button dropdown-item"
+   title="Download source file"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file"></i>
+  </span>
+<span class="btn__text-container">.md</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li>
+<button onclick="window.print()"
+  class="btn btn-sm btn-download-pdf-button dropdown-item"
+  title="Print to PDF"
+  data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file-pdf"></i>
+  </span>
+<span class="btn__text-container">.pdf</span>
+</button>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+<button onclick="toggleFullScreen()"
+  class="btn btn-sm btn-fullscreen-button pst-navbar-icon"
+  title="Fullscreen mode"
+  data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-expand"></i>
+  </span>
+
+</button>
+
+
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div>
+
+
+<button class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+<button class="sidebar-toggle secondary-toggle btn btn-sm pst-navbar-icon" title="Toggle secondary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <span class="fa-solid fa-list"></span>
+</button>
+</div></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+
+<div id="jb-print-docs-body" class="onlyprint">
+    <h1>Reconstruction proxy implementation</h1>
+    <!-- Table of contents -->
+    <div id="print-main-content">
+        <div id="jb-print-toc">
+            
+            <div>
+                <h2> Contents </h2>
+            </div>
+            <nav aria-label="Page">
+                <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reconstruction-units">Reconstruction units</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#images">Images</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#header">Header</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#values">Values</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#dicom-pixel-values">DICOM pixel values</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#dicom-orientation">DICOM orientation</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reconstruction-placement">Placement</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#workers">Workers</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#enrichment">Enrichment</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#trajectory-integration">Trajectory integration</a></li>
+</ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section class="tex2jax_ignore mathjax_ignore" id="reconstruction-proxy-implementation">
+<h1>Reconstruction proxy implementation<a class="headerlink" href="#reconstruction-proxy-implementation" title="Link to this heading">#</a></h1>
+<p>This page specifies the reconstruction proxy’s buffering and reconstruction
+units, image formation, worker scheduling and MRD enrichment. The conceptual
+model is introduced in <a class="reference internal" href="../explanations/reconstruction.html"><span class="doc">Reconstruction units</span></a>.</p>
+<section id="reconstruction-units">
+<span id="id1"></span><h2>Reconstruction units<a class="headerlink" href="#reconstruction-units" title="Link to this heading">#</a></h2>
+<p>A reconstruction processes the readouts of one image or a set of jointly
+reconstructed images, such as the echoes of a slice. The encoding counters
+and flags assigned during enrichment identify the readouts belonging to
+each set. A <em>reconstruction unit</em> consists of readouts from one branch
+and encoding space with identical slice, contrast, cardiac phase,
+repetition, set and average counters. A branch is a category of readouts
+that a plugin reconstructs separately, such as <code class="docutils literal notranslate"><span class="pre">imaging</span></code> or <code class="docutils literal notranslate"><span class="pre">navigator</span></code>.
+The <code class="docutils literal notranslate"><span class="pre">segment</span></code> and user counters identify positions within a readout train
+and do not separate units. Likewise, counters specified by the plugin’s
+<code class="docutils literal notranslate"><span class="pre">axes</span></code> parameter form axes of the k-space array within a unit rather
+than separating units, for example the echoes of a multi-echo acquisition.</p>
+<p>The runtime allocates a unit’s imaging buffer on receipt of its first
+imaging readout, using its encoding space in the MRD header. Subsequent
+readouts are placed as described under <a class="reference internal" href="#reconstruction-placement"><span class="std std-ref">Placement</span></a>.
+The acquisition flags select the buffer according to the Gadgetron acquisition
+bucket convention: parallel-imaging calibration readouts are placed in
+<code class="docutils literal notranslate"><span class="pre">ref</span></code>, readouts flagged as both calibration and imaging in <code class="docutils literal notranslate"><span class="pre">ref</span></code> and
+<code class="docutils literal notranslate"><span class="pre">data</span></code>, phase-correction readouts in neither, and other readouts in
+<code class="docutils literal notranslate"><span class="pre">data</span></code>. Allocation of the calibration k-space buffer is deferred until
+the unit closes, when the acquired line extent is known.</p>
+<p>A unit closes after an acquisition with the end flag declared for its
+branch has arrived at every index along the plugin’s declared axes.
+Enrichment sets a last-in flag for a counter within each combination of
+encoding space and other image-selecting counters. Thus
+<code class="docutils literal notranslate"><span class="pre">LAST_IN_SLICE</span></code> occurs once per echo or average of a slice, and a plugin
+declaring those counters as axes waits for all of them. Readouts from
+distinct units may be interleaved, for example in sequential-line
+acquisitions of several slices: each slice closes upon receipt of its
+own final readout.</p>
+<p>Before calling the reconstruction hook, the runtime removes the closed
+unit from the plugin’s active buffers and releases it after reconstruction.
+Buffer memory therefore scales with the number of simultaneously open units,
+not the total series size. Units still open at the final acquisition or
+end of the stream are reconstructed in opening order, using their respective
+branches.</p>
+<p>With <code class="docutils literal notranslate"><span class="pre">recon_in_worker</span></code> enabled, a dedicated worker thread reconstructs
+closed units in closure order while <code class="docutils literal notranslate"><span class="pre">receive</span></code> continues placing readouts.
+Each <code class="docutils literal notranslate"><span class="pre">receive</span></code> returns the outputs of the finished units, oldest first;
+<code class="docutils literal notranslate"><span class="pre">flush</span></code> waits for outstanding units before calling <code class="docutils literal notranslate"><span class="pre">finish</span></code>. The
+number of outstanding closed units, including the unit currently
+undergoing reconstruction, is bounded by <code class="docutils literal notranslate"><span class="pre">RECON_BACKLOG</span></code>. Memory includes
+the k-space buffers of outstanding and open units. Reconstruction outputs
+are paired with their source units, so image headers use the corresponding
+unit geometry as in inline reconstruction.</p>
+</section>
+<section id="images">
+<h2>Images<a class="headerlink" href="#images" title="Link to this heading">#</a></h2>
+<p>A <a class="reference internal" href="../generated/pulserver.recon.ReconResult.html#pulserver.recon.ReconResult" title="pulserver.recon.ReconResult"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReconResult</span></code></a> becomes an MRD image whose header the
+runtime builds from the unit that produced it. The values of the image are those
+of the array the plugin returned.</p>
+<section id="header">
+<h3>Header<a class="headerlink" href="#header" title="Link to this heading">#</a></h3>
+<p>The MRD image field of view is that of the reconstruction space
+corresponding to the unit’s encoding space, in <code class="docutils literal notranslate"><span class="pre">(x,</span> <span class="pre">y,</span> <span class="pre">z)</span></code> order and mm.
+For example, images reconstructed from the second encoding space use the
+field of view from that encoding space. The image matrix is the shape of the
+array returned by the plugin, corresponding to
+<a class="reference internal" href="../generated/pulserver.recon.ReconBuffer.image_shape.html#pulserver.recon.ReconBuffer.image_shape" title="pulserver.recon.ReconBuffer.image_shape"><code class="xref py py-attr docutils literal notranslate"><span class="pre">image_shape</span></code></a> when the plugin uses
+the reconstruction matrix of the encoding space.</p>
+<p>Position, orientation (<code class="docutils literal notranslate"><span class="pre">read_dir</span></code>, <code class="docutils literal notranslate"><span class="pre">phase_dir</span></code>, <code class="docutils literal notranslate"><span class="pre">slice_dir</span></code>),
+patient table position, physiology time stamps and user fields are copied
+from the unit’s <em>reference acquisition</em>. Following Gadgetron’s convention,
+this is the imaging acquisition closest to the k-space centre. The centre
+index is <code class="docutils literal notranslate"><span class="pre">extent</span> <span class="pre">//</span> <span class="pre">2</span></code> along the phase-encoding axis and, for encoded
+spaces with more than one partition, along the partition axis
+(<a class="reference internal" href="#reconstruction-placement"><span class="std std-ref">Placement</span></a>). The reference acquisition is selected
+using Euclidean distance in grid positions, with the first placed
+acquisition selected in case of a tie. The image acquisition time stamp
+is the earliest time stamp among imaging acquisitions of the unit.</p>
+<p>The plugin can obtain the reference acquisition from
+<a class="reference internal" href="../generated/pulserver.recon.ReconBuffer.reference.html#pulserver.recon.ReconBuffer.reference" title="pulserver.recon.ReconBuffer.reference"><code class="xref py py-attr docutils literal notranslate"><span class="pre">reference</span></code></a> or override it by
+specifying a reference acquisition in <code class="docutils literal notranslate"><span class="pre">ReconResult.reference</span></code>.</p>
+</section>
+<section id="values">
+<h3>Values<a class="headerlink" href="#values" title="Link to this heading">#</a></h3>
+<p>MRD image values are stored as returned by the plugin, except for numerical
+type conversion to <code class="docutils literal notranslate"><span class="pre">float32</span></code> for real floating-point data and
+<code class="docutils literal notranslate"><span class="pre">complex64</span></code> for complex data. Integer data retain their type. No
+normalization or intensity scaling is applied: intensity ratios between
+images of a series (for example between echoes or frames) are preserved
+in the units of the reconstruction.</p>
+<p>A <code class="docutils literal notranslate"><span class="pre">(z,</span> <span class="pre">y,</span> <span class="pre">x)</span></code> result produces one MRD image per partition. The meta
+attributes <code class="docutils literal notranslate"><span class="pre">ArrayMinimum</span></code> and <code class="docutils literal notranslate"><span class="pre">ArrayMaximum</span></code> of each image record the
+minimum and maximum finite values of the original result, or of its
+magnitude for complex data.</p>
+</section>
+<section id="dicom-pixel-values">
+<span id="id2"></span><h3>DICOM pixel values<a class="headerlink" href="#dicom-pixel-values" title="Link to this heading">#</a></h3>
+<p>For <code class="docutils literal notranslate"><span class="pre">dicom=True</span></code>, the runtime converts the result to integer pixel
+data. DICOM rescale attributes define the mapping from stored pixels to
+the returned image values:
+<code class="docutils literal notranslate"><span class="pre">value</span> <span class="pre">=</span> <span class="pre">stored</span> <span class="pre">×</span> <span class="pre">RescaleSlope</span> <span class="pre">+</span> <span class="pre">RescaleIntercept</span></code>. A common mapping is
+used for images of the same DICOM series (images sharing an
+<code class="docutils literal notranslate"><span class="pre">image_series_index</span></code>), unless explicitly overridden.</p>
+<ul>
+<li><p>An integer image is stored as it is. Its dataset carries a rescale only when
+the attributes of the result state one.</p></li>
+<li><p>The first floating-point image of a series fixes the mapping of the series.
+The intercept is 0, so that zero is stored as zero, and the slope stores the
+peak magnitude of the image at half the stored range, which leaves headroom
+for later images of the series up to twice as large. The stored type is
+16-bit, signed when that image has a negative value and unsigned otherwise.
+An image that states <code class="docutils literal notranslate"><span class="pre">ArrayMinimum</span></code> and <code class="docutils literal notranslate"><span class="pre">ArrayMaximum</span></code> is mapped as the array
+of images it belongs to, so the mapping of a series that begins with a volume
+does not depend on which partition arrives first. A complex image is stored
+as its magnitude. An image with no nonzero finite value fixes no mapping.</p></li>
+<li><p>Every later image of the series is stored under the mapping of the series, so
+the ratios between the values of its images are the ratios between their
+stored integers.</p></li>
+<li><p>A mapping stated in the attributes of a result, <code class="docutils literal notranslate"><span class="pre">RescaleSlope</span></code> or
+<code class="docutils literal notranslate"><span class="pre">RescaleIntercept</span></code>, is the mapping of that image:
+<code class="docutils literal notranslate"><span class="pre">stored</span> <span class="pre">=</span> <span class="pre">round((value</span> <span class="pre">-</span> <span class="pre">intercept)</span> <span class="pre">/</span> <span class="pre">slope)</span></code>, a slope left out being 1 and an
+intercept left out 0. The slope is nonzero and both are finite. When the
+image is the first floating-point image of its series, the stated mapping is
+also that of the series, and later images that state none are stored under
+it:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">return</span> <span class="n">recon</span><span class="o">.</span><span class="n">ReconResult</span><span class="p">(</span>
+    <span class="n">image</span><span class="p">,</span>
+    <span class="n">dicom</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">attributes</span><span class="o">=</span><span class="p">{</span><span class="s2">"RescaleSlope"</span><span class="p">:</span> <span class="mf">1e-4</span><span class="p">,</span> <span class="s2">"RescaleIntercept"</span><span class="p">:</span> <span class="mf">0.0</span><span class="p">},</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+</li>
+<li><p>A value outside the range of the stored type is clipped to the nearest end of
+the range, never wrapped, and NaN is stored as 0. The clipped pixels are
+counted for each series, and the first clipping of a series is logged with its
+count. An image whose peak exceeds twice the peak its series was mapped from
+is clipped under the mapping of the series, unless the plugin states a
+mapping.</p></li>
+</ul>
+<p><code class="docutils literal notranslate"><span class="pre">RescaleType</span></code> is <code class="docutils literal notranslate"><span class="pre">US</span></code>, unspecified: the units are those of the reconstruction.</p>
+</section>
+<section id="dicom-orientation">
+<h3>DICOM orientation<a class="headerlink" href="#dicom-orientation" title="Link to this heading">#</a></h3>
+<p>A DICOM image is written in the radiological display orientation of the plane it lies closest to: an axial image with the patient’s right on the left and anterior at the top, a coronal one with the right on the left and superior at the top, a sagittal one with anterior on the left and superior at the top. Its pixels are flipped and transposed to that orientation, never resampled; the MRD image keeps the orientation the reconstruction returned.</p>
+<p>Each <code class="docutils literal notranslate"><span class="pre">series_index</span></code> is a DICOM series of its own. The first to arrive takes the series identity the header states; each later one a series UID derived from it and, on a GE system, the series number <code class="docutils literal notranslate"><span class="pre">100</span> <span class="pre">×</span> <span class="pre">measurementID</span> <span class="pre">+</span> <span class="pre">k</span></code> for the <code class="docutils literal notranslate"><span class="pre">k</span></code>-th after the first. A result of <code class="docutils literal notranslate"><span class="pre">image_type=&quot;rgb&quot;</span></code> is stored as a DICOM secondary capture.</p>
+</section>
+</section>
+<section id="reconstruction-placement">
+<span id="placement"></span><h2>Placement<a class="headerlink" href="#reconstruction-placement" title="Link to this heading">#</a></h2>
+<p>The readouts of a Cartesian encoding space are placed as Gadgetron’s
+acquisition bucket places them.</p>
+<p>Along the readout axis, the buffer aligns samples by their echo centre.
+Samples with indices from <code class="docutils literal notranslate"><span class="pre">discard_pre</span></code> to
+<code class="docutils literal notranslate"><span class="pre">number_of_samples</span> <span class="pre">-</span> <span class="pre">discard_post</span></code> are copied so that <code class="docutils literal notranslate"><span class="pre">center_sample</span></code>
+corresponds to buffer index <code class="docutils literal notranslate"><span class="pre">N</span> <span class="pre">//</span> <span class="pre">2</span></code>. Here <code class="docutils literal notranslate"><span class="pre">N</span></code> is the buffer length
+along the readout axis. For a full first echo
+(<code class="docutils literal notranslate"><span class="pre">center_sample</span> <span class="pre">==</span> <span class="pre">number_of_samples</span> <span class="pre">//</span> <span class="pre">2</span></code>), <code class="docutils literal notranslate"><span class="pre">N</span></code> is its sample count;
+otherwise, <code class="docutils literal notranslate"><span class="pre">N</span></code> is the encoded readout matrix size. This aligns readouts
+with different sampled fractions of an echo. Samples added by a gadget
+to complete the echo and marked as discarded are excluded from placement.
+<code class="docutils literal notranslate"><span class="pre">ReconBuffer.readout</span></code> identifies the first and last placed samples.
+An acquisition is rejected if its placed samples exceed the buffer bounds.</p>
+<p>Along the phase-encoding and partition axes, each counter is mapped to
+<code class="docutils literal notranslate"><span class="pre">counter</span> <span class="pre">-</span> <span class="pre">center</span> <span class="pre">+</span> <span class="pre">extent</span> <span class="pre">//</span> <span class="pre">2</span></code>, where <code class="docutils literal notranslate"><span class="pre">extent</span></code> is the encoded
+matrix size along the axis and <code class="docutils literal notranslate"><span class="pre">center</span></code> is the centre of its encoding
+limit. This places the k-space centre at index <code class="docutils literal notranslate"><span class="pre">extent</span> <span class="pre">//</span> <span class="pre">2</span></code>,
+independently of vendor counter numbering, for undersampled, partial
+Fourier and offset-numbered acquisitions. The partition axis is shifted
+only when the encoded space contains more than one partition. Counters
+mapped outside the grid cause an error. Calibration buffers use the same
+placement rule and are sized to the acquired line extent; their <code class="docutils literal notranslate"><span class="pre">origin</span></code>
+identifies the first calibration line on the imaging grid.</p>
+<p>In a non-Cartesian encoding space, readouts are aligned to the end of the
+readout axis. The encoding counters identify views, and the trajectory
+stored by the buffer defines the k-space position of every sample.</p>
+<p>Two gadgets prepare Cartesian readouts for placement:
+<a class="reference internal" href="../generated/pulserver.recon.ZeroFillAsymmetricEcho.html#pulserver.recon.ZeroFillAsymmetricEcho" title="pulserver.recon.ZeroFillAsymmetricEcho"><code class="xref py py-class docutils literal notranslate"><span class="pre">ZeroFillAsymmetricEcho</span></code></a> zero-fills a partial
+echo to a full echo symmetric about <code class="docutils literal notranslate"><span class="pre">center_sample</span></code> and marks the
+appended zeros as discarded;
+<a class="reference internal" href="../generated/pulserver.recon.RemoveReadoutOversampling.html#pulserver.recon.RemoveReadoutOversampling" title="pulserver.recon.RemoveReadoutOversampling"><code class="xref py py-class docutils literal notranslate"><span class="pre">RemoveReadoutOversampling</span></code></a> crops a full echo
+to the reconstruction readout field of view. The oversampling factor is
+the ratio of encoded to reconstructed readout field of view. A gadget
+specifies the echo geometry of its output by modifying the acquisition’s
+<code class="docutils literal notranslate"><span class="pre">center_sample</span></code>, <code class="docutils literal notranslate"><span class="pre">discard_pre</span></code> and <code class="docutils literal notranslate"><span class="pre">discard_post</span></code>. The acquisition
+provided to the gadget is a copy; neither the original stream record
+nor <code class="docutils literal notranslate"><span class="pre">ReconData.acquisitions</span></code> is modified.</p>
+</section>
+<section id="workers">
+<h2>Workers<a class="headerlink" href="#workers" title="Link to this heading">#</a></h2>
+<p>The proxy assigns each series to a worker process using the
+reconstruction plugin named in the client’s configuration. Plugin choice
+is independent of the stored design; different plugins can reconstruct
+data from the same scanner sequence. The worker exits after processing
+one series, releasing the host and GPU allocations. To reduce the overhead
+of importing the reconstruction engine, which takes seconds, the proxy
+maintains spare processes that have already imported it.</p>
+<p>The series of one exam share a host-local exam cache directory. This
+persistent cache allows one reconstruction to store calibration data
+or other artifacts for subsequent series of the exam. The exam identifier
+is taken from the MRD header. Sharing is host-wide rather than proxy-local,
+since a reconstruction computer may run separate proxies for several
+acquisitions. The directory is deleted when no series of the exam is
+undergoing reconstruction on the host.</p>
+<p>The common map attributes of the reconstruction context are <code class="docutils literal notranslate"><span class="pre">b0_map</span></code>
+(off-resonance in Hz), <code class="docutils literal notranslate"><span class="pre">b1_map</span></code> (transmit field as a fraction of the
+prescribed value) and <code class="docutils literal notranslate"><span class="pre">coil_sensitivities</span></code> (receive sensitivity of each
+coil, represented by <code class="docutils literal notranslate"><span class="pre">CoilSensitivities</span></code>). A calibration hook publishes
+the measured map by assigning the corresponding attribute and a later
+hook reads the map from the context. <code class="docutils literal notranslate"><span class="pre">None</span></code> indicates that the map is
+unavailable in the exam cache.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">recon</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">,</span> <span class="n">branch</span><span class="p">,</span> <span class="n">data</span><span class="p">):</span>
+    <span class="n">maps</span> <span class="o">=</span> <span class="n">context</span><span class="o">.</span><span class="n">coil_sensitivities</span>  <span class="c1"># measured by an earlier series</span>
+    <span class="n">image</span><span class="p">,</span> <span class="n">transmit</span> <span class="o">=</span> <span class="n">parallel_imaging_and_b1_fit</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">maps</span><span class="p">)</span>
+    <span class="n">context</span><span class="o">.</span><span class="n">b1_map</span> <span class="o">=</span> <span class="n">transmit</span>          <span class="c1"># read by a later one</span>
+    <span class="k">return</span> <span class="n">recon</span><span class="o">.</span><span class="n">ReconResult</span><span class="p">(</span><span class="n">image</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>A map is stored as measured, in the frame and on the grid of its series. A map
+stored as an <a class="reference internal" href="../generated/pulserver.recon.ExamImage.html#pulserver.recon.ExamImage" title="pulserver.recon.ExamImage"><code class="xref py py-class docutils literal notranslate"><span class="pre">ExamImage</span></code></a> carries that geometry, and a
+series acquired at another position, orientation, field of view or matrix
+reads it resliced onto its own grid with
+<a class="reference internal" href="../generated/pulserver.recon.ExamImage.resample_to_unit.html#pulserver.recon.ExamImage.resample_to_unit" title="pulserver.recon.ExamImage.resample_to_unit"><code class="xref py py-meth docutils literal notranslate"><span class="pre">ExamImage.resample_to_unit</span></code></a>; a design plugin reads it
+on a prescription with <a class="reference internal" href="../generated/pulserver.recon.ExamImage.resample.html#pulserver.recon.ExamImage.resample" title="pulserver.recon.ExamImage.resample"><code class="xref py py-meth docutils literal notranslate"><span class="pre">ExamImage.resample</span></code></a>. Coil sensitivities of the exam are
+resliced the same way by <a class="reference internal" href="../generated/pulserver.recon.coil_maps.html#pulserver.recon.coil_maps" title="pulserver.recon.coil_maps"><code class="xref py py-func docutils literal notranslate"><span class="pre">coil_maps()</span></code></a>, as
+<a class="reference internal" href="calibration.html"><span class="doc">Calibration, noise and coil compression</span></a> states.</p>
+<p>The context accepts only these shared-map attribute names;
+unrecognized names raise an error instead of creating unused cache entries.
+Other plugin-specific artifacts should be stored in <code class="docutils literal notranslate"><span class="pre">context.exam</span></code>
+under dedicated keys, for example <code class="docutils literal notranslate"><span class="pre">NOISE_COVARIANCE</span></code> for a noise
+calibration.</p>
+<p>The number of simultaneous reconstructions is constrained by a number
+of slots, determined from available memory unless explicitly configured.
+The proxy identifies GPUs from <code class="docutils literal notranslate"><span class="pre">CUDA_VISIBLE_DEVICES</span></code> or <code class="docutils literal notranslate"><span class="pre">nvidia-smi</span></code>
+and assigns one GPU per slot, with one series per GPU unless configured
+otherwise. The worker’s GPU is available as <code class="docutils literal notranslate"><span class="pre">context.device</span></code>. GPU slots
+are used only if bartorch can execute on the device, as verified once in
+a separate child process to avoid importing GPU libraries in the proxy.
+If GPU execution is unavailable (for example a bartorch installation
+without <code class="docutils literal notranslate"><span class="pre">bartorch[cu12]</span></code>), the proxy logs the reason and uses host slots
+instead. Workers are ordinary processes and may launch child processes
+of their own.</p>
+<p>The memory budget for a series is estimated from the k-space that may be
+buffered at once using the dimensions in the MRD header: receiver channels
+(six virtual channels for <code class="docutils literal notranslate"><span class="pre">pics</span></code>) times contrasts, averages, slices,
+encoded phase-encoding lines, encoded partitions and reconstructed readout
+samples, multiplied by 8 bytes per sample. The budget is at least the
+default of 48 GiB. If the estimated buffers exceed total physical memory,
+the proxy rejects the series, reads the remainder of the stream and reports
+the reason to the client. With <code class="docutils literal notranslate"><span class="pre">--save-data</span></code>, the data are available for
+offline reconstruction. If all slots are occupied, or if another series
+is running and the available memory is insufficient for the budget,
+the incoming series is enriched and written to disk, then replayed to a
+worker when both a slot and sufficient memory become available. A series
+within physical memory that arrives when no other series is running
+starts immediately. The client connection remains open until the
+corresponding results can be sent.</p>
+<p>The proxy forwards images, DICOM datasets and text messages from the worker
+as they are produced once the client stream has completed successfully
+(with a <code class="docutils literal notranslate"><span class="pre">CLOSE</span></code> or a last acquisition flagged <code class="docutils literal notranslate"><span class="pre">LAST_IN_MEASUREMENT</span></code>).
+Earlier outputs, including those from a unit ending on the last readout,
+are buffered until completion is established. For a prematurely terminated
+stream, the series is rejected and all buffered outputs discarded; for
+example, a scan stopped without either completion marker after the last
+readout returns no images. If a worker stops reading (for example
+following a plugin error), the proxy reads and discards the remaining
+stream so that its diagnostic can reach the client after the stream ends.
+When a worker stops reading after receiving a final acquisition flagged
+<code class="docutils literal notranslate"><span class="pre">LAST_IN_MEASUREMENT</span></code>, the series remains valid; a trailing physiological
+waveform is discarded. Closing either connection closes the other.
+After the client completes the stream, the proxy waits for the worker
+without a time limit unless configured with a reconstruction timeout;
+on expiry the worker is terminated and the reason returned to the client.</p>
+</section>
+<section id="enrichment">
+<h2>Enrichment<a class="headerlink" href="#enrichment" title="Link to this heading">#</a></h2>
+<p>The MRD header identifies the design used for acquisition
+(<a class="reference internal" href="../explanations/architecture.html"><span class="doc">Scan pipeline and design store</span></a>). The proxy loads its sequence
+chain and constructs a <a class="reference internal" href="../generated/pulserver.proxy.SequenceTable.html#pulserver.proxy.SequenceTable" title="pulserver.proxy.SequenceTable"><code class="xref py py-class docutils literal notranslate"><span class="pre">SequenceTable</span></code></a> containing
+readouts in execution order. It enriches the header and acquisition stream
+using this table.</p>
+<ul class="simple">
+<li><p>The header receives one encoding space for the imaging readouts of each
+subsequence, and one for its navigator readouts when it has any. The
+reconstruction space of each carries the matrix size and field of view the
+sequence defines. The encoded space of a Cartesian space carries them with
+the readout widened to the full echo: its matrix size along the readout is
+the number of samples of the echo that is symmetric about the readouts’
+<code class="docutils literal notranslate"><span class="pre">center_sample</span></code>, readout oversampling included, and its field of view along
+the readout is the reconstructed one times the ratio of the two matrix
+sizes. The ratio of the encoded to the reconstructed field of view along the
+readout is the readout oversampling. A space with a trajectory keeps the
+matrix size and field of view the sequence defines.</p></li>
+<li><p>A subsequence that writes no <code class="docutils literal notranslate"><span class="pre">PAR</span></code> and either defines <code class="docutils literal notranslate"><span class="pre">SlicePositions</span></code> or
+writes more than one <code class="docutils literal notranslate"><span class="pre">SLC</span></code> excites a stack of 2D slices, each an image of its
+own. Its <code class="docutils literal notranslate"><span class="pre">Matrix</span></code> and <code class="docutils literal notranslate"><span class="pre">FOV</span></code> along z describe the stack, so each of its
+spaces is one sample deep along z, over the <code class="docutils literal notranslate"><span class="pre">SliceThickness</span></code> the sequence
+defines, or the stack’s field of view shared among its slices where it
+defines none.</p></li>
+<li><p>The encoding limits of each space are the minimum and maximum of the
+counters its readouts reach. The <code class="docutils literal notranslate"><span class="pre">center</span></code> of <code class="docutils literal notranslate"><span class="pre">kspace_encoding_step_1</span></code> and
+<code class="docutils literal notranslate"><span class="pre">kspace_encoding_step_2</span></code> is the counter of the k-space centre the sequence
+defines (<code class="docutils literal notranslate"><span class="pre">kSpaceCenterLine</span></code>, <code class="docutils literal notranslate"><span class="pre">kSpaceCenterPartition</span></code>); where it defines
+none, and for every other counter, the centre is the minimum plus half the
+number of positions between the minimum and the maximum, rounded down.</p></li>
+<li><p>The header’s sequence parameters are the TR, TE, TI and flip angles the
+main sequence, the last of the chain, defines, so that a prescan, such as
+the gradient-echo calibration ahead of an accelerated EPI, does not
+annotate the images; a parameter the main sequence neither defines nor
+measures is taken over the whole chain. The TR and TE it does not define are measured by
+pypulseqpp’s <code class="docutils literal notranslate"><span class="pre">Sequence.test_report_dict</span></code>: TE from the excitation before the
+closest approach to the k-space centre, and TR between the excitations
+around it. The flip angles it does not define are the distinct values of
+<code class="docutils literal notranslate"><span class="pre">Sequence.rf_flip_angles</span></code>.</p></li>
+<li><p>A sequence that names a diffusion table in its definitions
+(<code class="docutils literal notranslate"><span class="pre">DiffusionTable</span></code>, <code class="docutils literal notranslate"><span class="pre">DiffusionBValue</span></code>, <code class="docutils literal notranslate"><span class="pre">DiffusionDirections</span></code>, written by
+<a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.io.set_diffusion_table.html#pypulseqpp.io.set_diffusion_table" title="(in pypulseqpp latest)"><code class="xref py py-func docutils literal notranslate"><span class="pre">pypulseqpp.io.set_diffusion_table()</span></code></a>) has the table read from its file
+with <a class="reference external" href="https://pulserver.github.io/pypulseqpp/latest/generated/pypulseqpp.io.get_diffusion_table.html#pypulseqpp.io.get_diffusion_table" title="(in pypulseqpp latest)"><code class="xref py py-func docutils literal notranslate"><span class="pre">pypulseqpp.io.get_diffusion_table()</span></code></a>, the reader the sequence
+used, and stated in the header’s <code class="docutils literal notranslate"><span class="pre">diffusion_table</span></code> user parameter string, one
+<code class="docutils literal notranslate"><span class="pre">x</span> <span class="pre">y</span> <span class="pre">z</span> <span class="pre">b</span></code> row per volume (<a class="reference internal" href="../generated/pulserver.mrd.diffusion_table.html#pulserver.mrd.diffusion_table" title="pulserver.mrd.diffusion_table"><code class="xref py py-func docutils literal notranslate"><span class="pre">diffusion_table()</span></code></a>). The rows
+travel as text rather than as the path, so a reconstruction that does not
+share the proxy’s file system reads them too. A table the proxy cannot read
+is logged and left out.</p></li>
+<li><p>Each acquisition is matched to a table row by its position in the stream and
+receives the encoding counters, the MRD flags, the dwell time and the
+encoding space reference, and the k-space trajectory when the k-space
+location changes across the readout, except on a Cartesian readout sampled
+on the flat top of its readout gradient alone. In a stack of slices, its
+position, the field-of-view centre the client sends, is moved along
+<code class="docutils literal notranslate"><span class="pre">slice_dir</span></code> by the <code class="docutils literal notranslate"><span class="pre">SlicePositions</span></code> entry its <code class="docutils literal notranslate"><span class="pre">SLC</span></code> indexes, to the centre of
+its slice, and by half a voxel along each axis of even matrix size, its
+samples given the phase of the same shift, so that the reconstruction grid
+is centred on the field of view (<code class="docutils literal notranslate"><span class="pre">SequenceTable.grid_offset_m</span></code>). When the client numbers its
+acquisitions, each <code class="docutils literal notranslate"><span class="pre">scan_counter</span></code> must follow the previous one by one; a gap
+or a repeat stops the series before it is reconstructed, since every later
+row would be shifted.</p></li>
+</ul>
+<p>The flags are those the sequence’s labels set, such as <code class="docutils literal notranslate"><span class="pre">IS_NAVIGATION_DATA</span></code>,
+and the first-and-last flags (<code class="docutils literal notranslate"><span class="pre">FIRST_IN_SLICE</span></code>, <code class="docutils literal notranslate"><span class="pre">LAST_IN_SLICE</span></code> and the
+others), derived from the counters. A reconstruction plugin selects the data a
+reconstruction runs on by these flags.</p>
+</section>
+<section id="trajectory-integration">
+<h2>Trajectory integration<a class="headerlink" href="#trajectory-integration" title="Link to this heading">#</a></h2>
+<p>The k-space location of each sample is the integral of the sequence’s
+gradients, with block rotations applied, in 1/m. The table does not hold it for
+the whole scan: it is integrated a run of consecutive readouts at a time, by
+pypulseqpp’s <code class="docutils literal notranslate"><span class="pre">Sequence.adc_kspace</span></code>, from the last excitation before the run.
+An excitation resets k to zero at the pulse centre, so the samples that follow
+it do not depend on the gradients played before it, and a run integrated from
+there gives the k-space locations of the scan integrated from its first block.
+A refocusing pulse reverses k rather than resetting it and does not begin an
+integration, nor does an excitation in a block that also holds a readout.</p>
+<p>An acquisition carries as its trajectory every axis its encoding space varies
+along, up to the last, whether or not its own k moves along it: the line of a
+PROPELLER blade that is played unrotated keeps its phase encoding in ky. The
+partitions of a stack of spokes or spirals are Cartesian along z and placed by
+their <code class="docutils literal notranslate"><span class="pre">kspace_encode_step_2</span></code> counter, so their kz is not part of the
+trajectory. A reconstruction takes the trajectory in grid units, k times the
+reconstructed field of view, through
+<a class="reference internal" href="../generated/pulserver.recon.ReconBuffer.grid_trajectory.html#pulserver.recon.ReconBuffer.grid_trajectory" title="pulserver.recon.ReconBuffer.grid_trajectory"><code class="xref py py-meth docutils literal notranslate"><span class="pre">grid_trajectory()</span></code></a>.</p>
+<p>A Cartesian readout carries a trajectory only when it samples the ramps of its
+readout gradient. Sampled on the flat top alone, its samples are equally
+spaced in k and placed by the encoding counters and <code class="docutils literal notranslate"><span class="pre">center_sample</span></code>, and an
+encoding space whose readouts are all of that kind carries no trajectory.</p>
+<p>Tabulating a design integrates every range once, for the echo sample of each
+readout and the k-space axes its trajectory spans, which decide the header’s
+trajectory type. An acquisition’s trajectory is integrated again when it is
+enriched, from the range holding it, and the table keeps the ranges it
+integrated last. The k-space locations the proxy holds therefore do not grow
+with the length of the scan.</p>
+</section>
+</section>
+
+
+                </article>
+              
+
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="reconstruction-client.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Reconstruction client messages</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="calibration.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Calibration, noise and coil compression</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item"><div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> Contents
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reconstruction-units">Reconstruction units</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#images">Images</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#header">Header</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#values">Values</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#dicom-pixel-values">DICOM pixel values</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#dicom-orientation">DICOM orientation</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reconstruction-placement">Placement</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#workers">Workers</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#enrichment">Enrichment</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#trajectory-integration">Trajectory integration</a></li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+<div class="bd-footer-content__inner container">
+  
+  <div class="footer-item">
+    
+<p class="component-author">
+By pulserver contributors
+</p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+
+  <p class="copyright">
+    
+      © Copyright 2024-2026, pulserver contributors.
+      <br/>
+    
+  </p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+</div>
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9"></script>
+
+  <footer class="bd-footer">
+  </footer>
+  </body>
+</html>
