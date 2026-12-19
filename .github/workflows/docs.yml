@@ -78,45 +78,6 @@ jobs:
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
           python -m pip install '.[doc]'
 
-      # Until the companion preview API is on PyPI, latest may use its exact
-      # Python sources over the released CPU library. Verify that native build
-      # inputs and the generated ABI/catalogue have not changed. Tagged docs
-      # always use released dependencies, and never take this path.
-      - name: Resolve BARTorch preview for latest
-        if: github.ref_type != 'tag'
-        env:
-          BARTORCH_PREVIEW_REF: 5f997a7bd73d494766b9178389791416d5a445aa
-          BARTORCH_NATIVE_TAG: v0.0.59
-        run: |
-          version=$(python -c 'from importlib.metadata import version; print(version("bartorch"))')
-          if [ "$version" != "${BARTORCH_NATIVE_TAG#v}" ]; then
-            python -c 'from bartorch.tools import CoilCompression, NoiseWhitening'
-            exit 0
-          fi
-          source="$RUNNER_TEMP/bartorch-preview"
-          git init "$source"
-          git -C "$source" remote add origin https://github.com/pulserver/bartorch.git
-          git -C "$source" fetch --depth 1 origin "refs/tags/$BARTORCH_NATIVE_TAG:refs/tags/$BARTORCH_NATIVE_TAG"
-          git -C "$source" fetch --depth 1 origin "$BARTORCH_PREVIEW_REF"
-          git -C "$source" checkout --detach "$BARTORCH_PREVIEW_REF"
-          git -C "$source" diff --name-only --no-renames "$BARTORCH_NATIVE_TAG" "$BARTORCH_PREVIEW_REF" | python -c '
-          import sys
-          def safe(path):
-              if path.startswith(("docs/", "tests/", ".github/workflows/")) or path == "README.md":
-                  return True
-              return path.startswith("src/bartorch/") and path.endswith(".py") and path not in {
-                  "src/bartorch/_abi.py", "src/bartorch/_catalogue.py"
-              }
-          unsafe = [path for line in sys.stdin if (path := line.strip()) and not safe(path)]
-          if unsafe:
-              raise SystemExit("Native inputs changed; publish a matching BARTorch wheel: " + ", ".join(unsafe))
-          '
-          library=$(python -c 'from bartorch._lib import library_path; print(library_path())')
-          echo "PYTHONPATH=$source/src${PYTHONPATH:+:$PYTHONPATH}" >> "$GITHUB_ENV"
-          echo "BARTORCH_LIBRARY=$library" >> "$GITHUB_ENV"
-          PYTHONPATH="$source/src${PYTHONPATH:+:$PYTHONPATH}" BARTORCH_LIBRARY="$library" \
-            python -c 'from bartorch.tools import CoilCompression, NoiseWhitening; from bartorch._lib import library_path; print(library_path())'
-
       - name: Build
         env:
           PULSERVER_DOCS_VERSION: ${{ steps.version.outputs.canonical }}
