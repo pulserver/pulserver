@@ -7,6 +7,15 @@
    :show-inheritance:
 
 
+.. minigallery:: pulserver.proxy.ReconServer
+   :add-heading: Gallery examples using ``ReconServer``
+   :heading-level: ^
+
+
+
+
+
+
 
 .. rubric:: Methods
 
@@ -21,7 +30,10 @@
 
 
 
-.. rubric:: Attributes
+
+
+
+.. rubric:: Other attributes
 
 .. autosummary::
    :toctree:

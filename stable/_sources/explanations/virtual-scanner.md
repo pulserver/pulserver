@@ -1,110 +1,126 @@
-# Virtual scanner
+# Virtual scanner model
 
 ```{admonition} TL;DR
 :class: tldr
 
-- The virtual scanner replaces the scanner and its interpreter, and nothing else: design calls, IR, proxy and plugins are production code.
-- It plays the IR cache through the C library and acquires a phantom with the Fourier engine: extended phase graphs per tissue class, encoded by a NUFFT.
-- Diffusion, rigid motion and a gradient impulse response are modelled where a scan needs them.
+- The virtual scanner executes the prepared sequence and simulates the resulting MR signal from a digital phantom.
+- Spin evolution is modelled using Bloch simulations and extended phase graphs, while signal encoding is performed using Fourier transforms.
+- The same acquisition and reconstruction plugins can be used for virtual and physical acquisitions.
 ```
 
-Data sampled where the enrichment says k-space lies cannot test the
-enrichment, and a design compared with itself cannot test the IR. So the
-virtual scanner acquires a phantom along the trajectory the cache plays, under
-the pulses the cache plays, and sends the readouts as a scanner's client does.
-Lesson 6 of the {doc}`Course <../examples/course>` runs a sequence on it; a
-browser build of its console is at <https://pulserver.github.io/MaRGE/>.
+## Virtual acquisition
 
-## Capabilities
+The virtual scanner replaces the scanner hardware with a simulation of the MR
+signal. Rather than relying on a sequence-specific signal model, it derives
+the signal from the RF and gradient waveforms of the prepared sequence.
 
-:::{container} capabilities
-
-- **Plays the IR cache through the C library's playout stages, as an interpreter does.**
-
-  Code: {func}`~pulserver.ir.playout`. Tests: *the played trajectory is the one each file designs turned as it is checked*; *the prescription turns a block after its own rotation unless it is labelled norot* (`test_virtual.py`); *every shipped sequence plays its design turned as it is checked* (`test_virtual_sequences.py`).
-- **Acquires along the played trajectory, so the trajectory enrichment states is tested against it.**
-
-  Code: {func}`~pulserver.virtual.simulate`. Tests: *the enrichment states the trajectory the scanner plays*; *a virtual scan reconstructs the phantom where it is prescribed* (`test_virtual.py`).
-- **Simulates each tissue class with extended phase graphs, and encodes the images they weight by a NUFFT.**
-
-  Code: {class}`~pulserver.virtual.FourierPlayer`. Tests: *the fourier engine acquires what a bloch simulation does of a phantom filling its slices*; *the fourier engine acquires what a bloch simulation does of an unspoiled steady state*; *each readout reads the pathway that passes the centre during it* (`test_virtual_fourier.py`).
-- **Plays each RF pulse with the flip angle, phase and profile a Bloch simulation of its waveform gives, including spectral-spatial selection.**
-
-  Code: {class}`~pulserver.virtual.FourierPlayer`. Tests: *a pulse played without a gradient selects by frequency*; *a spectral spatial pulse selects by frequency and by position along its slab* (`test_virtual_fourier.py`); *fat saturation leaves each shift what its designed pulse leaves it* (`test_virtual.py`).
-- **Places an object at the prescription, so a field-of-view offset is tested end to end.**
-
-  Code: {class}`~pulserver.virtual.Phantom`. Tests: *an object posed as prescribed is acquired as at the isocentre* (`test_virtual.py`); *every shipped sequence scans an object posed as prescribed as at the isocentre* (`test_virtual_sequences.py`).
-- **Models chemical shift and off-resonance at the magnet's field.**
-
-  Code: {class}`~pulserver.virtual.Tissue`. Tests: *fat precesses at its chemical shift at the field of the magnet*; *off resonance accrues from the excitation and refocuses at the echo* (`test_virtual.py`).
-- **Receives with the scanner's coils, the body coil or BART's head-array models, with the default shim on transmit.**
-
-  Code: {obj}`~pulserver.virtual.COILS`. Tests: *the body coil is one channel of unit sensitivity each way*; *receive sensitivities have a root sum of squares of one at the isocentre*; *a pulse without an rf shim plays its amplitude at the isocentre through the default shim* (`test_virtual_coils.py`).
-- **Scans BrainWeb's head, with relaxation at the field and the field its susceptibility adds.**
-
-  Code: {class}`~pulserver.virtual.Phantom`. Tests: *each tissue relaxes at 1 5 t as brainweb s simulator gives it*; *each entry precesses at the mean field its head adds over its cube* (`test_virtual_brainweb.py`).
-- **Adds diffusion, rigid motion and a gradient impulse response.**
-
-  Code: {class}`~pulserver.virtual.RigidMotion`, {class}`~pulserver.virtual.Girf`. Tests: *a diffusing tissue loses exp minus b d of its echo to the lobes*; *a subject held in a pose acquires what a phantom placed in it does*; *a delaying girf plays the moment its delay later* (`test_virtual_fourier.py`).
-- **Releases readouts in real time and plays the sound of the gradients.**
-
-  Code: {class}`~pulserver.virtual.Scan`. Tests: *a scan played at a speed yields each span once its clock passes it*; *the spans of a scan sound as its design sounds* (`test_virtual_clock.py`).
-- **Runs a console that makes only the design calls a scanner makes, and returns DICOM.**
-
-  Code: `pulserver.virtual` console. Tests: *a console makes only the design calls*; *a scan streams its clock and returns the reconstruction as dicom* (`test_console.py`).
-- **Exports a cache as Pulseq 1.5.1 for an external Bloch simulator.**
-
-  Code: `pulserver.virtual` export. Test: *every shipped sequence exports the trajectory its cache plays* (`test_virtual_export.py`).
-
-:::
-
-## Limitations
-
-- **RF pulses** act at their centre, without relaxation, as ideal rotations; the phase a selective pulse leaves across its slab is left out.
-- **pTx pulses** sum their channels at unit, in-phase sensitivity.
-- **Coil models** are BART's, not electromagnetic simulations, unless a console is given field maps.
-
-## Method
+The simulated raw data are transmitted to the reconstruction proxy using the
+same MRD streaming protocol as a physical acquisition. Sequence generation,
+conversion, MRD enrichment and image reconstruction therefore follow the
+same workflow.
 
 ```{figure} ../_static/virtual.svg
 :figclass: only-light
 
-The stand-ins between pulserver's production code: interpreter, physics and client.
+The virtual interpreter, signal simulation and virtual reconstruction client within the acquisition workflow.
 ```
 
 ```{figure} ../_static/virtual-dark.svg
 :figclass: only-dark
 
-The stand-ins between pulserver's production code: interpreter, physics and client.
+The virtual interpreter, signal simulation and virtual reconstruction client within the acquisition workflow.
 ```
 
-### Played trajectory
+## Digital phantom
 
-The virtual interpreter plays the cache and integrates the gradients into k,
-in 1/m along the physical axes, turned by the prescription except in `NOROT`
-blocks. An excitation resets k and a refocusing pulse negates it, at the RF
-centre the design records.
+The digital phantom describes the spatial distribution of equilibrium
+magnetization, relaxation times ($T_1$, $T_2$ and $T_2'$), chemical shift and
+off-resonance.
 
-### Fourier engine
+Transmit fields and receive coil sensitivities can be modelled using
+analytical coil models or supplied electromagnetic field maps. The
+acquisition geometry determines the position and orientation of the imaging
+volume relative to the phantom and the coils.
 
-What happens to the magnetization over time is separated from where the tissue
-is. Each class of tissue (equal $T_1$, $T_2$, $T'_2$) is simulated by
-blochsim's extended phase graphs over the pulses and gradient moments the cache
-plays; the images those signals weight are encoded along the trajectory by
-bartorch's NUFFT, one per coil:
+## Spin evolution
+
+The virtual scanner combines Bloch simulations of individual RF pulses with
+extended phase graph (EPG) simulations of their interactions.
+
+EPG describes spin evolution through configuration states representing
+transverse and longitudinal magnetization with different orders of spatial
+dephasing. RF pulses mix these states, gradient moments shift their orders,
+and relaxation attenuates their amplitudes (Weigel, 2015).
+
+For example, the formation of a spin echo can be described by following a
+transverse configuration state through dephasing, refocusing and subsequent
+rephasing into an observable state.
+
+The virtual scanner uses this representation to account for coherence
+pathways without independently simulating every spin within each voxel. The
+RF excitation profiles are calculated from the actual waveforms using Bloch
+simulation.
+
+## Spatial encoding
+
+The k-space trajectory is obtained by integrating the gradient waveforms,
+accounting for excitations, refocusing pulses and gradient rotations.
+
+The simulated signal is represented using a combination of spatial basis
+images and time-dependent coefficients:
 
 $$
-S_c(n) = e^{i\psi_n} \sum_t w_t(n) \int s_c(\mathbf{r})\, m_t(\mathbf{r})\,
-e^{-2\pi i\,\mathbf{k}(n)\cdot\mathbf{r}}\, d\mathbf{r}.
+S_c(n)\simeq e^{i\psi_n}
+\sum_t w_t(n)\int
+s_c(\mathbf r)m_t(\mathbf r)
+e^{-2\pi i\mathbf k(n)\cdot\mathbf r}
+\,d\mathbf r.
 $$
 
-A few terms $t$ span the signals of every class and cube, so the number of
-transforms is set by the terms, not by the tissue. The playout then demodulates by the
-ADC offsets, as the scanner does. The full model is in
-{doc}`../developer-guide/internals/virtual-scanner`.
+Here, $s_c$ is the sensitivity of receive channel $c$, $m_t$ is a spatial
+basis image, $w_t$ describes its temporal evolution, $\mathbf k(n)$ is the
+k-space trajectory, and $\psi_n$ accounts for receiver phase demodulation.
+The position $\mathbf r$ is expressed in metres relative to the field-of-view
+centre along the logical axes, and $\mathbf k(n)$ in inverse metres along
+the same axes.
 
-## Examples
+A low-rank representation reduces the number of Fourier transforms required
+to simulate tissues with different relaxation properties and field offsets.
 
-- {doc}`../generated/gallery/01-course/06_testing_on_the_virtual_scanner`: a sequence played and reconstructed on the virtual scanner.
-- {doc}`../api/virtual`: the phantom, the Fourier engine, the scan clock, the client and the export.
-- {doc}`../developer-guide/internals/virtual-scanner`: the signal model, its streams, bases and grids, and what a run establishes.
+Spin evolution and Fourier encoding are implemented using
+[blochsim](https://pulserver.github.io/blochsim/latest/) and
+[bartorch](https://pulserver.github.io/bartorch/stable/), respectively.
+
+## Additional physical effects
+
+The virtual scanner can also model:
+
+- Isotropic diffusion, through an attenuation factor $e^{-bD}$.
+- Rigid-body motion relative to the prescribed imaging volume and receive coils.
+- Gradient imperfections using a gradient impulse response function (GIRF).
+- Receiver noise and time-varying off-resonance.
+
+## Model limitations
+
+RF pulses are represented as instantaneous rotations at their centres,
+neglecting relaxation during the pulse and the full phase profile of
+selective excitation.
+
+Parallel-transmit waveforms are combined before spin simulation, rather
+than independently simulating the spatially varying contribution of each
+transmit channel.
+
+The separation of spin evolution and spatial encoding, including the EPG and
+low-rank approximations, trades simulation accuracy for computational
+efficiency.
+
+**API reference:** {doc}`Virtual scanner <../api/virtual>`.
+
+**Further reading:** The {doc}`virtual scanner technical reference <../technical-reference/virtual-scanner>`
+describes the complete signal model and its numerical implementation. The
+{doc}`receiver calibration lesson <../generated/gallery/01-course/08_receive>`
+uses the virtual scanner in the acquisition workflow.
+
+## References
+
+Weigel M. (2015). Extended phase graphs: Dephasing, RF pulses, and echoes – pure and simple. *J Magn Reson Imaging*, 41:266–295. [doi:10.1002/jmri.24619](https://doi.org/10.1002/jmri.24619).

@@ -48,10 +48,14 @@ div.highlight-text .copybtn {
 
 /* Body text is justified, with hyphenation to keep the word spacing even.
    Table cells and admonition titles stay left-aligned. */
-.bd-article p,
-.bd-article li {
+.bd-article p {
   text-align: justify;
   hyphens: auto;
+}
+.bd-article li,
+.bd-article li p {
+  text-align: left;
+  hyphens: manual;
 }
 .bd-article td p,
 .bd-article th p,
@@ -83,4 +87,47 @@ div.highlight-text .copybtn {
   background: var(--pst-color-surface);
   color: var(--pst-color-text-base);
   cursor: pointer;
+}
+
+/* Body paragraphs are justified; list items, headings, code, tables, equations and captions stay left-aligned. */
+.bd-article p {
+  text-align: justify;
+  hyphens: auto;
+}
+.bd-article li,
+.bd-article li p {
+  text-align: left;
+  hyphens: manual;
+}
+.bd-article table p,
+.bd-article table li,
+.bd-article figcaption,
+.bd-article figcaption p,
+.bd-article .math,
+.bd-article .caption,
+.bd-article .caption-text,
+.bd-article dl.field-list p,
+.bd-article dl.py p,
+.bd-article .admonition-title {
+  text-align: left;
+}
+
+/* Properties and attributes are fields of a class, not separate API headings.
+   Keep the Sphinx targets, types and full descriptions, but use compact labels. */
+.bd-article dl.py.attribute > dt.sig,
+.bd-article dl.py.property > dt.sig {
+  font-size: 0.9rem;
+  font-weight: 600;
+  padding: 0.1rem 0.25rem;
+  margin-bottom: 0.2rem;
+  background: transparent;
+  border: 0;
+}
+.bd-article dl.py.attribute,
+.bd-article dl.py.property {
+  margin-bottom: 0.65rem;
+}
+.bd-article dl.py.attribute > dd,
+.bd-article dl.py.property > dd {
+  margin-left: 1rem;
 }

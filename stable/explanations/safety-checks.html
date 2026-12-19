@@ -37,7 +37,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../_static/pulserver.css?v=6854ff42" />
+    <link rel="stylesheet" type="text/css" href="../_static/pulserver.css?v=5a57a824" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=47770eee"></script>
+    <script src="../_static/documentation_options.js?v=0276d8cc"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/pulserver/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.4.23';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.4.79';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -72,7 +72,7 @@
     <link rel="prev" title="Protocol resolution" href="protocol.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.4.23" />
+  <meta name="docsearch:version" content="v0.4.79" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -194,83 +194,99 @@
         <ul class="nav bd-sidenav bd-sidenav__home-link">
             <li class="toctree-l1">
                 <a class="reference internal" href="../index.html">
-                    Homepage
+                    Pulserver
                 </a>
             </li>
         </ul>
         <ul class="current nav bd-sidenav">
 <li class="toctree-l1 has-children"><a class="reference internal" href="../user-guide/index.html">User guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../user-guide/running.html">Services</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../user-guide/scanner-sequences.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../user-guide/reconstruction-plugins.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../user-guide/reconstruction-client.html">Reconstruction client</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../user-guide/virtual-scanner.html">Virtual scanner</a></li>
-</ul>
-</details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../developer-guide/installation.html">Development setup</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../developer-guide/workflow.html">Contribution workflow</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../developer-guide/style.html">Coding style</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../developer-guide/documentation.html">Documentation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../developer-guide/terminology.html">Terminology and conventions</a></li>
-<li class="toctree-l2 has-children"><a class="reference internal" href="../developer-guide/internals/index.html">Internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/calibration.html">Calibration, noise and coil compression</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/ir-cache.html">IR cache</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/protocol-wire.html">Protocol text blocks</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/reconstruction-proxy.html">Reconstruction proxy</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/sar-ratios.html">SAR ratios against a reference pulse</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/sequence-definitions.html">Sequence definitions</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/virtual-scanner.html">Virtual scanner</a></li>
-</ul>
-</details></li>
-<li class="toctree-l2"><a class="reference internal" href="../developer-guide/releases.html">Releases</a></li>
-</ul>
-</details></li>
-<li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">Explanations</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
-<li class="toctree-l2"><a class="reference internal" href="architecture.html">Architecture</a></li>
-<li class="toctree-l2"><a class="reference internal" href="protocol.html">Protocol resolution</a></li>
-<li class="toctree-l2 current active"><a class="current reference internal" href="#">Safety checks</a></li>
-<li class="toctree-l2"><a class="reference internal" href="scanner-representation.html">PulSeg representation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="raw-data.html">MRD enrichment</a></li>
-<li class="toctree-l2"><a class="reference internal" href="reconstruction-session.html">Reconstruction session</a></li>
-<li class="toctree-l2"><a class="reference internal" href="reconstruction.html">Reconstruction plugins and calibration context</a></li>
-<li class="toctree-l2"><a class="reference internal" href="virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../user-guide/running.html">Command-line services</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../user-guide/scanner-limits.html">Scanner limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../user-guide/virtual-scanner.html">Running the virtual scanner</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../examples/course.html">Course</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/01_protocol_to_image.html">1. Your first scan</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/02_sequence_plugin.html">2. Your sequence in the scanner UI</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/03_scanner_representation.html">3. What the scanner plays</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/04_reconstruction_plugin.html">4. What your recon receives</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/05_recon_plugin.html">5. Your recon plugin</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/06_testing_on_the_virtual_scanner.html">6. Test your pair on the virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/01_protocol_to_image.html">1. First scan on the virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/02_three_hooks.html">2. Sequence plugin hooks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/03_evaluate.html">3. Efficient evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/04_scanner_representation.html">4. Safety checks and PulSeg representation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/05_fse_evaluate.html">5. 3D FSE with an approximate evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/06_reconstruction_plugin.html">6. MRD data received by the recon</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/07_recon_plugin.html">7. Recon plugin</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/08_receive.html">8. Per-readout processing with gadgets</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../examples/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/02-tours/01_protocol_resolution.html">Protocol resolution for a 2D gradient echo</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/02-tours/02_segmentation.html">Segmentation of a sequence for the scanner</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/02-tours/03_fov_offset_enrichment.html">Field-of-view offset and the proxy phase</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/02-tours/01_evaluation_tools.html">Evaluation tools on a 3D gradient echo</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/02-tours/02_waveform_memory.html">Fitting a spiral scan into the waveform memory</a></li>
 </ul>
 </details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">Explanations</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="architecture.html">Scan pipeline and design store</a></li>
+<li class="toctree-l2"><a class="reference internal" href="protocol.html">Protocol resolution</a></li>
+<li class="toctree-l2 current active"><a class="current reference internal" href="#">Safety checks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="scanner-representation.html">PulSeg representation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="rf-phase-conventions.html">RF and ADC phase conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="raw-data.html">MRD enrichment</a></li>
+<li class="toctree-l2"><a class="reference internal" href="reconstruction.html">Reconstruction units</a></li>
+<li class="toctree-l2"><a class="reference internal" href="calibration-context.html">Calibration context</a></li>
+<li class="toctree-l2"><a class="reference internal" href="reconstruction-session.html">Reconstruction session</a></li>
+<li class="toctree-l2"><a class="reference internal" href="virtual-scanner.html">Virtual scanner model</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../api/protocol.html">Protocol</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/design.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/host.html">Design calls</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/ir.html">IR conversion</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/proxy.html">Reconstruction proxy</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/recon.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/mrd.html">MRD data</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/validate.html">Validation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/virtual.html">Virtual scanner</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/writing.html">Writing plugins</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/design.html">Sequence plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/protocol.html">Protocol keys</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools.html">Plugin tools</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/recon.html">Reconstruction plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/mrd.html">MRD data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/zoo.html">Shipped plugins</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/virtual.html">Virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/internals.html">Service internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/host.html">Design calls</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/ir.html">IR conversion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/validate.html">Playout validation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/proxy.html">Reconstruction proxy</a></li>
+</ul>
+</details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../technical-reference/index.html">Technical reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/layout.html">Design store and interfaces</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/protocol-wire.html">Protocol text blocks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/design-calls.html">Design call implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/sequence-definitions.html">Sequence definitions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/ir-cache.html">IR cache</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/sar-ratios.html">SAR ratios against a reference pulse</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/reconstruction-client.html">Reconstruction client messages</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/reconstruction-proxy.html">Reconstruction proxy implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/calibration.html">Calibration, noise and coil compression</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/shipped-recons.html">Shipped reconstructions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/virtual-scanner.html">Virtual scanner implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/site-packages.html">Site packages</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/documentation.html">Documentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/terminology.html">Terminology and conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/continuous-integration.html">Continuous integration and publishing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/test-coverage.html">Test coverage of the explained behaviour</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../misc/index.html">Miscellaneous</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../misc/license.html">License and notices</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../misc/related.html">Related projects</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../misc/contributors.html">Contributors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../misc/support.html">Reporting problems</a></li>
 </ul>
 </details></li>
 </ul>
@@ -489,16 +505,11 @@
             </div>
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#capabilities">Capabilities</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#division-of-responsibility">Division of responsibility</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#method">Method</a><ul class="nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#physical-frame">Physical frame</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#slew-rate-and-nerve-stimulation">Slew rate and nerve stimulation</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#limit-sources">Limit sources</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#sound-pressure-and-sar">Sound pressure and SAR</a></li>
-</ul>
-</li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#examples">Examples</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#logical-and-physical-gradient-axes">Logical and physical gradient axes</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#peripheral-nerve-stimulation">Peripheral nerve stimulation</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pre-conversion-checks">Pre-conversion checks</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#sar-and-hardware-heating">SAR and hardware heating</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
 </ul>
             </nav>
         </div>
@@ -515,178 +526,81 @@
 <div class="tldr admonition">
 <p class="admonition-title">TL;DR</p>
 <ul class="simple">
-<li><p>Every design is checked on the physical gradient axes, rotated to the prescription, before it is stored.</p></li>
-<li><p>All checks are mandatory on a scanner except sound pressure; a violation stores nothing.</p></li>
-<li><p>SAR and heating run on the scanner, in the vendor’s routines; pulserver supplies their inputs.</p></li>
+<li><p>Pulserver checks the generated or imported sequence chain against the scanner limits in the physical gradient coordinate system.</p></li>
+<li><p>Timing, waveform amplitudes, slew rates, peripheral nerve stimulation, mechanical resonance and sound pressure are checked before the design is stored.</p></li>
+<li><p>The scanner computes SAR and hardware heating with its own routines. For parallel transmit, the IR cache includes SAR ratios derived from virtual observation points.</p></li>
 </ul>
 </div>
-<p>Your sequence function designs a scan under per-axis limits, but on an oblique
-slice two logical axes add up on one physical gradient coil. pulserver checks
-the scan as it will play, with the limits the scanner sends, for generated and
-imported sequences alike. Lesson 3 of the <a class="reference internal" href="../examples/course.html"><span class="doc">Course</span></a>
-runs the checks on a design that fails.</p>
-<p>The checks compute estimates; passing them does not establish scanner or
-patient safety.</p>
-<section id="capabilities">
-<h2>Capabilities<a class="headerlink" href="#capabilities" title="Link to this heading">#</a></h2>
-<div class="capabilities docutils container">
-<ul>
-<li><p><strong>Checks every file of a <code class="docutils literal notranslate"><span class="pre">NextSequence</span></code> chain and refuses a violation, storing nothing.</strong></p>
-<p>Code: <a class="reference internal" href="../generated/pulserver.ir.check.html#pulserver.ir.check" title="pulserver.ir.check"><code class="xref py py-func docutils literal notranslate"><span class="pre">check()</span></code></a>, called by the design calls. Tests: <em>a design beyond the scanner limits is refused and stores nothing</em> (<code class="docutils literal notranslate"><span class="pre">test_design_service.py</span></code>); <em>an import beyond the scanner limits is refused</em> (<code class="docutils literal notranslate"><span class="pre">test_design_service.py</span></code>).</p>
-</li>
-<li><p><strong>Rotates each file to the prescription, after each block’s own rotation, and leaves <code class="docutils literal notranslate"><span class="pre">NOROT</span></code> blocks unrotated.</strong></p>
-<p>Code: <code class="docutils literal notranslate"><span class="pre">check(rotation=...)</span></code>. Tests: <em>a gradient within the limit on each logical axis can exceed it on a physical one</em>; <em>a block labelled NOROT is checked as it plays unrotated</em>; <em>a reflected prescription is checked as it plays</em>; <em>a rotation that is not orthonormal is refused</em> (<code class="docutils literal notranslate"><span class="pre">test_ir_checks.py</span></code>).</p>
-</li>
-<li><p><strong>Designs under per-logical-axis limits and checks against the coil’s per-physical-axis limits.</strong></p>
-<p>Code: <code class="docutils literal notranslate"><span class="pre">design_max_grad</span></code>, <code class="docutils literal notranslate"><span class="pre">design_max_slew</span></code> in the call’s limits. Test: <em>an oblique design is held under the design limits and checked against the scanner’s</em> (<code class="docutils literal notranslate"><span class="pre">test_design_service.py</span></code>).</p>
-</li>
-<li><p><strong>Designs a scan past the nerve or slew-rate limit again at a lower slew rate, and the console’s protocol with it; refuses a strict design as designed.</strong></p>
-<p>Code: <code class="docutils literal notranslate"><span class="pre">pulserver.host._slew</span></code>, the representative <code class="docutils literal notranslate"><span class="pre">sequence</span></code> of <a class="reference internal" href="../generated/pulserver.design.Evaluation.html#pulserver.design.Evaluation" title="pulserver.design.Evaluation"><code class="xref py py-class docutils literal notranslate"><span class="pre">Evaluation</span></code></a>, <a class="reference internal" href="../generated/pulserver.design.SequencePlugin.strict_limits.html#pulserver.design.SequencePlugin.strict_limits" title="pulserver.design.SequencePlugin.strict_limits"><code class="xref py py-attr docutils literal notranslate"><span class="pre">strict_limits</span></code></a>, the <code class="docutils literal notranslate"><span class="pre">DesignMaxSlew</span></code> and <code class="docutils literal notranslate"><span class="pre">StrictLimits</span></code> definitions. Tests: <em>a design past the nerve limit is designed again at a lower slew rate</em>; <em>a strict plugin is refused as designed and says so in its files</em>; <em>a sequence setting StrictLimits unannounced is refused as designed</em>; <em>validate reports the slew rate generate designs at</em>; <em>a shipped FSE at the hardware slew rate is designed once within the nerve limit</em>; <em>a lower slew rate is not tried for an amplitude past its limit</em> (<code class="docutils literal notranslate"><span class="pre">test_slew_derate.py</span></code>). <em>generate searches a request no validation searched</em> (<code class="docutils literal notranslate"><span class="pre">test_design_memo.py</span></code>); <em>one design fixes the nerve response of one ramp under the nerve model</em>; <em>a request past the nerve limit is evaluated twice</em>; <em>a shipped FSE is lowered at validation from its echo train</em>; <em>the representative sequence of a shipped plugin bounds the nerve response of its scan</em> (<code class="docutils literal notranslate"><span class="pre">test_slew_derate.py</span></code>).</p>
-</li>
-<li><p><strong>Designs a scan that follows motion-correction poses for every rotation, and checks it so.</strong></p>
-<p>Code: <code class="docutils literal notranslate"><span class="pre">design_max_grad_any_rotation</span></code>, <code class="docutils literal notranslate"><span class="pre">design_max_slew_any_rotation</span></code> and <code class="docutils literal notranslate"><span class="pre">pmc_enable</span></code> in the call’s limits; <code class="docutils literal notranslate"><span class="pre">CheckLimits.follows_poses</span></code>. Tests: <em>a navigated scan at a site following poses is designed for every rotation</em>; <em>the vector is held to the axis limit only where poses may turn the scan</em>; <em>a sequence setting EnablePmc unannounced is refused where poses could turn it</em> (<code class="docutils literal notranslate"><span class="pre">test_any_rotation.py</span></code>).</p>
-</li>
-<li><p><strong>Checks that the file’s rasters and the scanner’s are integer multiples of each other.</strong></p>
-<p>Code: <code class="docutils literal notranslate"><span class="pre">check_raster_times</span></code> in <code class="docutils literal notranslate"><span class="pre">src/cpp/ir/dedup.cpp</span></code>, run by <a class="reference internal" href="../generated/pulserver.ir.convert.html#pulserver.ir.convert" title="pulserver.ir.convert"><code class="xref py py-func docutils literal notranslate"><span class="pre">convert()</span></code></a>. Test: <em>a file raster converts only as an integer multiple of the scanner’s</em> (<code class="docutils literal notranslate"><span class="pre">test_ir.py</span></code>).</p>
-</li>
-<li><p><strong>Checks timing: gradient continuity, dead times and ringdown.</strong></p>
-<p>Code: <code class="docutils literal notranslate"><span class="pre">pypulseqpp.check_timing</span></code>. Test: <em>a dead time the file does not leave is a timing problem</em> (<code class="docutils literal notranslate"><span class="pre">test_ir.py</span></code>).</p>
-</li>
-<li><p><strong>Checks gradient amplitude and slew rate on the physical axes.</strong></p>
-<p>Code: <code class="docutils literal notranslate"><span class="pre">pypulseqpp.safety.check_max_grad</span></code>, <code class="docutils literal notranslate"><span class="pre">check_max_slew</span></code>. Test: <em>limits without check limits check timing and gradients only</em> (<code class="docutils literal notranslate"><span class="pre">test_limits.py</span></code>).</p>
-</li>
-<li><p><strong>Refuses an RF pulse peaking above the transmit chain’s peak B1, <code class="docutils literal notranslate"><span class="pre">max_b1</span></code>.</strong></p>
-<p>Code: <code class="docutils literal notranslate"><span class="pre">_peak_b1</span></code> in <a class="reference internal" href="../generated/pulserver.ir.check.html#pulserver.ir.check" title="pulserver.ir.check"><code class="xref py py-func docutils literal notranslate"><span class="pre">check()</span></code></a>. Test: <em>an RF pulse peaking above the coil’s B1 limit is refused</em> (<code class="docutils literal notranslate"><span class="pre">test_ir_checks.py</span></code>).</p>
-</li>
-<li><p><strong>Refuses readouts that open less than <code class="docutils literal notranslate"><span class="pre">adc_gap_us</span></code> after the previous one ends, and a block that plays an RF pulse and an ADC together.</strong></p>
-<p>Code: <code class="docutils literal notranslate"><span class="pre">CheckLimits(adc_gap=...)</span></code>. Tests: <em>readouts closer than the receiver restarts are refused</em>; <em>a block playing an RF pulse and an ADC is refused</em> (<code class="docutils literal notranslate"><span class="pre">test_ir_checks.py</span></code>).</p>
-</li>
-<li><p><strong>Refuses an arbitrary gradient longer than one axis’s waveform memory, <code class="docutils literal notranslate"><span class="pre">ir_wave_max_samples</span></code> at <code class="docutils literal notranslate"><span class="pre">ir_wave_raster_us</span></code>.</strong></p>
-<p>Code: <code class="docutils literal notranslate"><span class="pre">CheckLimits(wave_memory=...)</span></code>. Test: <em>an arbitrary gradient longer than the waveform memory is refused</em> (<code class="docutils literal notranslate"><span class="pre">test_ir_checks.py</span></code>).</p>
-</li>
-<li><p><strong>Checks PNS under the scanner’s nerve model (chronaxie or SAFE), its response summed over the axes, up to a fraction of its threshold.</strong></p>
-<p>Code: <code class="docutils literal notranslate"><span class="pre">CheckLimits(pns=...,</span> <span class="pre">pns_limit=...)</span></code>, <code class="docutils literal notranslate"><span class="pre">pypulseqpp.safety.check_pns</span></code>. Test: <em>PNS is refused from the fraction of threshold the limits allow</em> (<code class="docutils literal notranslate"><span class="pre">test_ir_checks.py</span></code>).</p>
-</li>
-<li><p><strong>Refuses gradient trains in the forbidden bands of mechanical resonance, on the physical axis they play on, read over a 20 ms window: a train shorter than that drives a band less.</strong> A band whose table states no amplitude is held to 8 mT/m. A stated amplitude is read as an echo-spacing lockout reads it: the band is refused when it holds a line above 6 mT/m while the axis’s gradient exceeds the amplitude. A window that exceeds a band is read again over 80 ms; a steady line that then lies outside the band, at 80 % of its amplitude or more, is leakage through the 20 ms window and is not refused.</p>
-<p>Code: <code class="docutils literal notranslate"><span class="pre">CheckLimits(bands=...)</span></code>, <code class="docutils literal notranslate"><span class="pre">RESONANCE_WINDOW</span></code>, <code class="docutils literal notranslate"><span class="pre">RESONANCE_FLOOR</span></code>, <code class="docutils literal notranslate"><span class="pre">pypulseqpp.safety.check_mech_resonance</span></code>. Tests: <em>a gradient train in a forbidden band is refused on the axis it plays</em> (<code class="docutils literal notranslate"><span class="pre">test_ir_checks.py</span></code>); <em>a train drives a band over the 20 ms memory of the resonance</em> (<code class="docutils literal notranslate"><span class="pre">test_ir_checks.py</span></code>); <em>a band stating no amplitude is held to 8 mT/m</em> (<code class="docutils literal notranslate"><span class="pre">test_ir_checks.py</span></code>); <em>a stated amplitude limits the gradient while the band holds a line</em> (<code class="docutils literal notranslate"><span class="pre">test_ir_checks.py</span></code>); <em>the prescription moves a train into the forbidden band of another axis</em> (<code class="docutils literal notranslate"><span class="pre">test_ir_checks.py</span></code>).</p>
-</li>
-<li><p><strong>Holds the loudest repetition to 140 dB peak and 99 dB(A) average (IEC 60601-2-33), and writes both levels into the cache.</strong></p>
-<p>Code: <code class="docutils literal notranslate"><span class="pre">CheckLimits(acoustic=...)</span></code>, <a class="reference internal" href="../generated/pulserver.ir.spl_levels.html#pulserver.ir.spl_levels" title="pulserver.ir.spl_levels"><code class="xref py py-func docutils literal notranslate"><span class="pre">spl_levels()</span></code></a>, <a class="reference internal" href="../generated/pulserver.ir.SplLevels.html#pulserver.ir.SplLevels" title="pulserver.ir.SplLevels"><code class="xref py py-class docutils literal notranslate"><span class="pre">SplLevels</span></code></a>. Tests: <em>a repetition too loud on the physical axis it plays on is refused</em> (<code class="docutils literal notranslate"><span class="pre">test_ir_checks.py</span></code>); <em>the levels the cache carries are those the check holds to its limits</em> (<code class="docutils literal notranslate"><span class="pre">test_ir_checks.py</span></code>).</p>
-</li>
-<li><p><strong>For pTx, computes SAR ratios from the VOPs and writes them into the cache for the vendor’s SAR routine.</strong></p>
-<p>Code: <a class="reference internal" href="../generated/pulserver.ir.sar_ratios.html#pulserver.ir.sar_ratios" title="pulserver.ir.sar_ratios"><code class="xref py py-func docutils literal notranslate"><span class="pre">sar_ratios()</span></code></a>, <a class="reference internal" href="../generated/pulserver.ir.SarRatio.html#pulserver.ir.SarRatio" title="pulserver.ir.SarRatio"><code class="xref py py-class docutils literal notranslate"><span class="pre">SarRatio</span></code></a>. Tests: <em>a repetition’s SAR is measured against the same repetition of reference pulses</em> (<code class="docutils literal notranslate"><span class="pre">test_ir_checks.py</span></code>); <em>the checks apply no SAR limit</em>; <em>the reference pulse is played in the default shim</em>; <em>the file’s safety factor raises the local ratio and not the global</em> (<code class="docutils literal notranslate"><span class="pre">test_ir_checks.py</span></code>).</p>
-</li>
-<li><p><strong>Refuses a VOP file made for a transmit configuration other than the one the scanner reports.</strong></p>
-<p>Code: <code class="docutils literal notranslate"><span class="pre">CheckLimits(vop_coil=...)</span></code>. Tests: <em>the VOP file must name the transmit configuration the scanner reports</em> (<code class="docutils literal notranslate"><span class="pre">test_ir_checks.py</span></code>); <em>a design is made under the VOPs of the exam’s transmit coil</em> (<code class="docutils literal notranslate"><span class="pre">test_console.py</span></code>).</p>
-</li>
-<li><p><strong>Writes the sequence’s request for SAR burst limits into the cache, where the scanner reads it.</strong></p>
-<p>Code: <code class="docutils literal notranslate"><span class="pre">EnableSarBurstMode</span></code> definition. Test: <em>a scan asking for SAR burst limits says so in its cache</em> (<code class="docutils literal notranslate"><span class="pre">test_ir_repetition.py</span></code>).</p>
-</li>
-<li><p><strong>Makes the limits and the VOP file part of the design’s identity.</strong></p>
-<p>Code: <a class="reference internal" href="../generated/pulserver.host.design_identity.html#pulserver.host.design_identity" title="pulserver.host.design_identity"><code class="xref py py-func docutils literal notranslate"><span class="pre">design_identity()</span></code></a>. Test: <em>a design is one of the VOP file contents its SAR ratios came from</em> (<code class="docutils literal notranslate"><span class="pre">test_design_service.py</span></code>).</p>
-</li>
-</ul>
-</div>
+<p>A Pulseq sequence must satisfy the constraints of the scanner on which it is to be executed. These include hardware limits, physiological constraints, mechanical resonance and acoustic noise. In addition to the constraints imposed during sequence design, Pulserver applies checks to the generated or imported sequence chain, accounting for the scanner limits and spatial prescription.</p>
+<section id="logical-and-physical-gradient-axes">
+<h2>Logical and physical gradient axes<a class="headerlink" href="#logical-and-physical-gradient-axes" title="Link to this heading">#</a></h2>
+<p>A sequence function designs gradient waveforms along the logical readout, phase-encoding and slice axes. The spatial prescription specifies their orientation relative to the physical gradient coil axes. In an oblique prescription, simultaneous logical gradients can contribute to the amplitude and slew rate on the same physical axis.</p>
+<p>The physical gradient vector is</p>
+<div class="math notranslate nohighlight">
+\[\mathbf{g}_{\mathrm{phys}}(t) = R\,\mathbf{g}(t),\]</div>
+<p>where <span class="math notranslate nohighlight">\(\mathbf{g}(t)\)</span> is the gradient vector in the logical coordinate system in mT/m, <span class="math notranslate nohighlight">\(R\)</span> is the orthonormal prescription rotation matrix, and <span class="math notranslate nohighlight">\(\mathbf{g}_{\mathrm{phys}}(t)\)</span> is the gradient vector along the physical scanner axes in mT/m. Each block’s own rotation, where present, is applied before the prescription rotation. Blocks labelled <code class="docutils literal notranslate"><span class="pre">NOROT</span></code> are exempt from the prescription rotation.</p>
+<p>For example, consider simultaneous readout and phase-encoding gradients each at 80% of an identical physical-axis amplitude limit. With a 45° rotation about the slice axis, the magnitude of their combined contribution on one physical axis is <span class="math notranslate nohighlight">\(0.8\sqrt{2}\approx 1.13\)</span> times that limit.</p>
+<p>The sequence is designed using the logical gradient amplitude and slew-rate limits provided by the interpreter, accounting for the prescribed orientation. During verification, the gradient waveforms are rotated into the physical coordinate system and their peak amplitudes and slew rates on each axis are compared with the corresponding scanner limits.</p>
+<p>When prospective motion correction is enabled, the sequence is instead designed using limits that account for arbitrary orientations. Verification additionally considers the maximum gradient amplitude and slew rate that could occur on any physical axis under an arbitrary rotation.</p>
 </section>
-<section id="division-of-responsibility">
-<h2>Division of responsibility<a class="headerlink" href="#division-of-responsibility" title="Link to this heading">#</a></h2>
+<section id="peripheral-nerve-stimulation">
+<h2>Peripheral nerve stimulation<a class="headerlink" href="#peripheral-nerve-stimulation" title="Link to this heading">#</a></h2>
+<p>Time-varying magnetic field gradients induce electric fields in tissue, which can stimulate peripheral nerves. The peripheral nerve stimulation (PNS) check estimates the response to the gradient waveforms using a nerve model supplied by the scanner.</p>
+<p>For an isolated constant-slew ramp starting from rest, the chronaxie model gives the response magnitude at the end of the ramp as</p>
+<div class="math notranslate nohighlight">
+\[r_i = \frac{\alpha_i \lvert S_i\rvert\tau}{b_i(c+\tau)},\]</div>
+<p>where <span class="math notranslate nohighlight">\(S_i\)</span> is the slew rate on physical axis <span class="math notranslate nohighlight">\(i\)</span> in T/(m·s), <span class="math notranslate nohighlight">\(\tau\)</span> is the ramp duration in s, <span class="math notranslate nohighlight">\(b_i\)</span> is the rheobase in T/(m·s), <span class="math notranslate nohighlight">\(c\)</span> is the chronaxie in s, and <span class="math notranslate nohighlight">\(\alpha_i\)</span> is the dimensionless response scale. The full model evaluates the temporal response to the slew-rate waveform on each axis. The axis responses are combined as a root sum of squares; the peak combined response is expressed as a fraction of the nerve model’s threshold. The check supports both the chronaxie model and the SAFE model (Schulte and Noeske, 2015).</p>
+<p>When a generated sequence exceeds the specified PNS limit, the design service can reduce the slew-rate limit and redesign the sequence. For a sequence plugin configured with strict limits, a design exceeding the limit is rejected instead of being redesigned. An evaluation that supplies a representative sequence can also support this adjustment during protocol prescription.</p>
+</section>
+<section id="pre-conversion-checks">
+<h2>Pre-conversion checks<a class="headerlink" href="#pre-conversion-checks" title="Link to this heading">#</a></h2>
+<p>The host checks each subsequence of the chain, including prescans, against the applicable limits:</p>
 <ul class="simple">
-<li><p><strong>The design limits</strong>, by the interpreter, from the scanner’s gradient
-specification and the prescription’s rotation.</p></li>
-<li><p><strong>The waveforms played</strong>, those of the file. A slew rate is lowered by
-designing again, so the file is what plays and states the slew rate in its
-<code class="docutils literal notranslate"><span class="pre">DesignMaxSlew</span></code> definition; an interpreter refuses what it cannot play and
-changes no waveform.</p></li>
-<li><p><strong>SAR, RF coil heating and gradient heating</strong>, in the vendor’s routines,
-from the RF pulses and gradients the interpreter passes on, as for a product
-sequence.</p></li>
-<li><p><strong>Resampling onto the scanner’s rasters</strong>, by decimation or
-piecewise-constant hold, in the vendor’s instruction generation.</p></li>
+<li><p><strong>Event timing:</strong> gradient continuity, RF and ADC dead times, RF ringdown time and compatibility with the scanner timing rasters. RF and ADC events cannot occur in the same block.</p></li>
+<li><p><strong>Waveform limits:</strong> gradient amplitude and slew rate in the physical coordinate system, and RF peak amplitude against the maximum B1. Additional hardware constraints include the minimum interval between ADC windows and the maximum duration of an arbitrary gradient supported by the waveform memory.</p></li>
+<li><p><strong>PNS:</strong> peak response against the threshold fraction specified by the scanner.</p></li>
+<li><p><strong>Mechanical resonance:</strong> gradient spectra are evaluated over sliding time windows on the physical axes and checked against the frequency bands and amplitude limits specified for the gradient coil.</p></li>
+<li><p><strong>Sound pressure:</strong> the scanner’s acoustic transfer function is used to estimate peak and A-weighted average sound pressure levels of the loudest repetition, modelled as a continuous periodic waveform. The default limits implemented by Pulserver are 140 dB peak (re 20 µPa) and 99 dB(A) average.</p></li>
 </ul>
-</section>
-<section id="method">
-<h2>Method<a class="headerlink" href="#method" title="Link to this heading">#</a></h2>
+<p>Checks that require a model or limit are omitted when that model or limit is not supplied. In scanner operation, the applicable checks are mandatory except for the sound pressure check when an acoustic transfer function is unavailable. A generated or imported design that fails a required check is not retained in the design store. The host also converts the sequence into the <a class="reference internal" href="scanner-representation.html"><span class="doc">scanner representation</span></a>; the design is stored only if the checks and conversion succeed.</p>
 <figure class="only-light align-default" id="id1">
 <img alt="../_images/safety.svg" src="../_images/safety.svg" />
 <figcaption>
-<p><span class="caption-text">Rotated to the prescription, checked on the physical axes, then refused or
-converted into the IR cache with its sound pressure levels and SAR ratios.</span><a class="headerlink" href="#id1" title="Link to this image">#</a></p>
+<p><span class="caption-text">Gradient waveform checks in the physical coordinate system and conversion to the IR cache.</span><a class="headerlink" href="#id1" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
 <figure class="only-dark align-default" id="id2">
 <img alt="../_images/safety-dark.svg" src="../_images/safety-dark.svg" />
 <figcaption>
-<p><span class="caption-text">Rotated to the prescription, checked on the physical axes, then refused or
-converted into the IR cache with its sound pressure levels and SAR ratios.</span><a class="headerlink" href="#id2" title="Link to this image">#</a></p>
+<p><span class="caption-text">Gradient waveform checks in the physical coordinate system and conversion to the IR cache.</span><a class="headerlink" href="#id2" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
-<section id="physical-frame">
-<h3>Physical frame<a class="headerlink" href="#physical-frame" title="Link to this heading">#</a></h3>
-<p>Two logical axes at 0.8 of the amplitude limit put <span class="math notranslate nohighlight">\(0.8\sqrt{2}\)</span> of it on one
-physical axis at 45°. So the sequence is designed under <code class="docutils literal notranslate"><span class="pre">design_max_grad</span></code> and
-<code class="docutils literal notranslate"><span class="pre">design_max_slew</span></code>, the share of each coil’s limits the prescription’s rotation
-leaves a logical axis with all three active, less the design margin of
-<code class="docutils literal notranslate"><span class="pre">pypulseqpp.apply_system_derates</span></code>. Every scan is then checked as it plays:
-rotated, on each physical axis, against <code class="docutils literal notranslate"><span class="pre">max_grad</span></code> and <code class="docutils literal notranslate"><span class="pre">max_slew</span></code>, the coil’s
-own per-axis limits. Each physical gradient has its own amplifier, so these
-are the limits of the scan’s own rotation; the gradient summed over the axes is
-not limited by them. The rotation arrives in the protocol’s <code class="docutils literal notranslate"><span class="pre">fov_rotation_ij</span></code>
-entries; your sequence function never sees it.</p>
-<p>A scan that follows motion-correction poses is turned again during the scan,
-by rotations no check sees: where the site follows poses (<code class="docutils literal notranslate"><span class="pre">pmc_enable</span></code>) and
-the sequence sets <code class="docutils literal notranslate"><span class="pre">EnablePmc</span></code>, it is designed under the <code class="docutils literal notranslate"><span class="pre">_any_rotation</span></code>
-limits, and its gradient amplitude and slew rate summed over the three axes, a
-root sum of squares, are held to the per-axis limits, the most any rotation
-can put on one axis.</p>
 </section>
-<section id="slew-rate-and-nerve-stimulation">
-<h3>Slew rate and nerve stimulation<a class="headerlink" href="#slew-rate-and-nerve-stimulation" title="Link to this heading">#</a></h3>
-<p>A gradient ramp stimulates peripheral nerves by its field’s rate of change,
-which sums over the axes. The nerve model responds to a ramp of amplitude step
-<span class="math notranslate nohighlight">\(\Delta G\)</span> at slew rate <span class="math notranslate nohighlight">\(S\)</span> with <span class="math notranslate nohighlight">\(\Delta G / (b\,(c + \Delta G/S))\)</span>, for
-rheobase <span class="math notranslate nohighlight">\(b\)</span> and chronaxie <span class="math notranslate nohighlight">\(c\)</span>: a short ramp at a high slew rate stimulates
-less than its slew rate alone suggests, so the slew rate a scan may play
-depends on the amplitudes it ramps. The design limits are the coil’s; a design
-whose response then exceeds <code class="docutils literal notranslate"><span class="pre">pns_limit</span></code> is designed again at a lower slew
-rate, chosen from the response it measured, as a vendor sequence lowers its
-ramps for its own waveforms. The response follows <span class="math notranslate nohighlight">\(A\,S/(S+x)\)</span>, with
-<span class="math notranslate nohighlight">\(x = \Delta G/c\)</span> and <span class="math notranslate nohighlight">\(A = x/b\)</span> for one ramp, so one reading fixes it under
-the nerve model, and two readings fix it for any waveform whose response follows that law. The console’s protocol
-is evaluated the same way, on the plugin’s representative sequence, which
-plays the largest phase encodes of the scan, and the design starts at the
-slew rate that evaluation ended at. A plugin that wants a design
-refused rather than adjusted is strict, and says so in its files with the
-<code class="docutils literal notranslate"><span class="pre">StrictLimits</span></code> definition (<a class="reference internal" href="../developer-guide/internals/sequence-definitions.html"><span class="doc">Sequence definitions</span></a>).</p>
+<section id="sar-and-hardware-heating">
+<h2>SAR and hardware heating<a class="headerlink" href="#sar-and-hardware-heating" title="Link to this heading">#</a></h2>
+<p>The scanner computes specific absorption rate (SAR), RF coil heating and gradient coil heating using its own routines. The optional RF and gradient layouts provided during protocol evaluation support preliminary estimates (<a class="reference internal" href="protocol.html"><span class="doc">Protocol resolution</span></a>).</p>
+<p>For parallel transmit (pTx), Pulserver also calculates relative RF energy deposition using the virtual observation points (VOPs; Eichfelder and Gebhardt, 2011) and head SAR matrices supplied for the transmit configuration. The reference is a 1 ms, 180° hard pulse in the default shim. For each subsequence, the ratios describe the maximum over its repetitions of the energy per RF pulse relative to the reference pulse. The local SAR ratio includes the ratio of the scanner’s head and local SAR limits. A supplied VOP file must correspond to the transmit configuration reported by the scanner.</p>
+<p>These ratios are stored in the IR cache and provide inputs to the scanner’s SAR routines; Pulserver does not use a threshold on the computed ratios as a substitute for the scanner’s SAR checks. The calculation is described in <a class="reference internal" href="../technical-reference/sar-ratios.html"><span class="doc">SAR ratios against a reference pulse</span></a>.</p>
+<p>The scanner may require lower gradient amplitude or peak B1 limits for sequence design, or an increase in the minimum repetition period when timing permits. The scanner can reject a design after it is stored. The scanner limits and the contents of the VOP, vendor and acoustic files are incorporated into the design identity.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Although Pulserver runs these checks automatically during scan preparation,
+sequence developers can also invoke <a class="reference internal" href="../generated/pulserver.ir.check_limits.html#pulserver.ir.check_limits" title="pulserver.ir.check_limits"><code class="xref py py-func docutils literal notranslate"><span class="pre">check_limits()</span></code></a> offline
+to identify problems before moving to the scanner. The scanner limits and the
+models supplied through <a class="reference internal" href="../generated/pulserver.ir.CheckLimits.html#pulserver.ir.CheckLimits" title="pulserver.ir.CheckLimits"><code class="xref py py-class docutils literal notranslate"><span class="pre">CheckLimits</span></code></a> define the constraints
+for this evaluation. See <a class="reference internal" href="../api/ir.html"><span class="doc">IR conversion</span></a> for the checking and conversion
+interfaces and <a class="reference internal" href="../user-guide/scanner-limits.html"><span class="doc">scanner limits</span></a> for the
+corresponding configuration parameters.</p>
+</div>
+<div class="admonition tip">
+<p class="admonition-title">Tip</p>
+<p>The course lesson on <a class="reference internal" href="../generated/gallery/01-course/04_scanner_representation.html"><span class="doc">the scanner representation</span></a> demonstrates rejection on the basis of PNS and redesign at a lower slew rate.</p>
+</div>
 </section>
-<section id="limit-sources">
-<h3>Limit sources<a class="headerlink" href="#limit-sources" title="Link to this heading">#</a></h3>
-<p>The interpreter sends a <code class="docutils literal notranslate"><span class="pre">[Limits]</span></code> block with every call
-(<a class="reference internal" href="../user-guide/running.html"><span class="doc">Services</span></a>): gradient limits and dead times, the nerve
-model, the forbidden bands, the VOPs for pTx, and the acoustic transfer
-function where the scanner has one. Called directly, as in the Course,
-<a class="reference internal" href="../generated/pulserver.ir.check.html#pulserver.ir.check" title="pulserver.ir.check"><code class="xref py py-func docutils literal notranslate"><span class="pre">check()</span></code></a> leaves out a check whose model it is not given.</p>
-</section>
-<section id="sound-pressure-and-sar">
-<h3>Sound pressure and SAR<a class="headerlink" href="#sound-pressure-and-sar" title="Link to this heading">#</a></h3>
-<p>Sound pressure is that of the repetition with the most gradient energy,
-filtered through the coil’s acoustic transfer function and played back to
-back. SAR ratios relate each subsequence’s pulses to a 1 ms, 180° hard pulse
-in the coil’s default channel weights, the pulse the vendor’s SAR routine is
-calibrated for; <a class="reference internal" href="../developer-guide/internals/sar-ratios.html"><span class="doc">SAR ratios against a reference pulse</span></a> derives them.</p>
-</section>
-</section>
-<section id="examples">
-<h2>Examples<a class="headerlink" href="#examples" title="Link to this heading">#</a></h2>
-<ul class="simple">
-<li><p><a class="reference internal" href="../generated/gallery/01-course/03_scanner_representation.html"><span class="doc">3. What the scanner plays</span></a>: a design
-refused on PNS, and the same design accepted when made at a lower slew rate.</p></li>
-<li><p><a class="reference internal" href="../user-guide/running.html"><span class="doc">Services</span></a>: the <code class="docutils literal notranslate"><span class="pre">[Limits]</span></code> keys an interpreter sends.</p></li>
-<li><p><a class="reference internal" href="architecture.html"><span class="doc">Architecture</span></a>: what is stored once a design passes.</p></li>
-<li><p><a class="reference internal" href="../api/ir.html"><span class="doc">IR conversion</span></a>: <a class="reference internal" href="../generated/pulserver.ir.check.html#pulserver.ir.check" title="pulserver.ir.check"><code class="xref py py-func docutils literal notranslate"><span class="pre">check()</span></code></a>, <a class="reference internal" href="../generated/pulserver.ir.CheckLimits.html#pulserver.ir.CheckLimits" title="pulserver.ir.CheckLimits"><code class="xref py py-class docutils literal notranslate"><span class="pre">CheckLimits</span></code></a>
-and <a class="reference internal" href="../generated/pulserver.ir.sar_ratios.html#pulserver.ir.sar_ratios" title="pulserver.ir.sar_ratios"><code class="xref py py-func docutils literal notranslate"><span class="pre">sar_ratios()</span></code></a>.</p></li>
-<li><p><a class="reference internal" href="../developer-guide/internals/sequence-definitions.html"><span class="doc">Sequence definitions</span></a>: the definitions a
-design writes and the checks read.</p></li>
-</ul>
+<section id="references">
+<h2>References<a class="headerlink" href="#references" title="Link to this heading">#</a></h2>
+<p>Schulte RF and Noeske R (2015). Peripheral nerve stimulation-optimal gradient waveform design. <em>Magn Reson Med</em>, 74:518–522. <a class="reference external" href="https://doi.org/10.1002/mrm.25440">doi:10.1002/mrm.25440</a>.</p>
+<p>Eichfelder G and Gebhardt M (2011). Local specific absorption rate control for parallel transmission by virtual observation points. <em>Magn Reson Med</em>, 66:1468–1476. <a class="reference external" href="https://doi.org/10.1002/mrm.22927">doi:10.1002/mrm.22927</a>.</p>
 </section>
 </section>
 
@@ -737,16 +651,11 @@ design writes and the checks read.</p></li>
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#capabilities">Capabilities</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#division-of-responsibility">Division of responsibility</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#method">Method</a><ul class="nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#physical-frame">Physical frame</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#slew-rate-and-nerve-stimulation">Slew rate and nerve stimulation</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#limit-sources">Limit sources</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#sound-pressure-and-sar">Sound pressure and SAR</a></li>
-</ul>
-</li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#examples">Examples</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#logical-and-physical-gradient-axes">Logical and physical gradient axes</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#peripheral-nerve-stimulation">Peripheral nerve stimulation</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pre-conversion-checks">Pre-conversion checks</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#sar-and-hardware-heating">SAR and hardware heating</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
 </ul>
   </nav></div>
 

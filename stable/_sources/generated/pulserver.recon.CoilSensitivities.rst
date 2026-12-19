@@ -7,6 +7,15 @@
    :show-inheritance:
 
 
+.. minigallery:: pulserver.recon.CoilSensitivities
+   :add-heading: Gallery examples using ``CoilSensitivities``
+   :heading-level: ^
+
+
+
+
+
+
 
 .. rubric:: Methods
 
@@ -18,16 +27,5 @@
 
 
 
-.. rubric:: Attributes
 
-.. autosummary::
-   :toctree:
-   :nosignatures:
 
-   ~CoilSensitivities.maps
-   ~CoilSensitivities.coils
-   ~CoilSensitivities.noise
-   ~CoilSensitivities.basis
-   ~CoilSensitivities.geometry
-   ~CoilSensitivities.method
-   ~CoilSensitivities.source

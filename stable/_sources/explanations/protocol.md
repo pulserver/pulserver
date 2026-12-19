@@ -3,97 +3,136 @@
 ```{admonition} TL;DR
 :class: tldr
 
-- Every edit is answered by your plugin's `evaluate`; the scanner shows the value the design achieves.
-- The shipped plugins design a few repetitions and extrapolate the scan time, so a reply takes tens of milliseconds.
-- A resolved protocol sent back resolves to itself, and so to the same design.
+- The protocol defines the correspondence between scanner console parameters and
+  sequence function arguments.
+- Protocol evaluation determines the achievable acquisition parameters and estimates the
+  scan duration without generating the entire sequence.
+- Optional RF and gradient layouts support preliminary estimates of SAR and hardware
+  heating by the scanner.
 ```
 
-A requested value is not always achievable: an echo time may be shorter than
-the readout permits, a bandwidth is realized on the ADC raster, and *Minimum*
-has no number until the sequence is designed. So every edit in the scanner UI
-is answered by your plugin. Lesson 2 of the {doc}`Course <../examples/course>`
-writes such a plugin.
+In clinical MRI, the acquisition parameters prescribed at the scanner console are
+subject to constraints imposed by the pulse sequence design and the scanner hardware.
+For example, the minimum echo time depends on the duration and temporal arrangement of
+the RF pulses, gradient waveforms and readout events.
 
-## Capabilities
+Pulserver distinguishes the **requested protocol**, which contains the prescribed
+parameters, from the **resolved protocol**, which contains the parameters obtained from
+sequence design. This distinction enables interactive protocol modification at the
+scanner console.
 
-:::{container} capabilities
+## Protocol parameterization
 
-- **Lists the protocol a plugin declares, times in integer microseconds and presets as negative codes.**
+A {class}`~pulserver.design.SequencePlugin` associates scanner console parameters with
+the arguments of a sequence function. Each configurable entry defines its default value
+and, depending on its type, admissible range, units and a set of discrete choices or
+presets.
 
-  Code: `pulserver design list`, {mod}`pulserver.protocol`. Tests: *every listed line matches the interpreter grammar* (`test_wire.py`); *a time is listed in integer microseconds* (`test_resolution.py`).
-- **Completes a request with the initial values of the entries it omits.**
+The {class}`~pulserver.design.Protocol` object provides the corresponding values in the
+units expected by the sequence function. This separates sequence design from the
+conventions adopted by the scanner user interface and communication protocol. The
+following table illustrates the conversion for two typical protocol parameters.
 
-  Code: {meth}`~pulserver.design.SequencePlugin.validate`. Test: *an entry's default is the protocol's initial value in place of the app's* (`test_resolution.py`).
-- **Resolves a request through your `evaluate` and replies with the values the design achieves.**
+| Parameter | Console | Communication protocol | Sequence function |
+| --- | ---: | ---: | ---: |
+| Echo time | 3.2 ms | 3200 µs | 0.0032 s |
+| Field of view | 240 mm | 240 mm | 0.24 m |
 
-  Code: {meth}`~pulserver.design.SequencePlugin.evaluate`, {class}`~pulserver.design.Evaluation`. Tests: *a minimum request resolves to the designed value* (`test_resolution.py`); *a valid reply carries the protocol duration and note of the evaluation* (`test_sequence_plugin.py`).
-- **Refuses an infeasible request with your sequence's error message, and an undeclared entry by name.**
+Spatial prescription parameters, including the field-of-view offset and orientation, are
+retained separately from the sequence function arguments. The offset is expressed in mm
+along the logical readout, phase and slice axes, and the orientation is represented by a
+rotation matrix from logical to physical coordinates. Both are retained during protocol
+resolution and applied during the conversion to the scanner representation.
 
-  Code: {meth}`~pulserver.design.SequencePlugin.validate`. Tests: *an infeasible protocol is invalid with the design error as info*; *a request for an undeclared entry is invalid and names it* (`test_resolution.py`); *a pypulseq feasibility assertion is an expected rejection* (`test_sequence_plugin.py`).
-- **Resolves a resolved protocol to itself.**
+## Protocol evaluation
 
-  Code: {class}`~pulserver.design.Protocol`. Tests: *resolving a resolved protocol changes nothing*; *a resolved protocol survives cv storage* (`test_resolution.py`); *a float is carried to six significant digits and a time to a microsecond* (`test_protocol.py`).
-- **Converts between wire units and the sequence function's SI arguments in one place.**
+A sequence plugin implements two complementary operations:
+{meth}`~pulserver.design.SequencePlugin.evaluate`, which determines the resolved
+protocol, and {meth}`~pulserver.design.SequencePlugin.generate`, which produces the
+complete sequence or sequence chain for acquisition, with any prescans preceding the
+main sequence.
 
-  Code: {meth}`~pulserver.design.Protocol.from_wire`, {meth}`~pulserver.design.Protocol.to_wire`. Tests: *a protocol holds the values in the units of the application arguments*; *a protocol converts back to the wire values it was made from* (`test_protocol.py`).
-- **Carries the prescription (offset and rotation) through unchanged and binds it to no argument.**
+During protocol evaluation, omitted parameters are initialized to their default values
+and the requested protocol is converted to the sequence function's parameterization. The
+`evaluate()` method returns an {class}`~pulserver.design.Evaluation` containing the
+resolved protocol, an optional estimate of the scan duration and additional information
+for the scanner console. Its default implementation accepts the requested protocol
+unchanged and does not provide estimates. An infeasible prescription can be rejected by
+raising a `ValueError` or `AssertionError`; the corresponding diagnostic is returned to
+the console. Other exceptions also result in an invalid reply, with the exception type
+and plugin name reported and the traceback logged.
 
-  Code: {mod}`pulserver.protocol`. Tests: *the prescription travels through resolution unchanged*; *a sequence plugin may not bind a prescription entry*; *a request whose rotation is not orthonormal is invalid* (`test_resolution.py`).
-- **Adds averages to every plugin, repeating the main sequence but not its prescans.**
+Since an evaluation may be requested after every parameter modification, its
+computational cost should remain largely independent of the total scan duration. The
+shipped sequence plugins achieve this by designing a limited number of representative
+repetitions (such as phase-encoding lines, radial spokes, echo trains or inversion
+shots), or constructing only the relevant sequence modules, and determining the scan
+duration from the acquisition parameters.
 
-  Code: {class}`~pulserver.design.SequencePlugin`. Tests: *every plugin offers its averages unless it declares them*; *the averages repeat the main sequence and not its prescans*; *the scan time counts every average* (`test_sequence_plugin.py`).
-- **Replies, when asked, with the RF layout of one TR.**
+For a simple acquisition consisting of $N_{\mathrm{rep}}$ repetitions of duration $T_R$,
+the scan duration is
 
-  Code: {class}`~pulserver.design.RfLayout`. Tests: *a gre layout is one excitation and lists one definition whatever the matrix*; *a validated amplitude times the listed peak is the peak the instance plays*; *the rf layout is sent only when asked* (`test_rf_layout.py`); *an epi layout plays the rf power of its calibration*; *the 2d epi states its excitation by the number the listing gives it* (`test_zoo_evaluation.py`).
-- **Ships evaluations that design a few TRs, however large the prescription.**
+$$
+T_{\mathrm{scan}}=N_{\mathrm{rep}}T_R,
+$$
 
-  Code: the shipped plugins, `src/pulserver/_zoo/sequences/`. Tests: *a zoo evaluation designs a few trs however large the prescription*; *an evaluation states the values and the scan time of the design* (`test_zoo_evaluation.py`).
+where $N_{\mathrm{rep}}$ is the number of repetitions and $T_R$ is the repetition time
+in s. More complex acquisitions may require additional contributions associated with
+preparatory modules, prescans, dummy excitations and physiological triggering.
 
-:::
+## Timing presets and numerical precision
 
-## Division of responsibility
+Timing presets allow acquisition parameters to be specified in terms of design
+constraints rather than numerical values. For example, the *Minimum* echo time preset
+requests the shortest achievable echo time for the prescribed acquisition and scanner
+limits.
 
-- **Your plugin decides what `evaluate` reports**: one designed TR, times from block durations, or the request accepted as it is. The default accepts the protocol and builds nothing.
-- **The interpreter draws the UI**, converts microseconds to the milliseconds the operator types, and fills the prescription entries.
+Presets are represented by negative integer codes in the communication protocol. The
+sequence plugin translates these codes into the corresponding sequence design arguments,
+such as `None` for automatic determination of the minimum echo time, a fixed time in
+seconds, or a time computed from the scanner limits. During resolution, numerical values
+obtained from the sequence design can replace the corresponding presets.
 
-## Method
+Numerical timing parameters are exchanged as integer microseconds, whereas other
+floating-point protocol parameters are represented with six significant digits. Times
+are rounded to the nearest microsecond, with ties rounded to even. This conversion
+accounts for the numerical precision of parameters stored by the scanner.
 
-### Resolution
+Protocol resolution is designed to be idempotent: under unchanged evaluation conditions,
+submitting the resolved protocol as a new request should reproduce the same resolved
+parameter values. This property ensures consistency between the protocol displayed at
+the console and the subsequent sequence design. An informational message explaining a
+change in the original request need not be reproduced when the resolved protocol is
+submitted again.
 
-1. Every omitted entry takes its initial value, so a request is a complete prescription.
-2. The wire values become the sequence function's SI arguments, a {class}`~pulserver.design.Protocol`, which your plugin evaluates under the design limits ({doc}`../user-guide/running`). A sequence function that cannot realize the prescription raises.
-3. The reply carries the achieved protocol in wire values, the scan time, a note and, if asked, the RF layout. The shipped plugins read `TE`, `TR` and `SliceThickness` from the definitions of the sequence they built, and the bandwidth from its dwell time.
+## RF and gradient layouts
 
-A scan repeats one TR, so the shipped plugins design one line, partition,
-spoke, interleaf, echo train or inversion shot of one slice, and multiply its
-duration by the number of repetitions. The prescription entries
-(`fov_offset_*` in mm, `fov_rotation_ij`) are filled by the interpreter,
-returned unchanged, and applied by the host when it builds the IR.
+Protocol evaluation can also provide the scanner with representative descriptions of the
+RF and gradient waveforms before the complete sequence is generated.
 
-### RF layout
+The {class}`~pulserver.design.RfLayout` describes the RF pulse definitions and their
+instances within a repetition, including their amplitudes and the repetition period. The
+{class}`~pulserver.design.GradLayout` describes the repetition with the greatest
+gradient energy for each included subsequence, together with the number of repetitions
+per period and the period duration.
 
-An evaluation may also state the RF instances of one TR, each with the
-protocol entry its amplitude follows, so that the scanner estimates the RF of
-another prescription without a design call. Its size does not depend on the
-matrix; {ref}`rf-layout` states its rules.
+These representations enable the scanner's own routines to estimate SAR, RF coil heating
+and gradient coil heating during protocol prescription. Where permitted by the sequence
+design, the scanner may increase the repetition period to meet the corresponding
+constraints. The evaluation can identify acquisitions for which increasing the minimum
+$T_R$ only extends the closing delay, and can report independently adjustable periods
+for prescans.
 
-### Presets and precision
+Acceptance of a protocol during evaluation does not establish the safety of the complete
+acquisition. The generated sequence remains subject to the applicable pre-playout checks
+and scanner supervision ({doc}`safety-checks`).
 
-A preset is a negative time shown as a word, such as *Minimum*
-({class}`~pulserver.protocol.TEPreset`, {class}`~pulserver.protocol.TRPreset`).
-Your plugin maps it to `None` (shortest achievable), a time, or a function of
-the limits, and the reply carries the time the design achieved.
+```{note}
+The API reference on {doc}`sequence plugins <../api/design>` describes the plugin hooks,
+`Protocol`, `Evaluation` and the RF and gradient layouts. The {doc}`protocol reference <../api/protocol>` lists the supported protocol parameters and presets.
+```
 
-Times travel as integer microseconds and other floats at the six significant
-digits a float32 parameter keeps, each with the scale between its UI unit and
-the SI argument (`1e-3` for a field of view in mm). Because replies carry
-exactly what the scanner stores, sending a resolved protocol back gives the
-same protocol, and the same design ({doc}`architecture`).
-
-## Examples
-
-* {doc}`../generated/gallery/01-course/02_sequence_plugin` — a plugin written one entry at a time, and its `evaluate`.
-* {doc}`../user-guide/scanner-sequences` — writing a scanner sequence.
-* {doc}`../api/design` — the scanner-sequence interface and its UI entries.
-* {doc}`../api/protocol` — protocol entries and wire blocks.
-* {doc}`/generated/gallery/02-tours/01_protocol_resolution` — bandwidth quantization and minimum echo time, executed.
+```{tip}
+The Course lessons on {doc}`sequence plugin hooks <../generated/gallery/01-course/02_three_hooks>` and {doc}`efficient protocol evaluation <../generated/gallery/01-course/03_evaluate>` demonstrate the declaration and evaluation
+of a protocol.
+```

@@ -7,15 +7,17 @@
    :show-inheritance:
 
 
+.. minigallery:: pulserver.protocol.Display
+   :add-heading: Gallery examples using ``Display``
+   :heading-level: ^
 
 
 
-.. rubric:: Attributes
 
-.. autosummary::
-   :toctree:
-   :nosignatures:
 
-   ~Display.echo_spacing
-   ~Display.frame_time
-   ~Display.pixel_bandwidth
+
+
+
+
+
+

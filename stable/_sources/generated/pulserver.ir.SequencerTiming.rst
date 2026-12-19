@@ -7,6 +7,15 @@
    :show-inheritance:
 
 
+.. minigallery:: pulserver.ir.SequencerTiming
+   :add-heading: Gallery examples using ``SequencerTiming``
+   :heading-level: ^
+
+
+
+
+
+
 
 .. rubric:: Methods
 
@@ -18,17 +27,15 @@
 
 
 
-.. rubric:: Attributes
+
+
+
+.. rubric:: Other attributes
 
 .. autosummary::
    :toctree:
    :nosignatures:
 
-   ~SequencerTiming.adc_tail_us
    ~SequencerTiming.ends_early
-   ~SequencerTiming.min_wait_us
-   ~SequencerTiming.quiet_margin_us
-   ~SequencerTiming.raster_us
-   ~SequencerTiming.rf_tail_us
-   ~SequencerTiming.tail_us
-   ~SequencerTiming.gap_us
+   ~SequencerTiming.quiet_tail_us
+   ~SequencerTiming.shortest_wait_segment_us

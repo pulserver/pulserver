@@ -7,6 +7,15 @@
    :show-inheritance:
 
 
+.. minigallery:: pulserver.mrd.EncodingSpace
+   :add-heading: Gallery examples using ``EncodingSpace``
+   :heading-level: ^
+
+
+
+
+
+
 
 .. rubric:: Methods
 
@@ -20,7 +29,10 @@
 
 
 
-.. rubric:: Attributes
+
+
+
+.. rubric:: Other attributes
 
 .. autosummary::
    :toctree:

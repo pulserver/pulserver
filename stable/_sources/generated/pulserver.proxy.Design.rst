@@ -7,16 +7,25 @@
    :show-inheritance:
 
 
+.. minigallery:: pulserver.proxy.Design
+   :add-heading: Gallery examples using ``Design``
+   :heading-level: ^
 
 
 
-.. rubric:: Attributes
+
+
+
+
+
+
+
+
+
+.. rubric:: Other attributes
 
 .. autosummary::
    :toctree:
    :nosignatures:
 
-   ~Design.description
-   ~Design.prospective_motion
-   ~Design.directory
-   ~Design.table
+   ~Design.sequence_waveforms

@@ -36,7 +36,7 @@
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../../../_static/pulserver.css?v=6854ff42" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/pulserver.css?v=5a57a824" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../../../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../../../_static/documentation_options.js?v=47770eee"></script>
+    <script src="../../../_static/documentation_options.js?v=0276d8cc"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -55,7 +55,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/pulserver/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.4.23';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.4.79';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -67,7 +67,7 @@
     <link rel="search" title="Search" href="../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.4.23" />
+  <meta name="docsearch:version" content="v0.4.79" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -191,83 +191,99 @@
         <ul class="nav bd-sidenav bd-sidenav__home-link">
             <li class="toctree-l1">
                 <a class="reference internal" href="../../../index.html">
-                    Homepage
+                    Pulserver
                 </a>
             </li>
         </ul>
         <ul class="nav bd-sidenav">
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../user-guide/index.html">User guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/running.html">Services</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/scanner-sequences.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/reconstruction-plugins.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/reconstruction-client.html">Reconstruction client</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/virtual-scanner.html">Virtual scanner</a></li>
-</ul>
-</details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../../../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/installation.html">Development setup</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/workflow.html">Contribution workflow</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/style.html">Coding style</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/documentation.html">Documentation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/terminology.html">Terminology and conventions</a></li>
-<li class="toctree-l2 has-children"><a class="reference internal" href="../../../developer-guide/internals/index.html">Internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/calibration.html">Calibration, noise and coil compression</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/ir-cache.html">IR cache</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/protocol-wire.html">Protocol text blocks</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/reconstruction-proxy.html">Reconstruction proxy</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/sar-ratios.html">SAR ratios against a reference pulse</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/sequence-definitions.html">Sequence definitions</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/virtual-scanner.html">Virtual scanner</a></li>
-</ul>
-</details></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/releases.html">Releases</a></li>
-</ul>
-</details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../../../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/architecture.html">Architecture</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/protocol.html">Protocol resolution</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/safety-checks.html">Safety checks</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/scanner-representation.html">PulSeg representation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/raw-data.html">MRD enrichment</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction-session.html">Reconstruction session</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction.html">Reconstruction plugins and calibration context</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/running.html">Command-line services</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/scanner-limits.html">Scanner limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/virtual-scanner.html">Running the virtual scanner</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../examples/course.html">Course</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/01_protocol_to_image.html">1. Your first scan</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/02_sequence_plugin.html">2. Your sequence in the scanner UI</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/03_scanner_representation.html">3. What the scanner plays</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/04_reconstruction_plugin.html">4. What your recon receives</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/05_recon_plugin.html">5. Your recon plugin</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/06_testing_on_the_virtual_scanner.html">6. Test your pair on the virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/01_protocol_to_image.html">1. First scan on the virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/02_three_hooks.html">2. Sequence plugin hooks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/03_evaluate.html">3. Efficient evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/04_scanner_representation.html">4. Safety checks and PulSeg representation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/05_fse_evaluate.html">5. 3D FSE with an approximate evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/06_reconstruction_plugin.html">6. MRD data received by the recon</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/07_recon_plugin.html">7. Recon plugin</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/08_receive.html">8. Per-readout processing with gadgets</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../examples/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/01_protocol_resolution.html">Protocol resolution for a 2D gradient echo</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/02_segmentation.html">Segmentation of a sequence for the scanner</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/03_fov_offset_enrichment.html">Field-of-view offset and the proxy phase</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/01_evaluation_tools.html">Evaluation tools on a 3D gradient echo</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/02_waveform_memory.html">Fitting a spiral scan into the waveform memory</a></li>
 </ul>
 </details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/architecture.html">Scan pipeline and design store</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/protocol.html">Protocol resolution</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/safety-checks.html">Safety checks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/scanner-representation.html">PulSeg representation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/rf-phase-conventions.html">RF and ADC phase conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/raw-data.html">MRD enrichment</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction.html">Reconstruction units</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/calibration-context.html">Calibration context</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction-session.html">Reconstruction session</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/virtual-scanner.html">Virtual scanner model</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/protocol.html">Protocol</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/design.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/host.html">Design calls</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/ir.html">IR conversion</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/proxy.html">Reconstruction proxy</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/recon.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/mrd.html">MRD data</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/validate.html">Validation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/virtual.html">Virtual scanner</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/writing.html">Writing plugins</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/design.html">Sequence plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/protocol.html">Protocol keys</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/tools.html">Plugin tools</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/recon.html">Reconstruction plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/mrd.html">MRD data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/zoo.html">Shipped plugins</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/virtual.html">Virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/internals.html">Service internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/host.html">Design calls</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/ir.html">IR conversion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/validate.html">Playout validation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/proxy.html">Reconstruction proxy</a></li>
+</ul>
+</details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../technical-reference/index.html">Technical reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/layout.html">Design store and interfaces</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/protocol-wire.html">Protocol text blocks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/design-calls.html">Design call implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/sequence-definitions.html">Sequence definitions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/ir-cache.html">IR cache</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/sar-ratios.html">SAR ratios against a reference pulse</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/reconstruction-client.html">Reconstruction client messages</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/reconstruction-proxy.html">Reconstruction proxy implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/calibration.html">Calibration, noise and coil compression</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/shipped-recons.html">Shipped reconstructions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/virtual-scanner.html">Virtual scanner implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/site-packages.html">Site packages</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/documentation.html">Documentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/terminology.html">Terminology and conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/continuous-integration.html">Continuous integration and publishing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/test-coverage.html">Test coverage of the explained behaviour</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../misc/index.html">Miscellaneous</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/license.html">License and notices</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/related.html">Related projects</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/contributors.html">Contributors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../misc/support.html">Reporting problems</a></li>
 </ul>
 </details></li>
 </ul>
@@ -453,14 +469,14 @@
 <a class="viewcode-back" href="../../../generated/pulserver.recon.ExamImage.html#pulserver.recon.ExamImage">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">eq</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">ExamImage</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""An image measured by one series and read by later series of the exam.</span>
+<span class="w">    </span><span class="sd">"""Calibration image with geometry for reuse across series in an exam.</span>
 
-<span class="sd">    A calibration series stores a map with the geometry it was measured on,</span>
-<span class="sd">    as ``context.b1_map = ExamImage.measured(b1, context, data)``, and a</span>
-<span class="sd">    later series reads it resampled onto its own grid with</span>
-<span class="sd">    ``context.b1_map.on(context, data)``, and a design plugin onto a</span>
-<span class="sd">    prescription with :meth:`resample`. The resampling uses the two</span>
-<span class="sd">    geometries alone, no registration: :func:`bartorch.tools.reslice`.</span>
+<span class="sd">    A calibration series can store a map and its acquisition geometry using</span>
+<span class="sd">    ``context.b1_map = ExamImage.from_unit(b1, context, data)``. Subsequent reconstruction</span>
+<span class="sd">    can resample it to a new unit with ``context.b1_map.resample_to_unit(context, data)``,</span>
+<span class="sd">    and a design plugin can resample to a prescribed grid with :meth:`resample`. Reslicing</span>
+<span class="sd">    uses the source and target geometries, without registration</span>
+<span class="sd">    (:func:`bartorch.tools.reslice`).</span>
 
 <span class="sd">    Attributes</span>
 <span class="sd">    ----------</span>
@@ -470,27 +486,109 @@
 <span class="sd">    header : str</span>
 <span class="sd">        The MRD XML header of the series that measured it; empty offline.</span>
 <span class="sd">    geometry : dict or tuple of dict</span>
-<span class="sd">        Where ``data`` lies, as the fields of an MRD ``ImageHeader``:</span>
-<span class="sd">        ``position`` (mm, the centre of voxel ``n // 2`` along each axis),</span>
-<span class="sd">        ``read_dir``, ``phase_dir``, ``slice_dir``, ``field_of_view`` (mm,</span>
-<span class="sd">        read, phase, slice) and ``matrix_size`` (read, phase, slice). One for</span>
-<span class="sd">        the volume, or a tuple of one per plane along ``z`` for a stack of</span>
-<span class="sd">        slices.</span>
+<span class="sd">        MRD image geometry: one dictionary for a volume, or one per slice along ``z`` for</span>
+<span class="sd">        a stack.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    - ``geometry`` is given as the fields of an MRD ``ImageHeader``: ``position``</span>
+<span class="sd">      (mm, the centre of voxel ``n // 2`` along each axis), ``read_dir``,</span>
+<span class="sd">      ``phase_dir``, ``slice_dir``, ``field_of_view`` (mm; read, phase, slice) and</span>
+<span class="sd">      ``matrix_size`` (read, phase, slice).</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">        &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">        &gt;&gt;&gt; from types import SimpleNamespace as NS</span>
+<span class="sd">        &gt;&gt;&gt; import ismrmrd</span>
+<span class="sd">        &gt;&gt;&gt; import pulserver.recon as recon</span>
+<span class="sd">        &gt;&gt;&gt; xyz = lambda x, y, z: NS(x=x, y=y, z=z)</span>
+<span class="sd">        &gt;&gt;&gt; space = NS(matrixSize=xyz(8, 4, 1), fieldOfView_mm=xyz(200.0, 100.0, 5.0))</span>
+<span class="sd">        &gt;&gt;&gt; header = NS(encoding=[NS(encodedSpace=space, reconSpace=space)])</span>
+<span class="sd">        &gt;&gt;&gt; context = recon.ReconContext.offline(header)</span>
+<span class="sd">        &gt;&gt;&gt; acquisition = ismrmrd.Acquisition.from_array(np.ones((2, 8), dtype=np.complex64))</span>
+<span class="sd">        &gt;&gt;&gt; acquisition.center_sample = 4</span>
+<span class="sd">        &gt;&gt;&gt; acquisition.idx.kspace_encode_step_1 = 2</span>
+<span class="sd">        &gt;&gt;&gt; acquisition.position[:] = (1.0, 2.0, 3.0)</span>
+<span class="sd">        &gt;&gt;&gt; acquisition.read_dir[:] = (1.0, 0.0, 0.0)</span>
+<span class="sd">        &gt;&gt;&gt; acquisition.phase_dir[:] = (0.0, 1.0, 0.0)</span>
+<span class="sd">        &gt;&gt;&gt; acquisition.slice_dir[:] = (0.0, 0.0, 1.0)</span>
+<span class="sd">        &gt;&gt;&gt; class Unit(recon.ReconPlugin):</span>
+<span class="sd">        ...     def recon(self, context, branch, data):</span>
+<span class="sd">        ...         self.unit = data</span>
+<span class="sd">        &gt;&gt;&gt; plugin = Unit()</span>
+<span class="sd">        &gt;&gt;&gt; plugin.startup(context)</span>
+<span class="sd">        &gt;&gt;&gt; _ = plugin.receive(acquisition, context)</span>
+<span class="sd">        &gt;&gt;&gt; _ = plugin.flush(context)</span>
+<span class="sd">        &gt;&gt;&gt; unit = plugin.unit</span>
+<span class="sd">        &gt;&gt;&gt; b1 = recon.ExamImage.from_unit(np.ones((4, 8)), context, unit)</span>
+<span class="sd">        &gt;&gt;&gt; context.b1_map = b1</span>
+<span class="sd">        &gt;&gt;&gt; context.b1_map.resample_to_unit(context, unit).shape</span>
+<span class="sd">        (1, 4, 8)</span>
 <span class="sd">    """</span>
 
     <span class="n">data</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
     <span class="n">header</span><span class="p">:</span> <span class="nb">str</span>
     <span class="n">geometry</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">]</span> <span class="o">|</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">],</span> <span class="o">...</span><span class="p">]</span>
 
-<div class="viewcode-block" id="ExamImage.measured">
-<a class="viewcode-back" href="../../../generated/pulserver.recon.ExamImage.measured.html#pulserver.recon.ExamImage.measured">[docs]</a>
+<div class="viewcode-block" id="ExamImage.from_unit">
+<a class="viewcode-back" href="../../../generated/pulserver.recon.ExamImage.from_unit.html#pulserver.recon.ExamImage.from_unit">[docs]</a>
     <span class="nd">@classmethod</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">measured</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">ReconContext</span><span class="p">,</span> <span class="n">unit</span><span class="p">:</span> <span class="n">ReconData</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ExamImage</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return ``data`` with the geometry of the image ``unit`` reconstructs.</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">from_unit</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">ReconContext</span><span class="p">,</span> <span class="n">unit</span><span class="p">:</span> <span class="n">ReconData</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ExamImage</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Construct an image with the reconstruction geometry of ``unit``.</span>
 
-<span class="sd">        ``data`` lies on the unit's reconstruction grid, ``(..., [z,] y, x)``,</span>
-<span class="sd">        as a :class:`~pulserver.recon.ReconResult` of the unit would; its</span>
-<span class="sd">        geometry is the one the result's image would carry.</span>
+<span class="sd">        The input array has shape ``(..., [z,] y, x)`` on the unit's reconstruction grid.</span>
+<span class="sd">        Its geometry corresponds to a :class:`~pulserver.recon.ReconResult` produced from</span>
+<span class="sd">        that unit.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        data : array_like</span>
+<span class="sd">            Image on the unit's grid; a ``(y, x)`` array gains a leading ``z``</span>
+<span class="sd">            axis of one. A torch tensor is moved to the host.</span>
+<span class="sd">        context : ReconContext</span>
+<span class="sd">            Scan context; its header is stored with the image.</span>
+<span class="sd">        unit : ReconData</span>
+<span class="sd">            The unit ``data`` was reconstructed from.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        ExamImage</span>
+<span class="sd">            ``data`` as a NumPy array with the unit's geometry.</span>
+
+<span class="sd">        Raises</span>
+<span class="sd">        ------</span>
+<span class="sd">        ValueError</span>
+<span class="sd">            If the unit holds no k-space.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">        &gt;&gt;&gt; from types import SimpleNamespace as NS</span>
+<span class="sd">        &gt;&gt;&gt; import ismrmrd</span>
+<span class="sd">        &gt;&gt;&gt; import pulserver.recon as recon</span>
+<span class="sd">        &gt;&gt;&gt; xyz = lambda x, y, z: NS(x=x, y=y, z=z)</span>
+<span class="sd">        &gt;&gt;&gt; space = NS(matrixSize=xyz(8, 4, 1), fieldOfView_mm=xyz(200.0, 100.0, 5.0))</span>
+<span class="sd">        &gt;&gt;&gt; header = NS(encoding=[NS(encodedSpace=space, reconSpace=space)])</span>
+<span class="sd">        &gt;&gt;&gt; context = recon.ReconContext.offline(header)</span>
+<span class="sd">        &gt;&gt;&gt; acquisition = ismrmrd.Acquisition.from_array(np.ones((2, 8), dtype=np.complex64))</span>
+<span class="sd">        &gt;&gt;&gt; acquisition.center_sample = 4</span>
+<span class="sd">        &gt;&gt;&gt; acquisition.idx.kspace_encode_step_1 = 2</span>
+<span class="sd">        &gt;&gt;&gt; acquisition.position[:] = (1.0, 2.0, 3.0)</span>
+<span class="sd">        &gt;&gt;&gt; acquisition.read_dir[:] = (1.0, 0.0, 0.0)</span>
+<span class="sd">        &gt;&gt;&gt; acquisition.phase_dir[:] = (0.0, 1.0, 0.0)</span>
+<span class="sd">        &gt;&gt;&gt; acquisition.slice_dir[:] = (0.0, 0.0, 1.0)</span>
+<span class="sd">        &gt;&gt;&gt; class Unit(recon.ReconPlugin):</span>
+<span class="sd">        ...     def recon(self, context, branch, data):</span>
+<span class="sd">        ...         self.unit = data</span>
+<span class="sd">        &gt;&gt;&gt; plugin = Unit()</span>
+<span class="sd">        &gt;&gt;&gt; plugin.startup(context)</span>
+<span class="sd">        &gt;&gt;&gt; _ = plugin.receive(acquisition, context)</span>
+<span class="sd">        &gt;&gt;&gt; _ = plugin.flush(context)</span>
+<span class="sd">        &gt;&gt;&gt; unit = plugin.unit</span>
+<span class="sd">        &gt;&gt;&gt; image = recon.ExamImage.from_unit(np.ones((4, 8)), context, unit)</span>
+<span class="sd">        &gt;&gt;&gt; image.data.shape, image.geometry["matrix_size"]</span>
+<span class="sd">        ((1, 4, 8), (8, 4, 1))</span>
 <span class="sd">        """</span>
         <span class="n">values</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">detach</span><span class="p">()</span><span class="o">.</span><span class="n">cpu</span><span class="p">()</span> <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="s2">"detach"</span><span class="p">)</span> <span class="k">else</span> <span class="n">data</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">values</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">2</span><span class="p">:</span>
@@ -498,14 +596,59 @@
         <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">_xml</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">header</span><span class="p">),</span> <span class="n">_unit_geometry</span><span class="p">(</span><span class="n">context</span><span class="p">,</span> <span class="n">unit</span><span class="p">))</span></div>
 
 
-<div class="viewcode-block" id="ExamImage.on">
-<a class="viewcode-back" href="../../../generated/pulserver.recon.ExamImage.on.html#pulserver.recon.ExamImage.on">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">on</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">ReconContext</span><span class="p">,</span> <span class="n">unit</span><span class="p">:</span> <span class="n">ReconData</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<div class="viewcode-block" id="ExamImage.resample_to_unit">
+<a class="viewcode-back" href="../../../generated/pulserver.recon.ExamImage.resample_to_unit.html#pulserver.recon.ExamImage.resample_to_unit">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">resample_to_unit</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">ReconContext</span><span class="p">,</span> <span class="n">unit</span><span class="p">:</span> <span class="n">ReconData</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Return the image resampled onto the reconstruction grid of ``unit``.</span>
 
 <span class="sd">        ``(..., z, y, x)`` with the unit's matrix, ``z`` one for a plane.</span>
 <span class="sd">        Keyword arguments go to :func:`bartorch.tools.reslice`: ``interpolation``</span>
 <span class="sd">        and ``fill``. bartorch is imported here, and SimpleITK by it.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        context : ReconContext</span>
+<span class="sd">            Scan context of the series that reads the image.</span>
+<span class="sd">        unit : ReconData</span>
+<span class="sd">            The unit whose reconstruction grid is the target.</span>
+<span class="sd">        **kwargs</span>
+<span class="sd">            Passed to :func:`bartorch.tools.reslice`.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        ndarray</span>
+<span class="sd">            The resampled image, ``(..., z, y, x)``.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">        &gt;&gt;&gt; from types import SimpleNamespace as NS</span>
+<span class="sd">        &gt;&gt;&gt; import ismrmrd</span>
+<span class="sd">        &gt;&gt;&gt; import pulserver.recon as recon</span>
+<span class="sd">        &gt;&gt;&gt; xyz = lambda x, y, z: NS(x=x, y=y, z=z)</span>
+<span class="sd">        &gt;&gt;&gt; space = NS(matrixSize=xyz(8, 4, 1), fieldOfView_mm=xyz(200.0, 100.0, 5.0))</span>
+<span class="sd">        &gt;&gt;&gt; header = NS(encoding=[NS(encodedSpace=space, reconSpace=space)])</span>
+<span class="sd">        &gt;&gt;&gt; context = recon.ReconContext.offline(header)</span>
+<span class="sd">        &gt;&gt;&gt; acquisition = ismrmrd.Acquisition.from_array(np.ones((2, 8), dtype=np.complex64))</span>
+<span class="sd">        &gt;&gt;&gt; acquisition.center_sample = 4</span>
+<span class="sd">        &gt;&gt;&gt; acquisition.idx.kspace_encode_step_1 = 2</span>
+<span class="sd">        &gt;&gt;&gt; acquisition.position[:] = (1.0, 2.0, 3.0)</span>
+<span class="sd">        &gt;&gt;&gt; acquisition.read_dir[:] = (1.0, 0.0, 0.0)</span>
+<span class="sd">        &gt;&gt;&gt; acquisition.phase_dir[:] = (0.0, 1.0, 0.0)</span>
+<span class="sd">        &gt;&gt;&gt; acquisition.slice_dir[:] = (0.0, 0.0, 1.0)</span>
+<span class="sd">        &gt;&gt;&gt; class Unit(recon.ReconPlugin):</span>
+<span class="sd">        ...     def recon(self, context, branch, data):</span>
+<span class="sd">        ...         self.unit = data</span>
+<span class="sd">        &gt;&gt;&gt; plugin = Unit()</span>
+<span class="sd">        &gt;&gt;&gt; plugin.startup(context)</span>
+<span class="sd">        &gt;&gt;&gt; _ = plugin.receive(acquisition, context)</span>
+<span class="sd">        &gt;&gt;&gt; _ = plugin.flush(context)</span>
+<span class="sd">        &gt;&gt;&gt; unit = plugin.unit</span>
+<span class="sd">        &gt;&gt;&gt; image = recon.ExamImage.from_unit(np.ones((4, 8)), context, unit)</span>
+<span class="sd">        &gt;&gt;&gt; image.resample_to_unit(context, unit).shape</span>
+<span class="sd">        (1, 4, 8)</span>
 <span class="sd">        """</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">resample</span><span class="p">(</span><span class="n">_unit_geometry</span><span class="p">(</span><span class="n">context</span><span class="p">,</span> <span class="n">unit</span><span class="p">),</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span></div>
 
@@ -515,11 +658,52 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">resample</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">geometry</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Return the image resampled onto the grid ``geometry`` describes.</span>
 
-<span class="sd">        For a design plugin, which has a prescription and no reconstruction</span>
-<span class="sd">        unit: ``geometry`` has the fields of :attr:`geometry`, one for a</span>
-<span class="sd">        volume or one per plane. ``(..., z, y, x)`` on that grid. Keyword</span>
-<span class="sd">        arguments go to :func:`bartorch.tools.reslice`: ``interpolation`` and</span>
-<span class="sd">        ``fill``.</span>
+<span class="sd">        A design plugin can supply a prescribed target geometry without a reconstruction</span>
+<span class="sd">        unit. ``geometry`` uses the fields of :attr:`geometry`, one dictionary per volume</span>
+<span class="sd">        or plane. The result has shape ``(..., z, y, x)`` on that grid. Keyword arguments</span>
+<span class="sd">        (e.g. ``interpolation`` and ``fill``) are passed to</span>
+<span class="sd">        :func:`bartorch.tools.reslice`.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        geometry : dict or tuple of dict</span>
+<span class="sd">            Target grid, with the fields of :attr:`geometry`.</span>
+<span class="sd">        **kwargs</span>
+<span class="sd">            Passed to :func:`bartorch.tools.reslice`.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        ndarray</span>
+<span class="sd">            The resampled image, ``(..., z, y, x)``.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">        &gt;&gt;&gt; from types import SimpleNamespace as NS</span>
+<span class="sd">        &gt;&gt;&gt; import ismrmrd</span>
+<span class="sd">        &gt;&gt;&gt; import pulserver.recon as recon</span>
+<span class="sd">        &gt;&gt;&gt; xyz = lambda x, y, z: NS(x=x, y=y, z=z)</span>
+<span class="sd">        &gt;&gt;&gt; space = NS(matrixSize=xyz(8, 4, 1), fieldOfView_mm=xyz(200.0, 100.0, 5.0))</span>
+<span class="sd">        &gt;&gt;&gt; header = NS(encoding=[NS(encodedSpace=space, reconSpace=space)])</span>
+<span class="sd">        &gt;&gt;&gt; context = recon.ReconContext.offline(header)</span>
+<span class="sd">        &gt;&gt;&gt; acquisition = ismrmrd.Acquisition.from_array(np.ones((2, 8), dtype=np.complex64))</span>
+<span class="sd">        &gt;&gt;&gt; acquisition.center_sample = 4</span>
+<span class="sd">        &gt;&gt;&gt; acquisition.idx.kspace_encode_step_1 = 2</span>
+<span class="sd">        &gt;&gt;&gt; acquisition.position[:] = (1.0, 2.0, 3.0)</span>
+<span class="sd">        &gt;&gt;&gt; acquisition.read_dir[:] = (1.0, 0.0, 0.0)</span>
+<span class="sd">        &gt;&gt;&gt; acquisition.phase_dir[:] = (0.0, 1.0, 0.0)</span>
+<span class="sd">        &gt;&gt;&gt; acquisition.slice_dir[:] = (0.0, 0.0, 1.0)</span>
+<span class="sd">        &gt;&gt;&gt; class Unit(recon.ReconPlugin):</span>
+<span class="sd">        ...     def recon(self, context, branch, data):</span>
+<span class="sd">        ...         self.unit = data</span>
+<span class="sd">        &gt;&gt;&gt; plugin = Unit()</span>
+<span class="sd">        &gt;&gt;&gt; plugin.startup(context)</span>
+<span class="sd">        &gt;&gt;&gt; _ = plugin.receive(acquisition, context)</span>
+<span class="sd">        &gt;&gt;&gt; _ = plugin.flush(context)</span>
+<span class="sd">        &gt;&gt;&gt; unit = plugin.unit</span>
+<span class="sd">        &gt;&gt;&gt; image = recon.ExamImage.from_unit(np.ones((4, 8)), context, unit)</span>
+<span class="sd">        &gt;&gt;&gt; image.resample(image.geometry).shape</span>
+<span class="sd">        (1, 4, 8)</span>
 <span class="sd">        """</span>
         <span class="kn">from</span><span class="w"> </span><span class="nn">bartorch.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">reslice</span>
 

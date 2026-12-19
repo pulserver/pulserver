@@ -8,6 +8,11 @@
 
 
 
+
+
+
+
+
 .. rubric:: Methods
 
 .. autosummary::
@@ -16,13 +21,23 @@
 
    ~ReconPlugin.branch_for
    ~ReconPlugin.finish
-   ~ReconPlugin.flush
    ~ReconPlugin.gadget
+   ~ReconPlugin.recon
+   ~ReconPlugin.reconstruct_file
+
+
+
+.. rubric:: Called by the service
+
+.. autosummary::
+   :toctree:
+   :nosignatures:
+
+   ~ReconPlugin.flush
    ~ReconPlugin.receive
    ~ReconPlugin.receive_waveform
-   ~ReconPlugin.recon
-   ~ReconPlugin.run
    ~ReconPlugin.spawn
    ~ReconPlugin.startup
+
 
 

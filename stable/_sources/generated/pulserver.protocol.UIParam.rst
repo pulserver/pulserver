@@ -7,6 +7,15 @@
    :show-inheritance:
 
 
+.. minigallery:: pulserver.protocol.UIParam
+   :add-heading: Gallery examples using ``UIParam``
+   :heading-level: ^
+
+
+
+
+
+
 
 .. rubric:: Methods
 
@@ -17,12 +26,13 @@
    ~UIParam.exsat_loc
    ~UIParam.exsat_normal
    ~UIParam.exsat_thickness
-   ~UIParam.user_name
-   ~UIParam.user_value
 
 
 
-.. rubric:: Attributes
+
+
+
+.. rubric:: Other attributes
 
 .. autosummary::
    :toctree:

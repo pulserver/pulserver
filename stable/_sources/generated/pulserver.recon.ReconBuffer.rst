@@ -7,6 +7,15 @@
    :show-inheritance:
 
 
+.. minigallery:: pulserver.recon.ReconBuffer
+   :add-heading: Gallery examples using ``ReconBuffer``
+   :heading-level: ^
+
+
+
+
+
+
 
 .. rubric:: Methods
 
@@ -18,17 +27,23 @@
    ~ReconBuffer.grid_trajectory
    ~ReconBuffer.points
    ~ReconBuffer.position
+   ~ReconBuffer.readouts
+   ~ReconBuffer.release
    ~ReconBuffer.select
 
 
 
-.. rubric:: Attributes
+
+
+
+.. rubric:: Other attributes
 
 .. autosummary::
    :toctree:
    :nosignatures:
 
    ~ReconBuffer.axes
+   ~ReconBuffer.compact
    ~ReconBuffer.extents
    ~ReconBuffer.image_shape
    ~ReconBuffer.readout_time

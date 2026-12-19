@@ -7,6 +7,15 @@
    :show-inheritance:
 
 
+.. minigallery:: pulserver.recon.Gadget
+   :add-heading: Gallery examples using ``Gadget``
+   :heading-level: ^
+
+
+
+
+
+
 
 .. rubric:: Methods
 
@@ -16,5 +25,8 @@
 
    ~Gadget.release
    ~Gadget.startup
+
+
+
 
 

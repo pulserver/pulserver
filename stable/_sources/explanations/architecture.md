@@ -1,137 +1,99 @@
-# Architecture
+# Scan pipeline and design store
 
 ```{admonition} TL;DR
 :class: tldr
 
-- Two services: design calls on the scanner host, the reconstruction proxy on the reconstruction computer.
-- Each design is stored once, under the SHA-256 of what it depends on, and never modified.
-- The interpreter only presents, plays and streams; pypulseqpp designs and your plugin's engine reconstructs.
+- Sequence design, scanner execution and reconstruction are separate stages of an acquisition.
+- The design store associates the prepared Pulseq sequences and their IR cache with a scan and design identifier.
+- The reconstruction proxy retrieves the stored Pulseq sequence files to enrich the acquired MRD stream before reconstruction.
 ```
 
-You write a sequence plugin and a recon plugin. The design calls answer each
-protocol edit, design and check the sequence, and store it. The proxy receives
-each series, completes it from the stored design and runs your recon plugin.
-Lesson 1 of the {doc}`Course <../examples/course>` runs one acquisition through
-both on the virtual scanner.
+The pulserver framework integrates [Pulseq](https://pulseq.github.io/) sequences (Layton et al., 2017) and their reconstructions
+with a clinical scanner's acquisition workflow, including interactive protocol
+editing and scan preparation. In the current GE scanner integration, sequence
+design runs on the scanner host, the vendor-specific interpreter executes the
+sequence on the scanner, and reconstruction runs on the scanner's dedicated
+reconstruction computer (VRE). The design store provides the information
+shared by these stages.
 
-## Capabilities
+## Stages of a scan
 
-:::{container} capabilities
+During protocol editing, the interpreter invokes the design calls to evaluate
+the requested protocol under the scanner limits. The reply contains the
+resolved protocol, the estimated scan time and, optionally, the RF and
+gradient layouts ({doc}`protocol`). At scan preparation, the sequence plugin
+generates the Pulseq sequence chain. A sequence chain produced with a separate
+Pulseq design tool can also be imported. The design calls perform the
+{doc}`safety-checks`, convert the sequence chain into the
+{doc}`IR cache <scanner-representation>` and store the result.
 
-- **Answers the interpreter's design calls, one command per call or through a warm server.**
-
-  Code: `pulserver design`, {mod}`pulserver.host`. Tests: *a forwarded call replies as the call answered in its own process*; *a crashing plugin fails only its call*; *a call is answered while another runs* (`test_design_server.py`).
-- **Keeps, under a warm server, what a call worked out for the calls after it: replies, the RF a plugin lists, the slew rate of a request, the pulses pypulseqpp designed.**
-
-  Code: `pulserver.host._memo`. Tests: *a kept validation is replied without evaluating again*; *the RF a plugin lists is evaluated once for every call*; *generate starts at the slew rate another call validated*; *a design lowered further drops the kept validation*; *the children of a warm server share what they keep*; *a pulse design is kept for the calls after the one that made it*; *a pulse designed through pypulseqpp is the same kept or not* (`test_design_memo.py`).
-- **Identifies a design by the SHA-256 of its plugin, sources, the Python files and versions of pypulseqpp and pulserver, limits, VOP file and resolved protocol.**
-
-  Code: {func}`~pulserver.host.design_identity`. Tests: *one resolved protocol is one design*; *an edited plugin is another design of the same protocol*; *a package file replaced in place is another design of the same protocol*; *a design is one of the VOP file contents its SAR ratios came from* (`test_design_service.py`).
-- **Designs a request once, whether it arrives as typed or as resolved.**
-
-  Code: {func}`~pulserver.host.design_identity`. Test: *a request is generated once whether or not it resolves to itself* (`test_design_service.py`).
-- **Identifies an imported Pulseq chain by its files and the prescription it is imported at.**
-
-  Code: `pulserver design import`. Test: *importing the same files at the same prescription is one design* (`test_design_service.py`).
-- **Gives each design a 72-bit identifier that travels in three float32 fields of the raw-data header.**
-
-  Code: {func}`~pulserver.host.design_id`. Tests: *a design identifier is three integers a float32 holds exactly*; *a design identifier holding another identity is refused* (`test_design_service.py`).
-- **Writes a design whole or not at all, once, and never modifies it.**
-
-  Code: {mod}`pulserver.host`. Tests: *a design being written is invisible until it is whole*; *two processes designing one protocol at once store it once*; *a stored design holds the files its manifest records and no other* (`test_design_service.py`).
-- **Keeps one design per scan, and prunes whole scans least recently used first.**
-
-  Code: {class}`~pulserver.host.DesignStore`, {func}`~pulserver.host.prune`. Tests: *a design committed to a scan replaces the scan's previous design*; *pruning removes the scans unused for longest first*; *a scan whose design is found again is used again*; *pruning keeps a scan used within the day whatever the limits* (`test_design_service.py`).
-- **Pushes each design to a proxy on another computer, which stores it only if every file matches the manifest.**
-
-  Code: {class}`~pulserver.proxy.DesignIntake`. Tests: *a generation pushes the design it replies*; *the intake refuses a tampered bundle with the reason* (`test_design_push.py`).
-- **Reads each design once on the reconstruction side and keeps the most recently read.**
-
-  Code: {class}`~pulserver.proxy.DesignCache`. Tests: *the least recently read design is read again when next named*; *a series naming no stored design is refused* (`test_proxy.py`).
-- **Writes a log of each call and each reconstruction, including the output of the processes it spawns.**
-
-  Code: {mod}`pulserver.host`. Tests: *a call naming a log file appends its outcome there* (`test_design_server.py`); *a logfile collects log output warnings and spawned children* (`test_logs.py`).
-
-:::
-
-## Division of responsibility
-
-- **The interpreter** shows the protocol, plays the IR cache and streams the raw data. It holds no sequence or reconstruction logic.
-- **pypulseqpp** designs the sequence; any Pulseq tool can supply an imported chain instead.
-- **The reconstruction engine** is whatever your recon plugin imports, usually bartorch.
-
-## Method
+The interpreter plays the IR cache on the scanner and the reconstruction
+client sends the digitized signals as an MRD stream. The reconstruction proxy
+retrieves the sequence chain and uses its acquisition labels and trajectory for
+{doc}`MRD enrichment <raw-data>`. The enriched data are processed by a
+{doc}`reconstruction plugin <reconstruction>`, which defines the numerical
+reconstruction procedure.
 
 ```{figure} ../_static/architecture.svg
 :figclass: only-light
 
-The two services between the scanner and the engines, and the design store they share.
+Acquisition workflow. The design host and reconstruction proxy access the same
+stored design.
 ```
 
 ```{figure} ../_static/architecture-dark.svg
 :figclass: only-dark
 
-The two services between the scanner and the engines, and the design store they share.
+Acquisition workflow. The design host and reconstruction proxy access the same
+stored design.
 ```
 
-### Acquisition flow
+## Stored designs and design identity
 
-1. Each protocol edit: the call evaluates it with your plugin and replies with the achieved values and scan time ({doc}`protocol`).
-2. Scan preparation: the call designs, checks ({doc}`safety-checks`), converts ({doc}`scanner-representation`) and stores, and replies with the identifier.
-3. Acquisition: the client streams MRD; the header names the design and the configuration names the recon plugin.
-4. Reconstruction: the proxy completes the stream from the design ({doc}`raw-data`) and runs your plugin in a worker ({doc}`reconstruction`).
+Pulserver retains the prepared design for each scan. This includes the Pulseq
+sequence chain, the IR cache, the resolved protocol where available, and a
+manifest recording the design inputs and provenance. The interpreter uses the
+IR cache for scanner execution, whereas the reconstruction proxy reads the
+Pulseq sequence chain.
 
-### Design identity
+The stored design serves two purposes. It allows a previously prepared design
+to be reused when the inputs to sequence generation and conversion remain
+unchanged. It also makes the Pulseq sequence files available to the reconstruction proxy
+for MRD enrichment.
 
-No design call keeps state; the store is all that persists. A changed plugin,
-sequence function, package version, Python file of pypulseqpp or pulserver, or
-VOP file is a new design of the same protocol, so a module replaced in place
-under an unchanged version is never served from an older design. The identifier is the first 18 hexadecimal digits of the identity,
-split into three float32 header fields because a float32 holds every integer
-below $2^{24}$ exactly.
+Each design is identified by a SHA-256 digest derived from its inputs,
+including the resolved protocol and prescription, scanner limits, sequence
+plugin and relevant software dependencies. The scanner inputs include the
+contents of relevant VOP, vendor configuration and acoustic files. The
+identity of an imported design
+also depends on its constituent Pulseq files. Consequently, identical protocol
+parameters do not necessarily correspond to identical designs if the underlying
+software or scanner configuration differs.
 
-### Design store
+The design identifier consists of the first 18 hexadecimal digits of the
+identity, which can be represented exactly by three 24-bit values in the
+scanner's floating-point parameters. The scan and design identifiers are
+included in the MRD header (`pulserver_scan` and `pulserver_design`,
+respectively), establishing the correspondence between the acquired data
+and the stored pulse sequence.
 
-```text
-designs/
-  29258/                  one scan, named by whatever plays it
-    3f9c0a1b2c3d4e5f60/   the scan's design
-      sequence.seq        first file of the NextSequence chain, binary Pulseq
-      sequence_main.seq   the remaining files, when there are prescans
-      sequence.pseg       IR cache
-      resolved.protocol
-      manifest.json       identity and identifier, limits, package versions,
-                          creation time, plugin and source, scan time,
-                          field-of-view offset, SHA-256 of every file
-    motion.buf            the poses of a scan corrected for motion, created
-                          when its reconstruction starts
-    motion.csv, .png      the poses published to it, as a table and a plot
+Design storage, reuse and management are handled automatically by Pulserver.
+A new design replaces the previous design for that scan once its files are
+complete; the store is pruned according to the configured retention policy.
+These operations do not require intervention from the sequence or
+reconstruction plugin developer.
+
+```{note}
+The {doc}`design store and interfaces <../technical-reference/layout>`
+page describes the files exchanged between the design host, interpreter and
+reconstruction services.
 ```
 
-A design is reused while its scan holds it; a design call that resolves to
-another design stores it in place of the scan's previous one. The scanner's
-reconstruction client names the scan and the design in the MRD header, and the
-proxy reads the design from `<store>/<scan>/<id>/`.
+```{tip}
+{doc}`../generated/gallery/01-course/01_protocol_to_image` demonstrates the
+acquisition workflow on the virtual scanner.
+```
 
-The proxy reads the Pulseq files, not the cache: the cache is derived for
-playout, and the Pulseq files are the design of record.
+## References
 
-### Interfaces
-
-| Representation | Written by | Read by |
-| --- | --- | --- |
-| Protocol block (`[Protocol]` … `[Protocol End]`) | Design calls and interpreter | Both; the grammar is in {mod}`pulserver.protocol` and `pulseg_protocol.h` |
-| Pulseq files, binary form | pypulseqpp, in a design call | The IR conversion and the reconstruction proxy |
-| IR cache (`.pseg`) | {func}`pulserver.ir.convert` | The interpreter, through the C library in `src/c/` |
-| MRD stream | Reconstruction client; the proxy, when forwarding | The proxy and its workers |
-
-Orchestration is Python, the IR passes are C++ (`src/cpp/ir/`), and the library
-the interpreter links is C89 (`src/c/`), for the vendor toolchains.
-
-## Examples
-
-- {doc}`../generated/gallery/01-course/01_protocol_to_image`: one acquisition
-  through both services on the virtual scanner.
-- {doc}`../user-guide/running`: starting the two services, pushing designs and
-  pruning the store.
-- {doc}`../api/host`: the design calls and the store.
+Layton KJ et al. (2017). Pulseq: A rapid and hardware-independent pulse sequence prototyping framework. *Magn Reson Med*, 77:1544–1552. [doi:10.1002/mrm.26235](https://doi.org/10.1002/mrm.26235).

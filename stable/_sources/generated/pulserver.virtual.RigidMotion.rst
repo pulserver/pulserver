@@ -7,6 +7,15 @@
    :show-inheritance:
 
 
+.. minigallery:: pulserver.virtual.RigidMotion
+   :add-heading: Gallery examples using ``RigidMotion``
+   :heading-level: ^
+
+
+
+
+
+
 
 .. rubric:: Methods
 
@@ -16,5 +25,8 @@
 
    ~RigidMotion.jumps
    ~RigidMotion.transform
+
+
+
 
 

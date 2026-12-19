@@ -6,7 +6,7 @@
 
 Computation times
 =================
-**00:06.581** total execution time for 3 files **from generated/gallery/02-tours**:
+**00:00.912** total execution time for 2 files **from generated/gallery/02-tours**:
 
 .. container::
 
@@ -32,12 +32,9 @@ Computation times
    * - Example
      - Time
      - Mem (MB)
-   * - :ref:`sphx_glr_generated_gallery_02-tours_01_protocol_resolution.py` (``01_protocol_resolution.py``)
-     - 00:05.007
+   * - :ref:`sphx_glr_generated_gallery_02-tours_02_waveform_memory.py` (``02_waveform_memory.py``)
+     - 00:00.579
      - 0.0
-   * - :ref:`sphx_glr_generated_gallery_02-tours_03_fov_offset_enrichment.py` (``03_fov_offset_enrichment.py``)
-     - 00:00.948
-     - 0.0
-   * - :ref:`sphx_glr_generated_gallery_02-tours_02_segmentation.py` (``02_segmentation.py``)
-     - 00:00.626
+   * - :ref:`sphx_glr_generated_gallery_02-tours_01_evaluation_tools.py` (``01_evaluation_tools.py``)
+     - 00:00.333
      - 0.0

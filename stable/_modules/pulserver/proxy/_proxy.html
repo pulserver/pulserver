@@ -36,7 +36,7 @@
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../../../_static/pulserver.css?v=6854ff42" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/pulserver.css?v=5a57a824" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../../../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../../../_static/documentation_options.js?v=47770eee"></script>
+    <script src="../../../_static/documentation_options.js?v=0276d8cc"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -55,7 +55,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/pulserver/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.4.23';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.4.79';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -67,7 +67,7 @@
     <link rel="search" title="Search" href="../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.4.23" />
+  <meta name="docsearch:version" content="v0.4.79" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -191,83 +191,99 @@
         <ul class="nav bd-sidenav bd-sidenav__home-link">
             <li class="toctree-l1">
                 <a class="reference internal" href="../../../index.html">
-                    Homepage
+                    Pulserver
                 </a>
             </li>
         </ul>
         <ul class="nav bd-sidenav">
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../user-guide/index.html">User guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/running.html">Services</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/scanner-sequences.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/reconstruction-plugins.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/reconstruction-client.html">Reconstruction client</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/virtual-scanner.html">Virtual scanner</a></li>
-</ul>
-</details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../../../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/installation.html">Development setup</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/workflow.html">Contribution workflow</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/style.html">Coding style</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/documentation.html">Documentation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/terminology.html">Terminology and conventions</a></li>
-<li class="toctree-l2 has-children"><a class="reference internal" href="../../../developer-guide/internals/index.html">Internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/calibration.html">Calibration, noise and coil compression</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/ir-cache.html">IR cache</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/protocol-wire.html">Protocol text blocks</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/reconstruction-proxy.html">Reconstruction proxy</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/sar-ratios.html">SAR ratios against a reference pulse</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/sequence-definitions.html">Sequence definitions</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/virtual-scanner.html">Virtual scanner</a></li>
-</ul>
-</details></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/releases.html">Releases</a></li>
-</ul>
-</details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../../../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/architecture.html">Architecture</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/protocol.html">Protocol resolution</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/safety-checks.html">Safety checks</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/scanner-representation.html">PulSeg representation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/raw-data.html">MRD enrichment</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction-session.html">Reconstruction session</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction.html">Reconstruction plugins and calibration context</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/running.html">Command-line services</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/scanner-limits.html">Scanner limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/virtual-scanner.html">Running the virtual scanner</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../examples/course.html">Course</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/01_protocol_to_image.html">1. Your first scan</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/02_sequence_plugin.html">2. Your sequence in the scanner UI</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/03_scanner_representation.html">3. What the scanner plays</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/04_reconstruction_plugin.html">4. What your recon receives</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/05_recon_plugin.html">5. Your recon plugin</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/06_testing_on_the_virtual_scanner.html">6. Test your pair on the virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/01_protocol_to_image.html">1. First scan on the virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/02_three_hooks.html">2. Sequence plugin hooks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/03_evaluate.html">3. Efficient evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/04_scanner_representation.html">4. Safety checks and PulSeg representation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/05_fse_evaluate.html">5. 3D FSE with an approximate evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/06_reconstruction_plugin.html">6. MRD data received by the recon</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/07_recon_plugin.html">7. Recon plugin</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/08_receive.html">8. Per-readout processing with gadgets</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../examples/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/01_protocol_resolution.html">Protocol resolution for a 2D gradient echo</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/02_segmentation.html">Segmentation of a sequence for the scanner</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/03_fov_offset_enrichment.html">Field-of-view offset and the proxy phase</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/01_evaluation_tools.html">Evaluation tools on a 3D gradient echo</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/02_waveform_memory.html">Fitting a spiral scan into the waveform memory</a></li>
 </ul>
 </details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/architecture.html">Scan pipeline and design store</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/protocol.html">Protocol resolution</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/safety-checks.html">Safety checks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/scanner-representation.html">PulSeg representation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/rf-phase-conventions.html">RF and ADC phase conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/raw-data.html">MRD enrichment</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction.html">Reconstruction units</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/calibration-context.html">Calibration context</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction-session.html">Reconstruction session</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/virtual-scanner.html">Virtual scanner model</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/protocol.html">Protocol</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/design.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/host.html">Design calls</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/ir.html">IR conversion</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/proxy.html">Reconstruction proxy</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/recon.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/mrd.html">MRD data</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/validate.html">Validation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/virtual.html">Virtual scanner</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/writing.html">Writing plugins</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/design.html">Sequence plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/protocol.html">Protocol keys</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/tools.html">Plugin tools</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/recon.html">Reconstruction plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/mrd.html">MRD data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/zoo.html">Shipped plugins</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/virtual.html">Virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/internals.html">Service internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/host.html">Design calls</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/ir.html">IR conversion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/validate.html">Playout validation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/proxy.html">Reconstruction proxy</a></li>
+</ul>
+</details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../technical-reference/index.html">Technical reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/layout.html">Design store and interfaces</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/protocol-wire.html">Protocol text blocks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/design-calls.html">Design call implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/sequence-definitions.html">Sequence definitions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/ir-cache.html">IR cache</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/sar-ratios.html">SAR ratios against a reference pulse</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/reconstruction-client.html">Reconstruction client messages</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/reconstruction-proxy.html">Reconstruction proxy implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/calibration.html">Calibration, noise and coil compression</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/shipped-recons.html">Shipped reconstructions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/virtual-scanner.html">Virtual scanner implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/site-packages.html">Site packages</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/documentation.html">Documentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/terminology.html">Terminology and conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/continuous-integration.html">Continuous integration and publishing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/test-coverage.html">Test coverage of the explained behaviour</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../misc/index.html">Miscellaneous</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/license.html">License and notices</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/related.html">Related projects</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/contributors.html">Contributors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../misc/support.html">Reporting problems</a></li>
 </ul>
 </details></li>
 </ul>
@@ -515,7 +531,7 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_keeping</span> <span class="o">=</span> <span class="n">threading</span><span class="o">.</span><span class="n">Lock</span><span class="p">()</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">bind</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">port</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="n">host</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"127.0.0.1"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Listen on ``port`` and return the port bound; 0 takes a free one.</span>
+<span class="w">        </span><span class="sd">"""Bind the listening socket and return its port; 0 selects a free port.</span>
 
 <span class="sd">        ``host`` is the address to listen on, the loopback interface by</span>
 <span class="sd">        default; ``"0.0.0.0"`` is every interface. The stream is neither</span>
@@ -530,13 +546,12 @@
         <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">server</span><span class="o">.</span><span class="n">getsockname</span><span class="p">()[</span><span class="mi">1</span><span class="p">])</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">serve</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Accept clients until :meth:`stop`, :meth:`close`, or nothing comes.</span>
+<span class="w">        </span><span class="sd">"""Accept connections until stopped, closed or the idle timeout expires.</span>
 
-<span class="sd">        A server started for one scan outlives it: whoever started it has gone</span>
-<span class="sd">        by the time the last series is reconstructed, and nothing is left to</span>
-<span class="sd">        stop it. An idle timeout is how it ends on its own, counted from the</span>
-<span class="sd">        last client to leave rather than from when it started, so a long</span>
-<span class="sd">        reconstruction never trips it.</span>
+<span class="sd">        A scan-specific server may remain active after its initiator exits.</span>
+<span class="sd">        The idle timeout is measured from the last client disconnect, not</span>
+<span class="sd">        from server startup, so a long-running reconstruction does not</span>
+<span class="sd">        prematurely terminate the server.</span>
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_server</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">bind</span><span class="p">()</span>
@@ -585,7 +600,7 @@
         <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_server</span><span class="o">.</span><span class="n">getsockname</span><span class="p">()[</span><span class="mi">1</span><span class="p">])</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">stop</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Make :meth:`serve` return within one accept poll.</span>
+<span class="w">        </span><span class="sd">"""Make :meth:`~pulserver.proxy.ReconServer.serve` return within one accept poll.</span>
 
 <span class="sd">        Sets a flag and takes no lock, so a signal handler may call it.</span>
 <span class="sd">        """</span>
@@ -657,71 +672,18 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">ReconProxy</span><span class="p">(</span><span class="n">_Listener</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Routes each series of an MRD stream to a reconstruction.</span>
 
-<span class="sd">    A client connection carries one series and is served by a thread of its</span>
-<span class="sd">    own: an optional config text, the header, one acquisition per readout of</span>
-<span class="sd">    the chain and a ``CLOSE``. The header's ``pulserver_design`` user parameter</span>
-<span class="sd">    names the design of the store the series was played from. Its readout</span>
-<span class="sd">    table enriches the header and every acquisition; the samples are passed on</span>
-<span class="sd">    as received, demodulated to the prescribed field-of-view centre by the</span>
-<span class="sd">    playout (:func:`pulserver.ir.prescribe`). The reconstruction receives the</span>
-<span class="sd">    chain's sequence description as ISMRMRD waveforms, after the header and</span>
-<span class="sd">    before the first acquisition</span>
-<span class="sd">    (:func:`~pulserver.proxy._seqdesc.waveforms`); they are not sent back to</span>
-<span class="sd">    the client. The reconstruction plugin is the one the client's config</span>
-<span class="sd">    text names. A series that breaks these rules, or whose stream ends without</span>
-<span class="sd">    its ``CLOSE`` or an acquisition flagged ``LAST_IN_MEASUREMENT``, is refused</span>
-<span class="sd">    with a text naming the reason and a ``CLOSE``, and what the client still</span>
-<span class="sd">    sends is discarded until it closes the connection.</span>
-
-<span class="sd">    The series is reconstructed by a local worker or, with ``forward``, by the</span>
-<span class="sd">    MRD server at that address, which is sent a config file message naming</span>
-<span class="sd">    ``forward_config`` or else the series' plugin (the client's config text is</span>
-<span class="sd">    not forwarded) and decides by its own slots and queue when the series</span>
-<span class="sd">    runs. Images, DICOM and text go back to the client as they arrive, once</span>
-<span class="sd">    the client's stream has ended whole: what arrives before is held until</span>
-<span class="sd">    then, and dropped with a series that is refused. The client's close closes</span>
-<span class="sd">    the reconstruction's stream, and the reconstruction's close closes the</span>
-<span class="sd">    client. A message the proxy has no reader for ends what goes back, with a</span>
-<span class="sd">    text naming its type. Once the client's stream ends, the proxy waits for</span>
-<span class="sd">    the reconstruction to close unless ``recon_timeout`` caps it.</span>
-
-<span class="sd">    A local series holds a slot while it runs. On a host with GPUs, found</span>
-<span class="sd">    through ``CUDA_VISIBLE_DEVICES`` or ``nvidia-smi``, each slot holds one GPU,</span>
-<span class="sd">    ``gpu_slots`` slots per GPU, and the reconstruction reads it as</span>
-<span class="sd">    ``context.device``. A series that finds every slot busy, or the host's</span>
-<span class="sd">    available memory short of one reconstruction's budget while another series</span>
-<span class="sd">    of this proxy runs, is queued: its enriched stream is written to a file of</span>
-<span class="sd">    ``queue`` while it arrives, its client stays connected, and the file is</span>
-<span class="sd">    replayed to a worker and deleted once a slot and the memory are free.</span>
-
-<span class="sd">    The series of one exam share a directory under the system's temporary</span>
-<span class="sd">    directory, through which a reconstruction reads what an earlier series of</span>
-<span class="sd">    the exam stored in its :class:`~pulserver.recon.ExamCache`. The directory</span>
-<span class="sd">    is deleted once a header names another exam, or nothing has leased it for</span>
-<span class="sd">    :data:`~pulserver.recon._runtime.exam.EXAM_IDLE` seconds, and no series of</span>
-<span class="sd">    the exam still runs on any proxy.</span>
-
-<span class="sd">    A series whose sequence sets ``EnablePmc`` is corrected for motion while it</span>
-<span class="sd">    plays: the poses its reconstruction states are published into the pose</span>
-<span class="sd">    file the scan reads, ``motion.buf`` in the scan's directory of the store,</span>
-<span class="sd">    rather than sent to the client. A forwarded series publishes the poses the server</span>
-<span class="sd">    passes back.</span>
-
-<span class="sd">    What goes back to a client is also written to a directory under the</span>
-<span class="sd">    system's temporary directory, shared with every other proxy on this host,</span>
-<span class="sd">    and removed once the client has had all of it. When the client has gone, it</span>
-<span class="sd">    is kept: a client opening a series with the same ``measurementID`` is sent</span>
-<span class="sd">    it, once complete, in place of a new reconstruction. Kept output nobody</span>
-<span class="sd">    takes up is removed after a day. With ``dicom_receiver``, the DICOM images</span>
-<span class="sd">    of a series whose client has gone are stored to that receiver once the</span>
-<span class="sd">    reconstruction ends, and the output is kept only if it did not store them</span>
-<span class="sd">    all.</span>
+<span class="sd">    Each client connection has a dedicated thread and transfers one series: optional</span>
+<span class="sd">    configuration text, the MRD header, one acquisition per sequence-chain readout, and</span>
+<span class="sd">    ``CLOSE``. The header user parameter ``pulserver_design`` identifies the stored</span>
+<span class="sd">    design; its readout table supplies MRD enrichment. Reconstruction runs in a local</span>
+<span class="sd">    worker or on the MRD server specified by ``forward``. Images, DICOM and text are</span>
+<span class="sd">    returned to the client.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    store : Path | str</span>
 <span class="sd">        Design store, one directory per scan, as the design calls write it.</span>
-<span class="sd">    plugins : PluginPath, default=None</span>
+<span class="sd">    plugins : ``PluginPath``, default=None</span>
 <span class="sd">        Directories of reconstruction plugin files, ``&lt;plugin&gt;.py``, in search</span>
 <span class="sd">        order; required unless the proxy forwards.</span>
 <span class="sd">    slots : int, default=None</span>
@@ -732,25 +694,17 @@
 <span class="sd">    spares : int, default=1</span>
 <span class="sd">        Warm worker processes waiting for a series.</span>
 <span class="sd">    recon_timeout : float, default=None</span>
-<span class="sd">        Seconds a reconstruction may take after the stream ends before it is</span>
-<span class="sd">        stopped and the client told so; ``None`` waits for its close. A local</span>
-<span class="sd">        worker is terminated; a forwarded series' connection is closed.</span>
+<span class="sd">        Reconstruction timeout in seconds after the stream ends; ``None`` waits</span>
+<span class="sd">        indefinitely for closure.</span>
 <span class="sd">    queue : Path | str, default=None</span>
-<span class="sd">        Directory the queued series are written to; a temporary directory,</span>
-<span class="sd">        removed on :meth:`close`, when ``None``.</span>
+<span class="sd">        Queue directory; ``None`` creates a temporary directory removed on</span>
+<span class="sd">        :meth:`~pulserver.proxy.ReconServer.close`.</span>
 <span class="sd">    slot_directory : Path | str, default=None</span>
-<span class="sd">        Directory the slots are held in, shared with every other proxy on this</span>
-<span class="sd">        host so they count against one set;</span>
-<span class="sd">        :data:`~pulserver.recon._runtime.concurrency.DEFAULT_SLOT_DIRECTORY`</span>
-<span class="sd">        when ``None``.</span>
+<span class="sd">        Directory the slots are held in; ``DEFAULT_SLOT_DIRECTORY`` when</span>
+<span class="sd">        ``None``.</span>
 <span class="sd">    exam_directory : Path | str, default=None</span>
-<span class="sd">        Directory the caches of an exam are held in, shared with every other</span>
-<span class="sd">        proxy on this host so a map one series measures reaches a series on</span>
-<span class="sd">        another;</span>
-<span class="sd">        :data:`~pulserver.recon._runtime.exam.DEFAULT_EXAM_DIRECTORY` when</span>
-<span class="sd">        ``None``. A directory the proxy creates is readable by its owner alone;</span>
-<span class="sd">        one that exists is used with the permissions it has. An exam's</span>
-<span class="sd">        directory is removed when the last proxy on that exam lets go of it.</span>
+<span class="sd">        Directory the caches of an exam are held in;</span>
+<span class="sd">        ``DEFAULT_EXAM_DIRECTORY`` when ``None``.</span>
 <span class="sd">    forward : tuple[str, int], default=None</span>
 <span class="sd">        ``(host, port)`` of the MRD server that reconstructs every series;</span>
 <span class="sd">        local workers when ``None``.</span>
@@ -758,24 +712,21 @@
 <span class="sd">        Config name sent to that server instead of the reconstruction plugin.</span>
 <span class="sd">    dicom : bool, default=False</span>
 <span class="sd">        Convert each image to DICOM, from the enriched header, before it is</span>
-<span class="sd">        relayed, whatever reconstructed it. Needed by a client that reads</span>
-<span class="sd">        DICOM alone, with a plugin that emits images.</span>
+<span class="sd">        relayed; for a client that reads DICOM alone.</span>
 <span class="sd">    save_to : Path | str, default=None</span>
-<span class="sd">        Directory each series is kept in, as the scanner sent it, so that it</span>
-<span class="sd">        can be reconstructed again offline; not kept when ``None``. A series</span>
-<span class="sd">        is written to ``mrd_&lt;time&gt;.h5.part`` and renamed ``mrd_&lt;time&gt;.h5``</span>
-<span class="sd">        once its stream has ended.</span>
+<span class="sd">        Directory each series is kept in, as the scanner sent it, for offline</span>
+<span class="sd">        reconstruction; not kept when ``None``.</span>
 <span class="sd">    idle_timeout : float, default=None</span>
-<span class="sd">        Seconds without a client after which :meth:`serve` returns, counted</span>
-<span class="sd">        from the last client to leave; never when ``None``.</span>
+<span class="sd">        Idle timeout in seconds after the last client disconnects for</span>
+<span class="sd">        :meth:`~pulserver.proxy.ReconServer.serve`; ``None`` disables it.</span>
 <span class="sd">    dicom_receiver : DicomReceiver, default=None</span>
-<span class="sd">        Where the DICOM images of a series whose client has gone are stored;</span>
-<span class="sd">        they are held for the client's return when ``None``.</span>
+<span class="sd">        Destination for DICOM images after client disconnection; ``None`` retains them</span>
+<span class="sd">        until reconnection.</span>
 
 <span class="sd">    Attributes</span>
 <span class="sd">    ----------</span>
 <span class="sd">    workers : WorkerPool | None</span>
-<span class="sd">        The spares assignments are taken from; ``None`` when forwarding.</span>
+<span class="sd">        Pool of warm local workers; ``None`` when forwarding.</span>
 <span class="sd">    exams : ExamCacheManager | None</span>
 <span class="sd">        The current exam and its directory; ``None`` when forwarding.</span>
 <span class="sd">    queue : Path | None</span>
@@ -785,6 +736,66 @@
 <span class="sd">    ------</span>
 <span class="sd">    ValueError</span>
 <span class="sd">        If the proxy neither forwards nor has a plugin directory.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    - The samples are passed on as received, demodulated to the prescribed</span>
+<span class="sd">      field-of-view centre by the playout (``prescribe``).</span>
+<span class="sd">    - The chain's sequence description is transmitted to the reconstruction plugin as</span>
+<span class="sd">      ISMRMRD waveforms, between the header and first acquisition (``waveforms``). These</span>
+<span class="sd">      waveforms are not returned to the client. The client selects the plugin in its</span>
+<span class="sd">      configuration text.</span>
+<span class="sd">    - A malformed series, or a stream ending without ``CLOSE`` or an acquisition flagged</span>
+<span class="sd">      ``LAST_IN_MEASUREMENT``, is rejected with a diagnostic and ``CLOSE``. Subsequent</span>
+<span class="sd">      messages are discarded until the client disconnects.</span>
+<span class="sd">    - When forwarding, send a config-file message naming ``forward_config`` or the series</span>
+<span class="sd">      plugin rather than the client configuration text. Reconstruction scheduling is</span>
+<span class="sd">      controlled by the destination server's slots and queue.</span>
+<span class="sd">    - Buffer reconstruction output until the client stream ends successfully; discard</span>
+<span class="sd">      output on rejection. A client close message closes the reconstruction stream and a</span>
+<span class="sd">      reconstruction close message closes the client stream. An unsupported output message</span>
+<span class="sd">      terminates output with a diagnostic naming its type. After the input stream ends,</span>
+<span class="sd">      wait for reconstruction closure subject to ``recon_timeout``; on timeout terminate</span>
+<span class="sd">      the local worker or close the forwarded connection.</span>
+<span class="sd">    - Each local reconstruction occupies a slot. GPUs are discovered via</span>
+<span class="sd">      ``CUDA_VISIBLE_DEVICES`` or ``nvidia-smi``; each GPU has ``gpu_slots`` slots, and</span>
+<span class="sd">      the assigned device is available as ``context.device``. If all slots are occupied,</span>
+<span class="sd">      or available host memory falls below one reconstruction budget while another series</span>
+<span class="sd">      is running on this proxy, the series is queued. Its enriched stream is written to a</span>
+<span class="sd">      file in ``queue`` while the client remains connected. When a slot and memory become</span>
+<span class="sd">      available, replay the file to a worker and delete it.</span>
+<span class="sd">    - The series of an exam share a directory for :class:`~pulserver.recon.ExamCache`</span>
+<span class="sd">      artifacts. When an exam changes or its directory has no lease for ``EXAM_IDLE``</span>
+<span class="sd">      seconds, remove the directory once no proxy is reconstructing a series of that exam.</span>
+<span class="sd">      Proxies on the host share ``exam_directory`` and ``slot_directory``, enabling</span>
+<span class="sd">      artifact reuse and global slot accounting. Newly created exam directories are</span>
+<span class="sd">      owner-readable only; existing permissions are retained.</span>
+<span class="sd">    - A series saved with ``save_to`` is written to ``mrd_&lt;time&gt;.h5.part`` and renamed to</span>
+<span class="sd">      ``mrd_&lt;time&gt;.h5`` at stream completion.</span>
+<span class="sd">    - If the sequence sets ``EnablePmc``, prospective motion correction uses poses</span>
+<span class="sd">      estimated during reconstruction. Publish them to the interpreter through</span>
+<span class="sd">      ``motion.buf`` in the stored scan directory rather than the client connection,</span>
+<span class="sd">      including poses received from a forwarded server.</span>
+<span class="sd">    - Client output is also stored in a temporary directory shared across proxies and</span>
+<span class="sd">      removed after successful delivery. If the client disconnects, a subsequent</span>
+<span class="sd">      connection with the same ``measurementID`` retrieves the completed output instead of</span>
+<span class="sd">      starting another reconstruction. Unclaimed output is removed after one day. With</span>
+<span class="sd">      ``dicom_receiver``, send DICOM images there after reconstruction if the client</span>
+<span class="sd">      disconnected; retain the output only if delivery to that receiver is incomplete.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    A proxy that forwards starts no worker; one that reconstructs locally</span>
+<span class="sd">    starts a warm worker process.</span>
+
+<span class="sd">    &gt;&gt;&gt; import tempfile</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver.proxy import ReconProxy</span>
+<span class="sd">    &gt;&gt;&gt; with tempfile.TemporaryDirectory() as store:</span>
+<span class="sd">    ...     proxy = ReconProxy(store, forward=("127.0.0.1", 9100))</span>
+<span class="sd">    ...     workers = proxy.workers</span>
+<span class="sd">    ...     proxy.close()</span>
+<span class="sd">    &gt;&gt;&gt; workers is None</span>
+<span class="sd">    True</span>
 <span class="sd">    """</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
@@ -834,7 +845,16 @@
 <div class="viewcode-block" id="ReconProxy.close">
 <a class="viewcode-back" href="../../../generated/pulserver.proxy.ReconProxy.close.html#pulserver.proxy.ReconProxy.close">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">close</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Stop accepting clients, wait for running series and release the spares."""</span>
+<span class="w">        </span><span class="sd">"""Stop accepting clients, wait for running series and release the spares.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; import tempfile</span>
+<span class="sd">        &gt;&gt;&gt; from pulserver.proxy import ReconProxy</span>
+<span class="sd">        &gt;&gt;&gt; with tempfile.TemporaryDirectory() as store:</span>
+<span class="sd">        ...     proxy = ReconProxy(store, forward=("127.0.0.1", 9100))</span>
+<span class="sd">        ...     proxy.close()</span>
+<span class="sd">        """</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_close_listener</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_reconstruction</span><span class="o">.</span><span class="n">close</span><span class="p">()</span></div>
 
@@ -850,7 +870,7 @@
         <span class="n">enriched</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_kept</span><span class="p">(</span>
             <span class="n">header</span><span class="p">,</span>
             <span class="n">itertools</span><span class="o">.</span><span class="n">chain</span><span class="p">(</span>
-                <span class="n">design</span><span class="o">.</span><span class="n">description</span><span class="p">,</span>
+                <span class="n">design</span><span class="o">.</span><span class="n">sequence_waveforms</span><span class="p">,</span>
                 <span class="n">_enriched</span><span class="p">(</span><span class="n">_received</span><span class="p">(</span><span class="n">client</span><span class="p">),</span> <span class="n">design</span><span class="p">,</span> <span class="n">header_fov_offset_m</span><span class="p">(</span><span class="n">header</span><span class="p">)),</span>
             <span class="p">),</span>
         <span class="p">)</span>
@@ -879,17 +899,16 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">ReconServer</span><span class="p">(</span><span class="n">_Listener</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Reconstructs each series of an MRD stream as it is received.</span>
 
-<span class="sd">    The server a :class:`ReconProxy` forwards to: one thread per client</span>
-<span class="sd">    connection, which carries one series, a config naming its reconstruction</span>
-<span class="sd">    plugin, the header, the acquisitions and a ``CLOSE``. The config is a</span>
-<span class="sd">    config file message, whose name is the plugin, or a config text naming it</span>
-<span class="sd">    as a bare name or under ``parameters.config``. Nothing is enriched. Workers,</span>
-<span class="sd">    slots, the queue, the exam directories and the refusal of a stream that</span>
-<span class="sd">    ends without its ``CLOSE`` are those of :class:`ReconProxy`.</span>
+<span class="sd">    A reconstruction server accepts streams forwarded by :class:`ReconProxy`. Each</span>
+<span class="sd">    connection transfers one series on a dedicated thread: configuration, header,</span>
+<span class="sd">    acquisitions and ``CLOSE``. Select the plugin by config-file message name or</span>
+<span class="sd">    configuration text (bare name or ``parameters.config``). No MRD enrichment is</span>
+<span class="sd">    performed. Workers, slots, queue, exam directories and rejection of incomplete streams</span>
+<span class="sd">    follow :class:`ReconProxy`.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
-<span class="sd">    plugins : PluginPath</span>
+<span class="sd">    plugins : ``PluginPath``</span>
 <span class="sd">        Directories of reconstruction plugin files, ``&lt;plugin&gt;.py``, in search</span>
 <span class="sd">        order.</span>
 <span class="sd">    slots : int, default=None</span>
@@ -900,38 +919,40 @@
 <span class="sd">    spares : int, default=1</span>
 <span class="sd">        Warm worker processes waiting for a series.</span>
 <span class="sd">    recon_timeout : float, default=None</span>
-<span class="sd">        Seconds a worker may take after the stream ends before it is</span>
-<span class="sd">        terminated and the client told so; ``None`` waits for its close.</span>
+<span class="sd">        Worker timeout in seconds after stream completion; ``None`` waits indefinitely for</span>
+<span class="sd">        closure.</span>
 <span class="sd">    queue : Path | str, default=None</span>
 <span class="sd">        Directory the queued series are written to; a temporary directory,</span>
-<span class="sd">        removed on :meth:`close`, when ``None``.</span>
+<span class="sd">        removed on :meth:`~pulserver.proxy.ReconServer.close`, when ``None``.</span>
 <span class="sd">    slot_directory : Path | str, default=None</span>
-<span class="sd">        Directory the slots are held in, shared with every other proxy on this</span>
-<span class="sd">        host so they count against one set;</span>
-<span class="sd">        :data:`~pulserver.recon._runtime.concurrency.DEFAULT_SLOT_DIRECTORY`</span>
-<span class="sd">        when ``None``.</span>
+<span class="sd">        Directory the slots are held in, as for :class:`ReconProxy`;</span>
+<span class="sd">        ``DEFAULT_SLOT_DIRECTORY`` when ``None``.</span>
 <span class="sd">    exam_directory : Path | str, default=None</span>
-<span class="sd">        Directory the caches of an exam are held in, shared with every other</span>
-<span class="sd">        proxy on this host so a map one series measures reaches a series on</span>
-<span class="sd">        another;</span>
-<span class="sd">        :data:`~pulserver.recon._runtime.exam.DEFAULT_EXAM_DIRECTORY` when</span>
-<span class="sd">        ``None``. A directory the proxy creates is readable by its owner alone;</span>
-<span class="sd">        one that exists is used with the permissions it has. An exam's</span>
-<span class="sd">        directory is removed when the last proxy on that exam lets go of it.</span>
+<span class="sd">        Directory the caches of an exam are held in, as for</span>
+<span class="sd">        :class:`ReconProxy`; ``DEFAULT_EXAM_DIRECTORY`` when ``None``.</span>
 <span class="sd">    save_to : Path | str, default=None</span>
 <span class="sd">        Directory each series is kept in, as received; not kept when ``None``.</span>
 <span class="sd">    idle_timeout : float, default=None</span>
-<span class="sd">        Seconds without a client after which :meth:`serve` returns; never when</span>
+<span class="sd">        Seconds without a client after which :meth:`~pulserver.proxy.ReconServer.serve` returns; never when</span>
 <span class="sd">        ``None``.</span>
 
 <span class="sd">    Attributes</span>
 <span class="sd">    ----------</span>
 <span class="sd">    workers : WorkerPool</span>
-<span class="sd">        The spares assignments are taken from.</span>
+<span class="sd">        Pool of warm reconstruction workers.</span>
 <span class="sd">    exams : ExamCacheManager</span>
 <span class="sd">        The current exam and its directory.</span>
 <span class="sd">    queue : Path</span>
 <span class="sd">        The queue directory.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    The constructor starts a warm worker process, which a doctest does not.</span>
+
+<span class="sd">    &gt;&gt;&gt; from pulserver.proxy import ReconServer</span>
+<span class="sd">    &gt;&gt;&gt; server = ReconServer("/opt/pulserver/recon", slots=2)  # doctest: +SKIP</span>
+<span class="sd">    &gt;&gt;&gt; port = server.bind()  # doctest: +SKIP</span>
+<span class="sd">    &gt;&gt;&gt; server.close()  # doctest: +SKIP</span>
 <span class="sd">    """</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
@@ -964,7 +985,14 @@
 <div class="viewcode-block" id="ReconServer.close">
 <a class="viewcode-back" href="../../../generated/pulserver.proxy.ReconServer.close.html#pulserver.proxy.ReconServer.close">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">close</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Stop accepting clients, wait for running series and release the spares."""</span>
+<span class="w">        </span><span class="sd">"""Stop accepting clients, wait for running series and release the spares.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; from pulserver.proxy import ReconServer</span>
+<span class="sd">        &gt;&gt;&gt; server = ReconServer("/opt/pulserver/recon")  # doctest: +SKIP</span>
+<span class="sd">        &gt;&gt;&gt; server.close()  # doctest: +SKIP</span>
+<span class="sd">        """</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_close_listener</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_reconstruction</span><span class="o">.</span><span class="n">close</span><span class="p">()</span></div>
 

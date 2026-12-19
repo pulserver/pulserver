@@ -7,6 +7,15 @@
    :show-inheritance:
 
 
+.. minigallery:: pulserver.recon.Prewhiten
+   :add-heading: Gallery examples using ``Prewhiten``
+   :heading-level: ^
+
+
+
+
+
+
 
 .. rubric:: Methods
 
@@ -17,5 +26,8 @@
    ~Prewhiten.publish
    ~Prewhiten.release
    ~Prewhiten.startup
+
+
+
 
 

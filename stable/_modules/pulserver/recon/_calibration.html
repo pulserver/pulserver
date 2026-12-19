@@ -36,7 +36,7 @@
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../../../_static/pulserver.css?v=6854ff42" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/pulserver.css?v=5a57a824" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../../../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../../../_static/documentation_options.js?v=47770eee"></script>
+    <script src="../../../_static/documentation_options.js?v=0276d8cc"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -55,7 +55,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/pulserver/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.4.23';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.4.79';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -67,7 +67,7 @@
     <link rel="search" title="Search" href="../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.4.23" />
+  <meta name="docsearch:version" content="v0.4.79" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -191,83 +191,99 @@
         <ul class="nav bd-sidenav bd-sidenav__home-link">
             <li class="toctree-l1">
                 <a class="reference internal" href="../../../index.html">
-                    Homepage
+                    Pulserver
                 </a>
             </li>
         </ul>
         <ul class="nav bd-sidenav">
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../user-guide/index.html">User guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/running.html">Services</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/scanner-sequences.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/reconstruction-plugins.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/reconstruction-client.html">Reconstruction client</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/virtual-scanner.html">Virtual scanner</a></li>
-</ul>
-</details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../../../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/installation.html">Development setup</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/workflow.html">Contribution workflow</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/style.html">Coding style</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/documentation.html">Documentation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/terminology.html">Terminology and conventions</a></li>
-<li class="toctree-l2 has-children"><a class="reference internal" href="../../../developer-guide/internals/index.html">Internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/calibration.html">Calibration, noise and coil compression</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/ir-cache.html">IR cache</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/protocol-wire.html">Protocol text blocks</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/reconstruction-proxy.html">Reconstruction proxy</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/sar-ratios.html">SAR ratios against a reference pulse</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/sequence-definitions.html">Sequence definitions</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/virtual-scanner.html">Virtual scanner</a></li>
-</ul>
-</details></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/releases.html">Releases</a></li>
-</ul>
-</details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../../../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/architecture.html">Architecture</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/protocol.html">Protocol resolution</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/safety-checks.html">Safety checks</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/scanner-representation.html">PulSeg representation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/raw-data.html">MRD enrichment</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction-session.html">Reconstruction session</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction.html">Reconstruction plugins and calibration context</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/running.html">Command-line services</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/scanner-limits.html">Scanner limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/virtual-scanner.html">Running the virtual scanner</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../examples/course.html">Course</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/01_protocol_to_image.html">1. Your first scan</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/02_sequence_plugin.html">2. Your sequence in the scanner UI</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/03_scanner_representation.html">3. What the scanner plays</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/04_reconstruction_plugin.html">4. What your recon receives</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/05_recon_plugin.html">5. Your recon plugin</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/06_testing_on_the_virtual_scanner.html">6. Test your pair on the virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/01_protocol_to_image.html">1. First scan on the virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/02_three_hooks.html">2. Sequence plugin hooks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/03_evaluate.html">3. Efficient evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/04_scanner_representation.html">4. Safety checks and PulSeg representation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/05_fse_evaluate.html">5. 3D FSE with an approximate evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/06_reconstruction_plugin.html">6. MRD data received by the recon</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/07_recon_plugin.html">7. Recon plugin</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/08_receive.html">8. Per-readout processing with gadgets</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../examples/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/01_protocol_resolution.html">Protocol resolution for a 2D gradient echo</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/02_segmentation.html">Segmentation of a sequence for the scanner</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/03_fov_offset_enrichment.html">Field-of-view offset and the proxy phase</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/01_evaluation_tools.html">Evaluation tools on a 3D gradient echo</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/02_waveform_memory.html">Fitting a spiral scan into the waveform memory</a></li>
 </ul>
 </details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/architecture.html">Scan pipeline and design store</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/protocol.html">Protocol resolution</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/safety-checks.html">Safety checks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/scanner-representation.html">PulSeg representation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/rf-phase-conventions.html">RF and ADC phase conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/raw-data.html">MRD enrichment</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction.html">Reconstruction units</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/calibration-context.html">Calibration context</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction-session.html">Reconstruction session</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/virtual-scanner.html">Virtual scanner model</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/protocol.html">Protocol</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/design.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/host.html">Design calls</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/ir.html">IR conversion</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/proxy.html">Reconstruction proxy</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/recon.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/mrd.html">MRD data</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/validate.html">Validation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/virtual.html">Virtual scanner</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/writing.html">Writing plugins</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/design.html">Sequence plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/protocol.html">Protocol keys</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/tools.html">Plugin tools</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/recon.html">Reconstruction plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/mrd.html">MRD data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/zoo.html">Shipped plugins</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/virtual.html">Virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/internals.html">Service internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/host.html">Design calls</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/ir.html">IR conversion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/validate.html">Playout validation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/proxy.html">Reconstruction proxy</a></li>
+</ul>
+</details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../technical-reference/index.html">Technical reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/layout.html">Design store and interfaces</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/protocol-wire.html">Protocol text blocks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/design-calls.html">Design call implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/sequence-definitions.html">Sequence definitions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/ir-cache.html">IR cache</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/sar-ratios.html">SAR ratios against a reference pulse</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/reconstruction-client.html">Reconstruction client messages</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/reconstruction-proxy.html">Reconstruction proxy implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/calibration.html">Calibration, noise and coil compression</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/shipped-recons.html">Shipped reconstructions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/virtual-scanner.html">Virtual scanner implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/site-packages.html">Site packages</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/documentation.html">Documentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/terminology.html">Terminology and conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/continuous-integration.html">Continuous integration and publishing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/test-coverage.html">Test coverage of the explained behaviour</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../misc/index.html">Miscellaneous</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/license.html">License and notices</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/related.html">Related projects</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/contributors.html">Contributors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../misc/support.html">Reporting problems</a></li>
 </ul>
 </details></li>
 </ul>
@@ -428,7 +444,13 @@
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
-<span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"CoilCompression"</span><span class="p">,</span> <span class="s2">"CoilSensitivities"</span><span class="p">,</span> <span class="s2">"MissingCalibration"</span><span class="p">,</span> <span class="s2">"coil_maps"</span><span class="p">]</span>
+<span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="s2">"CoilCompression"</span><span class="p">,</span>
+    <span class="s2">"CoilSensitivities"</span><span class="p">,</span>
+    <span class="s2">"MissingCalibration"</span><span class="p">,</span>
+    <span class="s2">"coil_maps"</span><span class="p">,</span>
+    <span class="s2">"volume_coil_maps"</span><span class="p">,</span>
+<span class="p">]</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">copy</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">dataclasses</span>
@@ -436,6 +458,7 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">cached_property</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
@@ -469,9 +492,15 @@
 <div class="viewcode-block" id="MissingCalibration">
 <a class="viewcode-back" href="../../../generated/pulserver.recon.MissingCalibration.html#pulserver.recon.MissingCalibration">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">MissingCalibration</span><span class="p">(</span><span class="ne">RuntimeError</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""No source holds a calibration the stream can use.</span>
+<span class="w">    </span><span class="sd">"""No compatible calibration is available for the current stream.</span>
 
 <span class="sd">    The message names each source consulted and why it was rejected.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; import pulserver.recon as recon</span>
+<span class="sd">    &gt;&gt;&gt; issubclass(recon.MissingCalibration, RuntimeError)</span>
+<span class="sd">    True</span>
 <span class="sd">    """</span></div>
 
 
@@ -492,44 +521,57 @@
     <span class="n">dwell_us</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span>
     <span class="nb">id</span><span class="p">:</span> <span class="nb">str</span>
 
+    <span class="nd">@cached_property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">transform</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">bartorch.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">NoiseWhitening</span>
+
+        <span class="k">return</span> <span class="n">NoiseWhitening</span><span class="o">.</span><span class="n">from_matrix</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">matrix</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">dwell_us</span><span class="p">)</span>
+
 
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">eq</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">Basis</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""The basis a :class:`CoilCompression` projects the channels of k-space onto.</span>
 
-<span class="sd">    ``matrix`` is the unitary ``(coils, coils)`` matrix ``bartorch.tools.cc``</span>
+<span class="sd">    ``matrix`` is the unitary ``(coils, coils)`` matrix from BARTorch coil calibration</span>
 <span class="sd">    returns, of which ``n_virtual`` virtual channels are kept; ``id``</span>
-<span class="sd">    identifies the basis.</span>
+<span class="sd">    identifies the basis. A geometric basis (``geometric_basis_of``) is</span>
+<span class="sd">    ``(readout, n_virtual, coils)``: the projection onto the virtual channels</span>
+<span class="sd">    at each position along the readout, in image order.</span>
 <span class="sd">    """</span>
 
     <span class="n">matrix</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
     <span class="n">n_virtual</span><span class="p">:</span> <span class="nb">int</span>
     <span class="nb">id</span><span class="p">:</span> <span class="nb">str</span>
 
+    <span class="nd">@cached_property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">transform</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">bartorch.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">CoilCompression</span>
+
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">matrix</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">2</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">CoilCompression</span><span class="o">.</span><span class="n">from_bart_matrix</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">matrix</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">n_virtual</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">CoilCompression</span><span class="o">.</span><span class="n">from_projection</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">matrix</span><span class="p">)</span>
+
 
 <div class="viewcode-block" id="CoilSensitivities">
 <a class="viewcode-back" href="../../../generated/pulserver.recon.CoilSensitivities.html#pulserver.recon.CoilSensitivities">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">eq</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">CoilSensitivities</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Receive coil sensitivity maps, with what they were estimated from.</span>
+<span class="w">    </span><span class="sd">"""Receive coil sensitivity maps and their calibration metadata.</span>
 
-<span class="sd">    Maps stored in the stream serve only data with the coils, prewhitening,</span>
-<span class="sd">    compression and geometry of the calibration data they were estimated</span>
-<span class="sd">    from; :meth:`incompatibility` states the comparison. Maps stored in the</span>
-<span class="sd">    exam also serve data at another position, orientation or grid, resliced</span>
-<span class="sd">    onto it, and data compressed by a basis of its own when they were</span>
-<span class="sd">    estimated from uncompressed channels; :func:`coil_maps` states when.</span>
+<span class="sd">    Stream-local maps require matching receive channels, prewhitening,</span>
+<span class="sd">    compression and acquisition geometry; see :meth:`incompatibility`.</span>
+<span class="sd">    Exam-wide maps can be resampled to a different position, orientation</span>
+<span class="sd">    or grid. Maps estimated from uncompressed channels can also be projected</span>
+<span class="sd">    into a later series' compression basis; see :func:`coil_maps`.</span>
 
 <span class="sd">    Attributes</span>
 <span class="sd">    ----------</span>
 <span class="sd">    maps : ndarray</span>
-<span class="sd">        ``(coils, [z,] y, x)`` complex64, one set of sensitivities on the grid</span>
-<span class="sd">        of the calibration k-space, as the estimate returned them. The channels</span>
-<span class="sd">        are those of the data after compression, when it was compressed.</span>
+<span class="sd">        ``(coils, [z,] y, x)`` complex64 sensitivities on the calibration grid,</span>
+<span class="sd">        in the channel basis used for calibration.</span>
 <span class="sd">    coils : tuple of str</span>
-<span class="sd">        Receive coil labels of the header in channel order,</span>
-<span class="sd">        ``acquisitionSystemInformation.coilLabel`` by ``coilNumber``; the</span>
-<span class="sd">        channel indices where the header states none.</span>
+<span class="sd">        Receive coil labels of the header in channel order, or the channel</span>
+<span class="sd">        indices where the header states none.</span>
 <span class="sd">    noise : str or None</span>
 <span class="sd">        Identifier of the prewhitening the calibration data went through;</span>
 <span class="sd">        ``None`` when it was not whitened.</span>
@@ -537,19 +579,35 @@
 <span class="sd">        Identifier of the compression basis the calibration data was</span>
 <span class="sd">        projected onto; ``None`` when it was not compressed.</span>
 <span class="sd">    geometry : dict</span>
-<span class="sd">        Where the maps are defined, by component: ``frame_of_reference``</span>
-<span class="sd">        (header ``measurementInformation.frameOfReferenceUID``);</span>
-<span class="sd">        ``table_position``, ``position`` in mm, and ``read_dir``,</span>
-<span class="sd">        ``phase_dir`` and ``slice_dir`` of the calibration k-space's reference</span>
-<span class="sd">        acquisition; ``fov`` in metres and ``matrix`` of the reconstruction</span>
-<span class="sd">        space, ordered as ``(z,) y, x``; ``grid``, the shape of the voxel</span>
-<span class="sd">        axes of ``maps``; and ``extent``, the size of that grid in mm as</span>
-<span class="sd">        ``(z, y, x)``, ``z`` the slice thickness for a plane. A component the</span>
-<span class="sd">        header or acquisition does not state is ``None``.</span>
+<span class="sd">        Geometry of the calibration data, including its frame, position,</span>
+<span class="sd">        orientation and grid (see Notes).</span>
 <span class="sd">    method : str</span>
 <span class="sd">        The estimate that produced the maps.</span>
 <span class="sd">    source : str or None</span>
 <span class="sd">        ``measurementID`` of the series that measured them.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    The ``coils`` are ``acquisitionSystemInformation.coilLabel`` by</span>
+<span class="sd">    ``coilNumber``. The components of ``geometry`` are:</span>
+<span class="sd">    ``frame_of_reference`` (header ``measurementInformation.frameOfReferenceUID``);</span>
+<span class="sd">    ``table_position``, ``position`` in mm, and ``read_dir``, ``phase_dir``</span>
+<span class="sd">    and ``slice_dir`` of the calibration reference acquisition; ``fov`` in</span>
+<span class="sd">    metres and ``matrix`` of the reconstruction space, as ``(z,) y, x``;</span>
+<span class="sd">    ``grid``, the shape of the voxel axes of ``maps``; and ``extent``, the</span>
+<span class="sd">    size of that grid in mm as ``(z, y, x)``, with ``z`` the slice thickness</span>
+<span class="sd">    for a plane. A component not stated by the header or acquisition is</span>
+<span class="sd">    ``None``.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    Inspect records stored by :func:`coil_maps` in a scan context:</span>
+
+<span class="sd">    &gt;&gt;&gt; from pulserver.recon import CoilSensitivities, ReconContext</span>
+<span class="sd">    &gt;&gt;&gt; context = ReconContext.offline()</span>
+<span class="sd">    &gt;&gt;&gt; all(isinstance(record, CoilSensitivities)</span>
+<span class="sd">    ...     for record in context.coil_maps.values())</span>
+<span class="sd">    True</span>
 <span class="sd">    """</span>
 
     <span class="n">maps</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
@@ -565,6 +623,21 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">incompatibility</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">ReconData</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">ReconContext</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Return why the maps cannot serve a unit, or ``None`` when they can.</span>
 
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        data : ReconData</span>
+<span class="sd">            Imaging or calibration data to compare.</span>
+<span class="sd">        context : ReconContext</span>
+<span class="sd">            Scan context with receiver labels and preprocessing identity.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        str or None</span>
+<span class="sd">            The first field that differs, with the stored value and the</span>
+<span class="sd">            unit's.</span>
+
+<span class="sd">        Notes</span>
+<span class="sd">        -----</span>
 <span class="sd">        Each field is compared for equality, in this order: ``coils`` with the</span>
 <span class="sd">        labels of the context's header, ``noise`` with the prewhitening in</span>
 <span class="sd">        ``context.noise``, ``basis`` with the compression in</span>
@@ -573,12 +646,6 @@
 <span class="sd">        it holds no imaging data. Continuous geometry fields admit an absolute</span>
 <span class="sd">        tolerance of 1e-6 (mm for positions and extents, dimensionless for</span>
 <span class="sd">        direction cosines); identifiers and matrix sizes must match exactly.</span>
-
-<span class="sd">        Returns</span>
-<span class="sd">        -------</span>
-<span class="sd">        str or None</span>
-<span class="sd">            The first field that differs, with the stored value and the</span>
-<span class="sd">            unit's.</span>
 <span class="sd">        """</span>
         <span class="n">buffer</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">data</span> <span class="k">if</span> <span class="n">data</span><span class="o">.</span><span class="n">data</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">data</span><span class="o">.</span><span class="n">ref</span>
         <span class="k">if</span> <span class="n">buffer</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
@@ -610,49 +677,21 @@
     <span class="n">estimate</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
     <span class="n">required</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Return the coil sensitivities of a unit from the first source that has them.</span>
+<span class="w">    </span><span class="sd">"""Return coil sensitivities for a reconstruction unit from the first compatible source.</span>
 
-<span class="sd">    The sources, in order:</span>
-
-<span class="sd">    1. The unit's calibration k-space, ``data.ref``: the maps are estimated</span>
-<span class="sd">       from it and stored in ``context.coil_maps`` under the unit's slice</span>
-<span class="sd">       counter, or under ``(slice, set)`` where its set counter is not 0,</span>
-<span class="sd">       replacing the maps stored there.</span>
-<span class="sd">    2. ``context.coil_maps`` for the unit's slice and set, then for its slice.</span>
-<span class="sd">       A FLEET calibration reads its lines in each phase-encode polarity, set</span>
-<span class="sd">       0 forward and set 1 reversed, as the EPI it calibrates reads its</span>
-<span class="sd">       images, so each polarity is unfolded by maps distorted as it is.</span>
-<span class="sd">    3. The exam's ``COIL_SENSITIVITIES``, as a calibration series stored them.</span>
-
-<span class="sd">    Maps of the stream serve only where</span>
-<span class="sd">    :meth:`CoilSensitivities.incompatibility` finds nothing. Maps of the exam</span>
-<span class="sd">    serve a unit with the same coils, prewhitening, frame of reference and</span>
-<span class="sd">    table position; on another grid, position or orientation they are</span>
-<span class="sd">    resliced onto the unit's grid from the two geometries,</span>
-<span class="sd">    :func:`bartorch.tools.reslice`, and refused where the unit's grid reaches</span>
-<span class="sd">    outside theirs. Maps estimated from uncompressed channels are projected</span>
-<span class="sd">    onto the unit's compression basis, as its k-space was. The location is the</span>
-<span class="sd">    slice counter, not the encoding space, so maps estimated from a</span>
-<span class="sd">    calibration unit in an encoding space of its own serve the imaging units</span>
-<span class="sd">    of its slice.</span>
-
-<span class="sd">    Maps estimated from a unit's calibration readouts are logged at ``INFO``,</span>
-<span class="sd">    with the lines and the time they took; maps stored in the stream or the</span>
-<span class="sd">    exam that serve a unit are logged at ``DEBUG``.</span>
+<span class="sd">    Search, in order: calibration k-space (``data.ref``, with estimated maps cached in</span>
+<span class="sd">    ``context.coil_maps``), cached maps for the current slice and set or slice alone, and</span>
+<span class="sd">    exam-wide ``COIL_SENSITIVITIES`` provided by a calibration series.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    context : ReconContext</span>
 <span class="sd">        Scan context.</span>
 <span class="sd">    data : ReconData</span>
-<span class="sd">        The unit that needs maps; ``data.counters["slice"]`` is its slice,</span>
-<span class="sd">        0 when the unit has no such counter.</span>
+<span class="sd">        Reconstruction unit; slice location is ``data.counters["slice"]``, or 0 if absent.</span>
 <span class="sd">    estimate : callable</span>
-<span class="sd">        ``estimate(kspace) -&gt; maps``, such as :func:`bartorch.apps.nlinv_maps`.</span>
-<span class="sd">        ``kspace`` is the calibration k-space of the unit as a torch tensor</span>
-<span class="sd">        ``(coils, [z,] y, x)`` on the host, zero outside the lines it holds, on</span>
-<span class="sd">        the grid of its encoding space; ``maps`` are the sensitivities on the</span>
-<span class="sd">        same grid.</span>
+<span class="sd">        ``estimate(kspace) -&gt; maps``, such as</span>
+<span class="sd">        :func:`bartorch.apps.nlinv_maps`; ``maps`` lie on the grid of ``kspace``.</span>
 <span class="sd">    required : bool, default=True</span>
 <span class="sd">        Return ``None``, rather than raise, when no source has usable maps.</span>
 
@@ -670,6 +709,60 @@
 <span class="sd">        If the unit's calibration k-space is of a non-Cartesian space, varies</span>
 <span class="sd">        along an axis other than the partition and phase-encode axes, or the</span>
 <span class="sd">        estimate returns maps on another grid than it was given.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    - Maps estimated from ``data.ref`` replace the cache entry for the current slice, or</span>
+<span class="sd">      ``(slice, set)`` if the set is nonzero. The calibration lines and estimation time</span>
+<span class="sd">      are logged at ``INFO``. The estimator receives calibration k-space on its encoding</span>
+<span class="sd">      grid as a host Torch tensor ``(coils, [z,] y, x)`` with zero-filled unsampled lines.</span>
+<span class="sd">    - FLEET calibration acquires lines at both phase-encoding polarities (set 0 forward</span>
+<span class="sd">      and set 1 reversed). Reconstruction uses maps distorted in the same way as the</span>
+<span class="sd">      corresponding EPI data.</span>
+<span class="sd">    - Stream-level maps require an empty result from</span>
+<span class="sd">      ``CoilSensitivities.incompatibility``. Exam-wide maps require matching receiver</span>
+<span class="sd">      coils, prewhitening, frame of reference and table position. Different grids,</span>
+<span class="sd">      positions or orientations are handled by geometry-based reslicing</span>
+<span class="sd">      (:func:`bartorch.tools.reslice`), provided the unit's grid remains within the</span>
+<span class="sd">      calibration coverage. Maps for uncompressed channels are projected onto the</span>
+<span class="sd">      compression basis used for the unit's k-space. Cached maps reused by a unit are</span>
+<span class="sd">      logged at ``DEBUG``.</span>
+<span class="sd">    - The cache key identifies the slice rather than the encoding space. Thus maps from a</span>
+<span class="sd">      separate calibration encoding space can be reused by an imaging unit at the same</span>
+<span class="sd">      slice.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">    &gt;&gt;&gt; import torch</span>
+<span class="sd">    &gt;&gt;&gt; from types import SimpleNamespace as NS</span>
+<span class="sd">    &gt;&gt;&gt; import pulserver.mrd as mrd</span>
+<span class="sd">    &gt;&gt;&gt; import pulserver.recon as recon</span>
+<span class="sd">    &gt;&gt;&gt; xyz = lambda x, y, z: NS(x=x, y=y, z=z)</span>
+<span class="sd">    &gt;&gt;&gt; space = NS(matrixSize=xyz(8, 4, 1), fieldOfView_mm=xyz(200.0, 100.0, 5.0))</span>
+<span class="sd">    &gt;&gt;&gt; header = NS(</span>
+<span class="sd">    ...     encoding=[NS(encodedSpace=space, reconSpace=space)],</span>
+<span class="sd">    ...     acquisitionSystemInformation=NS(receiverChannels=4),</span>
+<span class="sd">    ... )</span>
+<span class="sd">    &gt;&gt;&gt; context = recon.ReconContext.offline(header)</span>
+<span class="sd">    &gt;&gt;&gt; bucket = mrd.AcquisitionBucket.from_arrays(</span>
+<span class="sd">    ...     np.ones((4, 4, 8), dtype=np.complex64),</span>
+<span class="sd">    ...     labels={"kspace_encode_step_1": np.arange(4)},</span>
+<span class="sd">    ... )</span>
+<span class="sd">    &gt;&gt;&gt; buffer = recon.ReconBuffer(mrd.EncodingSpace.all_from_header(header)[0])</span>
+<span class="sd">    &gt;&gt;&gt; for acquisition in bucket.acquisitions:</span>
+<span class="sd">    ...     buffer.add(acquisition)</span>
+<span class="sd">    &gt;&gt;&gt; unit = recon.ReconData("imaging", data=buffer, ref=buffer)</span>
+<span class="sd">    &gt;&gt;&gt; maps = recon.coil_maps(</span>
+<span class="sd">    ...     context, unit, estimate=lambda kspace: torch.ones_like(kspace)</span>
+<span class="sd">    ... )</span>
+<span class="sd">    &gt;&gt;&gt; tuple(maps.shape)</span>
+<span class="sd">    (4, 4, 8)</span>
+<span class="sd">    &gt;&gt;&gt; isinstance(context.coil_maps[0], recon.CoilSensitivities)</span>
+<span class="sd">    True</span>
+<span class="sd">    &gt;&gt;&gt; later = recon.ReconData("imaging", data=buffer)</span>
+<span class="sd">    &gt;&gt;&gt; tuple(recon.coil_maps(context, later, estimate=None).shape)</span>
+<span class="sd">    (4, 4, 8)</span>
 <span class="sd">    """</span>
     <span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
 
@@ -734,63 +827,214 @@
 
 
 
+<div class="viewcode-block" id="volume_coil_maps">
+<a class="viewcode-back" href="../../../generated/pulserver.recon.volume_coil_maps.html#pulserver.recon.volume_coil_maps">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">volume_coil_maps</span><span class="p">(</span>
+    <span class="n">context</span><span class="p">:</span> <span class="n">ReconContext</span><span class="p">,</span> <span class="n">units</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">ReconData</span><span class="p">],</span> <span class="o">*</span><span class="p">,</span> <span class="n">estimate</span><span class="p">:</span> <span class="n">Any</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Estimate coil sensitivities jointly for one stack and cache them by slice.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    context : ReconContext</span>
+<span class="sd">        Scan context in which the estimated maps are stored.</span>
+<span class="sd">    units : list of ReconData</span>
+<span class="sd">        Calibration units of one stack, with the same set and grid.</span>
+<span class="sd">    estimate : callable</span>
+<span class="sd">        Estimate maps on the grid of the supplied Cartesian k-space tensor.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If units hold imaging readouts or lack calibration readouts, the</span>
+<span class="sd">        units differ by set or grid, or the returned maps are on another grid.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    The calibration k-spaces are zero-filled, stacked in the order of the</span>
+<span class="sd">    slice positions along the slice direction, Fourier transformed along</span>
+<span class="sd">    that order, and given to ``estimate`` as one volume</span>
+<span class="sd">    ``(coils, slices, y, x)``. The maps it returns are smooth across the</span>
+<span class="sd">    stack. Each slice's plane is stored in ``context.coil_maps`` under the</span>
+<span class="sd">    slice counter, or under ``(slice, set)`` for a nonzero set. A one-slice</span>
+<span class="sd">    stack is estimated as :func:`coil_maps` estimates it.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    With no calibration units, there is nothing to estimate or store:</span>
+
+<span class="sd">    &gt;&gt;&gt; from pulserver.recon import ReconContext, volume_coil_maps</span>
+<span class="sd">    &gt;&gt;&gt; context = ReconContext.offline()</span>
+<span class="sd">    &gt;&gt;&gt; volume_coil_maps(context, [], estimate=None)</span>
+<span class="sd">    &gt;&gt;&gt; context.coil_maps</span>
+<span class="sd">    {}</span>
+<span class="sd">    """</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">units</span><span class="p">:</span>
+        <span class="k">return</span>
+    <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">unit</span><span class="o">.</span><span class="n">data</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">unit</span><span class="o">.</span><span class="n">ref</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">for</span> <span class="n">unit</span> <span class="ow">in</span> <span class="n">units</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="s2">"volume_coil_maps takes calibration units: calibration readouts and "</span>
+            <span class="s2">"no imaging readouts"</span>
+        <span class="p">)</span>
+    <span class="n">sets</span> <span class="o">=</span> <span class="p">{</span><span class="nb">int</span><span class="p">(</span><span class="n">unit</span><span class="o">.</span><span class="n">counters</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"set"</span><span class="p">,</span> <span class="mi">0</span><span class="p">))</span> <span class="k">for</span> <span class="n">unit</span> <span class="ow">in</span> <span class="n">units</span><span class="p">}</span>
+    <span class="n">grids</span> <span class="o">=</span> <span class="p">{</span><span class="n">_grid</span><span class="p">(</span><span class="n">unit</span><span class="o">.</span><span class="n">ref</span><span class="p">)</span> <span class="k">for</span> <span class="n">unit</span> <span class="ow">in</span> <span class="n">units</span><span class="p">}</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">sets</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">grids</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"the calibration units span sets </span><span class="si">{</span><span class="nb">sorted</span><span class="p">(</span><span class="n">sets</span><span class="p">)</span><span class="si">}</span><span class="s2"> and grids "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">sorted</span><span class="p">(</span><span class="n">grids</span><span class="p">)</span><span class="si">}</span><span class="s2">; one stack shares one set and one grid"</span>
+        <span class="p">)</span>
+    <span class="p">(</span><span class="n">polarity</span><span class="p">,)</span> <span class="o">=</span> <span class="n">sets</span>
+    <span class="n">start</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span>
+    <span class="n">method</span> <span class="o">=</span> <span class="n">_method</span><span class="p">(</span><span class="n">estimate</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">units</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="p">(</span><span class="n">unit</span><span class="p">,)</span> <span class="o">=</span> <span class="n">units</span>
+        <span class="n">location</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">unit</span><span class="o">.</span><span class="n">counters</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"slice"</span><span class="p">,</span> <span class="mi">0</span><span class="p">))</span>
+        <span class="n">context</span><span class="o">.</span><span class="n">coil_maps</span><span class="p">[(</span><span class="n">location</span><span class="p">,</span> <span class="n">polarity</span><span class="p">)</span> <span class="k">if</span> <span class="n">polarity</span> <span class="k">else</span> <span class="n">location</span><span class="p">]</span> <span class="o">=</span> <span class="n">_estimated</span><span class="p">(</span>
+            <span class="n">context</span><span class="p">,</span> <span class="n">unit</span><span class="o">.</span><span class="n">ref</span><span class="p">,</span> <span class="n">estimate</span>
+        <span class="p">)</span>
+        <span class="k">return</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">along_slice</span><span class="p">(</span><span class="n">unit</span><span class="p">:</span> <span class="n">ReconData</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+        <span class="n">reference</span> <span class="o">=</span> <span class="n">unit</span><span class="o">.</span><span class="n">ref</span><span class="o">.</span><span class="n">reference</span>
+        <span class="n">position</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">reference</span><span class="p">,</span> <span class="s2">"position"</span><span class="p">,</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">)),</span> <span class="nb">float</span><span class="p">)</span>
+        <span class="n">normal</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">reference</span><span class="p">,</span> <span class="s2">"slice_dir"</span><span class="p">,</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">)),</span> <span class="nb">float</span><span class="p">)</span>
+        <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">position</span> <span class="o">@</span> <span class="n">normal</span><span class="p">)</span>
+
+    <span class="n">units</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">units</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="n">along_slice</span><span class="p">)</span>
+    <span class="n">planes</span> <span class="o">=</span> <span class="p">[</span><span class="n">_zero_filled</span><span class="p">(</span><span class="n">unit</span><span class="o">.</span><span class="n">ref</span><span class="p">)</span> <span class="k">for</span> <span class="n">unit</span> <span class="ow">in</span> <span class="n">units</span><span class="p">]</span>
+    <span class="n">stack</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">(</span><span class="n">planes</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">bartorch</span><span class="w"> </span><span class="kn">import</span> <span class="n">fft</span>
+
+    <span class="n">kspace</span> <span class="o">=</span> <span class="n">fft</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">from_numpy</span><span class="p">(</span><span class="n">stack</span><span class="p">),</span> <span class="p">(</span><span class="mi">1</span><span class="p">,),</span> <span class="n">unitary</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">maps</span> <span class="o">=</span> <span class="n">estimate</span><span class="p">(</span><span class="n">kspace</span><span class="o">.</span><span class="n">contiguous</span><span class="p">()</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">_device</span><span class="p">(</span><span class="n">context</span><span class="p">)))</span>
+    <span class="n">maps</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">maps</span><span class="o">.</span><span class="n">detach</span><span class="p">()</span><span class="o">.</span><span class="n">cpu</span><span class="p">()</span><span class="o">.</span><span class="n">numpy</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">complex64</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">maps</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="n">stack</span><span class="o">.</span><span class="n">shape</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"the estimate returned maps of shape </span><span class="si">{</span><span class="n">maps</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2"> for k-space of "</span>
+            <span class="sa">f</span><span class="s2">"shape </span><span class="si">{</span><span class="n">stack</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">"</span>
+        <span class="p">)</span>
+    <span class="n">measurement</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">header</span><span class="p">,</span> <span class="s2">"measurementInformation"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="n">source</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">measurement</span><span class="p">,</span> <span class="s2">"measurementID"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">index</span><span class="p">,</span> <span class="n">unit</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">units</span><span class="p">):</span>
+        <span class="n">location</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">unit</span><span class="o">.</span><span class="n">counters</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"slice"</span><span class="p">,</span> <span class="mi">0</span><span class="p">))</span>
+        <span class="n">context</span><span class="o">.</span><span class="n">coil_maps</span><span class="p">[(</span><span class="n">location</span><span class="p">,</span> <span class="n">polarity</span><span class="p">)</span> <span class="k">if</span> <span class="n">polarity</span> <span class="k">else</span> <span class="n">location</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">CoilSensitivities</span><span class="p">(</span>
+                <span class="n">maps</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">ascontiguousarray</span><span class="p">(</span><span class="n">maps</span><span class="p">[:,</span> <span class="n">index</span><span class="p">]),</span>
+                <span class="n">coils</span><span class="o">=</span><span class="n">coil_labels</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">header</span><span class="p">),</span>
+                <span class="n">noise</span><span class="o">=</span><span class="n">_id</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">noise</span><span class="p">),</span>
+                <span class="n">basis</span><span class="o">=</span><span class="n">_id</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">coil_compression</span><span class="p">),</span>
+                <span class="n">geometry</span><span class="o">=</span><span class="n">_geometry</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">header</span><span class="p">,</span> <span class="n">unit</span><span class="o">.</span><span class="n">ref</span><span class="p">),</span>
+                <span class="n">method</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">method</span><span class="si">}</span><span class="s2"> over a stack of </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">units</span><span class="p">)</span><span class="si">}</span><span class="s2"> slices"</span><span class="p">,</span>
+                <span class="n">source</span><span class="o">=</span><span class="kc">None</span> <span class="k">if</span> <span class="n">source</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">str</span><span class="p">(</span><span class="n">source</span><span class="p">),</span>
+            <span class="p">)</span>
+        <span class="p">)</span>
+    <span class="n">_log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+        <span class="s2">"coil sensitivities of </span><span class="si">%d</span><span class="s2"> slices, set </span><span class="si">%d</span><span class="s2">, estimated together by </span><span class="si">%s</span><span class="s2"> as "</span>
+        <span class="s2">"one volume </span><span class="si">%s</span><span class="s2">, in </span><span class="si">%.1f</span><span class="s2"> s"</span><span class="p">,</span>
+        <span class="nb">len</span><span class="p">(</span><span class="n">units</span><span class="p">),</span>
+        <span class="n">polarity</span><span class="p">,</span>
+        <span class="n">method</span><span class="p">,</span>
+        <span class="nb">tuple</span><span class="p">(</span><span class="n">stack</span><span class="o">.</span><span class="n">shape</span><span class="p">),</span>
+        <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span> <span class="o">-</span> <span class="n">start</span><span class="p">,</span>
+    <span class="p">)</span></div>
+
+
+
 <div class="viewcode-block" id="CoilCompression">
 <a class="viewcode-back" href="../../../generated/pulserver.recon.CoilCompression.html#pulserver.recon.CoilCompression">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">CoilCompression</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Reduce the receive channels of a unit's k-space to virtual channels.</span>
 
-<span class="sd">    The basis is estimated once per stream, from the first unit it is given,</span>
-<span class="sd">    and applied to every unit. It consists of the eigenvectors of the channel</span>
-<span class="sd">    covariance over every placed sample of the unit's calibration k-space, or</span>
-<span class="sd">    of its imaging k-space where it holds no calibration data</span>
-<span class="sd">    (:func:`bartorch.tools.cc`), of which the ``n_virtual`` with the largest</span>
-<span class="sd">    eigenvalues are kept: the virtual channels are uncorrelated and ordered by</span>
-<span class="sd">    decreasing power. :func:`bartorch.tools.ccapply` projects the k-space of</span>
-<span class="sd">    ``data.data`` and ``data.ref`` onto it. The basis is stored in</span>
-<span class="sd">    ``context.coil_compression``, and :func:`coil_maps` records it with the</span>
-<span class="sd">    maps it estimates, which only units compressed by the same basis reuse:</span>
-<span class="sd">    compress a unit before asking for its maps.</span>
-
-<span class="sd">    The returned unit holds new buffers with ``n_virtual`` channels, and shares</span>
-<span class="sd">    its ``counters`` and ``acquisitions`` with the unit it was made from. The</span>
-<span class="sd">    basis and the projection are computed on the host. bartorch is imported</span>
-<span class="sd">    when a unit is compressed.</span>
-
-<span class="sd">    Corresponds to Gadgetron's ``GenericReconEigenChannelGadget``.</span>
+<span class="sd">    Estimate a compression basis from the first unit at each slice location and reuse it</span>
+<span class="sd">    for subsequent units at that location. With ``by_slice=False``, estimate a single</span>
+<span class="sd">    basis for the stream. The basis comprises the ``n_virtual`` leading eigenvectors of</span>
+<span class="sd">    the channel covariance over acquired samples in calibration k-space (or imaging</span>
+<span class="sd">    k-space if calibration is unavailable; :class:`bartorch.tools.CoilCompression`).</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    n_virtual : int</span>
-<span class="sd">        Virtual channels kept, at most the number of channels of the first</span>
-<span class="sd">        unit.</span>
+<span class="sd">        Virtual channels kept, at most the number of channels of the units.</span>
+<span class="sd">    by_slice : bool, default=True</span>
+<span class="sd">        Estimate a basis per slice location rather than one for the stream.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    - The virtual channels are uncorrelated and ordered by decreasing power.</span>
+<span class="sd">      :class:`bartorch.tools.CoilCompression` projects the k-space of ``data.data`` and</span>
+<span class="sd">      ``data.ref`` onto the basis, on the host.</span>
+<span class="sd">    - Bases are cached in ``context.coil_compressions`` by slice location (``None`` for a</span>
+<span class="sd">      stream-wide basis). The current basis is recorded in ``context.coil_compression``</span>
+<span class="sd">      and stored with the maps estimated by :func:`coil_maps`. Maps are reused only for</span>
+<span class="sd">      units compressed with the same basis, so coil compression must precede map</span>
+<span class="sd">      estimation.</span>
+<span class="sd">    - The returned unit contains new buffers with ``n_virtual`` channels and shares</span>
+<span class="sd">      ``counters`` and ``acquisitions`` with the input unit.</span>
+<span class="sd">    - Corresponds to Gadgetron's ``GenericReconEigenChannelGadget``, its basis</span>
+<span class="sd">      computed per slice.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">    &gt;&gt;&gt; import torch</span>
+<span class="sd">    &gt;&gt;&gt; from types import SimpleNamespace as NS</span>
+<span class="sd">    &gt;&gt;&gt; import pulserver.mrd as mrd</span>
+<span class="sd">    &gt;&gt;&gt; import pulserver.recon as recon</span>
+<span class="sd">    &gt;&gt;&gt; xyz = lambda x, y, z: NS(x=x, y=y, z=z)</span>
+<span class="sd">    &gt;&gt;&gt; space = NS(matrixSize=xyz(8, 4, 1), fieldOfView_mm=xyz(200.0, 100.0, 5.0))</span>
+<span class="sd">    &gt;&gt;&gt; header = NS(</span>
+<span class="sd">    ...     encoding=[NS(encodedSpace=space, reconSpace=space)],</span>
+<span class="sd">    ...     acquisitionSystemInformation=NS(receiverChannels=4),</span>
+<span class="sd">    ... )</span>
+<span class="sd">    &gt;&gt;&gt; context = recon.ReconContext.offline(header)</span>
+<span class="sd">    &gt;&gt;&gt; bucket = mrd.AcquisitionBucket.from_arrays(</span>
+<span class="sd">    ...     np.ones((4, 4, 8), dtype=np.complex64),</span>
+<span class="sd">    ...     labels={"kspace_encode_step_1": np.arange(4)},</span>
+<span class="sd">    ... )</span>
+<span class="sd">    &gt;&gt;&gt; buffer = recon.ReconBuffer(mrd.EncodingSpace.all_from_header(header)[0])</span>
+<span class="sd">    &gt;&gt;&gt; for acquisition in bucket.acquisitions:</span>
+<span class="sd">    ...     buffer.add(acquisition)</span>
+<span class="sd">    &gt;&gt;&gt; unit = recon.ReconData("imaging", data=buffer, ref=buffer)</span>
+<span class="sd">    &gt;&gt;&gt; compressed = recon.CoilCompression(2)(context, unit)</span>
+<span class="sd">    &gt;&gt;&gt; compressed.data.kspace.shape</span>
+<span class="sd">    (2, 4, 8)</span>
+<span class="sd">    &gt;&gt;&gt; context.coil_compression.n_virtual</span>
+<span class="sd">    2</span>
 <span class="sd">    """</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">n_virtual</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">n_virtual</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">by_slice</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">if</span> <span class="n">n_virtual</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"n_virtual is </span><span class="si">{</span><span class="n">n_virtual</span><span class="si">}</span><span class="s2">; it has to be at least 1"</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">n_virtual</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">n_virtual</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">by_slice</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">by_slice</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">ReconContext</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">ReconData</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ReconData</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return ``data`` with its k-space projected onto the stream's basis.</span>
+<span class="w">        </span><span class="sd">"""Return ``data`` with its k-space projected onto the basis of its location.</span>
 
 <span class="sd">        Raises</span>
 <span class="sd">        ------</span>
 <span class="sd">        ValueError</span>
-<span class="sd">            If the stream's basis was made for another ``n_virtual`` or</span>
-<span class="sd">            another number of channels, or the first unit holds no k-space.</span>
+<span class="sd">            If the stream's bases were made for another ``n_virtual`` or</span>
+<span class="sd">            another number of channels, or the unit that has to give the basis</span>
+<span class="sd">            holds no k-space.</span>
 <span class="sd">        """</span>
-        <span class="n">basis</span> <span class="o">=</span> <span class="n">context</span><span class="o">.</span><span class="n">coil_compression</span>
+        <span class="k">for</span> <span class="n">stored</span> <span class="ow">in</span> <span class="n">context</span><span class="o">.</span><span class="n">coil_compressions</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+            <span class="k">if</span> <span class="n">stored</span><span class="o">.</span><span class="n">n_virtual</span> <span class="o">!=</span> <span class="bp">self</span><span class="o">.</span><span class="n">n_virtual</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">"the stream's basis keeps </span><span class="si">{</span><span class="n">stored</span><span class="o">.</span><span class="n">n_virtual</span><span class="si">}</span><span class="s2"> virtual channels, "</span>
+                    <span class="sa">f</span><span class="s2">"not the </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">n_virtual</span><span class="si">}</span><span class="s2"> this step keeps"</span>
+                <span class="p">)</span>
+        <span class="n">key</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">counters</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"slice"</span><span class="p">,</span> <span class="mi">0</span><span class="p">))</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">by_slice</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="n">basis</span> <span class="o">=</span> <span class="n">context</span><span class="o">.</span><span class="n">coil_compressions</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">basis</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">source</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">ref</span> <span class="k">if</span> <span class="n">data</span><span class="o">.</span><span class="n">ref</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">data</span><span class="o">.</span><span class="n">data</span>
             <span class="k">if</span> <span class="n">source</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"a unit with no k-space cannot give the basis"</span><span class="p">)</span>
             <span class="n">basis</span> <span class="o">=</span> <span class="n">_basis</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">n_virtual</span><span class="p">)</span>
-            <span class="n">context</span><span class="o">.</span><span class="n">coil_compression</span> <span class="o">=</span> <span class="n">basis</span>
-        <span class="k">elif</span> <span class="n">basis</span><span class="o">.</span><span class="n">n_virtual</span> <span class="o">!=</span> <span class="bp">self</span><span class="o">.</span><span class="n">n_virtual</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s2">"the stream's basis keeps </span><span class="si">{</span><span class="n">basis</span><span class="o">.</span><span class="n">n_virtual</span><span class="si">}</span><span class="s2"> virtual channels, "</span>
-                <span class="sa">f</span><span class="s2">"not the </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">n_virtual</span><span class="si">}</span><span class="s2"> this step keeps"</span>
-            <span class="p">)</span>
+            <span class="n">context</span><span class="o">.</span><span class="n">coil_compressions</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">basis</span>
+        <span class="n">context</span><span class="o">.</span><span class="n">coil_compression</span> <span class="o">=</span> <span class="n">basis</span>
         <span class="k">return</span> <span class="n">dataclasses</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span>
             <span class="n">data</span><span class="p">,</span>
             <span class="n">data</span><span class="o">=</span><span class="n">_compressed</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="n">basis</span><span class="p">),</span>
@@ -896,12 +1140,8 @@
     <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">(</span><span class="si">{</span><span class="n">options</span><span class="si">}</span><span class="s2">)"</span> <span class="k">if</span> <span class="n">options</span> <span class="k">else</span> <span class="n">name</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_estimated</span><span class="p">(</span>
-    <span class="n">context</span><span class="p">:</span> <span class="n">ReconContext</span><span class="p">,</span> <span class="n">ref</span><span class="p">:</span> <span class="n">ReconBuffer</span><span class="p">,</span> <span class="n">estimate</span><span class="p">:</span> <span class="n">Any</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CoilSensitivities</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Estimate maps from a unit's calibration k-space, zero-filled onto the grid of its space."""</span>
-    <span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
-
+<span class="k">def</span><span class="w"> </span><span class="nf">_zero_filled</span><span class="p">(</span><span class="n">ref</span><span class="p">:</span> <span class="n">ReconBuffer</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return a unit's calibration k-space zero-filled onto the grid of its space, ``(coils, *grid)``."""</span>
     <span class="n">space</span> <span class="o">=</span> <span class="n">ref</span><span class="o">.</span><span class="n">space</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">space</span><span class="o">.</span><span class="n">cartesian</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
@@ -927,8 +1167,22 @@
         <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">size</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">placement</span><span class="p">,</span> <span class="n">calibration</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
     <span class="p">)</span>
     <span class="n">kspace</span><span class="p">[(</span><span class="nb">slice</span><span class="p">(</span><span class="kc">None</span><span class="p">),</span> <span class="o">*</span><span class="n">lines</span><span class="p">,</span> <span class="nb">slice</span><span class="p">(</span><span class="kc">None</span><span class="p">))]</span> <span class="o">=</span> <span class="n">calibration</span>
+    <span class="k">return</span> <span class="n">kspace</span>
 
-    <span class="n">maps</span> <span class="o">=</span> <span class="n">estimate</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">from_numpy</span><span class="p">(</span><span class="n">kspace</span><span class="p">))</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_device</span><span class="p">(</span><span class="n">context</span><span class="p">:</span> <span class="n">ReconContext</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the device the stream reconstructs on, where its calibration is fitted; ``'cpu'`` when it names none."""</span>
+    <span class="k">return</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">context</span><span class="p">,</span> <span class="s2">"device"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"cpu"</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_estimated</span><span class="p">(</span>
+    <span class="n">context</span><span class="p">:</span> <span class="n">ReconContext</span><span class="p">,</span> <span class="n">ref</span><span class="p">:</span> <span class="n">ReconBuffer</span><span class="p">,</span> <span class="n">estimate</span><span class="p">:</span> <span class="n">Any</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CoilSensitivities</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Estimate maps from a unit's calibration k-space, zero-filled onto the grid of its space."""</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+
+    <span class="n">kspace</span> <span class="o">=</span> <span class="n">_zero_filled</span><span class="p">(</span><span class="n">ref</span><span class="p">)</span>
+    <span class="n">maps</span> <span class="o">=</span> <span class="n">estimate</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">from_numpy</span><span class="p">(</span><span class="n">kspace</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">_device</span><span class="p">(</span><span class="n">context</span><span class="p">)))</span>
     <span class="n">maps</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">maps</span><span class="o">.</span><span class="n">detach</span><span class="p">()</span><span class="o">.</span><span class="n">cpu</span><span class="p">()</span><span class="o">.</span><span class="n">numpy</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">complex64</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">maps</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="n">kspace</span><span class="o">.</span><span class="n">shape</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
@@ -1076,23 +1330,14 @@
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_projected</span><span class="p">(</span><span class="n">maps</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">basis</span><span class="p">:</span> <span class="n">Basis</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Return maps of the physical channels on the virtual channels of ``basis``, as k-space is projected."""</span>
+<span class="w">    </span><span class="sd">"""Project physical coil maps onto the calibrated virtual channels."""</span>
     <span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">bartorch</span><span class="w"> </span><span class="kn">import</span> <span class="n">tools</span>
 
-    <span class="n">coils</span> <span class="o">=</span> <span class="n">maps</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-    <span class="k">if</span> <span class="n">coils</span> <span class="o">!=</span> <span class="n">basis</span><span class="o">.</span><span class="n">matrix</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">coils</span><span class="si">}</span><span class="s2"> channels cannot be projected onto a basis of "</span>
-            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">basis</span><span class="o">.</span><span class="n">matrix</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
-        <span class="p">)</span>
-    <span class="n">virtual</span> <span class="o">=</span> <span class="n">tools</span><span class="o">.</span><span class="n">ccapply</span><span class="p">(</span>
-        <span class="n">torch</span><span class="o">.</span><span class="n">from_numpy</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ascontiguousarray</span><span class="p">(</span><span class="n">maps</span><span class="p">))</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">coils</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span>
-        <span class="n">torch</span><span class="o">.</span><span class="n">from_numpy</span><span class="p">(</span><span class="n">basis</span><span class="o">.</span><span class="n">matrix</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">coils</span><span class="p">,</span> <span class="n">coils</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span>
-        <span class="n">p</span><span class="o">=</span><span class="n">basis</span><span class="o">.</span><span class="n">n_virtual</span><span class="p">,</span>
-        <span class="n">S</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="k">return</span> <span class="p">(</span>
+        <span class="n">basis</span><span class="o">.</span><span class="n">transform</span><span class="o">.</span><span class="n">apply_maps</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">from_numpy</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ascontiguousarray</span><span class="p">(</span><span class="n">maps</span><span class="p">)))</span>
+        <span class="o">.</span><span class="n">cpu</span><span class="p">()</span>
+        <span class="o">.</span><span class="n">numpy</span><span class="p">()</span>
     <span class="p">)</span>
-    <span class="k">return</span> <span class="n">virtual</span><span class="o">.</span><span class="n">cpu</span><span class="p">()</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">basis</span><span class="o">.</span><span class="n">n_virtual</span><span class="p">,</span> <span class="o">*</span><span class="n">maps</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">:])</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_basis</span><span class="p">(</span><span class="n">buffer</span><span class="p">:</span> <span class="n">ReconBuffer</span><span class="p">,</span> <span class="n">n_virtual</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Basis</span><span class="p">:</span>
@@ -1100,30 +1345,132 @@
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">basis_of</span><span class="p">(</span><span class="n">samples</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">n_virtual</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Basis</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Return the basis of the ``n_virtual`` strongest virtual channels of ``(coils, n)`` samples (:func:`bartorch.tools.cc`)."""</span>
-    <span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">bartorch</span><span class="w"> </span><span class="kn">import</span> <span class="n">tools</span>
+<span class="w">    </span><span class="sd">"""Calibrate SVD virtual coils from coil-first samples."""</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">bartorch.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">CoilCompression</span>
 
-    <span class="n">coils</span> <span class="o">=</span> <span class="n">samples</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-    <span class="k">if</span> <span class="n">n_virtual</span> <span class="o">&gt;</span> <span class="n">coils</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"cannot keep </span><span class="si">{</span><span class="n">n_virtual</span><span class="si">}</span><span class="s2"> virtual channels of </span><span class="si">{</span><span class="n">coils</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-    <span class="n">samples</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ascontiguousarray</span><span class="p">(</span><span class="n">samples</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">complex64</span><span class="p">)</span>
-    <span class="n">matrix</span> <span class="o">=</span> <span class="n">tools</span><span class="o">.</span><span class="n">cc</span><span class="p">(</span>
-        <span class="n">torch</span><span class="o">.</span><span class="n">from_numpy</span><span class="p">(</span><span class="n">samples</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">coils</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span>
-        <span class="n">p</span><span class="o">=</span><span class="n">n_virtual</span><span class="p">,</span>
-        <span class="n">M</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-        <span class="n">A</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-        <span class="n">S</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">transform</span> <span class="o">=</span> <span class="n">CoilCompression</span><span class="p">(</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">ascontiguousarray</span><span class="p">(</span><span class="n">samples</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">complex64</span><span class="p">),</span> <span class="n">n_virtual</span>
     <span class="p">)</span>
-    <span class="n">matrix</span> <span class="o">=</span> <span class="n">matrix</span><span class="o">.</span><span class="n">cpu</span><span class="p">()</span><span class="o">.</span><span class="n">numpy</span><span class="p">()[:,</span> <span class="p">:,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span>
+    <span class="n">matrix</span> <span class="o">=</span> <span class="n">transform</span><span class="o">.</span><span class="n">bart_matrix</span><span class="o">.</span><span class="n">cpu</span><span class="p">()</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span>
     <span class="k">return</span> <span class="n">Basis</span><span class="p">(</span><span class="n">matrix</span><span class="p">,</span> <span class="n">n_virtual</span><span class="p">,</span> <span class="n">digest</span><span class="p">(</span><span class="n">matrix</span><span class="p">[:,</span> <span class="p">:</span><span class="n">n_virtual</span><span class="p">],</span> <span class="n">n_virtual</span><span class="p">))</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">projected_readout</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">basis</span><span class="p">:</span> <span class="n">Basis</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Return a ``(coils, samples)`` readout on the virtual channels of ``basis``, as :func:`bartorch.tools.ccapply` projects k-space."""</span>
-    <span class="n">virtual</span> <span class="o">=</span> <span class="n">basis</span><span class="o">.</span><span class="n">matrix</span><span class="p">[:</span> <span class="n">basis</span><span class="o">.</span><span class="n">n_virtual</span><span class="p">]</span><span class="o">.</span><span class="n">conj</span><span class="p">()</span>
-    <span class="k">return</span> <span class="p">(</span><span class="n">virtual</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">dtype</span><span class="p">,</span> <span class="n">copy</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span> <span class="o">@</span> <span class="n">data</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span>
-        <span class="n">data</span><span class="o">.</span><span class="n">dtype</span><span class="p">,</span> <span class="n">copy</span><span class="o">=</span><span class="kc">False</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">OnGrid</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""A readout a geometric projection returned on its readout grid rather than on its own samples.</span>
+
+<span class="sd">    The gadget that takes readouts onto the grid passes one on unchanged</span>
+<span class="sd">    (:class:`numpy.ndarray` view of the same values).</span>
+<span class="sd">    """</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">projected_readout</span><span class="p">(</span>
+    <span class="n">data</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">basis</span><span class="p">:</span> <span class="n">Basis</span><span class="p">,</span> <span class="n">grid</span><span class="p">:</span> <span class="nb">tuple</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return a ``(coils, samples)`` readout on the virtual channels of ``basis``, by :class:`bartorch.tools.CoilCompression` for an SVD basis.</span>
+
+<span class="sd">    A geometric basis acts at each position along the readout: the readout is</span>
+<span class="sd">    taken onto its grid by ``grid``, ``(matrix, reverse[, on_grid])`` with</span>
+<span class="sd">    ``data @ matrix`` the readout on a grid of the basis's length, run</span>
+<span class="sd">    backwards where ``reverse`` (the readout as sampled where ``grid`` is</span>
+<span class="sd">    ``None``), projected position by position, and returned to its own</span>
+<span class="sd">    samples through the pseudo-inverse of ``matrix``, so that taking the</span>
+<span class="sd">    result onto the grid gives the projected grid readout. With ``on_grid``</span>
+<span class="sd">    it is returned on the grid instead, ``data @ matrix`` of the virtual</span>
+<span class="sd">    channels, as an :class:`OnGrid` array.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If a geometric basis has another length than the readout's grid.</span>
+<span class="sd">    """</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+
+    <span class="n">matrix</span><span class="p">,</span> <span class="n">reverse</span><span class="p">,</span> <span class="n">on_grid</span> <span class="o">=</span> <span class="n">_grid_of</span><span class="p">(</span><span class="n">grid</span><span class="p">)</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">basis</span><span class="o">.</span><span class="n">transform</span><span class="o">.</span><span class="n">apply_readouts</span><span class="p">(</span>
+            <span class="n">torch</span><span class="o">.</span><span class="n">from_numpy</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ascontiguousarray</span><span class="p">(</span><span class="n">data</span><span class="p">)),</span>
+            <span class="n">matrix</span><span class="o">=</span><span class="n">matrix</span><span class="p">,</span>
+            <span class="n">reverse</span><span class="o">=</span><span class="n">reverse</span><span class="p">,</span>
+            <span class="n">on_grid</span><span class="o">=</span><span class="n">on_grid</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="o">.</span><span class="n">numpy</span><span class="p">()</span>
+        <span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">dtype</span><span class="p">,</span> <span class="n">copy</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">result</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="n">OnGrid</span><span class="p">)</span> <span class="k">if</span> <span class="n">basis</span><span class="o">.</span><span class="n">matrix</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">3</span> <span class="ow">and</span> <span class="n">on_grid</span> <span class="k">else</span> <span class="n">result</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_grid_of</span><span class="p">(</span><span class="n">grid</span><span class="p">:</span> <span class="nb">tuple</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return ``(matrix, reverse, on_grid)`` of a readout's grid, ``on_grid`` only where it has a matrix."""</span>
+    <span class="k">if</span> <span class="n">grid</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">False</span><span class="p">,</span> <span class="kc">False</span>
+    <span class="n">matrix</span><span class="p">,</span> <span class="n">reverse</span><span class="p">,</span> <span class="o">*</span><span class="n">rest</span> <span class="o">=</span> <span class="n">grid</span>
+    <span class="k">return</span> <span class="n">matrix</span><span class="p">,</span> <span class="nb">bool</span><span class="p">(</span><span class="n">reverse</span><span class="p">),</span> <span class="nb">bool</span><span class="p">(</span><span class="n">rest</span> <span class="ow">and</span> <span class="n">rest</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span> <span class="ow">and</span> <span class="n">matrix</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">projected_readouts</span><span class="p">(</span>
+    <span class="n">readouts</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">],</span>
+    <span class="n">basis</span><span class="p">:</span> <span class="n">Basis</span><span class="p">,</span>
+    <span class="n">grids</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">device</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Return ``(coils, samples)`` readouts on the virtual channels of ``basis``, as :func:`projected_readout` gives each, projected together on ``device``.</span>
+
+<span class="sd">    Readouts that share their shape and their grid, ``grids[i]`` as</span>
+<span class="sd">    :func:`projected_readout` takes it, are stacked and projected by one</span>
+<span class="sd">    batched product (``None``: the host); an SVD basis is applied by</span>
+<span class="sd">    :class:`bartorch.tools.CoilCompression`. The results are host arrays in the</span>
+<span class="sd">    order of ``readouts``.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If a geometric basis has another length than a readout's grid.</span>
+<span class="sd">    """</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+
+    <span class="n">grids</span> <span class="o">=</span> <span class="p">[</span><span class="kc">None</span><span class="p">]</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">readouts</span><span class="p">)</span> <span class="k">if</span> <span class="n">grids</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">grids</span>
+    <span class="n">on</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="s2">"cpu"</span><span class="p">)</span> <span class="k">if</span> <span class="n">device</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">torch</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
+    <span class="n">groups</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">tuple</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">index</span><span class="p">,</span> <span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">grid</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">readouts</span><span class="p">,</span> <span class="n">grids</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">)):</span>
+        <span class="n">matrix</span><span class="p">,</span> <span class="n">reverse</span><span class="p">,</span> <span class="n">on_grid</span> <span class="o">=</span> <span class="n">_grid_of</span><span class="p">(</span><span class="n">grid</span><span class="p">)</span>
+        <span class="n">key</span> <span class="o">=</span> <span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span> <span class="n">data</span><span class="o">.</span><span class="n">dtype</span><span class="o">.</span><span class="n">str</span><span class="p">,</span> <span class="nb">id</span><span class="p">(</span><span class="n">matrix</span><span class="p">),</span> <span class="n">reverse</span><span class="p">,</span> <span class="n">on_grid</span><span class="p">)</span>
+        <span class="n">groups</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="p">[])</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">index</span><span class="p">)</span>
+    <span class="n">projected</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="kc">None</span><span class="p">]</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">readouts</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">indices</span> <span class="ow">in</span> <span class="n">groups</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+        <span class="n">first</span> <span class="o">=</span> <span class="n">readouts</span><span class="p">[</span><span class="n">indices</span><span class="p">[</span><span class="mi">0</span><span class="p">]]</span>
+        <span class="n">stacked</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">from_numpy</span><span class="p">(</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">([</span><span class="n">readouts</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">indices</span><span class="p">])</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">complex64</span><span class="p">,</span> <span class="n">copy</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+        <span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">on</span><span class="p">)</span>
+        <span class="n">matrix</span><span class="p">,</span> <span class="n">reverse</span><span class="p">,</span> <span class="n">on_grid</span> <span class="o">=</span> <span class="n">_grid_of</span><span class="p">(</span><span class="n">grids</span><span class="p">[</span><span class="n">indices</span><span class="p">[</span><span class="mi">0</span><span class="p">]])</span>
+        <span class="n">virtual</span> <span class="o">=</span> <span class="n">basis</span><span class="o">.</span><span class="n">transform</span><span class="o">.</span><span class="n">apply_readouts</span><span class="p">(</span>
+            <span class="n">stacked</span><span class="p">,</span> <span class="n">matrix</span><span class="o">=</span><span class="n">matrix</span><span class="p">,</span> <span class="n">reverse</span><span class="o">=</span><span class="n">reverse</span><span class="p">,</span> <span class="n">on_grid</span><span class="o">=</span><span class="n">on_grid</span>
+        <span class="p">)</span>
+        <span class="n">result</span> <span class="o">=</span> <span class="n">virtual</span><span class="o">.</span><span class="n">contiguous</span><span class="p">()</span><span class="o">.</span><span class="n">cpu</span><span class="p">()</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">first</span><span class="o">.</span><span class="n">dtype</span><span class="p">,</span> <span class="n">copy</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+        <span class="n">on_grid</span> <span class="o">=</span> <span class="n">basis</span><span class="o">.</span><span class="n">matrix</span><span class="o">.</span><span class="n">ndim</span> <span class="o">!=</span> <span class="mi">2</span> <span class="ow">and</span> <span class="n">_grid_of</span><span class="p">(</span><span class="n">grids</span><span class="p">[</span><span class="n">indices</span><span class="p">[</span><span class="mi">0</span><span class="p">]])[</span><span class="mi">2</span><span class="p">]</span>
+        <span class="k">for</span> <span class="n">row</span><span class="p">,</span> <span class="n">index</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">indices</span><span class="p">):</span>
+            <span class="n">projected</span><span class="p">[</span><span class="n">index</span><span class="p">]</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="n">row</span><span class="p">]</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="n">OnGrid</span><span class="p">)</span> <span class="k">if</span> <span class="n">on_grid</span> <span class="k">else</span> <span class="n">result</span><span class="p">[</span><span class="n">row</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">projected</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">geometric_basis_of</span><span class="p">(</span><span class="n">lines</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">n_virtual</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Basis</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Calibrate geometric virtual coils along a Cartesian readout grid."""</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">bartorch.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">CoilCompression</span>
+
+    <span class="n">transform</span> <span class="o">=</span> <span class="n">CoilCompression</span><span class="p">(</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">ascontiguousarray</span><span class="p">(</span><span class="n">lines</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">complex64</span><span class="p">),</span> <span class="n">n_virtual</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">"geometric"</span>
+    <span class="p">)</span>
+    <span class="n">matrix</span> <span class="o">=</span> <span class="n">transform</span><span class="o">.</span><span class="n">projection</span><span class="o">.</span><span class="n">cpu</span><span class="p">()</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">Basis</span><span class="p">(</span><span class="n">matrix</span><span class="p">,</span> <span class="n">n_virtual</span><span class="p">,</span> <span class="n">digest</span><span class="p">(</span><span class="n">matrix</span><span class="p">,</span> <span class="n">n_virtual</span><span class="p">,</span> <span class="s2">"geometric"</span><span class="p">))</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">geometric_basis_on</span><span class="p">(</span><span class="n">basis</span><span class="p">:</span> <span class="n">Basis</span><span class="p">,</span> <span class="n">fov</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">columns</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">to_fov</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Basis</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Bind the geometric calibration to a new readout grid and field of view."""</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">bartorch.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">CoilCompression</span>
+
+    <span class="n">transform</span> <span class="o">=</span> <span class="n">CoilCompression</span><span class="o">.</span><span class="n">from_projection</span><span class="p">(</span><span class="n">basis</span><span class="o">.</span><span class="n">matrix</span><span class="p">,</span> <span class="n">fov_mm</span><span class="o">=</span><span class="n">fov</span><span class="p">)</span>
+    <span class="n">matrix</span> <span class="o">=</span> <span class="n">transform</span><span class="o">.</span><span class="n">regrid</span><span class="p">(</span><span class="n">columns</span><span class="p">,</span> <span class="n">to_fov</span><span class="p">)</span><span class="o">.</span><span class="n">projection</span><span class="o">.</span><span class="n">cpu</span><span class="p">()</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">Basis</span><span class="p">(</span>
+        <span class="n">matrix</span><span class="p">,</span> <span class="n">basis</span><span class="o">.</span><span class="n">n_virtual</span><span class="p">,</span> <span class="n">digest</span><span class="p">(</span><span class="n">matrix</span><span class="p">,</span> <span class="n">basis</span><span class="o">.</span><span class="n">n_virtual</span><span class="p">,</span> <span class="s2">"geometric"</span><span class="p">,</span> <span class="n">basis</span><span class="o">.</span><span class="n">id</span><span class="p">)</span>
     <span class="p">)</span>
 
 

@@ -7,6 +7,15 @@
    :show-inheritance:
 
 
+.. minigallery:: pulserver.host.DesignStore
+   :add-heading: Gallery examples using ``DesignStore``
+   :heading-level: ^
+
+
+
+
+
+
 
 .. rubric:: Methods
 
@@ -22,5 +31,8 @@
    ~DesignStore.pack
    ~DesignStore.receive
    ~DesignStore.stage
+
+
+
 
 

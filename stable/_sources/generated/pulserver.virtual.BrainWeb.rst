@@ -7,6 +7,15 @@
    :show-inheritance:
 
 
+.. minigallery:: pulserver.virtual.BrainWeb
+   :add-heading: Gallery examples using ``BrainWeb``
+   :heading-level: ^
+
+
+
+
+
+
 
 .. rubric:: Methods
 
@@ -20,12 +29,16 @@
 
 
 
-.. rubric:: Attributes
+
+
+
+.. rubric:: Other attributes
 
 .. autosummary::
    :toctree:
    :nosignatures:
 
    ~BrainWeb.DIFFUSION
+   ~BrainWeb.FAT_PEAKS
    ~BrainWeb.field_ppm
    ~BrainWeb.fractions

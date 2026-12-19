@@ -36,7 +36,7 @@
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../../../_static/pulserver.css?v=6854ff42" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/pulserver.css?v=5a57a824" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../../../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../../../_static/documentation_options.js?v=47770eee"></script>
+    <script src="../../../_static/documentation_options.js?v=0276d8cc"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -55,7 +55,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/pulserver/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.4.23';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.4.79';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -67,7 +67,7 @@
     <link rel="search" title="Search" href="../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.4.23" />
+  <meta name="docsearch:version" content="v0.4.79" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -191,83 +191,99 @@
         <ul class="nav bd-sidenav bd-sidenav__home-link">
             <li class="toctree-l1">
                 <a class="reference internal" href="../../../index.html">
-                    Homepage
+                    Pulserver
                 </a>
             </li>
         </ul>
         <ul class="nav bd-sidenav">
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../user-guide/index.html">User guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/running.html">Services</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/scanner-sequences.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/reconstruction-plugins.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/reconstruction-client.html">Reconstruction client</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/virtual-scanner.html">Virtual scanner</a></li>
-</ul>
-</details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../../../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/installation.html">Development setup</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/workflow.html">Contribution workflow</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/style.html">Coding style</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/documentation.html">Documentation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/terminology.html">Terminology and conventions</a></li>
-<li class="toctree-l2 has-children"><a class="reference internal" href="../../../developer-guide/internals/index.html">Internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/calibration.html">Calibration, noise and coil compression</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/ir-cache.html">IR cache</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/protocol-wire.html">Protocol text blocks</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/reconstruction-proxy.html">Reconstruction proxy</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/sar-ratios.html">SAR ratios against a reference pulse</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/sequence-definitions.html">Sequence definitions</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/virtual-scanner.html">Virtual scanner</a></li>
-</ul>
-</details></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/releases.html">Releases</a></li>
-</ul>
-</details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../../../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/architecture.html">Architecture</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/protocol.html">Protocol resolution</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/safety-checks.html">Safety checks</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/scanner-representation.html">PulSeg representation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/raw-data.html">MRD enrichment</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction-session.html">Reconstruction session</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction.html">Reconstruction plugins and calibration context</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/running.html">Command-line services</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/scanner-limits.html">Scanner limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/virtual-scanner.html">Running the virtual scanner</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../examples/course.html">Course</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/01_protocol_to_image.html">1. Your first scan</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/02_sequence_plugin.html">2. Your sequence in the scanner UI</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/03_scanner_representation.html">3. What the scanner plays</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/04_reconstruction_plugin.html">4. What your recon receives</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/05_recon_plugin.html">5. Your recon plugin</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/06_testing_on_the_virtual_scanner.html">6. Test your pair on the virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/01_protocol_to_image.html">1. First scan on the virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/02_three_hooks.html">2. Sequence plugin hooks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/03_evaluate.html">3. Efficient evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/04_scanner_representation.html">4. Safety checks and PulSeg representation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/05_fse_evaluate.html">5. 3D FSE with an approximate evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/06_reconstruction_plugin.html">6. MRD data received by the recon</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/07_recon_plugin.html">7. Recon plugin</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/08_receive.html">8. Per-readout processing with gadgets</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../examples/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/01_protocol_resolution.html">Protocol resolution for a 2D gradient echo</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/02_segmentation.html">Segmentation of a sequence for the scanner</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/03_fov_offset_enrichment.html">Field-of-view offset and the proxy phase</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/01_evaluation_tools.html">Evaluation tools on a 3D gradient echo</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/02_waveform_memory.html">Fitting a spiral scan into the waveform memory</a></li>
 </ul>
 </details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/architecture.html">Scan pipeline and design store</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/protocol.html">Protocol resolution</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/safety-checks.html">Safety checks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/scanner-representation.html">PulSeg representation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/rf-phase-conventions.html">RF and ADC phase conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/raw-data.html">MRD enrichment</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction.html">Reconstruction units</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/calibration-context.html">Calibration context</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction-session.html">Reconstruction session</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/virtual-scanner.html">Virtual scanner model</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/protocol.html">Protocol</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/design.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/host.html">Design calls</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/ir.html">IR conversion</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/proxy.html">Reconstruction proxy</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/recon.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/mrd.html">MRD data</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/validate.html">Validation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/virtual.html">Virtual scanner</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/writing.html">Writing plugins</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/design.html">Sequence plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/protocol.html">Protocol keys</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/tools.html">Plugin tools</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/recon.html">Reconstruction plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/mrd.html">MRD data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/zoo.html">Shipped plugins</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/virtual.html">Virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/internals.html">Service internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/host.html">Design calls</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/ir.html">IR conversion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/validate.html">Playout validation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/proxy.html">Reconstruction proxy</a></li>
+</ul>
+</details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../technical-reference/index.html">Technical reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/layout.html">Design store and interfaces</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/protocol-wire.html">Protocol text blocks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/design-calls.html">Design call implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/sequence-definitions.html">Sequence definitions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/ir-cache.html">IR cache</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/sar-ratios.html">SAR ratios against a reference pulse</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/reconstruction-client.html">Reconstruction client messages</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/reconstruction-proxy.html">Reconstruction proxy implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/calibration.html">Calibration, noise and coil compression</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/shipped-recons.html">Shipped reconstructions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/virtual-scanner.html">Virtual scanner implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/site-packages.html">Site packages</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/documentation.html">Documentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/terminology.html">Terminology and conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/continuous-integration.html">Continuous integration and publishing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/test-coverage.html">Test coverage of the explained behaviour</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../misc/index.html">Miscellaneous</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/license.html">License and notices</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/related.html">Related projects</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/contributors.html">Contributors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../misc/support.html">Reporting problems</a></li>
 </ul>
 </details></li>
 </ul>
@@ -429,12 +445,17 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="s2">"BODY_COIL_IMAGES"</span><span class="p">,</span>
+    <span class="s2">"CALIBRATION_FIELD_LEVELS"</span><span class="p">,</span>
     <span class="s2">"GRADIENT_UNWARP"</span><span class="p">,</span>
     <span class="s2">"INTENSITY_CORRECTION"</span><span class="p">,</span>
     <span class="s2">"INTENSITY_CORRECTION_LEVELS"</span><span class="p">,</span>
     <span class="s2">"KSPACE_FILTER"</span><span class="p">,</span>
+    <span class="s2">"RECEIVE_FIELDS"</span><span class="p">,</span>
     <span class="s2">"Corrections"</span><span class="p">,</span>
     <span class="s2">"IntensityCorrection"</span><span class="p">,</span>
+    <span class="s2">"ReceiveFields"</span><span class="p">,</span>
+    <span class="s2">"body_coil_receive_field"</span><span class="p">,</span>
     <span class="s2">"fermi_filtered"</span><span class="p">,</span>
     <span class="s2">"gradient_unwarped"</span><span class="p">,</span>
     <span class="s2">"states_gradient_coefficients"</span><span class="p">,</span>
@@ -487,10 +508,12 @@
     <span class="k">return</span> <span class="kc">None</span>
 
 
-<div class="viewcode-block" id="gradient_unwarped">
-<a class="viewcode-back" href="../../../generated/pulserver.recon.gradient_unwarped.html#pulserver.recon.gradient_unwarped">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">gradient_unwarped</span><span class="p">(</span>
-    <span class="n">image</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">cache</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">image</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
+    <span class="n">context</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
+    <span class="n">data</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
+    <span class="n">cache</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">planes</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Correct an image for gradient nonlinearity.</span>
 
@@ -501,7 +524,10 @@
 <span class="sd">    and the unit's reference acquisition, so the correction is in the frame the</span>
 <span class="sd">    series was acquired in, oblique prescriptions included. An encoding of one</span>
 <span class="sd">    partition, a 2D slice, is corrected in its plane: the displacement across</span>
-<span class="sd">    the slice moves the slice, which resampling cannot undo.</span>
+<span class="sd">    the slice moves the slice, which resampling cannot undo. So is each of</span>
+<span class="sd">    ``planes``, the slices a multiband unit stacks along its partition axis,</span>
+<span class="sd">    at its own position: resampled across the stack, a band would take in its</span>
+<span class="sd">    neighbour, a gap of several slices away.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -512,11 +538,14 @@
 <span class="sd">    data : ReconData</span>
 <span class="sd">        The plugin's :class:`ReconData`, whose buffer states the geometry.</span>
 <span class="sd">    cache : dict, default=None</span>
-<span class="sd">        Corrections already built for the stream, by the reference</span>
-<span class="sd">        acquisition's encoding space, position and orientation; the one this</span>
-<span class="sd">        unit needs is taken from it or added to it. A stream of several units</span>
-<span class="sd">        of one geometry, the echoes of a multi-echo scan or the volumes of a</span>
-<span class="sd">        time series, so builds its correction once.</span>
+<span class="sd">        Cached corrections indexed by the reference acquisition's encoding space,</span>
+<span class="sd">        position and orientation. The correction for this unit is retrieved</span>
+<span class="sd">        or added to the cache. Units with identical geometry, such as echoes of a</span>
+<span class="sd">        multi-echo scan or volumes in a time series, reuse the same correction.</span>
+<span class="sd">    planes : sequence of float, default=None</span>
+<span class="sd">        Position (mm) along the reference acquisition's slice direction of</span>
+<span class="sd">        each partition of ``image`` where the partitions are slices of their</span>
+<span class="sd">        own; ``None`` corrects the partitions as one volume.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
@@ -542,19 +571,29 @@
     <span class="k">try</span><span class="p">:</span>
         <span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
 
-        <span class="n">correction</span> <span class="o">=</span> <span class="n">_correction</span><span class="p">(</span><span class="n">header</span><span class="p">,</span> <span class="n">reference</span><span class="p">,</span> <span class="n">cache</span><span class="p">)</span>
-        <span class="n">corrected</span> <span class="o">=</span> <span class="n">correction</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">as_tensor</span><span class="p">(</span><span class="n">image</span><span class="p">))</span>
+        <span class="n">values</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">as_tensor</span><span class="p">(</span><span class="n">image</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">planes</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">corrected</span> <span class="o">=</span> <span class="n">_correction</span><span class="p">(</span><span class="n">header</span><span class="p">,</span> <span class="n">reference</span><span class="p">,</span> <span class="n">cache</span><span class="p">)(</span><span class="n">values</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">corrected</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">stack</span><span class="p">(</span>
+                <span class="p">[</span>
+                    <span class="n">_correction</span><span class="p">(</span><span class="n">header</span><span class="p">,</span> <span class="n">_moved</span><span class="p">(</span><span class="n">reference</span><span class="p">,</span> <span class="n">position</span><span class="p">),</span> <span class="n">cache</span><span class="p">,</span> <span class="kc">True</span><span class="p">)(</span>
+                        <span class="n">values</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n">index</span><span class="p">,</span> <span class="p">:,</span> <span class="p">:]</span>
+                    <span class="p">)</span>
+                    <span class="k">for</span> <span class="n">index</span><span class="p">,</span> <span class="n">position</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">planes</span><span class="p">)</span>
+                <span class="p">],</span>
+                <span class="n">dim</span><span class="o">=-</span><span class="mi">3</span><span class="p">,</span>
+            <span class="p">)</span>
     <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
         <span class="n">_log</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"the image was not corrected for gradient nonlinearity: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">image</span>
 
     <span class="c1"># NumPy arrays carry a ``device`` of their own under the array API, so the</span>
     <span class="c1"># type is asked for rather than duck-typed.</span>
-    <span class="k">return</span> <span class="n">corrected</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">image</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">)</span> <span class="k">else</span> <span class="n">corrected</span><span class="o">.</span><span class="n">cpu</span><span class="p">()</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span></div>
+    <span class="k">return</span> <span class="n">corrected</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">image</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">)</span> <span class="k">else</span> <span class="n">corrected</span><span class="o">.</span><span class="n">cpu</span><span class="p">()</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span>
 
 
-
-<span class="c1">#: Voxels the corrections a stream keeps (:func:`gradient_unwarped`'s</span>
+<span class="c1">#: Voxels the corrections a stream keeps (``gradient_unwarped``'s</span>
 <span class="c1">#: ``cache``) may span together, about two whole-head volumes; the oldest</span>
 <span class="c1">#: are dropped beyond it. A correction holds about 60 bytes a voxel, its</span>
 <span class="c1">#: displacement field and sample positions: some 0.7 GB for a 176 x 256 x 256</span>
@@ -562,8 +601,10 @@
 <span class="n">UNWARP_CACHE_VOXELS</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">*</span> <span class="mi">256</span><span class="o">**</span><span class="mi">3</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_correction</span><span class="p">(</span><span class="n">header</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">reference</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">cache</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Return the gradient nonlinearity correction of ``reference``'s geometry, from ``cache`` where it holds it."""</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_correction</span><span class="p">(</span>
+    <span class="n">header</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">reference</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">cache</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">plane</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the gradient nonlinearity correction of ``reference``'s geometry, in its plane where ``plane`` is true or its encoding has one partition, from ``cache`` where it holds it."""</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">bartorch.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">Gradunwarp</span>
 
     <span class="n">key</span> <span class="o">=</span> <span class="p">(</span>
@@ -572,12 +613,13 @@
             <span class="nb">tuple</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">reference</span><span class="p">,</span> <span class="n">name</span><span class="p">))</span>
             <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"position"</span><span class="p">,</span> <span class="s2">"read_dir"</span><span class="p">,</span> <span class="s2">"phase_dir"</span><span class="p">,</span> <span class="s2">"slice_dir"</span><span class="p">)</span>
         <span class="p">),</span>
+        <span class="n">plane</span><span class="p">,</span>
     <span class="p">)</span>
     <span class="k">if</span> <span class="n">cache</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">cache</span><span class="p">:</span>
         <span class="n">cache</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">cache</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">cache</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
     <span class="n">correction</span> <span class="o">=</span> <span class="n">Gradunwarp</span><span class="o">.</span><span class="n">from_mrd</span><span class="p">(</span><span class="n">header</span><span class="p">,</span> <span class="n">reference</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">correction</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">plane</span> <span class="ow">or</span> <span class="n">correction</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
         <span class="n">correction</span> <span class="o">=</span> <span class="n">_in_plane</span><span class="p">(</span><span class="n">correction</span><span class="p">,</span> <span class="n">header</span><span class="p">,</span> <span class="n">reference</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">cache</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">cache</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">correction</span>
@@ -587,6 +629,21 @@
         <span class="p">):</span>
             <span class="n">cache</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="nb">next</span><span class="p">(</span><span class="nb">iter</span><span class="p">(</span><span class="n">cache</span><span class="p">)))</span>
     <span class="k">return</span> <span class="n">correction</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_moved</span><span class="p">(</span><span class="n">reference</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">position</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the geometry of ``reference`` moved along its slice direction to ``position`` (mm), as :meth:`bartorch.tools.Gradunwarp.from_mrd` reads it."""</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">types</span><span class="w"> </span><span class="kn">import</span> <span class="n">SimpleNamespace</span>
+
+    <span class="n">normal</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">reference</span><span class="o">.</span><span class="n">slice_dir</span><span class="p">,</span> <span class="nb">float</span><span class="p">)</span>
+    <span class="n">centre</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">reference</span><span class="o">.</span><span class="n">position</span><span class="p">,</span> <span class="nb">float</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">SimpleNamespace</span><span class="p">(</span>
+        <span class="n">encoding_space_ref</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">reference</span><span class="p">,</span> <span class="s2">"encoding_space_ref"</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">),</span>
+        <span class="n">position</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">centre</span> <span class="o">+</span> <span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">position</span><span class="p">)</span> <span class="o">-</span> <span class="nb">float</span><span class="p">(</span><span class="n">centre</span> <span class="o">@</span> <span class="n">normal</span><span class="p">))</span> <span class="o">*</span> <span class="n">normal</span><span class="p">),</span>
+        <span class="n">read_dir</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">reference</span><span class="o">.</span><span class="n">read_dir</span><span class="p">),</span>
+        <span class="n">phase_dir</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">reference</span><span class="o">.</span><span class="n">phase_dir</span><span class="p">),</span>
+        <span class="n">slice_dir</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">reference</span><span class="o">.</span><span class="n">slice_dir</span><span class="p">),</span>
+    <span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_in_plane</span><span class="p">(</span><span class="n">correction</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">header</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">reference</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
@@ -619,13 +676,11 @@
     <span class="p">)</span>
 
 
-<div class="viewcode-block" id="fermi_filtered">
-<a class="viewcode-back" href="../../../generated/pulserver.recon.fermi_filtered.html#pulserver.recon.fermi_filtered">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">fermi_filtered</span><span class="p">(</span><span class="n">image</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">axes</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Return a complex image with its k-space multiplied by the Fermi window.</span>
 
 <span class="sd">    The k-space is the centred unitary Fourier transform of ``image`` over</span>
-<span class="sd">    ``axes`` (:func:`bartorch.fft`), the zero frequency at index ``n // 2``,</span>
+<span class="sd">    ``axes`` (:func:`bartorch.lowpass`), the zero frequency at index ``n // 2``,</span>
 <span class="sd">    and the window :func:`bartorch.fermi_window` at its defaults over those</span>
 <span class="sd">    axes: radial, half height at the Nyquist edge of each axis, its transition</span>
 <span class="sd">    ten samples of the longest (Bernstein et al., JMRI 2001;14:270). For an</span>
@@ -651,16 +706,11 @@
     <span class="n">values</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">as_tensor</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ascontiguousarray</span><span class="p">(</span><span class="n">image</span><span class="p">))</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">complex64</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">axes</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">axes</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">axis</span> <span class="k">for</span> <span class="n">axis</span><span class="p">,</span> <span class="n">n</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">values</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span> <span class="k">if</span> <span class="n">n</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">)</span>
-    <span class="n">axes</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">axis</span> <span class="o">%</span> <span class="n">values</span><span class="o">.</span><span class="n">ndim</span> <span class="k">for</span> <span class="n">axis</span> <span class="ow">in</span> <span class="n">axes</span><span class="p">)</span>
-    <span class="n">kspace</span> <span class="o">=</span> <span class="n">bartorch</span><span class="o">.</span><span class="n">fft</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">axes</span><span class="p">,</span> <span class="n">unitary</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">values</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
-    <span class="n">kspace</span> <span class="o">=</span> <span class="n">bartorch</span><span class="o">.</span><span class="n">apodize</span><span class="p">(</span><span class="n">kspace</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"fermi"</span><span class="p">,</span> <span class="n">axes</span><span class="o">=</span><span class="n">axes</span><span class="p">)</span>
-    <span class="n">filtered</span> <span class="o">=</span> <span class="n">bartorch</span><span class="o">.</span><span class="n">fft</span><span class="p">(</span><span class="n">kspace</span><span class="p">,</span> <span class="n">axes</span><span class="p">,</span> <span class="n">inverse</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">unitary</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">filtered</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">values</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span></div>
-
+    <span class="k">return</span> <span class="n">bartorch</span><span class="o">.</span><span class="n">lowpass</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"fermi"</span><span class="p">,</span> <span class="n">axes</span><span class="o">=</span><span class="n">axes</span><span class="p">)</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">fermi_profile</span><span class="p">(</span><span class="n">extent</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">axis</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Return the Fermi window of :func:`fermi_filtered` over ``extent`` along ``axis``, through the centre of the other axes."""</span>
+<span class="w">    </span><span class="sd">"""Return the Fermi window of ``fermi_filtered`` over ``extent`` along ``axis``, through the centre of the other axes."""</span>
     <span class="kn">import</span><span class="w"> </span><span class="nn">bartorch</span>
 
     <span class="n">window</span> <span class="o">=</span> <span class="n">bartorch</span><span class="o">.</span><span class="n">fermi_window</span><span class="p">(</span><span class="nb">tuple</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">n</span><span class="p">)</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">extent</span><span class="p">))</span>
@@ -682,7 +732,7 @@
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_stated</span><span class="p">(</span><span class="n">header</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">default</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Whether the recon parameter ``name`` of ``header`` turns its correction on; ``default`` where it is absent or neither a number nor one of :data:`SWITCH_WORDS`."""</span>
+<span class="w">    </span><span class="sd">"""Whether the recon parameter ``name`` of ``header`` turns its correction on; ``default`` where it is absent or neither a number nor one of ``SWITCH_WORDS``."""</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">..mrd._metadata</span><span class="w"> </span><span class="kn">import</span> <span class="n">user_parameter</span>
 
     <span class="n">value</span> <span class="o">=</span> <span class="n">user_parameter</span><span class="p">(</span><span class="n">header</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
@@ -716,34 +766,45 @@
 <div class="viewcode-block" id="Corrections">
 <a class="viewcode-back" href="../../../generated/pulserver.recon.Corrections.html#pulserver.recon.Corrections">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">Corrections</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""The corrections a shipped reconstruction makes to the images of one stream.</span>
+<span class="w">    </span><span class="sd">"""Image corrections applied by a shipped reconstruction over one MRD stream.</span>
 
-<span class="sd">    In order:</span>
-
-<span class="sd">    1. the Fermi filter of the k-space of each complex image the solve returns</span>
-<span class="sd">       (:func:`fermi_filtered`), history ``FERMI``;</span>
-<span class="sd">    2. gradient nonlinearity correction (:func:`gradient_unwarped`), history</span>
-<span class="sd">       ``GRADUNWARP``, where the header states the coil's table;</span>
-<span class="sd">    3. the division of the magnitude images by the receive field</span>
-<span class="sd">       (:class:`IntensityCorrection`), history ``N4``; real, imaginary and</span>
-<span class="sd">       phase images are sent as reconstructed.</span>
-
-<span class="sd">    The header's recon parameter ``KSpaceFilter``, ``GradientUnwarp`` or</span>
-<span class="sd">    ``IntensityCorrection`` turns its step off where it is 0 or one of the</span>
-<span class="sd">    off words of :data:`SWITCH_WORDS`, and on where it is any other number or</span>
-<span class="sd">    an on word; where the header states none, or a value of neither kind, the</span>
-<span class="sd">    argument decides.</span>
-<span class="sd">    Which steps are on, and why any is off, is logged when the stream starts;</span>
-<span class="sd">    each step is logged when it runs, at ``INFO`` for the first image of the</span>
-<span class="sd">    stream and at ``DEBUG`` after. A step that fails leaves the image as it</span>
-<span class="sd">    is, and the log says why. Make one per stream.</span>
+<span class="sd">    In order: Fermi filtering of complex-image k-space (``fermi_filtered``, history</span>
+<span class="sd">    ``FERMI``), gradient nonlinearity correction when the coil table is available in the</span>
+<span class="sd">    header (``gradient_unwarped``, history ``GRADUNWARP``), and receive-field correction</span>
+<span class="sd">    of magnitude images (``IntensityCorrection``, history ``N4``). Real, imaginary and</span>
+<span class="sd">    phase images are returned as reconstructed. Instantiate once per stream.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    header : ismrmrd.xsd.ismrmrdHeader</span>
 <span class="sd">        The stream's header.</span>
 <span class="sd">    kspace_filter, gradient_unwarp, intensity_correction : bool, default=True</span>
-<span class="sd">        Each step where the header states no recon parameter for it.</span>
+<span class="sd">        Enable each correction if no corresponding reconstruction parameter is specified</span>
+<span class="sd">        in the header.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    - Header parameters ``KSpaceFilter``, ``GradientUnwarp`` and ``IntensityCorrection``</span>
+<span class="sd">      override the corresponding arguments. A zero value or an off token from</span>
+<span class="sd">      ``SWITCH_WORDS`` disables a step; a nonzero number or on token enables it. Missing</span>
+<span class="sd">      or unrecognized values use the argument.</span>
+<span class="sd">    - Enabled steps and the reasons for disabling others are logged at stream startup.</span>
+<span class="sd">      Each applied step is logged at ``INFO`` for the first image and ``DEBUG``</span>
+<span class="sd">      subsequently. Failure is logged and leaves the image unchanged.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">        &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">        &gt;&gt;&gt; from types import SimpleNamespace as NS</span>
+<span class="sd">        &gt;&gt;&gt; import pulserver.recon as recon</span>
+<span class="sd">        &gt;&gt;&gt; corrections = recon.Corrections(</span>
+<span class="sd">        ...     NS(encoding=[]), gradient_unwarp=False, intensity_correction=False</span>
+<span class="sd">        ... )</span>
+<span class="sd">        &gt;&gt;&gt; image = np.ones((16, 16), dtype=np.complex64)</span>
+<span class="sd">        &gt;&gt;&gt; corrections.filtered(image).shape</span>
+<span class="sd">        (16, 16)</span>
+<span class="sd">        &gt;&gt;&gt; corrections.applied()</span>
+<span class="sd">        ['FERMI']</span>
 <span class="sd">    """</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
@@ -791,7 +852,32 @@
 <div class="viewcode-block" id="Corrections.filtered">
 <a class="viewcode-back" href="../../../generated/pulserver.recon.Corrections.filtered.html#pulserver.recon.Corrections.filtered">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">filtered</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">image</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">axes</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return ``image`` Fermi filtered (:func:`fermi_filtered`) where the filter is on; ``image`` itself otherwise or where it fails."""</span>
+<span class="w">        </span><span class="sd">"""Return the Fermi-filtered image, or the input image if filtering is disabled or fails.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        image : array_like</span>
+<span class="sd">            Complex image, the last axes the image plane or volume.</span>
+<span class="sd">        axes : tuple of int, default=None</span>
+<span class="sd">            Axes the filter acts over; ``None`` is ``fermi_filtered``'s default.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        array_like</span>
+<span class="sd">            The filtered image, of the shape of ``image``.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">        &gt;&gt;&gt; from types import SimpleNamespace as NS</span>
+<span class="sd">        &gt;&gt;&gt; import pulserver.recon as recon</span>
+<span class="sd">        &gt;&gt;&gt; corrections = recon.Corrections(</span>
+<span class="sd">        ...     NS(encoding=[]), gradient_unwarp=False, intensity_correction=False</span>
+<span class="sd">        ... )</span>
+<span class="sd">        &gt;&gt;&gt; image = np.ones((16, 16), dtype=np.complex64)</span>
+<span class="sd">        &gt;&gt;&gt; corrections.filtered(image).shape</span>
+<span class="sd">        (16, 16)</span>
+<span class="sd">        """</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">kspace_filter</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">image</span>
         <span class="n">start</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span>
@@ -809,37 +895,43 @@
         <span class="k">return</span> <span class="n">filtered</span></div>
 
 
-<div class="viewcode-block" id="Corrections.filtered_along">
-<a class="viewcode-back" href="../../../generated/pulserver.recon.Corrections.filtered_along.html#pulserver.recon.Corrections.filtered_along">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">filtered_along</span><span class="p">(</span>
-        <span class="bp">self</span><span class="p">,</span> <span class="n">kspace</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">axis</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">extent</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">along</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
-    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return ``kspace``, centred along ``axis``, multiplied by :func:`fermi_profile` of ``extent`` along its axis ``along``, where the filter is on.</span>
-
-<span class="sd">        For an axis Fourier transformed before the solve, such as the</span>
-<span class="sd">        partitions of a stack of non-Cartesian planes, whose planes are solved</span>
-<span class="sd">        apart and filtered in their own plane.</span>
-<span class="sd">        """</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">kspace_filter</span><span class="p">:</span>
-            <span class="k">return</span> <span class="n">kspace</span>
-        <span class="k">try</span><span class="p">:</span>
-            <span class="n">profile</span> <span class="o">=</span> <span class="n">fermi_profile</span><span class="p">(</span><span class="n">extent</span><span class="p">,</span> <span class="n">along</span><span class="p">)</span>
-        <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
-            <span class="n">_log</span><span class="o">.</span><span class="n">exception</span><span class="p">(</span><span class="s2">"the Fermi k-space filter failed; the image is not filtered"</span><span class="p">)</span>
-            <span class="k">return</span> <span class="n">kspace</span>
-        <span class="n">shape</span> <span class="o">=</span> <span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">ndim</span><span class="p">(</span><span class="n">kspace</span><span class="p">)</span>
-        <span class="n">shape</span><span class="p">[</span><span class="n">axis</span><span class="p">]</span> <span class="o">=</span> <span class="n">profile</span><span class="o">.</span><span class="n">size</span>
-        <span class="k">return</span> <span class="n">kspace</span> <span class="o">*</span> <span class="n">profile</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">shape</span><span class="p">)</span></div>
-
-
 <div class="viewcode-block" id="Corrections.unwarped">
 <a class="viewcode-back" href="../../../generated/pulserver.recon.Corrections.unwarped.html#pulserver.recon.Corrections.unwarped">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">unwarped</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">image</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return ``image`` corrected for gradient nonlinearity (:func:`gradient_unwarped`) where the correction is on, each geometry's correction built once for the stream."""</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">unwarped</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">image</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">planes</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return the image corrected for gradient nonlinearity when enabled, using a correction cached per geometry for the stream; slice stacks use their individual plane geometries.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        image : array_like</span>
+<span class="sd">            Reconstructed image.</span>
+<span class="sd">        context : ReconContext</span>
+<span class="sd">            Scan context; its header states the coil table.</span>
+<span class="sd">        data : ReconData</span>
+<span class="sd">            The unit the image was reconstructed from, for its geometry.</span>
+<span class="sd">        planes : Any, default=None</span>
+<span class="sd">            Per-plane geometries of a stack of slices, as ``gradient_unwarped`` takes them.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        array_like</span>
+<span class="sd">            The corrected image; ``image`` itself where the correction is off.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">        &gt;&gt;&gt; from types import SimpleNamespace as NS</span>
+<span class="sd">        &gt;&gt;&gt; import pulserver.recon as recon</span>
+<span class="sd">        &gt;&gt;&gt; corrections = recon.Corrections(</span>
+<span class="sd">        ...     NS(encoding=[]), gradient_unwarp=False, intensity_correction=False</span>
+<span class="sd">        ... )</span>
+<span class="sd">        &gt;&gt;&gt; image = np.ones((16, 16), dtype=np.complex64)</span>
+<span class="sd">        &gt;&gt;&gt; corrections.unwarped(image, None, None) is image</span>
+<span class="sd">        True</span>
+<span class="sd">        """</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">gradient_unwarp</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">image</span>
         <span class="n">start</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span>
-        <span class="n">corrected</span> <span class="o">=</span> <span class="n">gradient_unwarped</span><span class="p">(</span><span class="n">image</span><span class="p">,</span> <span class="n">context</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_unwarps</span><span class="p">)</span>
+        <span class="n">corrected</span> <span class="o">=</span> <span class="n">gradient_unwarped</span><span class="p">(</span><span class="n">image</span><span class="p">,</span> <span class="n">context</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_unwarps</span><span class="p">,</span> <span class="n">planes</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">corrected</span> <span class="ow">is</span> <span class="ow">not</span> <span class="n">image</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_ran</span><span class="p">(</span>
                 <span class="s2">"GRADUNWARP"</span><span class="p">,</span>
@@ -852,30 +944,101 @@
 
 <div class="viewcode-block" id="Corrections.intensity_corrected">
 <a class="viewcode-back" href="../../../generated/pulserver.recon.Corrections.intensity_corrected.html#pulserver.recon.Corrections.intensity_corrected">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">intensity_corrected</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">results</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return ``results`` with their magnitude images divided by the receive field (:class:`IntensityCorrection`) where the correction is on."""</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">intensity_corrected</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">results</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">by_plane</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return magnitude images corrected for receive-field variation when enabled, estimating separate fields per plane if requested.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        results : Any</span>
+<span class="sd">            :class:`~pulserver.recon.ReconResult` objects, or a sequence of them.</span>
+<span class="sd">        data : ReconData</span>
+<span class="sd">            The unit the results were reconstructed from.</span>
+<span class="sd">        by_plane : bool, default=False</span>
+<span class="sd">            Fit the field of each plane of a stack of slices on its own.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        Any</span>
+<span class="sd">            ``results`` with the magnitude images corrected; ``results`` itself</span>
+<span class="sd">            where the correction is off.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">        &gt;&gt;&gt; from types import SimpleNamespace as NS</span>
+<span class="sd">        &gt;&gt;&gt; import pulserver.recon as recon</span>
+<span class="sd">        &gt;&gt;&gt; corrections = recon.Corrections(</span>
+<span class="sd">        ...     NS(encoding=[]), gradient_unwarp=False, intensity_correction=False</span>
+<span class="sd">        ... )</span>
+<span class="sd">        &gt;&gt;&gt; image = np.ones((16, 16), dtype=np.complex64)</span>
+<span class="sd">        &gt;&gt;&gt; results = [recon.ReconResult(np.ones((4, 4)))]</span>
+<span class="sd">        &gt;&gt;&gt; corrections.intensity_corrected(results, None) is results</span>
+<span class="sd">        True</span>
+<span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">intensity</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">results</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">intensity</span><span class="p">(</span><span class="n">results</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span></div>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">intensity</span><span class="p">(</span><span class="n">results</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">by_plane</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="Corrections.applied">
 <a class="viewcode-back" href="../../../generated/pulserver.recon.Corrections.applied.html#pulserver.recon.Corrections.applied">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">applied</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">"""Return the history tags of the steps applied since the last call, in order, and forget them."""</span>
+<span class="w">        </span><span class="sd">"""Return and clear the history tags of correction steps applied since the last call.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        list of str</span>
+<span class="sd">            Each tag once, in the order first applied.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">        &gt;&gt;&gt; from types import SimpleNamespace as NS</span>
+<span class="sd">        &gt;&gt;&gt; import pulserver.recon as recon</span>
+<span class="sd">        &gt;&gt;&gt; corrections = recon.Corrections(</span>
+<span class="sd">        ...     NS(encoding=[]), gradient_unwarp=False, intensity_correction=False</span>
+<span class="sd">        ... )</span>
+<span class="sd">        &gt;&gt;&gt; image = np.ones((16, 16), dtype=np.complex64)</span>
+<span class="sd">        &gt;&gt;&gt; _ = corrections.filtered(image)</span>
+<span class="sd">        &gt;&gt;&gt; corrections.applied(), corrections.applied()</span>
+<span class="sd">        (['FERMI'], [])</span>
+<span class="sd">        """</span>
         <span class="n">applied</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_applied</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_applied</span><span class="p">)),</span> <span class="p">[]</span>
         <span class="k">return</span> <span class="n">applied</span></div>
 
 
-<div class="viewcode-block" id="Corrections.ran">
-<a class="viewcode-back" href="../../../generated/pulserver.recon.Corrections.ran.html#pulserver.recon.Corrections.ran">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">ran</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">tag</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">message</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Record a step a plugin made to the image itself, such as the EPI susceptibility correction.</span>
+<div class="viewcode-block" id="Corrections.record_step">
+<a class="viewcode-back" href="../../../generated/pulserver.recon.Corrections.record_step.html#pulserver.recon.Corrections.record_step">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">record_step</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">tag</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">message</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Record a correction applied by the plugin, such as EPI susceptibility correction.</span>
 
-<span class="sd">        ``tag`` joins the history :meth:`applied` returns, and ``message``, a</span>
-<span class="sd">        logging format with ``args``, is logged as each correction's own line</span>
-<span class="sd">        is: at ``INFO`` the first time the tag runs in the stream, at</span>
-<span class="sd">        ``DEBUG`` after.</span>
+<span class="sd">        Append the tag to the history returned by :meth:`applied`. Log the formatted</span>
+<span class="sd">        message at ``INFO`` for the first occurrence of that tag in the stream and at</span>
+<span class="sd">        ``DEBUG`` thereafter.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        tag : str</span>
+<span class="sd">            History tag of the step.</span>
+<span class="sd">        message : str</span>
+<span class="sd">            Logging format string.</span>
+<span class="sd">        *args</span>
+<span class="sd">            Arguments of ``message``.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">        &gt;&gt;&gt; from types import SimpleNamespace as NS</span>
+<span class="sd">        &gt;&gt;&gt; import pulserver.recon as recon</span>
+<span class="sd">        &gt;&gt;&gt; corrections = recon.Corrections(</span>
+<span class="sd">        ...     NS(encoding=[]), gradient_unwarp=False, intensity_correction=False</span>
+<span class="sd">        ... )</span>
+<span class="sd">        &gt;&gt;&gt; image = np.ones((16, 16), dtype=np.complex64)</span>
+<span class="sd">        &gt;&gt;&gt; corrections.record_step("EPI", "susceptibility corrected in %.1f s", 0.2)</span>
+<span class="sd">        &gt;&gt;&gt; corrections.applied()</span>
+<span class="sd">        ['EPI']</span>
 <span class="sd">        """</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_ran</span><span class="p">(</span><span class="n">tag</span><span class="p">,</span> <span class="n">message</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">)</span></div>
 
@@ -888,16 +1051,14 @@
 
 
 
-<div class="viewcode-block" id="IntensityCorrection">
-<a class="viewcode-back" href="../../../generated/pulserver.recon.IntensityCorrection.html#pulserver.recon.IntensityCorrection">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">IntensityCorrection</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Division of the magnitude images of a unit by the receive field N4 estimates from them.</span>
 
-<span class="sd">    The field is :func:`bartorch.tools.bias_field_correct`'s (SimpleITK's</span>
-<span class="sd">    N4) over Otsu's mask of the magnitude image, divided by its mean inside</span>
-<span class="sd">    the mask and clipped to the range it takes there, so the image keeps its</span>
-<span class="sd">    mean over the object and the background is not amplified beyond the</span>
-<span class="sd">    object's worst voxel. Real, imaginary and phase images are not divided,</span>
+<span class="sd">    The field is :class:`bartorch.tools.BiasFieldCorrection`'s (SimpleITK's</span>
+<span class="sd">    N4) over Otsu's threshold of the log magnitude, its holes filled</span>
+<span class="sd">    (:func:`receive_field`), divided by its mean inside the mask and clipped</span>
+<span class="sd">    to the range it takes there, so the image keeps its mean over the object</span>
+<span class="sd">    and the background is not amplified beyond the object's worst voxel. Real, imaginary and phase images are not divided,</span>
 <span class="sd">    so the phase of a complex image is sent as reconstructed.</span>
 
 <span class="sd">    One field is estimated for each slice and set, from the first unit that</span>
@@ -905,8 +1066,17 @@
 <span class="sd">    repetition and cardiac phase of it: echoes and time points keep their</span>
 <span class="sd">    intensity ratios, so a T2* fit or a time series is not changed by the</span>
 <span class="sd">    correction. Each slice of a 2D multi-slice series has a field of its own,</span>
-<span class="sd">    of mean 1 inside its own mask, so ratios between slices are not kept.</span>
-<span class="sd">    Make one instance per stream.</span>
+<span class="sd">    of mean 1 inside its own mask, so ratios between slices are not kept; so</span>
+<span class="sd">    has each band of a multiband unit, the slices it stacks along its</span>
+<span class="sd">    partition axis, where the call says ``by_plane``. Make one instance per</span>
+<span class="sd">    stream.</span>
+
+<span class="sd">    A separately measured field, such as the proton-density image from EPI</span>
+<span class="sd">    calibration (:meth:`prescribe`), replaces the estimated bias field for all</span>
+<span class="sd">    images of the corresponding slice. Bias-field estimation with N4 may</span>
+<span class="sd">    confuse spatial contrast from tissue suppression, such as grey matter</span>
+<span class="sd">    in T1-FLAIR, with receive-field variation. A series without a calibration of its</span>
+<span class="sd">    own takes the field of its slice from the exam (:class:`ReceiveFields`).</span>
 
 <span class="sd">    A magnitude image that is not 2D or 3D once its axes of one point are</span>
 <span class="sd">    dropped, or whose mask holds fewer than 64 pixels or 128 voxels or less</span>
@@ -924,14 +1094,29 @@
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">levels</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">levels</span> <span class="o">=</span> <span class="n">N4_FITTING_LEVELS</span> <span class="k">if</span> <span class="n">levels</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">int</span><span class="p">(</span><span class="n">levels</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">fields</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">prescribed</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">results</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">prescribe</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">location</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">field</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Divide the magnitude images of slice ``location`` by ``field`` rather than by a field N4 estimates from them.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        location : int</span>
+<span class="sd">            Slice counter of the images.</span>
+<span class="sd">        field : numpy.ndarray</span>
+<span class="sd">            Receive field on the grid of the images, mean 1 over the object.</span>
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">prescribed</span><span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">location</span><span class="p">)]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">field</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">results</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">by_plane</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Return ``results``, a :class:`~pulserver.recon.ReconResult` or a list of them, with their magnitude images divided by the field.</span>
 
 <span class="sd">        Each corrected result is a copy whose ``ImageProcessingHistory``</span>
 <span class="sd">        attribute ends in ``"N4"``. ``data`` is the unit's</span>
 <span class="sd">        :class:`~pulserver.recon.ReconData`, whose ``slice`` and ``set``</span>
-<span class="sd">        counters select the field.</span>
+<span class="sd">        counters select the field. With ``by_plane`` each plane along the axis</span>
+<span class="sd">        before the last two takes a 2D field of its own, and a plane whose</span>
+<span class="sd">        mask is too small is left undivided.</span>
 <span class="sd">        """</span>
         <span class="kn">from</span><span class="w"> </span><span class="nn">.plugin</span><span class="w"> </span><span class="kn">import</span> <span class="n">ReconResult</span>
 
@@ -947,7 +1132,7 @@
         <span class="k">if</span> <span class="n">magnitude</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">results</span>
         <span class="k">try</span><span class="p">:</span>
-            <span class="n">field</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_field</span><span class="p">(</span><span class="n">_host</span><span class="p">(</span><span class="n">magnitude</span><span class="o">.</span><span class="n">data</span><span class="p">),</span> <span class="n">data</span><span class="p">)</span>
+            <span class="n">field</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_field</span><span class="p">(</span><span class="n">_host</span><span class="p">(</span><span class="n">magnitude</span><span class="o">.</span><span class="n">data</span><span class="p">),</span> <span class="n">data</span><span class="p">,</span> <span class="n">by_plane</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">field</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="k">return</span> <span class="n">results</span>
             <span class="n">corrected</span> <span class="o">=</span> <span class="p">[</span>
@@ -966,15 +1151,30 @@
             <span class="k">return</span> <span class="n">results</span>
         <span class="k">return</span> <span class="n">corrected</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">results</span><span class="p">,</span> <span class="nb">list</span><span class="p">)</span> <span class="k">else</span> <span class="n">corrected</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">_field</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">magnitude</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_field</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">magnitude</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">by_plane</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Return the field of the slice and set of ``data``, estimating it from ``magnitude`` the first time."""</span>
         <span class="n">counters</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="s2">"counters"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
         <span class="n">key</span> <span class="o">=</span> <span class="p">(</span>
             <span class="nb">int</span><span class="p">(</span><span class="n">counters</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"slice"</span><span class="p">,</span> <span class="mi">0</span><span class="p">)),</span>
             <span class="nb">int</span><span class="p">(</span><span class="n">counters</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"set"</span><span class="p">,</span> <span class="mi">0</span><span class="p">)),</span>
             <span class="n">magnitude</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span>
+            <span class="n">by_plane</span><span class="p">,</span>
         <span class="p">)</span>
         <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">fields</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">fields</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
+        <span class="n">prescribed</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">prescribed</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+        <span class="k">if</span> <span class="n">prescribed</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">prescribed</span><span class="o">.</span><span class="n">size</span> <span class="o">==</span> <span class="n">magnitude</span><span class="o">.</span><span class="n">size</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">fields</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">prescribed</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">magnitude</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+            <span class="n">_log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+                <span class="s2">"slice </span><span class="si">%d</span><span class="s2">, set </span><span class="si">%d</span><span class="s2"> is divided by the receive field its calibration measured"</span><span class="p">,</span>
+                <span class="n">key</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span>
+                <span class="n">key</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span>
+            <span class="p">)</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">fields</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">by_plane</span> <span class="ow">and</span> <span class="n">magnitude</span><span class="o">.</span><span class="n">ndim</span> <span class="o">&gt;=</span> <span class="mi">3</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">fields</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_plane_fields</span><span class="p">(</span><span class="n">magnitude</span><span class="p">,</span> <span class="n">key</span><span class="p">)</span>
             <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">fields</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
         <span class="n">squeezed</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">n</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">magnitude</span><span class="o">.</span><span class="n">shape</span> <span class="k">if</span> <span class="n">n</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">)</span>
         <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">squeezed</span><span class="p">)</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">):</span>
@@ -997,8 +1197,35 @@
             <span class="k">if</span> <span class="n">field</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
             <span class="k">else</span> <span class="s2">"; its mask is too small to tell shading from contrast, so it is not corrected"</span><span class="p">,</span>
         <span class="p">)</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">fields</span><span class="p">[</span><span class="n">key</span><span class="p">]</span></div>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">fields</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">_plane_fields</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">magnitude</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return the 2D field of each plane of ``magnitude``, 1 over a plane that has none; ``None`` where no plane has one."""</span>
+        <span class="n">start</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span>
+        <span class="n">planes</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">magnitude</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="o">*</span><span class="n">magnitude</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">2</span><span class="p">:])</span>
+        <span class="n">fields</span> <span class="o">=</span> <span class="p">[</span><span class="n">receive_field</span><span class="p">(</span><span class="n">plane</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">levels</span><span class="p">)</span> <span class="k">for</span> <span class="n">plane</span> <span class="ow">in</span> <span class="n">planes</span><span class="p">]</span>
+        <span class="n">missing</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">field</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">for</span> <span class="n">field</span> <span class="ow">in</span> <span class="n">fields</span><span class="p">)</span>
+        <span class="n">_log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+            <span class="s2">"N4 receive field of each of the </span><span class="si">%d</span><span class="s2"> planes of slice </span><span class="si">%d</span><span class="s2">, set </span><span class="si">%d</span><span class="s2">, </span><span class="si">%s</span><span class="s2">, "</span>
+            <span class="s2">"estimated in </span><span class="si">%.1f</span><span class="s2"> s</span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span>
+            <span class="nb">len</span><span class="p">(</span><span class="n">planes</span><span class="p">),</span>
+            <span class="n">key</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span>
+            <span class="n">key</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span>
+            <span class="n">planes</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">2</span><span class="p">:],</span>
+            <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span> <span class="o">-</span> <span class="n">start</span><span class="p">,</span>
+            <span class="s2">""</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">missing</span>
+            <span class="k">else</span> <span class="sa">f</span><span class="s2">"; the mask of </span><span class="si">{</span><span class="n">missing</span><span class="si">}</span><span class="s2"> is too small to tell shading from "</span>
+            <span class="s2">"contrast, so they are not corrected"</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="n">missing</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">fields</span><span class="p">):</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">(</span>
+            <span class="p">[</span>
+                <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">plane</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span> <span class="k">if</span> <span class="n">field</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">field</span>
+                <span class="k">for</span> <span class="n">plane</span><span class="p">,</span> <span class="n">field</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">planes</span><span class="p">,</span> <span class="n">fields</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="p">]</span>
+        <span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">magnitude</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
 
 
 <span class="c1">#: Fitting levels of the N4 field by default. The B-spline mesh of</span>
@@ -1015,12 +1242,41 @@
 <span class="c1">#: intensities; a head or a phantom in a bath is one part.</span>
 <span class="n">N4_MIN_CONNECTED_FRACTION</span> <span class="o">=</span> <span class="mf">0.5</span>
 
+<span class="c1">#: Most iterations of each N4 fitting level; a level stops sooner where the</span>
+<span class="c1">#: change between iterations falls below SimpleITK's default convergence</span>
+<span class="c1">#: threshold (:class:`bartorch.tools.BiasFieldCorrection` sets no other).</span>
+<span class="n">N4_ITERATIONS</span> <span class="o">=</span> <span class="mi">50</span>
+
+<span class="c1">#: Fraction of the image's maximum below which the magnitude is raised before</span>
+<span class="c1">#: its logarithm is thresholded for N4's mask.</span>
+<span class="n">N4_LOG_FLOOR</span> <span class="o">=</span> <span class="mf">1e-3</span>
+
 <span class="c1">#: Least fraction of the image N4's Otsu mask must hold.</span>
 <span class="n">N4_MIN_MASK_FRACTION</span> <span class="o">=</span> <span class="mf">0.01</span>
 
 
 <span class="c1">#: Most fitting levels :data:`INTENSITY_CORRECTION_LEVELS` may state.</span>
 <span class="n">N4_MAX_LEVELS</span> <span class="o">=</span> <span class="mi">4</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_object_mask</span><span class="p">(</span><span class="n">image</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return Otsu's threshold of the logarithm of a magnitude image, its holes filled, kept to its largest connected part where that holds most of it."""</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">SimpleITK</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">sitk</span>
+
+    <span class="n">floor</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">image</span><span class="o">.</span><span class="n">max</span><span class="p">())</span> <span class="o">*</span> <span class="n">N4_LOG_FLOOR</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">finfo</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span><span class="o">.</span><span class="n">tiny</span><span class="p">)</span>
+    <span class="n">logged</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">image</span><span class="p">,</span> <span class="n">floor</span><span class="p">))</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
+    <span class="n">mask</span> <span class="o">=</span> <span class="n">sitk</span><span class="o">.</span><span class="n">OtsuThreshold</span><span class="p">(</span><span class="n">sitk</span><span class="o">.</span><span class="n">GetImageFromArray</span><span class="p">(</span><span class="n">logged</span><span class="p">),</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">200</span><span class="p">)</span>
+    <span class="n">filled</span> <span class="o">=</span> <span class="n">sitk</span><span class="o">.</span><span class="n">GetArrayFromImage</span><span class="p">(</span><span class="n">sitk</span><span class="o">.</span><span class="n">BinaryFillhole</span><span class="p">(</span><span class="n">mask</span><span class="p">))</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">bool</span><span class="p">)</span>
+    <span class="n">parts</span> <span class="o">=</span> <span class="n">sitk</span><span class="o">.</span><span class="n">GetArrayFromImage</span><span class="p">(</span>
+        <span class="n">sitk</span><span class="o">.</span><span class="n">RelabelComponent</span><span class="p">(</span>
+            <span class="n">sitk</span><span class="o">.</span><span class="n">ConnectedComponent</span><span class="p">(</span><span class="n">sitk</span><span class="o">.</span><span class="n">GetImageFromArray</span><span class="p">(</span><span class="n">filled</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">uint8</span><span class="p">))),</span>
+            <span class="n">sortByObjectSize</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+        <span class="p">)</span>
+    <span class="p">)</span>
+    <span class="n">largest</span> <span class="o">=</span> <span class="n">parts</span> <span class="o">==</span> <span class="mi">1</span>
+    <span class="k">return</span> <span class="p">(</span>
+        <span class="n">largest</span> <span class="k">if</span> <span class="n">largest</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">&gt;=</span> <span class="n">N4_MIN_CONNECTED_FRACTION</span> <span class="o">*</span> <span class="n">filled</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="k">else</span> <span class="n">filled</span>
+    <span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_largest_part</span><span class="p">(</span><span class="n">mask</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
@@ -1073,34 +1329,166 @@
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Return the N4 field of a 2D or 3D magnitude image, mean 1 inside its Otsu mask and clipped to its range there.</span>
 
-<span class="sd">    The field is fitted at ``levels`` B-spline levels. ``None`` where the mask</span>
-<span class="sd">    holds fewer than 64 pixels or 128 voxels, or less than</span>
+<span class="sd">    The field is fitted at ``levels`` B-spline levels, each of at most</span>
+<span class="sd">    :data:`N4_ITERATIONS`, over Otsu's threshold of the logarithm of the</span>
+<span class="sd">    magnitude with its holes filled: a close-fitting array makes the scalp</span>
+<span class="sd">    several times brighter than the centre of the brain, and Otsu's threshold</span>
+<span class="sd">    of the magnitude itself keeps little more than that bright rim. ``None``</span>
+<span class="sd">    where the mask holds fewer than 64 pixels or 128 voxels, or less than</span>
 <span class="sd">    :data:`N4_MIN_MASK_FRACTION` of the image, or whose largest connected part</span>
 <span class="sd">    holds less than :data:`N4_MIN_CONNECTED_FRACTION` of it.</span>
 <span class="sd">    """</span>
-    <span class="kn">import</span><span class="w"> </span><span class="nn">SimpleITK</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">sitk</span>
     <span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">bartorch.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">bias_field_correct</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">bartorch.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">BiasFieldCorrection</span>
 
     <span class="n">image</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ascontiguousarray</span><span class="p">(</span><span class="n">magnitude</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
-    <span class="n">mask</span> <span class="o">=</span> <span class="n">sitk</span><span class="o">.</span><span class="n">GetArrayFromImage</span><span class="p">(</span>
-        <span class="n">sitk</span><span class="o">.</span><span class="n">OtsuThreshold</span><span class="p">(</span><span class="n">sitk</span><span class="o">.</span><span class="n">GetImageFromArray</span><span class="p">(</span><span class="n">image</span><span class="p">),</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">200</span><span class="p">)</span>
-    <span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">bool</span><span class="p">)</span>
+    <span class="n">mask</span> <span class="o">=</span> <span class="n">_object_mask</span><span class="p">(</span><span class="n">image</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">mask</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">&lt;</span> <span class="nb">max</span><span class="p">(</span><span class="mi">16</span> <span class="o">*</span> <span class="mi">2</span><span class="o">**</span><span class="n">image</span><span class="o">.</span><span class="n">ndim</span><span class="p">,</span> <span class="n">N4_MIN_MASK_FRACTION</span> <span class="o">*</span> <span class="n">mask</span><span class="o">.</span><span class="n">size</span><span class="p">):</span>
         <span class="k">return</span> <span class="kc">None</span>
     <span class="k">if</span> <span class="n">_largest_part</span><span class="p">(</span><span class="n">mask</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">N4_MIN_CONNECTED_FRACTION</span> <span class="o">*</span> <span class="n">mask</span><span class="o">.</span><span class="n">sum</span><span class="p">():</span>
         <span class="k">return</span> <span class="kc">None</span>
-    <span class="n">_</span><span class="p">,</span> <span class="n">field</span> <span class="o">=</span> <span class="n">bias_field_correct</span><span class="p">(</span>
+    <span class="n">correction</span> <span class="o">=</span> <span class="n">BiasFieldCorrection</span><span class="p">(</span>
         <span class="n">torch</span><span class="o">.</span><span class="n">from_numpy</span><span class="p">(</span><span class="n">image</span><span class="p">),</span>
         <span class="n">mask</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">from_numpy</span><span class="p">(</span><span class="n">mask</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">uint8</span><span class="p">)),</span>
-        <span class="n">iterations</span><span class="o">=</span><span class="p">(</span><span class="mi">50</span><span class="p">,)</span> <span class="o">*</span> <span class="nb">int</span><span class="p">(</span><span class="n">levels</span><span class="p">),</span>
-        <span class="n">return_field</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+        <span class="n">iterations</span><span class="o">=</span><span class="p">(</span><span class="n">N4_ITERATIONS</span><span class="p">,)</span> <span class="o">*</span> <span class="nb">int</span><span class="p">(</span><span class="n">levels</span><span class="p">),</span>
     <span class="p">)</span>
-    <span class="n">field</span> <span class="o">=</span> <span class="n">field</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+    <span class="n">field</span> <span class="o">=</span> <span class="n">correction</span><span class="o">.</span><span class="n">field</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
     <span class="n">inside</span> <span class="o">=</span> <span class="n">field</span><span class="p">[</span><span class="n">mask</span><span class="p">]</span>
     <span class="k">return</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">field</span><span class="p">,</span> <span class="n">inside</span><span class="o">.</span><span class="n">min</span><span class="p">(),</span> <span class="n">inside</span><span class="o">.</span><span class="n">max</span><span class="p">())</span> <span class="o">/</span> <span class="n">inside</span><span class="o">.</span><span class="n">mean</span><span class="p">())</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span>
         <span class="n">np</span><span class="o">.</span><span class="n">float32</span>
     <span class="p">)</span>
+
+
+<span class="c1">#: Fitting levels of N4 in a proton-density weighted calibration image: its</span>
+<span class="c1">#: contrast is flat enough for the finer level to follow the receive field</span>
+<span class="c1">#: rather than the anatomy.</span>
+<span class="n">CALIBRATION_FIELD_LEVELS</span> <span class="o">=</span> <span class="mi">5</span>
+
+<span class="c1">#: Key of the exam's :class:`ReceiveFields`.</span>
+<span class="n">RECEIVE_FIELDS</span> <span class="o">=</span> <span class="s2">"receive_fields"</span>
+
+<span class="c1">#: Key of the exam's body-coil calibration images, a :class:`ReceiveFields`</span>
+<span class="c1">#: of magnitude images: a calibration received by the body coil alone stores</span>
+<span class="c1">#: its image here, and a later array calibration of the same plane measures</span>
+<span class="c1">#: its receive field against it (:func:`body_coil_receive_field`).</span>
+<span class="n">BODY_COIL_IMAGES</span> <span class="o">=</span> <span class="s2">"body_coil_images"</span>
+
+<span class="c1">#: Fraction of the 99th percentile of a body-coil image below which a pixel</span>
+<span class="c1">#: holds too little signal for the array-to-body ratio.</span>
+<span class="n">BODY_COIL_SIGNAL_FRACTION</span> <span class="o">=</span> <span class="mf">0.1</span>
+
+
+<span class="c1">#: Radius of the Hann window, as a fraction of the Nyquist edge, that smooths</span>
+<span class="c1">#: the array/body-coil ratio: a few centimetres over a head field of view,</span>
+<span class="c1">#: below the scale over which a close-fitting array's sensitivity changes.</span>
+<span class="n">BODY_COIL_FIELD_RADIUS</span> <span class="o">=</span> <span class="mf">0.15</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">body_coil_receive_field</span><span class="p">(</span>
+    <span class="n">array</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">body</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">radius</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">BODY_COIL_FIELD_RADIUS</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return an array's receive field from its image and a body-coil image of the same plane, mean 1 inside the object.</span>
+
+<span class="sd">    The field is the ratio of the two images low-passed by a Hann window of</span>
+<span class="sd">    ``radius`` (:func:`bartorch.lowpass`), each over the pixels where the body</span>
+<span class="sd">    coil sees more than :data:`BODY_COIL_SIGNAL_FRACTION` of its 99th</span>
+<span class="sd">    percentile: a normalized convolution of the array/body ratio weighted by</span>
+<span class="sd">    the body-coil signal. It holds no anatomy where the body coil receives</span>
+<span class="sd">    uniformly, as it does at 3 T and below, and is clipped to its range</span>
+<span class="sd">    inside the object.</span>
+<span class="sd">    """</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">bartorch</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+
+    <span class="n">body</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">body</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">))</span>
+    <span class="n">inside</span> <span class="o">=</span> <span class="n">body</span> <span class="o">&gt;</span> <span class="n">BODY_COIL_SIGNAL_FRACTION</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">percentile</span><span class="p">(</span><span class="n">body</span><span class="p">,</span> <span class="mi">99</span><span class="p">)</span>
+    <span class="n">axes</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="n">body</span><span class="o">.</span><span class="n">ndim</span><span class="p">))</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">lowpass</span><span class="p">(</span><span class="n">image</span><span class="p">):</span>
+        <span class="n">weighted</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">from_numpy</span><span class="p">((</span><span class="n">image</span> <span class="o">*</span> <span class="n">inside</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">complex64</span><span class="p">))</span>
+        <span class="n">smooth</span> <span class="o">=</span> <span class="n">bartorch</span><span class="o">.</span><span class="n">lowpass</span><span class="p">(</span><span class="n">weighted</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"hann"</span><span class="p">,</span> <span class="n">axes</span><span class="o">=</span><span class="n">axes</span><span class="p">,</span> <span class="n">radius</span><span class="o">=</span><span class="n">radius</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">smooth</span><span class="o">.</span><span class="n">real</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+
+    <span class="n">numerator</span> <span class="o">=</span> <span class="n">lowpass</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">array</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)))</span>
+    <span class="n">denominator</span> <span class="o">=</span> <span class="n">lowpass</span><span class="p">(</span><span class="n">body</span><span class="p">)</span>
+    <span class="n">floor</span> <span class="o">=</span> <span class="mf">1e-3</span> <span class="o">*</span> <span class="n">denominator</span><span class="o">.</span><span class="n">max</span><span class="p">()</span>
+    <span class="n">field</span> <span class="o">=</span> <span class="n">numerator</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">denominator</span><span class="p">,</span> <span class="n">floor</span><span class="p">)</span>
+    <span class="n">values</span> <span class="o">=</span> <span class="n">field</span><span class="p">[</span><span class="n">inside</span><span class="p">]</span>
+    <span class="k">return</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">field</span><span class="p">,</span> <span class="n">values</span><span class="o">.</span><span class="n">min</span><span class="p">(),</span> <span class="n">values</span><span class="o">.</span><span class="n">max</span><span class="p">())</span> <span class="o">/</span> <span class="n">values</span><span class="o">.</span><span class="n">mean</span><span class="p">())</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">float32</span>
+    <span class="p">)</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">ReceiveFields</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The receive fields an exam's calibrations measured, one per slice, for every later series to divide its images by.</span>
+
+<span class="sd">    A field is N4's estimate (:func:`receive_field`) in a proton-density</span>
+<span class="sd">    weighted calibration image, stored as an</span>
+<span class="sd">    :class:`~pulserver.recon.ExamImage` with the geometry it was measured on.</span>
+<span class="sd">    A later series takes the field of the plane its slice lies in, the</span>
+<span class="sd">    nearest along its slice direction within half a slice thickness,</span>
+<span class="sd">    resampled onto its own grid: a series that nulls a tissue or weights one</span>
+<span class="sd">    heavily, such as a T2-weighted single-shot FSE with its bright CSF, is</span>
+<span class="sd">    divided by a field N4 measured where the contrast is flat.</span>
+<span class="sd">    """</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">planes</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">add</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">field</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Store a field image, replacing any previous field for the same plane."""</span>
+        <span class="n">geometry</span> <span class="o">=</span> <span class="n">field</span><span class="o">.</span><span class="n">geometry</span>
+        <span class="n">key</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span>
+            <span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">v</span><span class="p">),</span> <span class="mi">2</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"position"</span><span class="p">,</span> <span class="s2">"slice_dir"</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">geometry</span><span class="p">[</span><span class="n">name</span><span class="p">]</span>
+        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">planes</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">resample_to_unit</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">unit</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Resample the nearest compatible field to the reconstruction grid.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        context : pulserver.recon.ReconContext</span>
+<span class="sd">            The series' context.</span>
+<span class="sd">        unit : pulserver.recon.ReconData</span>
+<span class="sd">            The unit whose grid the field is resampled onto.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        numpy.ndarray or None</span>
+<span class="sd">            ``(y, x)`` field, divided by its mean over the points the stored</span>
+<span class="sd">            plane covers, and 1 elsewhere. Return ``None`` if no</span>
+<span class="sd">            compatible field covers the slice.</span>
+<span class="sd">        """</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">._exam_image</span><span class="w"> </span><span class="kn">import</span> <span class="n">_unit_geometry</span>
+
+        <span class="n">target</span> <span class="o">=</span> <span class="n">_unit_geometry</span><span class="p">(</span><span class="n">context</span><span class="p">,</span> <span class="n">unit</span><span class="p">)</span>
+        <span class="n">normal</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">target</span><span class="p">[</span><span class="s2">"slice_dir"</span><span class="p">],</span> <span class="nb">float</span><span class="p">)</span>
+        <span class="n">centre</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">target</span><span class="p">[</span><span class="s2">"position"</span><span class="p">],</span> <span class="nb">float</span><span class="p">)</span>
+        <span class="n">best</span><span class="p">,</span> <span class="n">nearest</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span>
+        <span class="k">for</span> <span class="n">field</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">planes</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+            <span class="n">geometry</span> <span class="o">=</span> <span class="n">field</span><span class="o">.</span><span class="n">geometry</span>
+            <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">geometry</span><span class="p">[</span><span class="s2">"slice_dir"</span><span class="p">],</span> <span class="n">normal</span><span class="p">)))</span> <span class="o">&lt;</span> <span class="mf">0.999</span><span class="p">:</span>
+                <span class="k">continue</span>
+            <span class="n">distance</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">(</span>
+                <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">geometry</span><span class="p">[</span><span class="s2">"position"</span><span class="p">])</span> <span class="o">-</span> <span class="n">centre</span><span class="p">,</span> <span class="n">normal</span><span class="p">))</span>
+            <span class="p">)</span>
+            <span class="n">reach</span> <span class="o">=</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="nb">max</span><span class="p">(</span><span class="n">geometry</span><span class="p">[</span><span class="s2">"field_of_view"</span><span class="p">][</span><span class="mi">2</span><span class="p">],</span> <span class="n">target</span><span class="p">[</span><span class="s2">"field_of_view"</span><span class="p">][</span><span class="mi">2</span><span class="p">])</span>
+            <span class="k">if</span> <span class="n">distance</span> <span class="o">&lt;=</span> <span class="n">reach</span> <span class="ow">and</span> <span class="n">distance</span> <span class="o">&lt;</span> <span class="n">nearest</span><span class="p">:</span>
+                <span class="n">best</span><span class="p">,</span> <span class="n">nearest</span> <span class="o">=</span> <span class="n">field</span><span class="p">,</span> <span class="n">distance</span>
+        <span class="k">if</span> <span class="n">best</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="n">values</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span>
+            <span class="n">best</span><span class="o">.</span><span class="n">resample_to_unit</span><span class="p">(</span><span class="n">context</span><span class="p">,</span> <span class="n">unit</span><span class="p">,</span> <span class="n">fill</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span>
+        <span class="p">)</span>
+        <span class="n">values</span> <span class="o">=</span> <span class="n">values</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">values</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">2</span><span class="p">:])</span>
+        <span class="n">covered</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">values</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">values</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">covered</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="n">values</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">covered</span><span class="p">,</span> <span class="n">values</span> <span class="o">/</span> <span class="n">values</span><span class="p">[</span><span class="n">covered</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">(),</span> <span class="mf">1.0</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">values</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_host</span><span class="p">(</span><span class="n">array</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>

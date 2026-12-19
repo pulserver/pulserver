@@ -7,6 +7,15 @@
    :show-inheritance:
 
 
+.. minigallery:: pulserver.design.Protocol
+   :add-heading: Gallery examples using ``Protocol``
+   :heading-level: ^
+
+
+
+
+
+
 
 .. rubric:: Methods
 
@@ -15,17 +24,16 @@
    :nosignatures:
 
    ~Protocol.from_wire
-   ~Protocol.get
-   ~Protocol.items
-   ~Protocol.keys
    ~Protocol.preset
    ~Protocol.replace
    ~Protocol.to_wire
-   ~Protocol.values
 
 
 
-.. rubric:: Attributes
+
+
+
+.. rubric:: Other attributes
 
 .. autosummary::
    :toctree:

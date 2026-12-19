@@ -36,7 +36,7 @@
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../../../_static/pulserver.css?v=6854ff42" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/pulserver.css?v=5a57a824" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../../../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../../../_static/documentation_options.js?v=47770eee"></script>
+    <script src="../../../_static/documentation_options.js?v=0276d8cc"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -55,7 +55,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/pulserver/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.4.23';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.4.79';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -67,7 +67,7 @@
     <link rel="search" title="Search" href="../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.4.23" />
+  <meta name="docsearch:version" content="v0.4.79" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -191,83 +191,99 @@
         <ul class="nav bd-sidenav bd-sidenav__home-link">
             <li class="toctree-l1">
                 <a class="reference internal" href="../../../index.html">
-                    Homepage
+                    Pulserver
                 </a>
             </li>
         </ul>
         <ul class="nav bd-sidenav">
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../user-guide/index.html">User guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/running.html">Services</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/scanner-sequences.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/reconstruction-plugins.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/reconstruction-client.html">Reconstruction client</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/virtual-scanner.html">Virtual scanner</a></li>
-</ul>
-</details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../../../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/installation.html">Development setup</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/workflow.html">Contribution workflow</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/style.html">Coding style</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/documentation.html">Documentation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/terminology.html">Terminology and conventions</a></li>
-<li class="toctree-l2 has-children"><a class="reference internal" href="../../../developer-guide/internals/index.html">Internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/calibration.html">Calibration, noise and coil compression</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/ir-cache.html">IR cache</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/protocol-wire.html">Protocol text blocks</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/reconstruction-proxy.html">Reconstruction proxy</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/sar-ratios.html">SAR ratios against a reference pulse</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/sequence-definitions.html">Sequence definitions</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/virtual-scanner.html">Virtual scanner</a></li>
-</ul>
-</details></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/releases.html">Releases</a></li>
-</ul>
-</details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../../../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/architecture.html">Architecture</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/protocol.html">Protocol resolution</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/safety-checks.html">Safety checks</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/scanner-representation.html">PulSeg representation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/raw-data.html">MRD enrichment</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction-session.html">Reconstruction session</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction.html">Reconstruction plugins and calibration context</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/running.html">Command-line services</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/scanner-limits.html">Scanner limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/virtual-scanner.html">Running the virtual scanner</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../examples/course.html">Course</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/01_protocol_to_image.html">1. Your first scan</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/02_sequence_plugin.html">2. Your sequence in the scanner UI</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/03_scanner_representation.html">3. What the scanner plays</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/04_reconstruction_plugin.html">4. What your recon receives</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/05_recon_plugin.html">5. Your recon plugin</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/06_testing_on_the_virtual_scanner.html">6. Test your pair on the virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/01_protocol_to_image.html">1. First scan on the virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/02_three_hooks.html">2. Sequence plugin hooks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/03_evaluate.html">3. Efficient evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/04_scanner_representation.html">4. Safety checks and PulSeg representation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/05_fse_evaluate.html">5. 3D FSE with an approximate evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/06_reconstruction_plugin.html">6. MRD data received by the recon</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/07_recon_plugin.html">7. Recon plugin</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/08_receive.html">8. Per-readout processing with gadgets</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../examples/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/01_protocol_resolution.html">Protocol resolution for a 2D gradient echo</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/02_segmentation.html">Segmentation of a sequence for the scanner</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/03_fov_offset_enrichment.html">Field-of-view offset and the proxy phase</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/01_evaluation_tools.html">Evaluation tools on a 3D gradient echo</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/02_waveform_memory.html">Fitting a spiral scan into the waveform memory</a></li>
 </ul>
 </details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/architecture.html">Scan pipeline and design store</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/protocol.html">Protocol resolution</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/safety-checks.html">Safety checks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/scanner-representation.html">PulSeg representation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/rf-phase-conventions.html">RF and ADC phase conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/raw-data.html">MRD enrichment</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction.html">Reconstruction units</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/calibration-context.html">Calibration context</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction-session.html">Reconstruction session</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/virtual-scanner.html">Virtual scanner model</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/protocol.html">Protocol</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/design.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/host.html">Design calls</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/ir.html">IR conversion</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/proxy.html">Reconstruction proxy</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/recon.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/mrd.html">MRD data</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/validate.html">Validation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/virtual.html">Virtual scanner</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/writing.html">Writing plugins</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/design.html">Sequence plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/protocol.html">Protocol keys</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/tools.html">Plugin tools</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/recon.html">Reconstruction plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/mrd.html">MRD data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/zoo.html">Shipped plugins</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/virtual.html">Virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/internals.html">Service internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/host.html">Design calls</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/ir.html">IR conversion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/validate.html">Playout validation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/proxy.html">Reconstruction proxy</a></li>
+</ul>
+</details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../technical-reference/index.html">Technical reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/layout.html">Design store and interfaces</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/protocol-wire.html">Protocol text blocks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/design-calls.html">Design call implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/sequence-definitions.html">Sequence definitions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/ir-cache.html">IR cache</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/sar-ratios.html">SAR ratios against a reference pulse</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/reconstruction-client.html">Reconstruction client messages</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/reconstruction-proxy.html">Reconstruction proxy implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/calibration.html">Calibration, noise and coil compression</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/shipped-recons.html">Shipped reconstructions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/virtual-scanner.html">Virtual scanner implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/site-packages.html">Site packages</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/documentation.html">Documentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/terminology.html">Terminology and conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/continuous-integration.html">Continuous integration and publishing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/test-coverage.html">Test coverage of the explained behaviour</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../misc/index.html">Miscellaneous</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/license.html">License and notices</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/related.html">Related projects</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/contributors.html">Contributors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../misc/support.html">Reporting problems</a></li>
 </ul>
 </details></li>
 </ul>
@@ -452,19 +468,14 @@
     <span class="p">)</span>
 
 
-<div class="viewcode-block" id="Format">
-<a class="viewcode-back" href="../../../generated/pulserver.ir.Format.html#pulserver.ir.Format">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">Format</span><span class="p">(</span><span class="n">IntEnum</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""What a quantity is stored as."""</span>
 
     <span class="n">FLOAT32</span> <span class="o">=</span> <span class="mi">0</span>
     <span class="n">INT16</span> <span class="o">=</span> <span class="mi">1</span>
-    <span class="n">INT32</span> <span class="o">=</span> <span class="mi">2</span></div>
+    <span class="n">INT32</span> <span class="o">=</span> <span class="mi">2</span>
 
 
-
-<div class="viewcode-block" id="Quantity">
-<a class="viewcode-back" href="../../../generated/pulserver.ir.Quantity.html#pulserver.ir.Quantity">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">Quantity</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""The format one quantity is stored in, and what one integer step means.</span>
@@ -475,22 +486,32 @@
 <span class="sd">    """</span>
 
     <span class="nb">format</span><span class="p">:</span> <span class="n">Format</span> <span class="o">=</span> <span class="n">Format</span><span class="o">.</span><span class="n">FLOAT32</span>
-    <span class="n">step</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span></div>
-
+    <span class="n">step</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span>
 
 
 <div class="viewcode-block" id="VendorProfile">
 <a class="viewcode-back" href="../../../generated/pulserver.ir.VendorProfile.html#pulserver.ir.VendorProfile">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">VendorProfile</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""What a cache holds its numbers as, for the machine that reads it.</span>
+<span class="w">    </span><span class="sd">"""Numerical formats and scaling factors for a scanner-specific IR cache.</span>
 
-<span class="sd">    A sequencer that plays integers is given integers, already scaled, so it</span>
-<span class="sd">    converts nothing while it plays; a reader that works in SI is given floats.</span>
-<span class="sd">    Every quantity defaults to a float in its SI unit.</span>
+<span class="sd">    For an integer-based sequencer, IR conversion stores pre-scaled integers</span>
+<span class="sd">    so the interpreter need not convert them at execution. Each quantity</span>
+<span class="sd">    defaults to a floating-point value in SI units. Integer steps are</span>
+<span class="sd">    machine-specific and supplied with the scanner limits.</span>
 
-<span class="sd">    The steps belong to the machine and arrive with its other limits. Nothing</span>
-<span class="sd">    here supplies one.</span>
+<span class="sd">    Attributes</span>
+<span class="sd">    ----------</span>
+<span class="sd">    grad_sample, grad_amplitude, rf_sample, rf_amplitude, rf_phase, rf_frequency</span>
+<span class="sd">        Storage format and integer step of gradient samples and amplitudes,</span>
+<span class="sd">        RF samples and amplitudes, RF phase and RF frequency offset.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver import ir</span>
+<span class="sd">    &gt;&gt;&gt; profile = ir.VendorProfile()</span>
+<span class="sd">    &gt;&gt;&gt; profile.grad_sample.format.name, profile.grad_sample.step</span>
+<span class="sd">    ('FLOAT32', 0.0)</span>
 <span class="sd">    """</span>
 
     <span class="n">grad_sample</span><span class="p">:</span> <span class="n">Quantity</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="n">Quantity</span><span class="p">)</span>
@@ -503,7 +524,20 @@
 <div class="viewcode-block" id="VendorProfile.as_pairs">
 <a class="viewcode-back" href="../../../generated/pulserver.ir.VendorProfile.as_pairs.html#pulserver.ir.VendorProfile.as_pairs">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">as_pairs</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="o">...</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">"""Return a format and a step per quantity, as the extension takes them."""</span>
+<span class="w">        </span><span class="sd">"""Return a format and a step per quantity, as the extension takes them.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        tuple of float</span>
+<span class="sd">            ``(format, step)`` for each attribute in declaration order, the</span>
+<span class="sd">            format as its integer code.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; from pulserver import ir</span>
+<span class="sd">        &gt;&gt;&gt; ir.VendorProfile().as_pairs()[:4]</span>
+<span class="sd">        (0.0, 0.0, 0.0, 0.0)</span>
+<span class="sd">        """</span>
         <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span>
             <span class="n">value</span>
             <span class="k">for</span> <span class="n">quantity</span> <span class="ow">in</span> <span class="p">(</span>
@@ -524,43 +558,62 @@
 <a class="viewcode-back" href="../../../generated/pulserver.ir.Grouping.html#pulserver.ir.Grouping">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">Grouping</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Rule by which the blocks of a repetition are grouped into virtual segments.</span>
+<span class="w">    </span><span class="sd">"""Rules for grouping the blocks of a repetition into virtual segments.</span>
 
-<span class="sd">    The repetition is cut into contiguous runs of blocks, each a virtual</span>
-<span class="sd">    segment the interpreter prepares once and plays as segment instances. A</span>
-<span class="sd">    boundary may fall between two blocks only where every gradient is within</span>
-<span class="sd">    :attr:`boundary_gradient_hz_per_m` of zero at the join. A boundary must</span>
-<span class="sd">    fall where the ``NOROT`` or ``PMC`` label changes, since the interpreter</span>
-<span class="sd">    sets one prescription rotation per segment instance; conversion fails when</span>
-<span class="sd">    such a change falls under a gradient. The ``split_*`` attributes add</span>
-<span class="sd">    boundaries.</span>
-
-<span class="sd">    The default suits an interpreter that begins a segment by setting its</span>
-<span class="sd">    gradients, so that a boundary falls only where they are at rest.</span>
+<span class="sd">    A virtual segment contains consecutive blocks that can be prepared</span>
+<span class="sd">    once by the interpreter and executed as segment instances. Boundaries</span>
+<span class="sd">    are permitted only at joins where all gradients are within</span>
+<span class="sd">    :attr:`boundary_gradient_hz_per_m` of zero, at the last such join</span>
+<span class="sd">    between a readout and the next RF pulse. The default supports an</span>
+<span class="sd">    interpreter that sets gradients at segment start. An interpreter able</span>
+<span class="sd">    to start a segment under a gradient can specify a larger threshold.</span>
 
 <span class="sd">    Attributes</span>
 <span class="sd">    ----------</span>
 <span class="sd">    boundary_gradient_hz_per_m</span>
-<span class="sd">        Largest gradient amplitude at a join, in Hz/m, at which a boundary may</span>
-<span class="sd">        fall. An interpreter that can begin a segment under a gradient states</span>
-<span class="sd">        a large value.</span>
+<span class="sd">        Maximum absolute gradient amplitude at a boundary, in Hz/m.</span>
 <span class="sd">    split_by_pulses, split_by_readouts</span>
-<span class="sd">        Whether runs that play different RF events, or different ADC events,</span>
-<span class="sd">        are different virtual segments.</span>
+<span class="sd">        Create separate virtual segments for different RF or ADC events,</span>
+<span class="sd">        respectively.</span>
 <span class="sd">    split_navigators</span>
-<span class="sd">        Whether a navigator readout is a virtual segment of its own.</span>
+<span class="sd">        Place a navigator readout in a separate virtual segment.</span>
 <span class="sd">    split_edge_delays</span>
-<span class="sd">        Whether a pure-delay block at the edge of a virtual segment is a</span>
-<span class="sd">        virtual segment of its own. An interpreter that inserts</span>
-<span class="sd">        transmit-to-receive switching time at every segment boundary needs as</span>
-<span class="sd">        few segments as possible, and sets this False.</span>
-<span class="sd">    join_trailing_delay_us</span>
-<span class="sd">        A single pure-delay block a segment ends on, shorter than this (µs),</span>
-<span class="sd">        stays in the segment as its quiet tail rather than becoming a wait of</span>
-<span class="sd">        its own, and must last the same in every instance of the segment; 0</span>
-<span class="sd">        never. An interpreter that ends a segment early inside its quiet tail</span>
-<span class="sd">        (:class:`SequencerTiming`) states its gap plus its least wait, the</span>
-<span class="sd">        shortest wait of its own that costs no more than the tail.</span>
+<span class="sd">        Allow a pure delay to form a separate waiting segment.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    - Preparation, excitation and refocusing pulses from the start of a</span>
+<span class="sd">      repetition (or first RF pulse following a readout) to the next readout</span>
+<span class="sd">      form one segment together with that readout.</span>
+<span class="sd">    - A change in the ``NOROT`` or ``PMC`` label requires a boundary because</span>
+<span class="sd">      the interpreter sets one prescription rotation per segment instance.</span>
+<span class="sd">      Conversion fails if the gradient at that join exceeds the threshold.</span>
+<span class="sd">    - Packed sections delimited by ``PACK_START`` and ``PACK_END``</span>
+<span class="sd">      (``pypulseqpp.Sequence.pack_sections``) require boundaries at their</span>
+<span class="sd">      start and end, subject to the same gradient condition. Internal</span>
+<span class="sd">      boundaries, including changes in ``NOROT`` or ``PMC``, are not</span>
+<span class="sd">      permitted; pure delays remain internal. A pure delay immediately</span>
+<span class="sd">      after the packed section that does not constitute a separate waiting</span>
+<span class="sd">      segment forms the quiet tail, as for any other segment.</span>
+<span class="sd">    - ``split_by_pulses`` and ``split_by_readouts`` preserve existing</span>
+<span class="sd">      boundaries: different block definitions at corresponding positions</span>
+<span class="sd">      (duration, RF, gradient or ADC) create segment variants.</span>
+<span class="sd">      ``split_navigators`` and ``split_edge_delays`` add boundaries.</span>
+<span class="sd">    - With ``split_edge_delays`` and a :class:`SequencerTiming`, each pure</span>
+<span class="sd">      delay of at least :attr:`SequencerTiming.shortest_wait_segment_us`</span>
+<span class="sd">      forms a waiting segment irrespective of its position. Shorter delays</span>
+<span class="sd">      remain in the surrounding segment. Without sequencer timing, pure</span>
+<span class="sd">      delays at segment edges form separate waiting segments. An input-trigger</span>
+<span class="sd">      wait forms a waiting segment anywhere in the first case, and at an edge</span>
+<span class="sd">      in the second. Interpreters requiring transmit-to-receive switching</span>
+<span class="sd">      time at every boundary may disable this rule to minimize segment count.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver import ir</span>
+<span class="sd">    &gt;&gt;&gt; grouping = ir.Grouping(boundary_gradient_hz_per_m=1e6, split_edge_delays=False)</span>
+<span class="sd">    &gt;&gt;&gt; grouping.as_values()</span>
+<span class="sd">    (1000000.0, 1.0, 1.0, 1.0, 0.0)</span>
 <span class="sd">    """</span>
 
     <span class="n">boundary_gradient_hz_per_m</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">100.0</span>
@@ -568,19 +621,29 @@
     <span class="n">split_by_readouts</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
     <span class="n">split_navigators</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
     <span class="n">split_edge_delays</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
-    <span class="n">join_trailing_delay_us</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span>
 
 <div class="viewcode-block" id="Grouping.as_values">
 <a class="viewcode-back" href="../../../generated/pulserver.ir.Grouping.as_values.html#pulserver.ir.Grouping.as_values">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">as_values</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="o">...</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">"""Return the rule as the extension takes it, in the order C declares it."""</span>
+<span class="w">        </span><span class="sd">"""Return the rule as the extension takes it, in the order C declares it.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        tuple of float</span>
+<span class="sd">            The boundary gradient in Hz/m, then the four flags as 0 or 1.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; from pulserver import ir</span>
+<span class="sd">        &gt;&gt;&gt; ir.Grouping().as_values()</span>
+<span class="sd">        (100.0, 1.0, 1.0, 1.0, 1.0)</span>
+<span class="sd">        """</span>
         <span class="k">return</span> <span class="p">(</span>
             <span class="nb">float</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">boundary_gradient_hz_per_m</span><span class="p">),</span>
             <span class="nb">float</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">split_by_pulses</span><span class="p">),</span>
             <span class="nb">float</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">split_by_readouts</span><span class="p">),</span>
             <span class="nb">float</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">split_navigators</span><span class="p">),</span>
             <span class="nb">float</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">split_edge_delays</span><span class="p">),</span>
-            <span class="nb">float</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">join_trailing_delay_us</span><span class="p">),</span>
         <span class="p">)</span></div>
 </div>
 
@@ -590,33 +653,39 @@
 <a class="viewcode-back" href="../../../generated/pulserver.ir.WaveBudget.html#pulserver.ir.WaveBudget">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">WaveBudget</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""What a playout's waveform memory affords the waves.</span>
+<span class="w">    </span><span class="sd">"""Waveform-memory capacity and loading constraints of a scanner sequencer.</span>
 
-<span class="sd">    A property of the playout, not of the sequence: the C library's</span>
-<span class="sd">    ``pulseg_wave_budget``. :func:`convert` lays the waves out for it, and a</span>
-<span class="sd">    playout refuses a cache laid out for another budget.</span>
+<span class="sd">    Corresponds to the C library's ``pulseg_wave_budget``.</span>
+<span class="sd">    :func:`convert` computes a waveform layout for the supplied budget.</span>
+<span class="sd">    The scanner rejects an IR cache converted for a different budget.</span>
 
 <span class="sd">    Attributes</span>
 <span class="sd">    ----------</span>
 <span class="sd">    max_samples</span>
-<span class="sd">        Samples each gradient axis holds for waves.</span>
+<span class="sd">        Gradient waveform-memory capacity in samples per axis.</span>
 <span class="sd">    raster_us</span>
-<span class="sd">        The playout's gradient raster, in µs per sample.</span>
+<span class="sd">        Scanner gradient raster in µs per sample.</span>
 <span class="sd">    load_us_per_sample</span>
-<span class="sd">        Time to sample and load one sample on one axis, in µs; 0 leaves the</span>
-<span class="sd">        loading unchecked.</span>
+<span class="sd">        Time to sample and load one point on one axis, in µs; 0 disables</span>
+<span class="sd">        loading-time verification.</span>
 <span class="sd">    headroom</span>
-<span class="sd">        Share of the playout's time its loading may take.</span>
+<span class="sd">        Fraction of execution time available for loading.</span>
 <span class="sd">    slots</span>
-<span class="sd">        Slots per segment position a streamed layout rings through, at least</span>
-<span class="sd">        2: one more than the segment instances the loading may run ahead of</span>
-<span class="sd">        the playout.</span>
+<span class="sd">        Ring-buffer slots per segment position in the streamed layout (at</span>
+<span class="sd">        least 2); one more than the maximum instance loading look-ahead.</span>
 
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
 <span class="sd">    ValueError</span>
-<span class="sd">        If the raster or the headroom is not positive, the memory or the load</span>
-<span class="sd">        rate is negative, or there are fewer than two slots.</span>
+<span class="sd">        If raster or headroom is not positive, memory capacity or loading</span>
+<span class="sd">        time is negative, or the slot count is below two.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver import ir</span>
+<span class="sd">    &gt;&gt;&gt; budget = ir.WaveBudget(max_samples=4096, raster_us=4.0, slots=3)</span>
+<span class="sd">    &gt;&gt;&gt; budget.headroom</span>
+<span class="sd">    0.5</span>
 <span class="sd">    """</span>
 
     <span class="n">max_samples</span><span class="p">:</span> <span class="nb">int</span>
@@ -652,46 +721,60 @@
 <a class="viewcode-back" href="../../../generated/pulserver.ir.SequencerTiming.html#pulserver.ir.SequencerTiming">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">SequencerTiming</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""How a playout's sequencer plays the segment instances of a scan.</span>
+<span class="w">    </span><span class="sd">"""Scanner sequencer timing constraints for segment instances.</span>
 
-<span class="sd">    A property of the playout, not of the sequence: the C library's</span>
-<span class="sd">    ``pulseg_sequencer_timing``. The sequencer takes ``gap_us`` after every</span>
-<span class="sd">    segment instance, in no block, and plays an instance that is not a pure</span>
-<span class="sd">    delay ``tail_us`` past its blocks. A pure delay that waits for no trigger</span>
-<span class="sd">    gives that time back, playing a shorter wait but never one under</span>
-<span class="sd">    ``min_wait_us``, so the scan keeps the time its file states wherever such</span>
-<span class="sd">    a delay follows; :func:`played_time` gives what a scan plays.</span>
-
-<span class="sd">    With ``quiet_margin_us`` at 0 or more the sequencer also ends an instance</span>
-<span class="sd">    that is not a pure delay inside its quiet tail, the time from its last</span>
-<span class="sd">    event to its end: earlier by that tail less ``quiet_margin_us``, on the</span>
-<span class="sd">    raster, by at most ``gap_us`` plus ``tail_us``. A segment that ends on at</span>
-<span class="sd">    least that much silence then plays exactly its blocks. An RF pulse counts</span>
-<span class="sd">    as an event until ``rf_tail_us`` after it ends and a readout until</span>
-<span class="sd">    ``adc_tail_us`` after its last sample, the time the playout keeps busy</span>
-<span class="sd">    after either.</span>
+<span class="sd">    Corresponds to the C library's ``pulseg_sequencer_timing``. The</span>
+<span class="sd">    sequencer inserts ``gap_us`` after each segment instance, outside</span>
+<span class="sd">    the block durations, and ``tail_us`` after the blocks of a non-delay</span>
+<span class="sd">    instance. Conversion must preserve the timing in the sequence file</span>
+<span class="sd">    under these constraints (:func:`convert``).</span>
 
 <span class="sd">    Attributes</span>
 <span class="sd">    ----------</span>
 <span class="sd">    gap_us</span>
-<span class="sd">        Time between two segment instances, in µs.</span>
+<span class="sd">        Time between segment instances, in µs.</span>
 <span class="sd">    tail_us</span>
-<span class="sd">        Time an instance that is not a pure delay plays past its blocks, in µs.</span>
+<span class="sd">        Duration after the blocks of a non-delay instance, in µs.</span>
 <span class="sd">    min_wait_us</span>
-<span class="sd">        Shortest wait a pure delay plays, in µs.</span>
+<span class="sd">        Minimum duration of a pure-delay wait, in µs.</span>
 <span class="sd">    raster_us</span>
-<span class="sd">        Raster a wait is played on, in µs.</span>
-<span class="sd">    rf_tail_us, adc_tail_us</span>
-<span class="sd">        Time the playout keeps busy after an RF pulse and after a readout, in</span>
-<span class="sd">        µs.</span>
+<span class="sd">        Timing raster for waits, in µs.</span>
+<span class="sd">    rf_tail_us, adc_tail_us, trigger_tail_us</span>
+<span class="sd">        Sequencer busy time after an RF pulse, readout or digital output,</span>
+<span class="sd">        respectively, in µs.</span>
 <span class="sd">    quiet_margin_us</span>
-<span class="sd">        Quiet tail an instance keeps when it ends early, in µs; negative, the</span>
-<span class="sd">        default, when instances are not ended early.</span>
+<span class="sd">        Minimum quiet tail after early termination, in µs; a negative</span>
+<span class="sd">        value (default) disables early termination.</span>
 
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
 <span class="sd">    ValueError</span>
-<span class="sd">        If a time is negative or the raster is not positive.</span>
+<span class="sd">        If a required time is negative, the raster is not positive, or the gap</span>
+<span class="sd">        or tail is not a multiple of the raster.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    - With non-negative ``quiet_margin_us``, the sequencer may end a segment</span>
+<span class="sd">      early within its quiet tail (the time from the last event to the segment</span>
+<span class="sd">      end). The reduction is the quiet tail minus the margin, rounded to the</span>
+<span class="sd">      raster and capped at ``gap_us + tail_us``.</span>
+<span class="sd">    - RF, ADC and digital-output event ends include their respective busy</span>
+<span class="sd">      times ``rf_tail_us``, ``adc_tail_us`` and ``trigger_tail_us``.</span>
+<span class="sd">    - A pure delay without an input-trigger wait compensates for its own gap</span>
+<span class="sd">      and any uncompensated gap of the preceding instance, shortening the</span>
+<span class="sd">      wait but preserving at least ``min_wait_us``.</span>
+<span class="sd">    - Conversion fails unless each gap can be accommodated in the preceding</span>
+<span class="sd">      segment's quiet tail or following pure delay. Conversion also fails if</span>
+<span class="sd">      a digital output remains busy beyond the blocks of its instance.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver import ir</span>
+<span class="sd">    &gt;&gt;&gt; timing = ir.SequencerTiming(gap_us=4, tail_us=8, min_wait_us=100)</span>
+<span class="sd">    &gt;&gt;&gt; timing.quiet_tail_us, timing.shortest_wait_segment_us, timing.ends_early</span>
+<span class="sd">    (12, 116, False)</span>
+<span class="sd">    &gt;&gt;&gt; timing.as_values()</span>
+<span class="sd">    [4, 8, 100, 1, 0, 0, -1, 0]</span>
 <span class="sd">    """</span>
 
     <span class="n">gap_us</span><span class="p">:</span> <span class="nb">int</span>
@@ -701,16 +784,51 @@
     <span class="n">rf_tail_us</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
     <span class="n">adc_tail_us</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
     <span class="n">quiet_margin_us</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="o">-</span><span class="mi">1</span>
+    <span class="n">trigger_tail_us</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">ends_early</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Whether the sequencer ends an instance early inside its quiet tail."""</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">quiet_margin_us</span> <span class="o">&gt;=</span> <span class="mi">0</span>
 
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">quiet_tail_us</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Minimum quiet tail before an immediately following segment, in µs.</span>
+
+<span class="sd">        The duration is ``gap_us + tail_us + quiet_margin_us``, measured from</span>
+<span class="sd">        the latest gradient end, RF end plus RF busy time, readout end plus ADC</span>
+<span class="sd">        busy time and digital output end plus trigger busy time. Only sequencers</span>
+<span class="sd">        with early termination can compensate for the gap within this tail.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">gap_us</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">tail_us</span> <span class="o">+</span> <span class="nb">max</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">quiet_margin_us</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">shortest_wait_segment_us</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Minimum pure-delay duration forming a separate waiting segment, in µs.</span>
+
+<span class="sd">        The sum ``min_wait_us + 2 * gap_us + tail_us`` accommodates the</span>
+<span class="sd">        minimum wait, its own gap, and the gap and tail of a preceding instance</span>
+<span class="sd">        without a quiet tail.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">min_wait_us</span> <span class="o">+</span> <span class="mi">2</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">gap_us</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">tail_us</span>
+
 <div class="viewcode-block" id="SequencerTiming.as_values">
 <a class="viewcode-back" href="../../../generated/pulserver.ir.SequencerTiming.as_values.html#pulserver.ir.SequencerTiming.as_values">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">as_values</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">"""Return the timing as the extension takes it, in the order C declares it."""</span>
+<span class="w">        </span><span class="sd">"""Return the timing as the extension takes it, in the order C declares it.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        list of int</span>
+<span class="sd">            Times in µs: gap, tail, minimum wait, raster, RF, ADC, quiet</span>
+<span class="sd">            margin, trigger tail.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; from pulserver import ir</span>
+<span class="sd">        &gt;&gt;&gt; ir.SequencerTiming(gap_us=4).as_values()</span>
+<span class="sd">        [4, 0, 0, 1, 0, 0, -1, 0]</span>
+<span class="sd">        """</span>
         <span class="k">return</span> <span class="p">[</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">gap_us</span><span class="p">,</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">tail_us</span><span class="p">,</span>
@@ -719,6 +837,7 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">rf_tail_us</span><span class="p">,</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">adc_tail_us</span><span class="p">,</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">quiet_margin_us</span><span class="p">,</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">trigger_tail_us</span><span class="p">,</span>
         <span class="p">]</span></div>
 
 
@@ -730,18 +849,23 @@
                 <span class="bp">self</span><span class="o">.</span><span class="n">min_wait_us</span><span class="p">,</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">rf_tail_us</span><span class="p">,</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">adc_tail_us</span><span class="p">,</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">trigger_tail_us</span><span class="p">,</span>
             <span class="p">)</span>
             <span class="o">&lt;</span> <span class="mi">0</span>
             <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">raster_us</span> <span class="o">&lt;=</span> <span class="mi">0</span>
         <span class="p">):</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
                 <span class="s2">"segment times must not be negative and the raster must be positive"</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">gap_us</span> <span class="o">%</span> <span class="bp">self</span><span class="o">.</span><span class="n">raster_us</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">tail_us</span> <span class="o">%</span> <span class="bp">self</span><span class="o">.</span><span class="n">raster_us</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"the sequencer's </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">gap_us</span><span class="si">}</span><span class="s2"> us gap and </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">tail_us</span><span class="si">}</span><span class="s2"> us tail "</span>
+                <span class="sa">f</span><span class="s2">"are not on its </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">raster_us</span><span class="si">}</span><span class="s2"> us raster, so no segment can end "</span>
+                <span class="s2">"on the time its file states"</span>
             <span class="p">)</span></div>
 
 
 
-<div class="viewcode-block" id="PlayedTime">
-<a class="viewcode-back" href="../../../generated/pulserver.ir.PlayedTime.html#pulserver.ir.PlayedTime">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">PlayedTime</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""The time a scan plays and the time its blocks take, in s.</span>
@@ -751,7 +875,9 @@
 <span class="sd">    blocks</span>
 <span class="sd">        The blocks of the scan, prescan-only subsequences left out.</span>
 <span class="sd">    played</span>
-<span class="sd">        What the scan plays under a :class:`SequencerTiming`.</span>
+<span class="sd">        What the scan plays under a :class:`SequencerTiming`: the blocks' time,</span>
+<span class="sd">        the gap of every pure delay that waits for an input trigger, and the</span>
+<span class="sd">        gap and tail after the last instance where its silence leaves them.</span>
 <span class="sd">    segment_starts</span>
 <span class="sd">        Segment instances the scan plays, pure delays that play a wait among</span>
 <span class="sd">        them.</span>
@@ -764,12 +890,9 @@
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">extra</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""The time the scan plays past its blocks, in s."""</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">played</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">blocks</span></div>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">played</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">blocks</span>
 
 
-
-<div class="viewcode-block" id="played_time">
-<a class="viewcode-back" href="../../../generated/pulserver.ir.played_time.html#pulserver.ir.played_time">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">played_time</span><span class="p">(</span>
     <span class="n">seq_path</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="nb">str</span><span class="p">,</span>
     <span class="n">system</span><span class="p">:</span> <span class="n">pp</span><span class="o">.</span><span class="n">Opts</span><span class="p">,</span>
@@ -785,7 +908,10 @@
 <span class="w">    </span><span class="sd">"""Return the time a chain plays under a sequencer's segment timing.</span>
 
 <span class="sd">    The chain is segmented as :func:`convert` segments it under the same</span>
-<span class="sd">    options, without writing a cache, and walked as the scan plays it.</span>
+<span class="sd">    options and timing, without writing a cache, and walked as the scan plays</span>
+<span class="sd">    it. Every gap but the one after the scan's last instance is given back,</span>
+<span class="sd">    so the scan plays its blocks' time but for that one and the gaps of the</span>
+<span class="sd">    pure delays that wait for an input trigger.</span>
 <span class="sd">    Conversion options this does not need (``cache_ext``, ``wave_budget``)</span>
 <span class="sd">    are accepted and ignored, so the options :func:`convert` takes can be</span>
 <span class="sd">    passed whole.</span>
@@ -815,7 +941,9 @@
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
 <span class="sd">    ValueError</span>
-<span class="sd">        If a file of the chain cannot be read or segmented.</span>
+<span class="sd">        If a file of the chain cannot be read or segmented, or a segment</span>
+<span class="sd">        instance cannot keep its time or finish its digital outputs under</span>
+<span class="sd">        ``timing``, as :func:`convert` refuses it.</span>
 <span class="sd">    """</span>
     <span class="n">payload</span> <span class="o">=</span> <span class="n">_payload</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">seq_path</span><span class="p">),</span> <span class="n">system</span><span class="p">,</span> <span class="kc">False</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="n">designed</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">_played_time</span><span class="p">(</span>
@@ -826,8 +954,7 @@
         <span class="n">label_column_map</span><span class="o">=</span><span class="n">label_column_map</span><span class="p">,</span>
         <span class="n">profile</span><span class="o">=</span><span class="n">profile</span><span class="p">,</span>
         <span class="n">grouping</span><span class="o">=</span><span class="n">grouping</span><span class="p">,</span>
-    <span class="p">)</span></div>
-
+    <span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_played_time</span><span class="p">(</span>
@@ -862,23 +989,20 @@
     <span class="p">)</span>
 
 
-<div class="viewcode-block" id="cache_path">
-<a class="viewcode-back" href="../../../generated/pulserver.ir.cache_path.html#pulserver.ir.cache_path">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">cache_path</span><span class="p">(</span><span class="n">seq_path</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="nb">str</span><span class="p">,</span> <span class="n">cache_ext</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">".pseg"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Return the cache file of a sequence: its last suffix replaced by ``cache_ext``."""</span>
-    <span class="k">return</span> <span class="n">Path</span><span class="p">(</span><span class="n">seq_path</span><span class="p">)</span><span class="o">.</span><span class="n">with_suffix</span><span class="p">(</span><span class="n">cache_ext</span><span class="p">)</span></div>
+    <span class="k">return</span> <span class="n">Path</span><span class="p">(</span><span class="n">seq_path</span><span class="p">)</span><span class="o">.</span><span class="n">with_suffix</span><span class="p">(</span><span class="n">cache_ext</span><span class="p">)</span>
 
 
-
-<div class="viewcode-block" id="chain">
-<a class="viewcode-back" href="../../../generated/pulserver.ir.chain.html#pulserver.ir.chain">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">chain</span><span class="p">(</span><span class="n">seq_path</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Path</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""Return the files of the ``NextSequence`` chain starting at a sequence file, in play order.</span>
+<div class="viewcode-block" id="chain_files">
+<a class="viewcode-back" href="../../../generated/pulserver.ir.chain_files.html#pulserver.ir.chain_files">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">chain_files</span><span class="p">(</span><span class="n">seq_path</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Path</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Return the files of a Pulseq NextSequence chain in acquisition order.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    seq_path : Path | str</span>
-<span class="sd">        The first file of the chain.</span>
+<span class="sd">        First file of the sequence chain.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
@@ -887,9 +1011,24 @@
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
 <span class="sd">    FileNotFoundError</span>
-<span class="sd">        If a file of the chain does not exist.</span>
+<span class="sd">        If a sequence-chain file does not exist.</span>
 <span class="sd">    ValueError</span>
-<span class="sd">        If the chain names a file it has already played.</span>
+<span class="sd">        If the chain references a previously encountered file, forming a cycle.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; import tempfile</span>
+<span class="sd">    &gt;&gt;&gt; from pathlib import Path</span>
+<span class="sd">    &gt;&gt;&gt; import pypulseqpp as pp</span>
+<span class="sd">    &gt;&gt;&gt; from pypulseqpp import sequences</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver import ir</span>
+<span class="sd">    &gt;&gt;&gt; system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=170, slew_unit="T/m/s")</span>
+<span class="sd">    &gt;&gt;&gt; seq = sequences.gre2D_sequence(system, n_x=32, n_y=8, n_acs_y=0, n_dummy=0)</span>
+<span class="sd">    &gt;&gt;&gt; directory = tempfile.TemporaryDirectory()</span>
+<span class="sd">    &gt;&gt;&gt; path = Path(pp.io.write(seq, Path(directory.name) / "gre.seq")[0])</span>
+<span class="sd">    &gt;&gt;&gt; [file.name for file in ir.chain_files(path)]</span>
+<span class="sd">    ['gre.seq']</span>
+<span class="sd">    &gt;&gt;&gt; directory.cleanup()</span>
 <span class="sd">    """</span>
     <span class="k">return</span> <span class="p">[</span><span class="n">path</span> <span class="k">for</span> <span class="n">path</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">read_chain</span><span class="p">(</span><span class="n">seq_path</span><span class="p">)]</span></div>
 
@@ -911,82 +1050,120 @@
     <span class="n">wave_budget</span><span class="p">:</span> <span class="n">WaveBudget</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">profile</span><span class="p">:</span> <span class="n">VendorProfile</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">grouping</span><span class="p">:</span> <span class="n">Grouping</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">timing</span><span class="p">:</span> <span class="n">SequencerTiming</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">designed</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">Path</span><span class="p">,</span> <span class="n">pp</span><span class="o">.</span><span class="n">Sequence</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Segment a sequence file and write its IR cache beside it.</span>
+<span class="w">    </span><span class="sd">"""Convert a Pulseq sequence chain into a segmented IR cache.</span>
 
-<span class="sd">    The ``NextSequence`` chain starting at the file is read as the</span>
-<span class="sd">    subsequences of one scan. An existing cache at the destination is</span>
-<span class="sd">    replaced. RF vendor statistics are left at zero: ``vendor`` only tags the</span>
-<span class="sd">    cache for the reader that loads it, which must be built for that vendor.</span>
-
-<span class="sd">    The files are expected in the logical frame, and each is moved to</span>
-<span class="sd">    ``fov_offset`` with :func:`prescribe` before it is segmented. The</span>
-<span class="sd">    prescription's rotation is not applied here: the scanner plays the cache</span>
-<span class="sd">    through its rotation matrix, composed after each block's own rotation.</span>
-
-<span class="sd">    ADC phase modulation is not stored in the cache: the reconstruction proxy</span>
-<span class="sd">    applies it to the received samples from the sequence</span>
-<span class="sd">    (:class:`~pulserver.proxy.SequenceTable`).</span>
+<span class="sd">    Read the ``NextSequence`` chain as the subsequences of one scan, apply</span>
+<span class="sd">    the requested field-of-view translation using ``prescribe``, segment</span>
+<span class="sd">    the sequences according to ``grouping``, and write the adjacent</span>
+<span class="sd">    IR cache, replacing an existing cache. The input files are in the</span>
+<span class="sd">    logical frame. The interpreter, not conversion, applies the prescription</span>
+<span class="sd">    rotation after each block's rotation.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    seq_path : Path | str</span>
 <span class="sd">        Text or binary Pulseq file.</span>
 <span class="sd">    system : pypulseqpp.Opts</span>
-<span class="sd">        Limits and rasters the scan is segmented under.</span>
+<span class="sd">        Limits and rasters for sequence segmentation and conversion.</span>
 <span class="sd">    fov_offset : Sequence[float], default=None</span>
-<span class="sd">        Translation of the field-of-view centre along the logical readout,</span>
-<span class="sd">        phase and slice axes, in metres. None or zero leaves the files as</span>
-<span class="sd">        designed.</span>
+<span class="sd">        Field-of-view centre translation along logical readout, phase and slice</span>
+<span class="sd">        axes, in metres; ``None`` preserves the designed position.</span>
 <span class="sd">    vendor : int, default=0</span>
 <span class="sd">        ``PULSEG_VENDOR_*`` code; 0 is vendor-neutral.</span>
 <span class="sd">    label_column_map : Sequence[int], default=(0, 1, 2)</span>
-<span class="sd">        Pulseq label state indices filling the three ADC label columns:</span>
-<span class="sd">        0 SLC, 1 PHS, 2 REP, 3 AVG, 4 SEG, 5 SET, 6 ECO, 7 PAR, 8 LIN, 9 ACQ.</span>
+<span class="sd">        Pulseq label indices for the three ADC label columns: 0 SLC, 1 PHS,</span>
+<span class="sd">        2 REP, 3 AVG, 4 SEG, 5 SET, 6 ECO, 7 PAR, 8 LIN, 9 ACQ.</span>
 <span class="sd">    cache_ext : str, default='.pseg'</span>
-<span class="sd">        Extension of the cache file, dot included.</span>
+<span class="sd">        Extension of the IR cache file, including the dot.</span>
 <span class="sd">    verify_signature : bool, default=True</span>
-<span class="sd">        Refuse a file whose contents do not match the signature it carries. A</span>
-<span class="sd">        file carrying none is read either way.</span>
-<span class="sd">    sar_ratios : Sequence[SarRatio], default=None</span>
-<span class="sd">        One per file of the chain, as :func:`sar_ratios` returns them, written</span>
-<span class="sd">        into each subsequence of the cache; zero when None.</span>
-<span class="sd">    spl_levels : Sequence[SplLevels], default=None</span>
-<span class="sd">        One per file of the chain, as :func:`spl_levels` returns them, written</span>
-<span class="sd">        into each subsequence of the cache, 0 dB for a file without</span>
-<span class="sd">        gradients; -1 when None.</span>
-<span class="sd">    profile : VendorProfile, default=None</span>
-<span class="sd">        What the cache holds its numbers as; every quantity a float in its SI</span>
-<span class="sd">        unit when left out.</span>
-<span class="sd">    grouping : Grouping, default=None</span>
-<span class="sd">        How the blocks of a repetition are grouped into virtual segments.</span>
-<span class="sd">        Left out, ``Grouping()``: a boundary falls only where every gradient</span>
-<span class="sd">        is within 100 Hz/m of zero, and must fall where the ``NOROT`` or</span>
-<span class="sd">        ``PMC`` label changes.</span>
-<span class="sd">    wave_budget : WaveBudget, default=None</span>
-<span class="sd">        The waveform memory of the playout the cache is for, which the cache</span>
-<span class="sd">        lays the waves out in (:func:`plan_waves`); None holds every wave at</span>
-<span class="sd">        once on the gradient raster of the chain's first file.</span>
+<span class="sd">        Reject a file with a signature mismatch. Files without a signature</span>
+<span class="sd">        are accepted in either case.</span>
+<span class="sd">    sar_ratios : Sequence[``SarRatio``], default=None</span>
+<span class="sd">        SAR ratios per file, stored by subsequence; zero if omitted.</span>
+<span class="sd">    spl_levels : Sequence[``SplLevels``], default=None</span>
+<span class="sd">        Sound pressure levels per file, stored by subsequence (0 dB without</span>
+<span class="sd">        gradients); -1 if omitted.</span>
+<span class="sd">    profile : pulserver.ir.VendorProfile, default=None</span>
+<span class="sd">        Numerical representation of cached quantities; SI floating-point</span>
+<span class="sd">        values if omitted.</span>
+<span class="sd">    grouping : pulserver.ir.Grouping, default=None</span>
+<span class="sd">        Rules for grouping a repetition into virtual segments; defaults to</span>
+<span class="sd">        ``Grouping()``.</span>
+<span class="sd">    timing : pulserver.ir.SequencerTiming, default=None</span>
+<span class="sd">        Scanner sequencer timing; conversion fails if segment timing cannot</span>
+<span class="sd">        be preserved. No such check when omitted.</span>
+<span class="sd">    wave_budget : pulserver.ir.WaveBudget, default=None</span>
+<span class="sd">        Waveform-memory constraints for :func:`plan_waves`; ``None``</span>
+<span class="sd">        uses a resident layout.</span>
 <span class="sd">    designed : list[tuple[Path, pypulseqpp.Sequence]], default=None</span>
-<span class="sd">        ``(path, sequence)`` pairs of the chain as ``mrd._sequence.designed_chain``</span>
-<span class="sd">        returns them, segmented in place of reading and verifying the files</span>
-<span class="sd">        and moved to ``fov_offset`` in place.</span>
+<span class="sd">        In-memory ``(path, sequence)`` pairs for segmentation in place of</span>
+<span class="sd">        file input.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
 <span class="sd">    Path</span>
-<span class="sd">        The cache file.</span>
+<span class="sd">        IR cache file.</span>
 
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
 <span class="sd">    ValueError</span>
-<span class="sd">        If a file of the chain cannot be read, verified or segmented,</span>
-<span class="sd">        ``sar_ratios`` or ``spl_levels`` does not give one per file, or the</span>
-<span class="sd">        waves fit neither layout of ``wave_budget`` or cannot be loaded in</span>
-<span class="sd">        time.</span>
+<span class="sd">        If a file cannot be read, verified or segmented; file rasters or</span>
+<span class="sd">        timings do not match system rasters; the length of the SAR or SPL</span>
+<span class="sd">        results differs from the chain length; neither waveform-memory</span>
+<span class="sd">        layout fits or can be loaded in time; or sequencer timing cannot</span>
+<span class="sd">        be preserved. Raster diagnostics name the block; sequencer timing</span>
+<span class="sd">        diagnostics identify the segment, its final block, the end of its</span>
+<span class="sd">        last event and the missing quiet time. A digital output extending</span>
+<span class="sd">        beyond its segment identifies its block and segment.</span>
 <span class="sd">    OSError</span>
 <span class="sd">        If no cache was written.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    - RF vendor statistics are initialized to zero. The vendor tag identifies</span>
+<span class="sd">      the compatible reader build.</span>
+<span class="sd">    - Sampled RF pulses and arbitrary gradients are resampled onto the</span>
+<span class="sd">      scanner rasters, using the design's interpolation at raster-interval</span>
+<span class="sd">      centres. RF pulses specified by time points and extended trapezoids</span>
+<span class="sd">      retain their corner times, expressed in scanner raster units.</span>
+<span class="sd">      Each file raster must be an integer multiple or fraction of its</span>
+<span class="sd">      system raster; event locations, block ends and corner times must</span>
+<span class="sd">      be representable on the corresponding system raster.</span>
+<span class="sd">    - ADC phase modulation is not stored in the IR cache. The reconstruction</span>
+<span class="sd">      proxy calculates additional readout phase modulation due to the</span>
+<span class="sd">      prescription offset, beyond frequency and phase offsets, from the</span>
+<span class="sd">      sequence and offset and applies it to the acquired samples</span>
+<span class="sd">      (:class:`~pulserver.proxy.SequenceTable`).</span>
+<span class="sd">    - Given sequencer timing, a pure delay of at least</span>
+<span class="sd">      :attr:`SequencerTiming.shortest_wait_segment_us` forms a waiting segment.</span>
+<span class="sd">      Each non-delay instance must accommodate the gap in its quiet tail</span>
+<span class="sd">      (at least ``gap_us + tail_us + quiet_margin_us`` after the last event</span>
+<span class="sd">      including the relevant busy time), or the following pure delay must</span>
+<span class="sd">      compensate for the remaining gap while preserving ``min_wait_us``.</span>
+<span class="sd">      A digital output extending its busy time beyond the instance causes</span>
+<span class="sd">      conversion to fail.</span>
+<span class="sd">    - Without a waveform budget, all waveforms are stored concurrently at</span>
+<span class="sd">      the gradient raster of ``system``.</span>
+<span class="sd">    - With ``designed``, supplied sequences are segmented without reading or</span>
+<span class="sd">      verifying their files, and are translated in place to ``fov_offset``.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; import tempfile</span>
+<span class="sd">    &gt;&gt;&gt; from pathlib import Path</span>
+<span class="sd">    &gt;&gt;&gt; import pypulseqpp as pp</span>
+<span class="sd">    &gt;&gt;&gt; from pypulseqpp import sequences</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver import ir</span>
+<span class="sd">    &gt;&gt;&gt; system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=170, slew_unit="T/m/s")</span>
+<span class="sd">    &gt;&gt;&gt; seq = sequences.gre2D_sequence(system, n_x=32, n_y=8, n_acs_y=0, n_dummy=0)</span>
+<span class="sd">    &gt;&gt;&gt; directory = tempfile.TemporaryDirectory()</span>
+<span class="sd">    &gt;&gt;&gt; path = Path(pp.io.write(seq, Path(directory.name) / "gre.seq")[0])</span>
+<span class="sd">    &gt;&gt;&gt; ir.convert(path, system).name</span>
+<span class="sd">    'gre.pseg'</span>
+<span class="sd">    &gt;&gt;&gt; directory.cleanup()</span>
 <span class="sd">    """</span>
     <span class="n">cache_path</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">seq_path</span><span class="p">),</span> <span class="n">cache_ext</span><span class="p">)</span><span class="o">.</span><span class="n">unlink</span><span class="p">(</span><span class="n">missing_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
     <span class="n">payload</span> <span class="o">=</span> <span class="n">_payload</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">seq_path</span><span class="p">),</span> <span class="n">system</span><span class="p">,</span> <span class="n">verify_signature</span><span class="p">,</span> <span class="n">fov_offset</span><span class="p">,</span> <span class="n">designed</span><span class="p">)</span>
@@ -1002,6 +1179,7 @@
         <span class="n">wave_budget</span><span class="o">=</span><span class="n">wave_budget</span><span class="p">,</span>
         <span class="n">profile</span><span class="o">=</span><span class="n">profile</span><span class="p">,</span>
         <span class="n">grouping</span><span class="o">=</span><span class="n">grouping</span><span class="p">,</span>
+        <span class="n">timing</span><span class="o">=</span><span class="n">timing</span><span class="p">,</span>
     <span class="p">)</span></div>
 
 
@@ -1019,6 +1197,7 @@
     <span class="n">wave_budget</span><span class="p">:</span> <span class="n">WaveBudget</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">profile</span><span class="p">:</span> <span class="n">VendorProfile</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">grouping</span><span class="p">:</span> <span class="n">Grouping</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">timing</span><span class="p">:</span> <span class="n">SequencerTiming</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Segment the libraries :func:`_payload` returned and write the cache, as :func:`convert`.</span>
 
@@ -1058,64 +1237,96 @@
         <span class="n">_held</span><span class="p">(</span><span class="n">wave_budget</span><span class="p">),</span>
         <span class="kc">None</span> <span class="k">if</span> <span class="n">profile</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">profile</span><span class="o">.</span><span class="n">as_pairs</span><span class="p">(),</span>
         <span class="kc">None</span> <span class="k">if</span> <span class="n">grouping</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">grouping</span><span class="o">.</span><span class="n">as_values</span><span class="p">(),</span>
+        <span class="kc">None</span> <span class="k">if</span> <span class="n">timing</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">timing</span><span class="o">.</span><span class="n">as_values</span><span class="p">(),</span>
     <span class="p">)</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">target</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
         <span class="k">raise</span> <span class="ne">OSError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"no cache was written for </span><span class="si">{</span><span class="n">seq_path</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">target</span>
 
 
-<div class="viewcode-block" id="summary">
-<a class="viewcode-back" href="../../../generated/pulserver.ir.summary.html#pulserver.ir.summary">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">summary</span><span class="p">(</span>
+<div class="viewcode-block" id="segmentation">
+<a class="viewcode-back" href="../../../generated/pulserver.ir.segmentation.html#pulserver.ir.segmentation">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">segmentation</span><span class="p">(</span>
     <span class="n">seq_path</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="nb">str</span><span class="p">,</span>
     <span class="n">system</span><span class="p">:</span> <span class="n">pp</span><span class="o">.</span><span class="n">Opts</span><span class="p">,</span>
     <span class="o">*</span><span class="p">,</span>
     <span class="n">cache_ext</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">label_column_map</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">),</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""Return the segmentation of a sequence: subsequences, segments and readouts.</span>
+<span class="w">    </span><span class="sd">"""Return sequence-chain segmentation, including subsequences, segments and readouts.</span>
 
-<span class="sd">    Each subsequence reports:</span>
-
-<span class="sd">    - ``rf``: its unique RF definitions, each with the flip angle in degrees at</span>
-<span class="sd">      the largest amplitude it plays (``pypulseqpp.Sequence.rf_flip_angles``);</span>
-<span class="sd">      the bandwidth at half the spectral peak, the number of bands, each band's</span>
-<span class="sd">      offset from the carrier and the widest band's bandwidth, in Hz</span>
-<span class="sd">      (``pypulseqpp.calc_rf_bandwidth``); and ``b1sq_integral_s``, the</span>
-<span class="sd">      integral of the squared envelope scaled to unit peak, in s, which is</span>
-<span class="sd">      ``pypulseqpp.calc_rf_power``'s energy over its peak power. Spectra and</span>
-<span class="sd">      integral are summed over the channels of a dynamic pTx pulse.</span>
-<span class="sd">    - ``vop_sar_ratio``, ``vop_global_sar_ratio``, ``spl_peak_db``,</span>
-<span class="sd">      ``spl_average_dba``: the values the cache was written with; 0, 0, -1 and</span>
-<span class="sd">      -1 when the chain is read and segmented again.</span>
-<span class="sd">    - ``readout_labels``: per readout in play order, the values of the three</span>
-<span class="sd">      labels ``label_column_map`` selects, as in force at that readout.</span>
-<span class="sd">    - ``waves``: the subsequence's waves, indexed as :func:`play` indexes them,</span>
-<span class="sd">      each with its point count and its largest magnitude along x, y and z over</span>
-<span class="sd">      that of the largest gradient event it combines.</span>
-<span class="sd">    - ``grad_raster_us``: the raster the file's gradient shapes are sampled on,</span>
-<span class="sd">      in µs.</span>
+<span class="sd">    A cache is loaded only when its recorded size matches the file size.</span>
+<span class="sd">    Returned subsequence and segment fields are described in Notes.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    seq_path : Path | str</span>
-<span class="sd">        Text or binary Pulseq file, the first of its ``NextSequence`` chain.</span>
+<span class="sd">        Text or binary Pulseq file, first in its ``NextSequence`` chain.</span>
 <span class="sd">    system : pypulseqpp.Opts</span>
-<span class="sd">        Limits and rasters the chain is segmented under; unused with</span>
-<span class="sd">        ``cache_ext``.</span>
+<span class="sd">        Limits and rasters for segmentation; unused when ``cache_ext``</span>
+<span class="sd">        selects an existing cache.</span>
 <span class="sd">    cache_ext : str, default=None</span>
-<span class="sd">        Extension of the cache beside the file, dot included. When given, that</span>
-<span class="sd">        cache is loaded instead of the chain being read and segmented again;</span>
-<span class="sd">        this build loads only vendor-neutral caches, and only when the size</span>
-<span class="sd">        recorded in the cache matches the file.</span>
+<span class="sd">        Adjacent cache extension (including the dot). Loads the cache</span>
+<span class="sd">        instead of the chain; only vendor-neutral caches are supported.</span>
 <span class="sd">    label_column_map : Sequence[int], default=(0, 1, 2)</span>
-<span class="sd">        Label state indices of the three readout label columns, as for</span>
-<span class="sd">        :func:`convert`; unused with ``cache_ext``.</span>
+<span class="sd">        Three ADC label-state indices, as in :func:`convert`; unused with</span>
+<span class="sd">        ``cache_ext``.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    dict[str, Any]</span>
+<span class="sd">        ``num_subsequences``, ``num_segments``, ``max_adc_samples``,</span>
+<span class="sd">        ``total_readouts``, ``total_duration_us`` (µs), ``subsequences``, ``segments``.</span>
 
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
 <span class="sd">    ValueError</span>
-<span class="sd">        If the file cannot be read or the cache cannot be loaded.</span>
+<span class="sd">        If the sequence file cannot be read or the cache cannot be loaded.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    Each subsequence reports:</span>
+
+<span class="sd">    - ``rf``: unique RF definitions, with flip angle in degrees at the</span>
+<span class="sd">      highest instance amplitude (``pypulseqpp.Sequence.rf_flip_angles``);</span>
+<span class="sd">      half-peak spectral bandwidth, number of bands, each band's frequency</span>
+<span class="sd">      offset from the carrier, and the widest bandwidth in Hz</span>
+<span class="sd">      (``pypulseqpp.calc_rf_bandwidth``). ``b1sq_integral_s`` is the integral</span>
+<span class="sd">      of the squared peak-normalized RF envelope, in s, calculated as the</span>
+<span class="sd">      pulse energy divided by its peak power (``pypulseqpp.calc_rf_power``).</span>
+<span class="sd">      Spectra and integrals are summed over transmit channels for dynamic</span>
+<span class="sd">      pTx pulses.</span>
+<span class="sd">    - ``vop_sar_ratio``, ``vop_global_sar_ratio``, ``spl_peak_db``,</span>
+<span class="sd">      ``spl_average_dba``: values recorded in the cache (0, 0, -1 and -1</span>
+<span class="sd">      when the sequence chain is segmented from input files).</span>
+<span class="sd">    - ``readout_labels``: the three label states selected by</span>
+<span class="sd">      ``label_column_map`` at each readout, in acquisition order.</span>
+<span class="sd">    - ``waves``: waveforms of the subsequence, indexed as in</span>
+<span class="sd">      :func:`played_blocks``, with point count and maximum absolute amplitude</span>
+<span class="sd">      per axis relative to the largest constituent gradient event.</span>
+<span class="sd">    - ``grad_raster_us``: system gradient raster for resampling, in µs.</span>
+
+<span class="sd">    Each segment reports its duration, block count and first block index,</span>
+<span class="sd">    pure-delay and navigator status, and ``has_trigger`` and</span>
+<span class="sd">    ``trigger_channel`` (whether an instance waits for an input trigger and</span>
+<span class="sd">    its Pulseq input channel code: 1 for ``physio1``, 2 for ``physio2``,</span>
+<span class="sd">    otherwise -1).</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; import tempfile</span>
+<span class="sd">    &gt;&gt;&gt; from pathlib import Path</span>
+<span class="sd">    &gt;&gt;&gt; import pypulseqpp as pp</span>
+<span class="sd">    &gt;&gt;&gt; from pypulseqpp import sequences</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver import ir</span>
+<span class="sd">    &gt;&gt;&gt; system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=170, slew_unit="T/m/s")</span>
+<span class="sd">    &gt;&gt;&gt; seq = sequences.gre2D_sequence(system, n_x=32, n_y=8, n_acs_y=0, n_dummy=0)</span>
+<span class="sd">    &gt;&gt;&gt; directory = tempfile.TemporaryDirectory()</span>
+<span class="sd">    &gt;&gt;&gt; path = Path(pp.io.write(seq, Path(directory.name) / "gre.seq")[0])</span>
+<span class="sd">    &gt;&gt;&gt; found = ir.segmentation(path, system)</span>
+<span class="sd">    &gt;&gt;&gt; found["num_subsequences"], found["total_readouts"]</span>
+<span class="sd">    (1, 8)</span>
+<span class="sd">    &gt;&gt;&gt; directory.cleanup()</span>
 <span class="sd">    """</span>
     <span class="n">seq_path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">seq_path</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">cache_ext</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
@@ -1130,13 +1341,12 @@
 
 
 
-<div class="viewcode-block" id="prescribe">
-<a class="viewcode-back" href="../../../generated/pulserver.ir.prescribe.html#pulserver.ir.prescribe">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">prescribe</span><span class="p">(</span><span class="n">sequence</span><span class="p">:</span> <span class="n">pp</span><span class="o">.</span><span class="n">Sequence</span><span class="p">,</span> <span class="n">fov_offset</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">pp</span><span class="o">.</span><span class="n">Sequence</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Move a logical-frame sequence to a prescribed field-of-view centre, in place.</span>
 
-<span class="sd">    An offset along the slice axis becomes an RF frequency, an in-plane offset</span>
-<span class="sd">    an RF and ADC phase, each referenced to the excitation it follows; blocks</span>
+<span class="sd">    An offset along the slice axis becomes an RF frequency, one along the</span>
+<span class="sd">    readout an ADC frequency, and the gradient area played since the excitation</span>
+<span class="sd">    sets the RF and ADC phases, which carry the phase-encoding offset; blocks</span>
 <span class="sd">    labelled ``NOPOS`` are exempt. The gradient area is counted from the</span>
 <span class="sd">    sequence's first block. A block that carries a rotation extension is moved</span>
 <span class="sd">    by the gradients it plays: those it draws, turned by that rotation.</span>
@@ -1161,12 +1371,11 @@
     <span class="n">transform</span> <span class="o">=</span> <span class="n">_translation</span><span class="p">(</span><span class="n">fov_offset</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">transform</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">transform</span><span class="o">.</span><span class="n">apply_to_sequence</span><span class="p">(</span><span class="n">sequence</span><span class="p">,</span> <span class="n">in_place</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">sequence</span></div>
-
+    <span class="k">return</span> <span class="n">sequence</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_translation</span><span class="p">(</span><span class="n">fov_offset</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">pp</span><span class="o">.</span><span class="n">TransformFOV</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Return the translation :func:`prescribe` applies; None for none.</span>
+<span class="w">    </span><span class="sd">"""Return the translation ``prescribe`` applies; None for none.</span>
 
 <span class="sd">    Applied to the files of a chain in play order, it counts the gradient area</span>
 <span class="sd">    on from the end of the file before.</span>
@@ -1179,132 +1388,138 @@
     <span class="k">return</span> <span class="n">pp</span><span class="o">.</span><span class="n">TransformFOV</span><span class="p">(</span><span class="n">translation</span><span class="o">=</span><span class="n">shift</span><span class="p">,</span> <span class="n">through_rotation</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 
 
-<div class="viewcode-block" id="play">
-<a class="viewcode-back" href="../../../generated/pulserver.ir.play.html#pulserver.ir.play">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">play</span><span class="p">(</span>
+<div class="viewcode-block" id="played_blocks">
+<a class="viewcode-back" href="../../../generated/pulserver.ir.played_blocks.html#pulserver.ir.played_blocks">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">played_blocks</span><span class="p">(</span>
     <span class="n">seq_path</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="nb">str</span><span class="p">,</span> <span class="n">cache_ext</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">".pseg"</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">waveforms</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""Walk the cache beside a sequence file as the scanner's playout does.</span>
+<span class="w">    </span><span class="sd">"""Read the blocks of a sequence chain in scanner execution order.</span>
 
-<span class="sd">    The cache is loaded by the C library a scanner links, and its execution</span>
-<span class="sd">    stream is walked with that library's cursor: one entry per played block,</span>
-<span class="sd">    in play order, across the subsequences of the chain. This build loads only</span>
-<span class="sd">    vendor-neutral caches, and only when the size recorded in the cache</span>
-<span class="sd">    matches the file.</span>
+<span class="sd">    The C library used by the scanner loads the cache and traverses its execution</span>
+<span class="sd">    stream with the playout cursor. This build accepts only vendor-neutral caches</span>
+<span class="sd">    whose recorded sequence file size matches the actual file.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    seq_path : Path | str</span>
-<span class="sd">        The first file of the chain; the cache is the file beside it.</span>
+<span class="sd">        Path to the first sequence file in the chain, alongside its cache.</span>
 <span class="sd">    cache_ext : str, default='.pseg'</span>
-<span class="sd">        Extension of the cache, dot included.</span>
+<span class="sd">        Cache file extension, including the leading dot.</span>
 <span class="sd">    waveforms : bool, default=False</span>
-<span class="sd">        Also return the samples and corners each block plays.</span>
+<span class="sd">        Include RF and gradient waveform samples or corners, and ADC modulation.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
-<span class="sd">    dict of str to ndarray</span>
-<span class="sd">        One entry per played block in each:</span>
-
-<span class="sd">        - ``subsequence``, ``segment``: chain file and cache segment indices;</span>
-<span class="sd">        - ``duration_us``: block duration, in µs;</span>
-<span class="sd">        - ``rf_amp_hz``, ``rf_freq_hz``, ``rf_phase_rad``: RF amplitude</span>
-<span class="sd">          (gamma B1) and frequency and phase offsets, with ppm offsets</span>
-<span class="sd">          resolved at the field strength the cache was converted under; 0</span>
-<span class="sd">          without RF;</span>
-<span class="sd">        - ``rf_use``: the ``PULSEG_RF_USE_*`` code of the RF event, 1 for an</span>
-<span class="sd">          excitation and 2 for a refocusing pulse; a pulse the file leaves</span>
-<span class="sd">          unlabelled takes the use pypulseqpp detects when the chain is read,</span>
-<span class="sd">          and an event a cache carries without one is a refocusing pulse at a</span>
-<span class="sd">          flip angle of 162 to 198 degrees and an excitation otherwise; 0</span>
-<span class="sd">          without RF;</span>
-<span class="sd">        - ``rf_delay_us``: RF delay from the block's start, in µs;</span>
-<span class="sd">        - ``rf_channels``: the transmit channels the RF waveform holds, one</span>
-<span class="sd">          after another over one time base for a dynamic pTx pulse; 0 without</span>
-<span class="sd">          RF;</span>
-<span class="sd">        - ``rf_grad_constant``, ``rf_grad_level``: 1 where every instance of</span>
-<span class="sd">          the block's position plays its RF pulse under one gradient,</span>
-<span class="sd">          steady from the pulse's first sample to its last as</span>
-<span class="sd">          ``pypulseqpp.Sequence.rf_gradients`` finds it, and the block</span>
-<span class="sd">          carries no rotation, so the scanner may move the excitation by a</span>
-<span class="sd">          carrier offset; and ``(blocks, 3)``, that gradient along x, y and z</span>
-<span class="sd">          over the amplitude of the event playing it there;</span>
-<span class="sd">        - ``rf_freq_variable``, ``rf_freq_mean_hz``: 1 where the repetitions</span>
-<span class="sd">          play the RF pulse at the block's position within the repetition at</span>
-<span class="sd">          more than one frequency offset, the slices of a stack, more than</span>
-<span class="sd">          0.5 Hz apart; and the mean offset over them, in Hz, the</span>
-<span class="sd">          field-of-view offset included: the centre of the positioned stack,</span>
-<span class="sd">          at which the receive-gain prescan plays the pulse. 0 without RF;</span>
-<span class="sd">        - ``gradient_hz_per_m``: ``(blocks, 3)``, the amplitude along the</span>
-<span class="sd">          logical x, y and z axes: the factor on the shape of the gradient</span>
-<span class="sd">          event, or on the wave, the block plays there, each normalised to a</span>
-<span class="sd">          largest magnitude of one;</span>
-<span class="sd">        - ``wave``: the wave the block plays, as indexed by the</span>
-<span class="sd">          subsequence's ``waves`` in :func:`summary`, or -1 for a block that</span>
-<span class="sd">          plays its gradient events as they are. A block plays one at every</span>
-<span class="sd">          segment position where an instance carries a rotation other than</span>
-<span class="sd">          the identity, or plays a gradient definition or shape other than</span>
-<span class="sd">          the one the position's events are prepared with: its gradient</span>
-<span class="sd">          events combined and turned by its rotation, so that the</span>
-<span class="sd">          prescription's rotation is the only one the scanner applies;</span>
-<span class="sd">        - ``norot``, ``nopos``: the block's NOROT and NOPOS flags;</span>
-<span class="sd">        - ``adc``, ``adc_freq_hz``, ``adc_phase_rad``: whether the block</span>
-<span class="sd">          acquires, and its frequency and phase offsets;</span>
-<span class="sd">        - ``adc_delay_us``, ``adc_dwell_ns``, ``adc_samples``: the ADC delay</span>
-<span class="sd">          from the block's start, dwell time and sample count; 0 without ADC;</span>
-<span class="sd">        - ``trid``: the TRID group in force, 0 when ungrouped;</span>
-<span class="sd">        - ``trigger_channel``, ``trigger_delay_us``, ``trigger_duration_us``:</span>
-<span class="sd">          the Pulseq channel code of the output trigger the block fires (1</span>
-<span class="sd">          ``osc0``, 2 ``osc1``, 3 ``ext1``), its delay from the block's start</span>
-<span class="sd">          and its duration, in µs; -1, 0 and 0 where it fires none;</span>
-<span class="sd">        - ``rf_shim``, ``rf_shim_span``: the complex weight per transmit</span>
-<span class="sd">          channel of every RF shim played, concatenated in play order, and</span>
-<span class="sd">          ``(blocks, 2)``, the start and stop of each block's weights in it;</span>
-<span class="sd">          an empty span for a block without one.</span>
-
-<span class="sd">        With ``waveforms``, also:</span>
-
-<span class="sd">        - ``rf_center_us``: the time of the RF centre the design records, from</span>
-<span class="sd">          the block's start, in µs; NaN without RF;</span>
-<span class="sd">        - ``rf_time_us``, ``rf_waveform_hz``: the samples of every played RF</span>
-<span class="sd">          pulse, concatenated in play order: their times from the block's</span>
-<span class="sd">          start, in µs, and the instance's amplitude times the magnitude</span>
-<span class="sd">          shape and ``exp(i phase)`` of the phase shape its definition</span>
-<span class="sd">          carries, complex, in Hz. The pulse plays each sample turned by the</span>
-<span class="sd">          phase offset and advancing at the frequency offset from its start.</span>
-<span class="sd">          The channels of a pTx pulse follow one another, each over the one</span>
-<span class="sd">          time base;</span>
-<span class="sd">        - ``rf_span``: ``(blocks, 2)``, the start and stop of each block's</span>
-<span class="sd">          RF in those arrays; empty without RF;</span>
-<span class="sd">        - ``gradient_time_us``, ``gradient_waveform_hz_per_m``: the corners of</span>
-<span class="sd">          every played gradient, concatenated in play order: their times from</span>
-<span class="sd">          the block's start, in µs, and the gradient there, the amplitude</span>
-<span class="sd">          times the shape or wave the instance plays. A waveform on the</span>
-<span class="sd">          gradient raster holds its end values over the half raster</span>
-<span class="sd">          intervals before its first sample and after its last. A rotated</span>
-<span class="sd">          wave takes the corners of every gradient event it combines, or the</span>
-<span class="sd">          raster centres across them when one is an arbitrary gradient on</span>
-<span class="sd">          the raster;</span>
-<span class="sd">        - ``gradient_span``: ``(blocks, 3, 2)``, the start and stop of each</span>
-<span class="sd">          block's gradient along x, y and z in those arrays; empty without</span>
-<span class="sd">          one;</span>
-<span class="sd">        - ``adc_phase_modulation_rad``: the phase modulation of every played</span>
-<span class="sd">          readout, one phase per sample in radians, concatenated in play</span>
-<span class="sd">          order; the receiver phase of a sample is the ADC phase offset, plus</span>
-<span class="sd">          its frequency offset times the time since the ADC's start, plus</span>
-<span class="sd">          this. Empty for a cache converted here, which leaves the</span>
-<span class="sd">          modulation to the reconstruction proxy;</span>
-<span class="sd">        - ``adc_modulation_span``: ``(blocks, 2)``, the start and stop of each</span>
-<span class="sd">          block's modulation in that array; empty without one.</span>
+<span class="sd">    dict[str, ndarray]</span>
+<span class="sd">        Arrays indexed by block in execution order, as described in Notes.</span>
 
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
 <span class="sd">    ValueError</span>
 <span class="sd">        If the cache cannot be loaded.</span>
 <span class="sd">    RuntimeError</span>
-<span class="sd">        With ``waveforms``, if a block's gradient holds another number of</span>
-<span class="sd">        samples than the segment position it plays at is prepared with, or</span>
-<span class="sd">        its wave more points than that position reserves.</span>
+<span class="sd">        With ``waveforms``, if event sample counts do not match the prepared</span>
+<span class="sd">        segment position or a wave exceeds the number of points reserved for it.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    The returned dictionary contains the following arrays, with one entry per</span>
+<span class="sd">    played block unless otherwise stated:</span>
+
+<span class="sd">    - ``subsequence``, ``segment``: indices of the sequence file in the chain and</span>
+<span class="sd">      the segment in its cache.</span>
+<span class="sd">    - ``duration_us``: block duration in µs.</span>
+<span class="sd">    - ``rf_amp_hz``, ``rf_freq_hz``, ``rf_phase_rad``: RF amplitude (gamma B1),</span>
+<span class="sd">      frequency offset and phase offset. Offsets in ppm are converted at the</span>
+<span class="sd">      field strength used to generate the cache. Zero without RF.</span>
+<span class="sd">    - ``rf_use``: ``PULSEG_RF_USE_*`` code, including 1 for excitation and 2 for</span>
+<span class="sd">      refocusing. If the sequence does not specify the use, pypulseqpp detects it</span>
+<span class="sd">      when reading the chain. For a cached RF event without a use code, flip</span>
+<span class="sd">      angles from 162 to 198 degrees identify refocusing pulses; other angles</span>
+<span class="sd">      identify excitation pulses. Zero without RF.</span>
+<span class="sd">    - ``rf_delay_us``: RF delay from the start of the block, in µs.</span>
+<span class="sd">    - ``rf_channels``: number of transmit channels. In a dynamic pTx pulse the</span>
+<span class="sd">      channel waveforms are stored consecutively on a shared time base. Zero</span>
+<span class="sd">      without RF.</span>
+<span class="sd">    - ``rf_grad_constant``, ``rf_grad_level``: the flag is 1 if every instance of</span>
+<span class="sd">      this segment position plays RF under a common gradient that remains constant</span>
+<span class="sd">      from the first to the last RF sample (as determined by</span>
+<span class="sd">      ``pypulseqpp.Sequence.rf_gradients``), and the block carries no rotation.</span>
+<span class="sd">      The scanner can then shift the excitation by adjusting the RF carrier</span>
+<span class="sd">      frequency. The level array, of shape ``(blocks, 3)``, gives the gradient</span>
+<span class="sd">      along x, y and z relative to the amplitude of the corresponding event.</span>
+<span class="sd">    - ``rf_freq_variable``, ``rf_freq_mean_hz``: the flag is 1 if the RF frequency</span>
+<span class="sd">      offsets at the corresponding position across repetitions differ by more</span>
+<span class="sd">      than 0.5 Hz (e.g. slices in a stack). The mean offset in Hz includes the</span>
+<span class="sd">      field-of-view offset, corresponding to the stack centre used for the</span>
+<span class="sd">      receive-gain prescan. Zero without RF.</span>
+<span class="sd">    - ``gradient_hz_per_m``: array of shape ``(blocks, 3)`` giving gradient</span>
+<span class="sd">      amplitude on the logical x, y and z axes. Each value scales an event shape</span>
+<span class="sd">      or wave normalised to unit peak magnitude.</span>
+<span class="sd">    - ``wave``: index into the subsequence's ``waves`` in :func:`segmentation`,</span>
+<span class="sd">      or -1 if the block uses the original gradient events. A position uses</span>
+<span class="sd">      waves if any instance has a non-identity rotation or a different gradient</span>
+<span class="sd">      definition or shape from the prepared events. A wave combines and rotates</span>
+<span class="sd">      the events in advance, leaving only prescription rotation for the scanner.</span>
+<span class="sd">    - ``norot``, ``nopos``: NOROT and NOPOS flags of the block.</span>
+<span class="sd">    - ``adc``, ``adc_freq_hz``, ``adc_phase_rad``: whether the block acquires</span>
+<span class="sd">      data, and the ADC frequency and phase offsets.</span>
+<span class="sd">    - ``adc_delay_us``, ``adc_dwell_ns``, ``adc_samples``: ADC delay from the</span>
+<span class="sd">      block start, dwell time and sample count. Zero without ADC.</span>
+<span class="sd">    - ``trid``: active TRID group, or 0 if ungrouped.</span>
+<span class="sd">    - ``trigger_channel``, ``trigger_delay_us``, ``trigger_duration_us``: Pulseq</span>
+<span class="sd">      output trigger channel code (1 ``osc0``, 2 ``osc1``, 3 ``ext1``), delay</span>
+<span class="sd">      from the block start and duration in µs. Respectively -1, 0 and 0 if no</span>
+<span class="sd">      output trigger is fired.</span>
+<span class="sd">    - ``rf_shim``, ``rf_shim_span``: complex transmit-channel weights for all RF</span>
+<span class="sd">      shims, concatenated in execution order, and a ``(blocks, 2)`` array of</span>
+<span class="sd">      start and stop indices into those weights. Empty span without a shim.</span>
+
+<span class="sd">    With ``waveforms=True``, the dictionary also contains:</span>
+
+<span class="sd">    - ``rf_center_us``: design-specified RF centre time relative to the start of</span>
+<span class="sd">      each block, in µs. NaN without RF.</span>
+<span class="sd">    - ``rf_time_us``, ``rf_waveform_hz``: RF samples (or corners for pulses</span>
+<span class="sd">      defined at explicit time points), concatenated in execution order. Times</span>
+<span class="sd">      are relative to the start of each block, in µs; complex waveform values</span>
+<span class="sd">      are the instance amplitude times the magnitude shape and ``exp(i phase)``</span>
+<span class="sd">      of the event's phase shape, in Hz. During playout, the phase offset rotates</span>
+<span class="sd">      each sample and the frequency offset advances its phase from the start of</span>
+<span class="sd">      the pulse. Channels of a pTx pulse are concatenated on a shared time base.</span>
+<span class="sd">    - ``rf_span``: array of shape ``(blocks, 2)`` giving start and stop indices</span>
+<span class="sd">      for the RF waveform of each block. Empty without RF.</span>
+<span class="sd">    - ``gradient_time_us``, ``gradient_waveform_hz_per_m``: gradient corners,</span>
+<span class="sd">      concatenated in execution order. Times are relative to the block start,</span>
+<span class="sd">      in µs; gradient values are instance amplitudes times event shapes or waves.</span>
+<span class="sd">      Raster-sampled waveforms hold their end values over the half raster</span>
+<span class="sd">      intervals before the first and after the last sample. A rotated wave</span>
+<span class="sd">      combines the corners of its source events, or uses raster centres if any</span>
+<span class="sd">      source is an arbitrary gradient on the raster.</span>
+<span class="sd">    - ``gradient_span``: array of shape ``(blocks, 3, 2)`` giving start and stop</span>
+<span class="sd">      indices for each block and logical gradient axis. Empty without gradient.</span>
+<span class="sd">    - ``adc_phase_modulation_rad``: readout phase modulation in radians,</span>
+<span class="sd">      concatenated in execution order, one value per ADC sample. The receiver</span>
+<span class="sd">      phase also includes the ADC phase offset and the phase accumulated at its</span>
+<span class="sd">      frequency offset since ADC start. Empty for caches converted here.</span>
+<span class="sd">    - ``adc_modulation_span``: array of shape ``(blocks, 2)`` giving start and</span>
+<span class="sd">      stop indices for each block's phase modulation. Empty without modulation.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; import tempfile</span>
+<span class="sd">    &gt;&gt;&gt; from pathlib import Path</span>
+<span class="sd">    &gt;&gt;&gt; import pypulseqpp as pp</span>
+<span class="sd">    &gt;&gt;&gt; from pypulseqpp import sequences</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver import ir</span>
+<span class="sd">    &gt;&gt;&gt; system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=170, slew_unit="T/m/s")</span>
+<span class="sd">    &gt;&gt;&gt; seq = sequences.gre2D_sequence(system, n_x=32, n_y=8, n_acs_y=0, n_dummy=0)</span>
+<span class="sd">    &gt;&gt;&gt; directory = tempfile.TemporaryDirectory()</span>
+<span class="sd">    &gt;&gt;&gt; path = Path(pp.io.write(seq, Path(directory.name) / "gre.seq")[0])</span>
+<span class="sd">    &gt;&gt;&gt; cache = ir.convert(path, system)</span>
+<span class="sd">    &gt;&gt;&gt; played = ir.played_blocks(path)</span>
+<span class="sd">    &gt;&gt;&gt; int(played["adc"].sum()), int(played["adc_samples"].max())</span>
+<span class="sd">    (8, 64)</span>
+<span class="sd">    &gt;&gt;&gt; directory.cleanup()</span>
 <span class="sd">    """</span>
     <span class="n">seq_path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">seq_path</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">require</span><span class="p">(</span><span class="s2">"play_cache"</span><span class="p">)(</span>

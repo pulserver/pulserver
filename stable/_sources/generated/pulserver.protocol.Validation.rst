@@ -7,18 +7,17 @@
    :show-inheritance:
 
 
+.. minigallery:: pulserver.protocol.Validation
+   :add-heading: Gallery examples using ``Validation``
+   :heading-level: ^
 
 
 
-.. rubric:: Attributes
 
-.. autosummary::
-   :toctree:
-   :nosignatures:
 
-   ~Validation.rf_layout
-   ~Validation.valid
-   ~Validation.duration
-   ~Validation.info
-   ~Validation.values
-   ~Validation.display
+
+
+
+
+
+

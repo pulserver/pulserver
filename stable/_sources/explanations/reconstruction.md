@@ -1,127 +1,119 @@
-# Reconstruction plugins and calibration context
+# Reconstruction units
 
 ```{admonition} TL;DR
 :class: tldr
 
-- Your plugin receives k-space already sorted into units, one per image or group of images, closed by MRD flags.
-- Its images carry the values it returned, with the geometry of the acquisition nearest the k-space centre.
-- Calibration is shared across the series of an exam, and reused only where every recorded field matches.
+- Gadgets process individual readouts as they arrive, while reconstruction algorithms operate on groups of acquisitions.
+- A reconstruction unit contains all the acquisitions required to reconstruct one or more images together.
+- Pulserver handles the assembly of k-space arrays and the generation of image metadata.
 ```
 
-A recon plugin is written as in Gadgetron: gadgets act on each readout as it
-arrives, and a reconstruction runs when the flag that ends its data arrives.
-What pulserver adds is the sorting, so that `recon` is handed k-space rather
-than a stream, and a context that carries calibration from one series of an
-exam to the next. Lessons 4 and 5 of the {doc}`Course <../examples/course>`
-write such a plugin.
+Many reconstruction algorithms require multiple k-space readouts to be
+processed together, whereas operations such as noise prewhitening can be
+applied independently to each readout. Pulserver separates these stages
+so that data can be processed during acquisition and reconstructed as soon
+as the required readouts become available.
 
-## Capabilities
+## Gadgets and reconstruction units
 
-:::{container} capabilities
+Inspired by [Gadgetron](https://gadgetron.github.io/), an open-source
+framework for MRI reconstruction (Hansen and Sørensen, 2013), Pulserver supports the processing of
+incoming readouts through a chain of *gadgets*. A gadget may transform the
+acquired samples, modify their acquisition header, consume the acquisition
+(e.g. a noise measurement), or temporarily retain it until sufficient
+calibration data are available.
 
-- **Runs your gadgets on each readout before it is buffered.**
+The processed readouts are collected into **reconstruction units**, each
+containing the acquisitions that will be processed together by one invocation
+of the reconstruction plugin's `recon()` hook.
 
-  Code: {class}`~pulserver.recon.Gadget`. Tests: *gadgets run before a readout is buffered* (`test_units.py`); *the completed echo is symmetric about the sample at its echo*; *a scan of full echoes is cropped to the reconstruction matrix* (`test_gadgets.py`).
-- **Groups readouts into units by branch, encoding space and image counters, except those you name as axes.**
+The encoding counters and acquisition flags supplied by MRD enrichment
+determine how readouts are grouped into reconstruction units. By default,
+different slices, contrasts, cardiac phases, repetitions, sets and averages
+constitute separate units. Two plugin parameters modify this grouping:
 
-  Code: {class}`~pulserver.recon.ReconPlugin`. Tests: *an image counter separates units unless it is an axis of the unit*; *interleaved slices each close at their own flag with their own readouts* (`test_units.py`).
-- **Closes a unit when its branch's flag has arrived at every position along its axes.**
+- `axes` retains selected encoding counters as dimensions of the k-space array within a reconstruction unit.
+- `merge` groups acquisitions across selected encoding counters without introducing additional array dimensions.
 
-  Code: `triggers` of {class}`~pulserver.recon.ReconPlugin`. Test: *a unit waits for its flag at every position along its axes* (`test_units.py`).
-- **Places each readout in k-space by its counters, and calibration readouts in `ref`.**
+For example, a multi-echo acquisition can be reconstructed one echo at a
+time or all echoes together by retaining the contrast counter as an
+additional array dimension. In contrast, an echo train in which different
+echoes sample different phase-encoding lines can be combined into one k-space
+array using `merge`. Merging does not average overlapping readouts; averaging
+repeated measurements requires an explicit operation in the reconstruction
+plugin.
 
-  Code: {class}`~pulserver.recon.ReconBuffer`. Tests: *each acquisition lands where its own counters say*; *a partial fourier scan keeps its lines where the centre puts them* (`test_buffers.py`); *a unit places each readout in data and reference by its flags* (`test_units.py`).
-- **Holds only the units open at once, not the series.**
+## K-space buffering
 
-  Code: {class}`~pulserver.recon.ReconData`. Test: *the bytes held stay those of one frame over a hundred frames* (`test_units.py`).
-- **Writes each image header from the acquisition nearest the k-space centre, and keeps the values your plugin returns.**
+Pulserver automatically assembles the acquired samples into k-space arrays
+according to their encoding counters and sampling parameters.
 
-  Code: {class}`~pulserver.recon.ReconResult`. Tests: *the position and physiology are those of the acquisition nearest the k space centre*; *the ratios between the images of a series survive to the mrd images and the dicom pixels* (`test_images.py`).
-- **Prewhitens on arrival, from the series' noise readouts or the exam's noise covariance.**
+A reconstruction unit is ready when the acquisitions identified by its
+trigger flags have been received. For an interleaved multislice acquisition,
+the reconstruction of one slice can therefore begin while data for subsequent
+slices are still being acquired.
 
-  Code: {class}`~pulserver.recon.Prewhiten`. Test: *noise readouts whiten the imaging readouts* (`test_prewhiten.py`).
-- **Compresses coils with one basis per stream, as the readouts arrive or as a unit closes.**
+This approach reduces memory requirements because only the currently active
+reconstruction units need to be retained. Reconstruction can also run in a
+separate thread while subsequent readouts are processed and buffered.
 
-  Code: {class}`~pulserver.recon.CompressChannels`, {class}`~pulserver.recon.CoilCompression`. Tests: *virtual channels are uncorrelated and carry the leading eigenvalues*; *compressed data and maps reconstruct the uncompressed image*; *calibration readouts are held then given on projected ahead of the first imaging readout*; *the basis comes from the calibration readouts of the first contrast* (`test_coil_compression.py`); *contrasts open together are buffered with the virtual channels and lose nothing* (`test_pics.py`).
-- **Finds coil maps in the unit, the stream or the exam, and refuses maps that differ in any recorded field.**
+For algorithms that require direct access to the individual acquisitions
+rather than assembled k-space arrays, automatic buffering can be disabled.
 
-  Code: {func}`~pulserver.recon.coil_maps`, {class}`~pulserver.recon.CoilSensitivities`. Tests: *a later unit without calibration readouts is given the maps of its slice*; *maps that differ in a field are refused naming it with both values*; *exam maps at another matrix are refused not resampled* (`test_calibration.py`).
-- **Shares an exam cache across the series of one exam.**
+## Readout conditioning
 
-  Code: {class}`~pulserver.recon.ExamCache`. Test: *a value one cache stores is read by the next on its directory* (`test_app.py`).
-- **Ships a `pics` plugin with prewhitening, coil compression, partial Fourier and asymmetric echo.**
+Gadgets can perform common preprocessing operations such as noise
+prewhitening, coil compression and removal of readout oversampling.
 
-  Code: `src/pulserver/_zoo/recon/pics.py`. Tests: *every other phase encode and the centre reconstruct to the image of all lines*; *a partial fourier image is closer to the full one than the solve of its lines alone*; *homodyne over two partial fourier axes together beats one axis after the other*; *a multi echo scan sends the real and imaginary parts of each echo as series of their own*; *channels beyond the virtual coils are compressed before the maps and the solve* (`test_pics.py`).
-- **Corrects the images of every shipped reconstruction in one order, each step on unless the scan or the site turns it off: a Fermi filter of the solved image's k-space, gradient nonlinearity, and the N4 receive field of the magnitude, one per slice and set.**
+Pulserver provides gadgets that integrate numerical routines from
+[bartorch](https://pulserver.github.io/bartorch/stable/) into the acquisition
+stream. For example, the noise prewhitening gadget collects the noise
+measurements, estimates the whitening transformation and applies it to
+subsequent readouts.
 
-  The receive field, fitted at four levels of N4's B-spline mesh, removes a head coil's centre-bright shading at 7 T and compresses the intensity ratios between separate compartments, such as a phantom's vials, towards one; a scan states `IntensityCorrectionLevels` 2 to keep them, or `IntensityCorrection` 0. The receive field is fitted to each slice of a 2D multi-slice series on its own and normalised to mean 1 inside that slice's object, so the shipped reconstructions do not keep intensity ratios between slices.
+Similarly, coil compression can be performed before buffering, reducing the
+memory required by each reconstruction unit.
 
-  Code: {class}`~pulserver.recon.Corrections`, {func}`~pulserver.recon.fermi_filtered`, {func}`~pulserver.recon.gradient_unwarped`, {class}`~pulserver.recon.IntensityCorrection`. Tests: *each correction is made unless the header turns it off*; *the corrections run in order fermi then unwarp then n4 and each says so*; *a header stating no coil table is not unwarped and the log says why* (`test_pics.py`); *every shipped reconstruction makes the three corrections by default*; *a streams corrections build the unwarp of each geometry once* (`test_correct.py`); *the filtered image has the k space of the image times the fermi window* (`test_correct.py`); *a stacks partitions are fermi filtered before they are transformed* (`test_nufft.py`); *a shaded uniform object is flattened and keeps its mean*; *separate compartments keep their intensity ratios at two fitting levels*; *later contrasts and repetitions of a slice share its first field* (`test_intensity_correction.py`); *the magnitude series is intensity corrected and the echoes the maps take are not* (`test_qsm.py`).
-- **Keeps a unit's k-space, maps and solver vectors on the host, the encoding computing on the series' GPU.**
+Reconstruction developers can combine these predefined gadgets or implement
+their own processing operations.
 
-  Code: `pics_image` in `src/pulserver/recon/handlers/pics.py`. Test: *the solve on host k space is bartorchs pics with the image on the host* (`test_pics.py`).
-- **Runs a plugin offline on a kept series, unchanged.**
+## Image reconstruction
 
-  Code: `python -m pulserver.recon`. Test: *plugin runs unchanged offline* (`test_app.py`).
+The reconstruction plugin defines the reconstruction algorithm and can use
+any compatible numerical library.
 
-:::
+For example, the reconstruction of accelerated acquisitions using parallel
+imaging requires the imaging data and coil sensitivity maps. Where the required
+calibration is not available in the reconstruction unit, it can be retrieved
+from another series of the exam, as described in {doc}`calibration-context`.
 
-## Division of responsibility
+The reconstruction plugin returns image arrays together with any additional
+metadata required by the application. Pulserver constructs the image headers
+from the corresponding acquisitions and encoding space, including the spatial
+position, orientation and field of view.
 
-- **bartorch** computes the whitening, the compression basis, the coil maps, the reconstruction, the Fermi window, the gradient nonlinearity correction and the N4 field.
-- **Your plugin** chooses the gadgets, the axes, the triggers and the reconstruction.
+Image values are preserved in floating-point MRD images. When converting to
+DICOM, Pulserver ordinarily uses a common rescale mapping for each image series
+to preserve relative image intensities.
 
-## Method
+The reconstruction plugin can also be used offline with previously acquired
+MRD data.
 
-```{figure} ../_static/context.svg
-:figclass: only-light
-
-Calibration stored by one series of an exam and reused by the next with the same coils, whitening and frame of reference, resliced onto its grid.
+```{note}
+The reconstruction programming model is defined by {class}`~pulserver.recon.ReconPlugin`,
+{class}`~pulserver.recon.Gadget`, {class}`~pulserver.recon.ReconData`,
+{class}`~pulserver.recon.ReconBuffer` and {class}`~pulserver.recon.ReconResult`.
+The {doc}`reconstruction API reference <../api/recon>` describes these
+interfaces and the available processing operations.
 ```
 
-```{figure} ../_static/context-dark.svg
-:figclass: only-dark
-
-Calibration stored by one series of an exam and reused by the next with the same coils, whitening and frame of reference, resliced onto its grid.
+```{tip}
+The course lessons on {doc}`reconstruction plugins <../generated/gallery/01-course/07_recon_plugin>`
+and {doc}`per-readout processing <../generated/gallery/01-course/08_receive>`
+demonstrate k-space assembly, image reconstruction, prewhitening and coil
+compression.
 ```
 
-### Units
+## References
 
-A unit is the readouts of one branch (such as `imaging` or `navigator`) and
-encoding space that share their slice, contrast, phase, repetition, set and
-average counters. The counters you name in `axes`, such as the echoes, become
-axes of its k-space instead. Readouts flagged as calibration go to `ref`,
-calibration-and-imaging to both, phase correction to neither, as in Gadgetron's
-acquisition bucket. A unit still open at the end of the stream is
-reconstructed then.
-
-### Images
-
-An image's field of view is that of its unit's reconstruction space, and its
-position, orientation and time stamps those of the *reference acquisition*,
-the one placed nearest the k-space centre. Values are written as returned
-(`float32`, `complex64` or integer), so ratios between the images of a series
-are those of the reconstruction.
-
-### Calibration context
-
-Maps estimated from whitened, compressed data describe only data with the same
-channels, whitening, compression and voxel grid. So a stored set records all
-of them. {func}`~pulserver.recon.coil_maps` hands maps a series stored for
-itself to a unit only where every field is equal. Maps of the exam, measured
-by a calibration series, serve a unit with the same coils, whitening, frame of
-reference and table position: on another position, orientation or grid they
-are resliced onto the unit's grid, and maps of uncompressed channels are
-projected onto the unit's compression basis. A unit's own calibration readouts
-always win over both. Where no source serves, it raises
-{class}`~pulserver.recon.MissingCalibration`, naming each source and why it
-was not used, a unit reaching outside the calibration volume among them. The model and the comparison are in
-{doc}`../developer-guide/internals/calibration`; units and image headers in
-{doc}`../developer-guide/internals/reconstruction-proxy`.
-
-## Examples
-
-- {doc}`../generated/gallery/01-course/04_reconstruction_plugin`: a plugin over the units of `gre2d`.
-- {doc}`../user-guide/reconstruction-plugins`: writing a plugin, with prewhitening, compression and maps.
-- {doc}`reconstruction-session`: how a series reaches the plugin.
-- {doc}`../api/recon`: the plugin interface.
+Hansen MS and Sørensen TS (2013). Gadgetron: An open source framework for medical image reconstruction. *Magn Reson Med*, 69:1768–1776. [doi:10.1002/mrm.24389](https://doi.org/10.1002/mrm.24389).

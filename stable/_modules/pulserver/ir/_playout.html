@@ -36,7 +36,7 @@
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../../../_static/pulserver.css?v=6854ff42" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/pulserver.css?v=5a57a824" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../../../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../../../_static/documentation_options.js?v=47770eee"></script>
+    <script src="../../../_static/documentation_options.js?v=0276d8cc"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -55,7 +55,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/pulserver/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.4.23';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.4.79';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -67,7 +67,7 @@
     <link rel="search" title="Search" href="../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.4.23" />
+  <meta name="docsearch:version" content="v0.4.79" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -191,83 +191,99 @@
         <ul class="nav bd-sidenav bd-sidenav__home-link">
             <li class="toctree-l1">
                 <a class="reference internal" href="../../../index.html">
-                    Homepage
+                    Pulserver
                 </a>
             </li>
         </ul>
         <ul class="nav bd-sidenav">
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../user-guide/index.html">User guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/running.html">Services</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/scanner-sequences.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/reconstruction-plugins.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/reconstruction-client.html">Reconstruction client</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/virtual-scanner.html">Virtual scanner</a></li>
-</ul>
-</details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../../../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/installation.html">Development setup</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/workflow.html">Contribution workflow</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/style.html">Coding style</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/documentation.html">Documentation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/terminology.html">Terminology and conventions</a></li>
-<li class="toctree-l2 has-children"><a class="reference internal" href="../../../developer-guide/internals/index.html">Internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/calibration.html">Calibration, noise and coil compression</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/ir-cache.html">IR cache</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/protocol-wire.html">Protocol text blocks</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/reconstruction-proxy.html">Reconstruction proxy</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/sar-ratios.html">SAR ratios against a reference pulse</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/sequence-definitions.html">Sequence definitions</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/virtual-scanner.html">Virtual scanner</a></li>
-</ul>
-</details></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/releases.html">Releases</a></li>
-</ul>
-</details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../../../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/architecture.html">Architecture</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/protocol.html">Protocol resolution</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/safety-checks.html">Safety checks</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/scanner-representation.html">PulSeg representation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/raw-data.html">MRD enrichment</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction-session.html">Reconstruction session</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction.html">Reconstruction plugins and calibration context</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/running.html">Command-line services</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/scanner-limits.html">Scanner limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/virtual-scanner.html">Running the virtual scanner</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../examples/course.html">Course</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/01_protocol_to_image.html">1. Your first scan</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/02_sequence_plugin.html">2. Your sequence in the scanner UI</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/03_scanner_representation.html">3. What the scanner plays</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/04_reconstruction_plugin.html">4. What your recon receives</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/05_recon_plugin.html">5. Your recon plugin</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/06_testing_on_the_virtual_scanner.html">6. Test your pair on the virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/01_protocol_to_image.html">1. First scan on the virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/02_three_hooks.html">2. Sequence plugin hooks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/03_evaluate.html">3. Efficient evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/04_scanner_representation.html">4. Safety checks and PulSeg representation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/05_fse_evaluate.html">5. 3D FSE with an approximate evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/06_reconstruction_plugin.html">6. MRD data received by the recon</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/07_recon_plugin.html">7. Recon plugin</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/08_receive.html">8. Per-readout processing with gadgets</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../examples/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/01_protocol_resolution.html">Protocol resolution for a 2D gradient echo</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/02_segmentation.html">Segmentation of a sequence for the scanner</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/03_fov_offset_enrichment.html">Field-of-view offset and the proxy phase</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/01_evaluation_tools.html">Evaluation tools on a 3D gradient echo</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/02_waveform_memory.html">Fitting a spiral scan into the waveform memory</a></li>
 </ul>
 </details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/architecture.html">Scan pipeline and design store</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/protocol.html">Protocol resolution</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/safety-checks.html">Safety checks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/scanner-representation.html">PulSeg representation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/rf-phase-conventions.html">RF and ADC phase conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/raw-data.html">MRD enrichment</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction.html">Reconstruction units</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/calibration-context.html">Calibration context</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction-session.html">Reconstruction session</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/virtual-scanner.html">Virtual scanner model</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/protocol.html">Protocol</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/design.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/host.html">Design calls</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/ir.html">IR conversion</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/proxy.html">Reconstruction proxy</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/recon.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/mrd.html">MRD data</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/validate.html">Validation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/virtual.html">Virtual scanner</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/writing.html">Writing plugins</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/design.html">Sequence plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/protocol.html">Protocol keys</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/tools.html">Plugin tools</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/recon.html">Reconstruction plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/mrd.html">MRD data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/zoo.html">Shipped plugins</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/virtual.html">Virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/internals.html">Service internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/host.html">Design calls</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/ir.html">IR conversion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/validate.html">Playout validation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/proxy.html">Reconstruction proxy</a></li>
+</ul>
+</details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../technical-reference/index.html">Technical reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/layout.html">Design store and interfaces</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/protocol-wire.html">Protocol text blocks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/design-calls.html">Design call implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/sequence-definitions.html">Sequence definitions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/ir-cache.html">IR cache</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/sar-ratios.html">SAR ratios against a reference pulse</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/reconstruction-client.html">Reconstruction client messages</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/reconstruction-proxy.html">Reconstruction proxy implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/calibration.html">Calibration, noise and coil compression</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/shipped-recons.html">Shipped reconstructions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/virtual-scanner.html">Virtual scanner implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/site-packages.html">Site packages</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/documentation.html">Documentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/terminology.html">Terminology and conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/continuous-integration.html">Continuous integration and publishing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/test-coverage.html">Test coverage of the explained behaviour</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../misc/index.html">Miscellaneous</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/license.html">License and notices</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/related.html">Related projects</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/contributors.html">Contributors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../misc/support.html">Reporting problems</a></li>
 </ul>
 </details></li>
 </ul>
@@ -438,8 +454,6 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">._convert</span><span class="w"> </span><span class="kn">import</span> <span class="n">WaveBudget</span><span class="p">,</span> <span class="n">_held</span><span class="p">,</span> <span class="n">cache_path</span>
 
 
-<div class="viewcode-block" id="Prescan">
-<a class="viewcode-back" href="../../../generated/pulserver.ir.Prescan.html#pulserver.ir.Prescan">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">Prescan</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""The receive-gain calibration a playout plays instead of the scan.</span>
@@ -456,8 +470,7 @@
 <span class="sd">    """</span>
 
     <span class="n">subsequence</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
-    <span class="n">readouts</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span></div>
-
+    <span class="n">readouts</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_prescan_options</span><span class="p">(</span><span class="n">prescan</span><span class="p">:</span> <span class="n">Prescan</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]:</span>
@@ -477,92 +490,118 @@
     <span class="n">prescan</span><span class="p">:</span> <span class="n">Prescan</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">cache_ext</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">".pseg"</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""Play the cache beside a sequence file as a segmented playout plays it, recording both stages.</span>
+<span class="w">    </span><span class="sd">"""Simulate segmented scanner playout from the cache accompanying a sequence.</span>
 
-<span class="sd">    The stages are the C library's, ``pulseg_playout_prepare`` and</span>
-<span class="sd">    ``pulseg_playout_scan``, over a backend that plays nothing: it keeps what</span>
-<span class="sd">    the first stage prepares at each segment position, a model of the</span>
-<span class="sd">    waveform memory the waves are loaded into, and the registers the scan</span>
-<span class="sd">    loop sets on each block, with the samples its wave reads from that</span>
-<span class="sd">    memory when it is set. The waves are held as :func:`plan_waves` lays</span>
-<span class="sd">    them out for ``budget``, or, without one, as the cache lays them out.</span>
-
-<span class="sd">    With ``prescan``, the scan loop plays that receive-gain calibration</span>
-<span class="sd">    instead. It waits for no trigger, drives no digital output, plays at</span>
-<span class="sd">    zero every gradient whose amplitude varies across repetitions, and plays</span>
-<span class="sd">    an RF pulse whose frequency offset varies across repetitions at their</span>
-<span class="sd">    mean, ``rf_freq_mean_hz`` of :func:`play`.</span>
+<span class="sd">    The C library runs ``pulseg_playout_prepare`` and ``pulseg_playout_scan``</span>
+<span class="sd">    against a recording backend instead of scanner hardware. The backend captures</span>
+<span class="sd">    what preparation stores in waveform memory for each segment position, and the</span>
+<span class="sd">    register values set by the scan loop for each block. Waveform memory follows</span>
+<span class="sd">    :func:`plan_waves` for the supplied budget or uses the cache's own layout.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    seq_path : Path | str</span>
-<span class="sd">        The first file of the chain; the cache is the file beside it.</span>
+<span class="sd">        Path to the first sequence file in the chain, alongside its cache.</span>
 <span class="sd">    budget : WaveBudget, default=None</span>
-<span class="sd">        The waveform memory the waves are held in; None takes the cache's own</span>
-<span class="sd">        layout.</span>
+<span class="sd">        Available waveform memory. None uses the layout stored in the cache.</span>
 <span class="sd">    waveforms : bool, default=False</span>
-<span class="sd">        Also return what each block plays, under the keys of :func:`play`.</span>
+<span class="sd">        Include played waveforms using the keys defined by :func:`played_blocks`.</span>
 <span class="sd">    pulses : bool, default=True</span>
-<span class="sd">        With ``waveforms``, include the RF pulses.</span>
-<span class="sd">    prescan : Prescan, default=None</span>
-<span class="sd">        Play this receive-gain calibration instead of the scan.</span>
+<span class="sd">        If ``waveforms`` is enabled, include the RF pulses.</span>
+<span class="sd">    prescan : ``Prescan``, default=None</span>
+<span class="sd">        Simulate receive-gain calibration instead of the scan.</span>
 <span class="sd">    cache_ext : str, default='.pseg'</span>
-<span class="sd">        Extension of the cache, dot included.</span>
+<span class="sd">        Cache file extension, including the leading dot.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
-<span class="sd">    dict of str to Any</span>
-<span class="sd">        - ``mode``, ``memory_samples``, ``slots``: how :func:`plan_waves`</span>
-<span class="sd">          holds the waves, the samples per axis it reserves, and the slots</span>
-<span class="sd">          of a position's ring;</span>
-<span class="sd">        - ``positions``: per prepared segment position, in segment order,</span>
-<span class="sd">          ``segment`` and ``position``; where the position plays no wave, its</span>
-<span class="sd">          gradient events as corners at unit amplitude, ``event_time_us`` from</span>
-<span class="sd">          the block's start and ``event_shape``, with ``event_span``</span>
-<span class="sd">          ``(positions, 3, 2)`` into them; where it does, ``slot_offset``</span>
-<span class="sd">          ``(positions, slots, 3)``, ``slot_samples`` and ``slot_start_us``:</span>
-<span class="sd">          its ring of slots, or, with offsets -1, the span every resident wave</span>
-<span class="sd">          it plays covers; and the RF pulse it prepares, at unit amplitude,</span>
-<span class="sd">          ``rf_time_us`` from the block's start and ``rf_waveform_hz``, with</span>
-<span class="sd">          ``rf_span`` ``(positions, 2)`` into them;</span>
-<span class="sd">        - ``blocks``: per played block, in play order, ``subsequence``,</span>
-<span class="sd">          ``segment``, ``position``, ``instance`` (instances of its segment</span>
-<span class="sd">          played before its own), ``slot`` (of its position's ring, -1 unless</span>
-<span class="sd">          the waves are streamed), ``rotate`` (0 where NOROT keeps the prescription</span>
-<span class="sd">          rotation out), ``await_trigger``, ``first_position`` (the</span>
-<span class="sd">          execution-stream position of its instance's first block) and</span>
-<span class="sd">          ``duration_us``; the registers ``rf_amp_hz``, ``rf_phase_rad``,</span>
-<span class="sd">          ``rf_freq_hz``, ``rf_shim``, ``rf_use``, ``gradient_hz_per_m``</span>
-<span class="sd">          ``(blocks, 3)``, ``adc``, ``adc_freq_hz``, ``adc_phase_rad`` and</span>
-<span class="sd">          ``digitalout``, ``gradient_variable``, where the amplitude of</span>
-<span class="sd">          that gradient varies across repetitions, and ``rf_freq_variable``,</span>
-<span class="sd">          where the frequency offset of its RF pulse does; and its wave, ``wave`` (-1</span>
-<span class="sd">          without one) at ``wave_amp_hz_per_m``, from the region</span>
-<span class="sd">          ``wave_offset``, ``wave_samples`` and ``wave_start_us``, with the</span>
-<span class="sd">          samples it reads there in ``wave_read``, ``wave_read_span``</span>
-<span class="sd">          ``(blocks, 3, 2)`` into them. With ``waveforms``, also what each</span>
-<span class="sd">          block plays, keyed as :func:`play` keys it: the RF pulse and</span>
-<span class="sd">          readout its position prepares, the pulse at the block's amplitude,</span>
-<span class="sd">          the readout's phase modulation, and the gradients: the events its</span>
-<span class="sd">          position prepares at the block's amplitudes, or the samples its wave</span>
-<span class="sd">          reads at the centres of the raster intervals, the first and last</span>
-<span class="sd">          held over the half intervals at its two ends; without ``pulses``,</span>
-<span class="sd">          all but the RF pulse, which its position holds;</span>
-<span class="sd">        - ``instances`` and ``loads``: the segment instances played and the</span>
-<span class="sd">          loads into waveform memory;</span>
-<span class="sd">        - ``overwrites``: loads that wrote over memory the instance in play</span>
-<span class="sd">          was reading, and ``unloaded``: samples a block read where nothing</span>
-<span class="sd">          was loaded. Both are 0 where every block plays what was loaded for</span>
-<span class="sd">          it;</span>
-<span class="sd">        - ``rf_shims``: per subsequence, each RF shim's complex channel</span>
-<span class="sd">          weights, which a block's ``rf_shim`` indexes.</span>
+<span class="sd">    dict[str, Any]</span>
+<span class="sd">        Records of waveform preparation and block playout; see Notes for the keys.</span>
 
 <span class="sd">    Raises</span>
 <span class="sd">    ------</span>
 <span class="sd">    ValueError</span>
-<span class="sd">        If the cache cannot be loaded, if the waves do not fit the budget or</span>
-<span class="sd">        cannot be loaded in time, or if the prescan's subsequence does not</span>
-<span class="sd">        exist.</span>
+<span class="sd">        If the cache cannot load, the waves exceed the budget or load too late,</span>
+<span class="sd">        or the prescan subsequence does not exist.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    The returned dictionary contains:</span>
+
+<span class="sd">    - ``mode``, ``memory_samples``, ``slots``: the waveform storage mode selected</span>
+<span class="sd">      by :func:`plan_waves`, number of samples reserved per axis, and number of</span>
+<span class="sd">      slots in a segment position's ring buffer.</span>
+<span class="sd">    - ``positions``: records for each prepared segment position, in segment order.</span>
+<span class="sd">      Each has ``segment`` and ``position`` indices and the following arrays:</span>
+
+<span class="sd">      - For positions without waves, the prepared unit-amplitude gradient corners</span>
+<span class="sd">        comprise ``event_time_us`` (time from block start) and ``event_shape``,</span>
+<span class="sd">        with start and stop indices in ``event_span`` of shape ``(positions, 3, 2)``.</span>
+<span class="sd">      - For positions with waves, ``slot_offset`` (shape ``(positions, slots, 3)``),</span>
+<span class="sd">        ``slot_samples`` and ``slot_start_us`` describe their ring buffer. If the</span>
+<span class="sd">        offsets are -1, the span applies to every resident wave at the position.</span>
+<span class="sd">      - Prepared RF pulses have unit amplitude and are stored as ``rf_time_us``</span>
+<span class="sd">        (time from block start) and ``rf_waveform_hz``, with start and stop</span>
+<span class="sd">        indices in ``rf_span`` of shape ``(positions, 2)``.</span>
+
+<span class="sd">    - ``blocks``: records for every played block, in execution order:</span>
+
+<span class="sd">      - ``subsequence``, ``segment``, ``position`` and ``instance``, the number</span>
+<span class="sd">        of preceding instances of the segment; ``slot``, the ring-buffer slot</span>
+<span class="sd">        (-1 unless waves are streamed); and ``rotate`` (0 if NOROT suppresses</span>
+<span class="sd">        prescription rotation).</span>
+<span class="sd">      - ``await_trigger`` and ``trigger_channel`` identify the input trigger the</span>
+<span class="sd">        instance waits for (Pulseq code 1 ``physio1``, 2 ``physio2``, -1 for no</span>
+<span class="sd">        trigger). ``first_position`` gives the execution-stream index of the</span>
+<span class="sd">        instance's first block, and ``duration_us`` gives the block duration.</span>
+<span class="sd">      - Recorded scanner registers: ``rf_amp_hz``, ``rf_phase_rad``,</span>
+<span class="sd">        ``rf_freq_hz``, ``rf_shim``, ``rf_use``, ``gradient_hz_per_m`` (shape</span>
+<span class="sd">        ``(blocks, 3)``), ``adc``, ``adc_freq_hz``, ``adc_phase_rad`` and</span>
+<span class="sd">        ``digitalout``. The ``gradient_variable`` and ``rf_freq_variable`` flags</span>
+<span class="sd">        identify gradients whose amplitude and RF pulses whose frequency offset</span>
+<span class="sd">        vary across repetitions, respectively.</span>
+<span class="sd">      - ``wave``, the wave index (-1 without one), ``wave_amp_hz_per_m``, its</span>
+<span class="sd">        amplitude, and ``wave_offset``, ``wave_samples``, ``wave_start_us``, the</span>
+<span class="sd">        memory region it reads. ``wave_read`` contains the samples actually read</span>
+<span class="sd">        when the block's registers are set; ``wave_read_span`` (shape</span>
+<span class="sd">        ``(blocks, 3, 2)``) gives start and stop indices into those samples.</span>
+<span class="sd">      - With ``waveforms=True``, the returned waveforms use the keys of</span>
+<span class="sd">        :func:`played_blocks`: prepared RF at the block's amplitude, readout</span>
+<span class="sd">        phase modulation, and either prepared gradient events scaled by the</span>
+<span class="sd">        block amplitudes or the wave samples read at raster centres. For sampled</span>
+<span class="sd">        waves, first and last values are held over the half intervals at the ends.</span>
+<span class="sd">        With ``pulses=False``, the pulse appears only in its prepared position.</span>
+
+<span class="sd">    - ``instances`` and ``loads``: played segment instances and waveform-memory</span>
+<span class="sd">      loads, respectively.</span>
+<span class="sd">    - ``overwrites`` counts loads that overwrite memory the current instance is</span>
+<span class="sd">      reading; ``unloaded`` counts samples read from uninitialised regions.</span>
+<span class="sd">      Both are zero when every block plays the samples loaded for it.</span>
+<span class="sd">    - ``rf_shims``: complex RF shim channel weights for each subsequence. A</span>
+<span class="sd">      block's ``rf_shim`` indexes the corresponding table.</span>
+
+<span class="sd">    When ``prescan`` is supplied, the scan loop instead performs receive-gain</span>
+<span class="sd">    calibration. It waits for no input trigger and sends no digital output.</span>
+<span class="sd">    Gradients whose amplitudes vary across repetitions play at zero amplitude;</span>
+<span class="sd">    RF pulses with variable frequency offsets use the mean offset</span>
+<span class="sd">    (``rf_freq_mean_hz`` in :func:`played_blocks`).</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; import tempfile</span>
+<span class="sd">    &gt;&gt;&gt; from pathlib import Path</span>
+<span class="sd">    &gt;&gt;&gt; import pypulseqpp as pp</span>
+<span class="sd">    &gt;&gt;&gt; from pypulseqpp import sequences</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver import ir</span>
+<span class="sd">    &gt;&gt;&gt; system = pp.Opts(max_grad=40, grad_unit="mT/m", max_slew=170, slew_unit="T/m/s")</span>
+<span class="sd">    &gt;&gt;&gt; seq = sequences.gre2D_sequence(system, n_x=32, n_y=8, n_acs_y=0, n_dummy=0)</span>
+<span class="sd">    &gt;&gt;&gt; directory = tempfile.TemporaryDirectory()</span>
+<span class="sd">    &gt;&gt;&gt; path = Path(pp.io.write(seq, Path(directory.name) / "gre.seq")[0])</span>
+<span class="sd">    &gt;&gt;&gt; cache = ir.convert(path, system)</span>
+<span class="sd">    &gt;&gt;&gt; recorded = ir.playout(path)</span>
+<span class="sd">    &gt;&gt;&gt; recorded["mode"], len(recorded["blocks"]["duration_us"])</span>
+<span class="sd">    ('none', 48)</span>
+<span class="sd">    &gt;&gt;&gt; directory.cleanup()</span>
 <span class="sd">    """</span>
     <span class="n">seq_path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">seq_path</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">require</span><span class="p">(</span><span class="s2">"playout_from_cache"</span><span class="p">)(</span>
@@ -576,8 +615,6 @@
 
 
 
-<div class="viewcode-block" id="channel_drives">
-<a class="viewcode-back" href="../../../generated/pulserver.ir.channel_drives.html#pulserver.ir.channel_drives">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">channel_drives</span><span class="p">(</span>
     <span class="n">seq_path</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="nb">str</span><span class="p">,</span> <span class="n">prescan</span><span class="p">:</span> <span class="n">Prescan</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">cache_ext</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">".pseg"</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
@@ -596,7 +633,7 @@
 <span class="sd">    ----------</span>
 <span class="sd">    seq_path : Path | str</span>
 <span class="sd">        The first file of the chain; the cache is the file beside it.</span>
-<span class="sd">    prescan : Prescan, default=None</span>
+<span class="sd">    prescan : ``Prescan``, default=None</span>
 <span class="sd">        The prescan to read the drives of; None reads the scan's.</span>
 <span class="sd">    cache_ext : str, default='.pseg'</span>
 <span class="sd">        Extension of the cache, dot included.</span>
@@ -612,12 +649,9 @@
         <span class="nb">str</span><span class="p">(</span><span class="n">cache_path</span><span class="p">(</span><span class="n">seq_path</span><span class="p">,</span> <span class="n">cache_ext</span><span class="p">)),</span>
         <span class="n">seq_path</span><span class="o">.</span><span class="n">stat</span><span class="p">()</span><span class="o">.</span><span class="n">st_size</span><span class="p">,</span>
         <span class="n">_prescan_options</span><span class="p">(</span><span class="n">prescan</span><span class="p">),</span>
-    <span class="p">)</span></div>
+    <span class="p">)</span>
 
 
-
-<div class="viewcode-block" id="receive_calibration">
-<a class="viewcode-back" href="../../../generated/pulserver.ir.receive_calibration.html#pulserver.ir.receive_calibration">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">receive_calibration</span><span class="p">(</span>
     <span class="n">seq_path</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="nb">str</span><span class="p">,</span> <span class="n">cache_ext</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">".pseg"</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
@@ -639,7 +673,7 @@
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
-<span class="sd">    dict of str to Any</span>
+<span class="sd">    dict[str, Any]</span>
 <span class="sd">        ``generated`` (True for the generated, prescan-only subsequence),</span>
 <span class="sd">        ``lead`` (the prescan-only subsequence played before it, -1 for</span>
 <span class="sd">        none),</span>
@@ -649,8 +683,7 @@
     <span class="n">seq_path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">seq_path</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">require</span><span class="p">(</span><span class="s2">"receive_calibration_from_cache"</span><span class="p">)(</span>
         <span class="nb">str</span><span class="p">(</span><span class="n">cache_path</span><span class="p">(</span><span class="n">seq_path</span><span class="p">,</span> <span class="n">cache_ext</span><span class="p">)),</span> <span class="n">seq_path</span><span class="o">.</span><span class="n">stat</span><span class="p">()</span><span class="o">.</span><span class="n">st_size</span>
-    <span class="p">)</span></div>
-
+    <span class="p">)</span>
 </pre></div>
 
                 </article>

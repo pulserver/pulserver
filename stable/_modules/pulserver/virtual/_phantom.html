@@ -36,7 +36,7 @@
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../../../_static/pulserver.css?v=6854ff42" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/pulserver.css?v=5a57a824" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../../../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../../../_static/documentation_options.js?v=47770eee"></script>
+    <script src="../../../_static/documentation_options.js?v=0276d8cc"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -55,7 +55,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/pulserver/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.4.23';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.4.79';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -67,7 +67,7 @@
     <link rel="search" title="Search" href="../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.4.23" />
+  <meta name="docsearch:version" content="v0.4.79" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -191,83 +191,99 @@
         <ul class="nav bd-sidenav bd-sidenav__home-link">
             <li class="toctree-l1">
                 <a class="reference internal" href="../../../index.html">
-                    Homepage
+                    Pulserver
                 </a>
             </li>
         </ul>
         <ul class="nav bd-sidenav">
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../user-guide/index.html">User guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/running.html">Services</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/scanner-sequences.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/reconstruction-plugins.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/reconstruction-client.html">Reconstruction client</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/virtual-scanner.html">Virtual scanner</a></li>
-</ul>
-</details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../../../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/installation.html">Development setup</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/workflow.html">Contribution workflow</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/style.html">Coding style</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/documentation.html">Documentation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/terminology.html">Terminology and conventions</a></li>
-<li class="toctree-l2 has-children"><a class="reference internal" href="../../../developer-guide/internals/index.html">Internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/calibration.html">Calibration, noise and coil compression</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/ir-cache.html">IR cache</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/protocol-wire.html">Protocol text blocks</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/reconstruction-proxy.html">Reconstruction proxy</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/sar-ratios.html">SAR ratios against a reference pulse</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/sequence-definitions.html">Sequence definitions</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/virtual-scanner.html">Virtual scanner</a></li>
-</ul>
-</details></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/releases.html">Releases</a></li>
-</ul>
-</details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../../../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/architecture.html">Architecture</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/protocol.html">Protocol resolution</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/safety-checks.html">Safety checks</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/scanner-representation.html">PulSeg representation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/raw-data.html">MRD enrichment</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction-session.html">Reconstruction session</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction.html">Reconstruction plugins and calibration context</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/running.html">Command-line services</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/scanner-limits.html">Scanner limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/virtual-scanner.html">Running the virtual scanner</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../examples/course.html">Course</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/01_protocol_to_image.html">1. Your first scan</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/02_sequence_plugin.html">2. Your sequence in the scanner UI</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/03_scanner_representation.html">3. What the scanner plays</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/04_reconstruction_plugin.html">4. What your recon receives</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/05_recon_plugin.html">5. Your recon plugin</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/06_testing_on_the_virtual_scanner.html">6. Test your pair on the virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/01_protocol_to_image.html">1. First scan on the virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/02_three_hooks.html">2. Sequence plugin hooks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/03_evaluate.html">3. Efficient evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/04_scanner_representation.html">4. Safety checks and PulSeg representation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/05_fse_evaluate.html">5. 3D FSE with an approximate evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/06_reconstruction_plugin.html">6. MRD data received by the recon</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/07_recon_plugin.html">7. Recon plugin</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/08_receive.html">8. Per-readout processing with gadgets</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../examples/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/01_protocol_resolution.html">Protocol resolution for a 2D gradient echo</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/02_segmentation.html">Segmentation of a sequence for the scanner</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/03_fov_offset_enrichment.html">Field-of-view offset and the proxy phase</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/01_evaluation_tools.html">Evaluation tools on a 3D gradient echo</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/02_waveform_memory.html">Fitting a spiral scan into the waveform memory</a></li>
 </ul>
 </details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/architecture.html">Scan pipeline and design store</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/protocol.html">Protocol resolution</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/safety-checks.html">Safety checks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/scanner-representation.html">PulSeg representation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/rf-phase-conventions.html">RF and ADC phase conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/raw-data.html">MRD enrichment</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction.html">Reconstruction units</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/calibration-context.html">Calibration context</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction-session.html">Reconstruction session</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/virtual-scanner.html">Virtual scanner model</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/protocol.html">Protocol</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/design.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/host.html">Design calls</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/ir.html">IR conversion</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/proxy.html">Reconstruction proxy</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/recon.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/mrd.html">MRD data</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/validate.html">Validation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/virtual.html">Virtual scanner</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/writing.html">Writing plugins</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/design.html">Sequence plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/protocol.html">Protocol keys</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/tools.html">Plugin tools</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/recon.html">Reconstruction plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/mrd.html">MRD data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/zoo.html">Shipped plugins</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/virtual.html">Virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/internals.html">Service internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/host.html">Design calls</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/ir.html">IR conversion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/validate.html">Playout validation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/proxy.html">Reconstruction proxy</a></li>
+</ul>
+</details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../technical-reference/index.html">Technical reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/layout.html">Design store and interfaces</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/protocol-wire.html">Protocol text blocks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/design-calls.html">Design call implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/sequence-definitions.html">Sequence definitions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/ir-cache.html">IR cache</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/sar-ratios.html">SAR ratios against a reference pulse</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/reconstruction-client.html">Reconstruction client messages</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/reconstruction-proxy.html">Reconstruction proxy implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/calibration.html">Calibration, noise and coil compression</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/shipped-recons.html">Shipped reconstructions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/virtual-scanner.html">Virtual scanner implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/site-packages.html">Site packages</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/documentation.html">Documentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/terminology.html">Terminology and conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/continuous-integration.html">Continuous integration and publishing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/test-coverage.html">Test coverage of the explained behaviour</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../misc/index.html">Miscellaneous</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/license.html">License and notices</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/related.html">Related projects</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/contributors.html">Contributors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../misc/support.html">Reporting problems</a></li>
 </ul>
 </details></li>
 </ul>
@@ -451,13 +467,39 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">Ellipse</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""An ellipse of uniform magnetization in a plane of constant z.</span>
 
-<span class="sd">    Lengths are in metres along the axes of the phantom it belongs to;</span>
-<span class="sd">    ``angle`` turns the first semi-axis from x towards y, in radians. The</span>
-<span class="sd">    ellipse is infinitely thin, so its signal depends on the k-space location</span>
-<span class="sd">    along z only through the phase of its plane. ``shift_ppm`` is the chemical</span>
-<span class="sd">    shift of its spins from water, in ppm: -3.45 for the main fat resonance.</span>
-<span class="sd">    ``t1``, ``t2`` and ``t2_prime``, in s, act in :meth:`Phantom.tissue`</span>
-<span class="sd">    alone; ``diffusion`` is the isotropic diffusion coefficient in m²/s.</span>
+<span class="sd">    Positions and lengths are in metres in the phantom's coordinate frame.</span>
+<span class="sd">    The orientation angle is measured from x towards y in radians. For an</span>
+<span class="sd">    infinitely thin ellipse, its z position contributes only a phase factor</span>
+<span class="sd">    to the signal. Chemical shifts are relative to water (e.g. -3.45 ppm</span>
+<span class="sd">    for the main fat resonance). Relaxation times ``t1``, ``t2`` and</span>
+<span class="sd">    ``t2_prime`` (s) apply only in :meth:`Phantom.tissue`. The isotropic</span>
+<span class="sd">    diffusion coefficient is in m²/s.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    centre : tuple[float, float, float]</span>
+<span class="sd">        Centre in metres; its z coordinate specifies the plane.</span>
+<span class="sd">    semi_axes : tuple[float, float]</span>
+<span class="sd">        Semi-axes, in m.</span>
+<span class="sd">    angle : float, default=0.0</span>
+<span class="sd">        Rotation of the first semi-axis from x towards y, in rad.</span>
+<span class="sd">    intensity : complex, default=1.0</span>
+<span class="sd">        Magnetization per unit area; must be real for tissue sampling.</span>
+<span class="sd">    shift_ppm : float, default=0.0</span>
+<span class="sd">        Chemical shift from water, in ppm.</span>
+<span class="sd">    t1, t2, t2_prime : float, default=inf</span>
+<span class="sd">        Relaxation times, in s.</span>
+<span class="sd">    diffusion : float, default=0.0</span>
+<span class="sd">        Isotropic diffusion coefficient, in m²/s.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    A fat-like ellipse of 8 cm by 6 cm semi-axes:</span>
+
+<span class="sd">    &gt;&gt;&gt; from pulserver.virtual import Ellipse</span>
+<span class="sd">    &gt;&gt;&gt; ellipse = Ellipse((0.0, 0.0, 0.0), (0.08, 0.06), shift_ppm=-3.45, t1=0.35)</span>
+<span class="sd">    &gt;&gt;&gt; ellipse.semi_axes</span>
+<span class="sd">    (0.08, 0.06)</span>
 <span class="sd">    """</span>
 
     <span class="n">centre</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span>
@@ -473,10 +515,31 @@
 <div class="viewcode-block" id="Ellipse.spectrum">
 <a class="viewcode-back" href="../../../generated/pulserver.virtual.Ellipse.spectrum.html#pulserver.virtual.Ellipse.spectrum">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">spectrum</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">k</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return its magnetization's Fourier transform at ``(3, n)`` k-space locations in 1/m.</span>
+<span class="w">        </span><span class="sd">"""Return the Fourier transform of the magnetization at ``(3, n)`` k-space locations in 1/m.</span>
 
-<span class="sd">        The transform of magnetization m is the integral of m(r) exp(-2 pi i k.r),</span>
-<span class="sd">        with k and r along the phantom's axes.</span>
+<span class="sd">        The Fourier kernel is ``exp(-2 pi i k.r)``, with both k and r in</span>
+<span class="sd">        the phantom's coordinate frame.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        k : np.ndarray</span>
+<span class="sd">            ``(3, n)`` k-space locations, in 1/m.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        np.ndarray</span>
+<span class="sd">            ``(n,)`` complex spectrum.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        At the k-space origin the spectrum is the ellipse's area times its</span>
+<span class="sd">        intensity:</span>
+
+<span class="sd">        &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">        &gt;&gt;&gt; from pulserver.virtual import Ellipse</span>
+<span class="sd">        &gt;&gt;&gt; ellipse = Ellipse((0.0, 0.0, 0.0), (0.08, 0.06), intensity=2.0)</span>
+<span class="sd">        &gt;&gt;&gt; bool(np.isclose(ellipse.spectrum(np.zeros((3, 1)))[0], 2 * np.pi * 0.08 * 0.06))</span>
+<span class="sd">        True</span>
 <span class="sd">        """</span>
         <span class="n">k</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
         <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">semi_axes</span>
@@ -495,32 +558,50 @@
 <div class="viewcode-block" id="Phantom">
 <a class="viewcode-back" href="../../../generated/pulserver.virtual.Phantom.html#pulserver.virtual.Phantom">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">Phantom</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Ellipses whose signals add, received by one coil or several.</span>
+<span class="w">    </span><span class="sd">"""Analytic phantom with superimposed ellipses and one or more receive coils.</span>
 
-<span class="sd">    The ellipses and the sensitivities are stated along the phantom's own</span>
-<span class="sd">    axes, which ``rotation`` and ``position`` place in the physical frame:</span>
-<span class="sd">    the phantom's point r lies at ``rotation @ r + position``, and its coils</span>
-<span class="sd">    move with it. With ``coils`` above one, coil c's sensitivity is</span>
-<span class="sd">    ``1 + depth cos(2 pi q_c.r)``, where ``q_c`` has magnitude</span>
-<span class="sd">    ``1 / period`` and points at ``2 pi c / coils`` from x towards y, so each</span>
-<span class="sd">    coil's k-space is the object's, and two copies shifted by ``q_c``: every</span>
-<span class="sd">    coil is analytic.</span>
+<span class="sd">    Ellipse positions and coil sensitivities are expressed in the phantom</span>
+<span class="sd">    frame. The transformation to the physical frame is</span>
+<span class="sd">    ``rotation @ r + position``. Coil placement follows this initial</span>
+<span class="sd">    transformation; coils remain fixed in the physical frame during motion</span>
+<span class="sd">    specified by :class:`~pulserver.virtual.RigidMotion`.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    ellipses : Sequence[Ellipse]</span>
-<span class="sd">        The object.</span>
+<span class="sd">        Ellipses defining the phantom.</span>
 <span class="sd">    coils : int, default=1</span>
 <span class="sd">        Receive channels.</span>
 <span class="sd">    period : float, default=0.5</span>
 <span class="sd">        Spatial period of the sensitivities, in metres.</span>
 <span class="sd">    depth : float, default=0.5</span>
-<span class="sd">        Their modulation depth.</span>
+<span class="sd">        Modulation depth of the coil sensitivities.</span>
 <span class="sd">    rotation : np.ndarray, default=None</span>
-<span class="sd">        ``(3, 3)`` orthonormal matrix from the phantom's axes to the physical</span>
-<span class="sd">        ones, a reflection included; the identity by default.</span>
+<span class="sd">        ``(3, 3)`` orthonormal matrix from phantom to physical axes, including</span>
+<span class="sd">        reflections; defaults to the identity.</span>
 <span class="sd">    position : Sequence[float], default=(0.0, 0.0, 0.0)</span>
 <span class="sd">        Physical location of the phantom's origin, in metres.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If ``coils`` is below one.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    - For multiple receive channels, coil c has sensitivity</span>
+<span class="sd">      ``1 + depth cos(2 pi q_c.r)``. The spatial-frequency vector ``q_c``</span>
+<span class="sd">      has magnitude ``1 / period`` (1/m) and orientation</span>
+<span class="sd">      ``2 pi c / coils`` from x towards y (rad). Each coil's k-space signal</span>
+<span class="sd">      is the sum of the unmodulated object spectrum and weighted copies</span>
+<span class="sd">      shifted by ``+q_c`` and ``-q_c``.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; from pulserver.virtual import Ellipse, Phantom</span>
+<span class="sd">    &gt;&gt;&gt; head = Phantom([Ellipse((0.0, 0.0, 0.0), (0.08, 0.06))], coils=2)</span>
+<span class="sd">    &gt;&gt;&gt; head.coils, head.shifts_ppm</span>
+<span class="sd">    (2, (0.0,))</span>
 <span class="sd">    """</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
@@ -558,16 +639,45 @@
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tissue</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Return the phantom sampled for the Fourier engine.</span>
 
-<span class="sd">        Each point spans a square ``spacing`` wide in the ellipse's plane.</span>
-<span class="sd">        ``region`` keeps the points it answers True for, from their ``(n, 3)``</span>
-<span class="sd">        physical positions, in m, and their frequencies, in Hz.</span>
+<span class="sd">        Each point represents a square of side ``spacing`` in the</span>
+<span class="sd">        ellipse's plane. An optional region mask selects points using</span>
+<span class="sd">        their ``(n, 3)`` physical positions (m) and frequencies (Hz).</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        spacing : float</span>
+<span class="sd">            Grid spacing, in m.</span>
+<span class="sd">        field_t : float, default=None</span>
+<span class="sd">            Field strength (T) for conversion of chemical shifts to Hz;</span>
+<span class="sd">            required for nonzero chemical shifts.</span>
+<span class="sd">        off_resonance_hz : float, default=0.0</span>
+<span class="sd">            Frequency offset added to every point, in Hz.</span>
+<span class="sd">        region : Callable[[np.ndarray, np.ndarray], np.ndarray], default=None</span>
+<span class="sd">            ``region(positions, frequency_hz)`` returning an ``(n,)`` boolean</span>
+<span class="sd">            mask of the points to keep.</span>
+<span class="sd">        coil : Coil, default=None</span>
+<span class="sd">            RF transmit/receive coil model overriding the phantom's own</span>
+<span class="sd">            sensitivities.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        ``Tissue``</span>
+<span class="sd">            One entry per grid point inside an ellipse.</span>
 
 <span class="sd">        Raises</span>
 <span class="sd">        ------</span>
 <span class="sd">        ValueError</span>
-<span class="sd">            If an ellipse has a complex intensity, the phantom has a chemical</span>
-<span class="sd">            shift and ``field_t`` is not given, or it has coils of its own and</span>
-<span class="sd">            ``coil`` is given.</span>
+<span class="sd">            If an ellipse has non-real intensity, a nonzero chemical shift</span>
+<span class="sd">            is specified without ``field_t``, or a separate ``coil`` is given</span>
+<span class="sd">            for a phantom with multiple receive channels.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; from pulserver.virtual import Ellipse, Phantom</span>
+<span class="sd">        &gt;&gt;&gt; head = Phantom([Ellipse((0.0, 0.0, 0.0), (0.08, 0.06), t1=0.8, t2=0.08)])</span>
+<span class="sd">        &gt;&gt;&gt; tissue = head.tissue(8e-3, field_t=3.0)</span>
+<span class="sd">        &gt;&gt;&gt; tissue.positions.shape[1], tissue.coils, float(tissue.t1[0])</span>
+<span class="sd">        (3, 1, 0.8)</span>
 <span class="sd">        """</span>
         <span class="kn">from</span><span class="w"> </span><span class="nn">._tissue</span><span class="w"> </span><span class="kn">import</span> <span class="n">Tissue</span><span class="p">,</span> <span class="n">transmitted</span>
 
@@ -643,15 +753,36 @@
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">shifts_ppm</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="o">...</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">"""The chemical shifts of its ellipses, each once, in ascending order."""</span>
+<span class="w">        </span><span class="sd">"""Distinct ellipse chemical shifts in ppm, in ascending order."""</span>
         <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="nb">sorted</span><span class="p">({</span><span class="n">ellipse</span><span class="o">.</span><span class="n">shift_ppm</span> <span class="k">for</span> <span class="n">ellipse</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">ellipses</span><span class="p">}))</span>
 
 <div class="viewcode-block" id="Phantom.kspace">
 <a class="viewcode-back" href="../../../generated/pulserver.virtual.Phantom.kspace.html#pulserver.virtual.Phantom.kspace">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">kspace</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">k</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">shift_ppm</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return each coil's signal at ``(3, n)`` physical k-space locations in 1/m: ``(coils, n)``.</span>
+<span class="w">        </span><span class="sd">"""Return the ``(coils, n)`` signal at ``(3, n)`` physical k-space locations in 1/m.</span>
 
-<span class="sd">        With ``shift_ppm``, of the ellipses of that chemical shift alone.</span>
+<span class="sd">        A specified chemical shift restricts the signal to the corresponding ellipses.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        k : np.ndarray</span>
+<span class="sd">            ``(3, n)`` k-space locations along the physical axes, in 1/m.</span>
+<span class="sd">        shift_ppm : float, default=None</span>
+<span class="sd">            Chemical shift (ppm) of the included ellipses; ``None`` includes</span>
+<span class="sd">            all ellipses.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        np.ndarray</span>
+<span class="sd">            ``(coils, n)`` complex signal.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">        &gt;&gt;&gt; from pulserver.virtual import Ellipse, Phantom</span>
+<span class="sd">        &gt;&gt;&gt; head = Phantom([Ellipse((0.0, 0.0, 0.0), (0.08, 0.06))], coils=2)</span>
+<span class="sd">        &gt;&gt;&gt; head.kspace(np.zeros((3, 4))).shape</span>
+<span class="sd">        (2, 4)</span>
 <span class="sd">        """</span>
         <span class="n">k</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
         <span class="n">ellipses</span> <span class="o">=</span> <span class="p">[</span>
@@ -683,11 +814,35 @@
         <span class="n">normal</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>  <span class="c1"># noqa: ARG002 -- the discs need no averaging across the slab</span>
         <span class="n">thickness</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return the magnitude of the intensity of a slab ``thickness`` thick at each of ``(n, 3)`` physical points, in metres.</span>
+<span class="w">        </span><span class="sd">"""Return the slab proton-density magnitude at ``(n, 3)`` physical positions in metres.</span>
 
-<span class="sd">        Each ellipse stands for a disc ``thickness`` thick about its plane, so a</span>
-<span class="sd">        slab through it at any orientation shows its section, and overlapping</span>
-<span class="sd">        ellipses add.</span>
+<span class="sd">        Each ellipse is represented by a disc of width ``thickness``</span>
+<span class="sd">        centred on its plane. Oblique slabs intersect these discs.</span>
+<span class="sd">        The intensities of overlapping ellipses are summed before the</span>
+<span class="sd">        magnitude is calculated.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        points : np.ndarray</span>
+<span class="sd">            ``(n, 3)`` physical points, in m.</span>
+<span class="sd">        normal : np.ndarray</span>
+<span class="sd">            Slab normal, unused by this disc model.</span>
+<span class="sd">        thickness : float</span>
+<span class="sd">            Slab thickness, in m.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        np.ndarray</span>
+<span class="sd">            ``(n,)`` density.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">        &gt;&gt;&gt; from pulserver.virtual import Ellipse, Phantom</span>
+<span class="sd">        &gt;&gt;&gt; head = Phantom([Ellipse((0.0, 0.0, 0.0), (0.08, 0.06))])</span>
+<span class="sd">        &gt;&gt;&gt; points = np.array([[0.0, 0.0, 0.0], [0.2, 0.0, 0.0]])</span>
+<span class="sd">        &gt;&gt;&gt; head.proton_density(points, normal=np.array([0.0, 0.0, 1.0]), thickness=5e-3).tolist()</span>
+<span class="sd">        [1.0, 0.0]</span>
 <span class="sd">        """</span>
         <span class="n">own</span> <span class="o">=</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">points</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">_position</span><span class="p">)</span> <span class="o">@</span> <span class="bp">self</span><span class="o">.</span><span class="n">_rotation</span>
         <span class="n">total</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">own</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">)</span>

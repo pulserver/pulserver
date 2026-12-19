@@ -23,52 +23,35 @@ Tours
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In this Tour you resolve prescriptions of a 2D gradient echo the way a design call does for the scanner UI. You see two things the resolved protocol depends on: the receiver bandwidth the readout realizes on the sampling rasters, and the shortest echo time the readout admits.">
+    <div class="sphx-glr-thumbcontainer" tooltip="This tour implements protocol evaluation for a 3D gradient echo with pulserver.tools and the RF and gradient layouts of pulserver.design. The evaluated quantities are compared with the complete scan.">
 
 .. only:: html
 
-  .. image:: /generated/gallery/02-tours/images/thumb/sphx_glr_01_protocol_resolution_thumb.png
+  .. image:: /generated/gallery/02-tours/images/thumb/sphx_glr_01_evaluation_tools_thumb.png
     :alt:
 
-  :doc:`/generated/gallery/02-tours/01_protocol_resolution`
+  :doc:`/generated/gallery/02-tours/01_evaluation_tools`
 
 .. raw:: html
 
-      <div class="sphx-glr-thumbnail-title">Protocol resolution for a 2D gradient echo</div>
+      <div class="sphx-glr-thumbnail-title">Evaluation tools on a 3D gradient echo</div>
     </div>
 
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In this Tour you convert shipped pypulseqpp sequences into the scanner representation and read what the conversion reduces them to: the repetition of each subsequence, the virtual segments it is cut into, and how those counts scale with the length of the scan.">
+    <div class="sphx-glr-thumbcontainer" tooltip="Spiral readouts require arbitrary gradient waveforms stored in the scanner&#x27;s finite waveform memory on each gradient axis. This tour converts a 2D spiral gradient echo under specified memory and sequencer constraints and inspects the resulting playout.">
 
 .. only:: html
 
-  .. image:: /generated/gallery/02-tours/images/thumb/sphx_glr_02_segmentation_thumb.png
+  .. image:: /generated/gallery/02-tours/images/thumb/sphx_glr_02_waveform_memory_thumb.png
     :alt:
 
-  :doc:`/generated/gallery/02-tours/02_segmentation`
+  :doc:`/generated/gallery/02-tours/02_waveform_memory`
 
 .. raw:: html
 
-      <div class="sphx-glr-thumbnail-title">Segmentation of a sequence for the scanner</div>
-    </div>
-
-
-.. raw:: html
-
-    <div class="sphx-glr-thumbcontainer" tooltip="In this Tour you move the field of view of two designs away from the isocentre and see where the phase of the offset is applied. The scanner applies it as the frequency and phase offsets of each readout. The reconstruction proxy applies the part those offsets cannot carry when the readout gradient varies during sampling.">
-
-.. only:: html
-
-  .. image:: /generated/gallery/02-tours/images/thumb/sphx_glr_03_fov_offset_enrichment_thumb.png
-    :alt:
-
-  :doc:`/generated/gallery/02-tours/03_fov_offset_enrichment`
-
-.. raw:: html
-
-      <div class="sphx-glr-thumbnail-title">Field-of-view offset and the proxy phase</div>
+      <div class="sphx-glr-thumbnail-title">Fitting a spiral scan into the waveform memory</div>
     </div>
 
 
@@ -82,7 +65,6 @@ Tours
 .. toctree::
    :hidden:
 
-   /generated/gallery/02-tours/01_protocol_resolution
-   /generated/gallery/02-tours/02_segmentation
-   /generated/gallery/02-tours/03_fov_offset_enrichment
+   /generated/gallery/02-tours/01_evaluation_tools
+   /generated/gallery/02-tours/02_waveform_memory
 

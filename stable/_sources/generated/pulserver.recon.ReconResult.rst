@@ -7,10 +7,22 @@
    :show-inheritance:
 
 
+.. minigallery:: pulserver.recon.ReconResult
+   :add-heading: Gallery examples using ``ReconResult``
+   :heading-level: ^
 
 
 
-.. rubric:: Attributes
+
+
+
+
+
+
+
+
+
+.. rubric:: Other attributes
 
 .. autosummary::
    :toctree:

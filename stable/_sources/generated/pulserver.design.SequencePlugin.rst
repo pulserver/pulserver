@@ -8,28 +8,40 @@
 
 
 
+
+
+
+
+
 .. rubric:: Methods
 
 .. autosummary::
    :toctree:
    :nosignatures:
 
-   ~SequencePlugin.design
    ~SequencePlugin.evaluate
    ~SequencePlugin.generate
-   ~SequencePlugin.listing
-   ~SequencePlugin.validate
+   ~SequencePlugin.protocol_entries
 
 
 
-.. rubric:: Attributes
+.. rubric:: Called by the service
 
 .. autosummary::
    :toctree:
    :nosignatures:
 
-   ~SequencePlugin.options
-   ~SequencePlugin.protocol
+   ~SequencePlugin.design
+   ~SequencePlugin.listing
+   ~SequencePlugin.validate
+
+
+
+
+.. rubric:: Other attributes
+
+.. autosummary::
+   :toctree:
+   :nosignatures:
+
    ~SequencePlugin.reads_exam
-   ~SequencePlugin.strict_limits
-   ~SequencePlugin.app

@@ -37,7 +37,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../_static/pulserver.css?v=6854ff42" />
+    <link rel="stylesheet" type="text/css" href="../_static/pulserver.css?v=5a57a824" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=47770eee"></script>
+    <script src="../_static/documentation_options.js?v=0276d8cc"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -56,7 +56,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/pulserver/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.4.23';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.4.79';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -66,11 +66,11 @@
     <link rel="icon" href="../_static/pulserver-mark.svg"/>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="Reconstruction plugins and calibration context" href="reconstruction.html" />
-    <link rel="prev" title="MRD enrichment" href="raw-data.html" />
+    <link rel="next" title="Virtual scanner model" href="virtual-scanner.html" />
+    <link rel="prev" title="Calibration context" href="calibration-context.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.4.23" />
+  <meta name="docsearch:version" content="v0.4.79" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -192,83 +192,99 @@
         <ul class="nav bd-sidenav bd-sidenav__home-link">
             <li class="toctree-l1">
                 <a class="reference internal" href="../index.html">
-                    Homepage
+                    Pulserver
                 </a>
             </li>
         </ul>
         <ul class="current nav bd-sidenav">
 <li class="toctree-l1 has-children"><a class="reference internal" href="../user-guide/index.html">User guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../user-guide/running.html">Services</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../user-guide/scanner-sequences.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../user-guide/reconstruction-plugins.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../user-guide/reconstruction-client.html">Reconstruction client</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../user-guide/virtual-scanner.html">Virtual scanner</a></li>
-</ul>
-</details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../developer-guide/installation.html">Development setup</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../developer-guide/workflow.html">Contribution workflow</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../developer-guide/style.html">Coding style</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../developer-guide/documentation.html">Documentation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../developer-guide/terminology.html">Terminology and conventions</a></li>
-<li class="toctree-l2 has-children"><a class="reference internal" href="../developer-guide/internals/index.html">Internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/calibration.html">Calibration, noise and coil compression</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/ir-cache.html">IR cache</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/protocol-wire.html">Protocol text blocks</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/reconstruction-proxy.html">Reconstruction proxy</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/sar-ratios.html">SAR ratios against a reference pulse</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/sequence-definitions.html">Sequence definitions</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/virtual-scanner.html">Virtual scanner</a></li>
-</ul>
-</details></li>
-<li class="toctree-l2"><a class="reference internal" href="../developer-guide/releases.html">Releases</a></li>
-</ul>
-</details></li>
-<li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">Explanations</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
-<li class="toctree-l2"><a class="reference internal" href="architecture.html">Architecture</a></li>
-<li class="toctree-l2"><a class="reference internal" href="protocol.html">Protocol resolution</a></li>
-<li class="toctree-l2"><a class="reference internal" href="safety-checks.html">Safety checks</a></li>
-<li class="toctree-l2"><a class="reference internal" href="scanner-representation.html">PulSeg representation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="raw-data.html">MRD enrichment</a></li>
-<li class="toctree-l2 current active"><a class="current reference internal" href="#">Reconstruction session</a></li>
-<li class="toctree-l2"><a class="reference internal" href="reconstruction.html">Reconstruction plugins and calibration context</a></li>
-<li class="toctree-l2"><a class="reference internal" href="virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../user-guide/running.html">Command-line services</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../user-guide/scanner-limits.html">Scanner limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../user-guide/virtual-scanner.html">Running the virtual scanner</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../examples/course.html">Course</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/01_protocol_to_image.html">1. Your first scan</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/02_sequence_plugin.html">2. Your sequence in the scanner UI</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/03_scanner_representation.html">3. What the scanner plays</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/04_reconstruction_plugin.html">4. What your recon receives</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/05_recon_plugin.html">5. Your recon plugin</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/06_testing_on_the_virtual_scanner.html">6. Test your pair on the virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/01_protocol_to_image.html">1. First scan on the virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/02_three_hooks.html">2. Sequence plugin hooks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/03_evaluate.html">3. Efficient evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/04_scanner_representation.html">4. Safety checks and PulSeg representation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/05_fse_evaluate.html">5. 3D FSE with an approximate evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/06_reconstruction_plugin.html">6. MRD data received by the recon</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/07_recon_plugin.html">7. Recon plugin</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/08_receive.html">8. Per-readout processing with gadgets</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../examples/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/02-tours/01_protocol_resolution.html">Protocol resolution for a 2D gradient echo</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/02-tours/02_segmentation.html">Segmentation of a sequence for the scanner</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/02-tours/03_fov_offset_enrichment.html">Field-of-view offset and the proxy phase</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/02-tours/01_evaluation_tools.html">Evaluation tools on a 3D gradient echo</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/02-tours/02_waveform_memory.html">Fitting a spiral scan into the waveform memory</a></li>
 </ul>
 </details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">Explanations</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="architecture.html">Scan pipeline and design store</a></li>
+<li class="toctree-l2"><a class="reference internal" href="protocol.html">Protocol resolution</a></li>
+<li class="toctree-l2"><a class="reference internal" href="safety-checks.html">Safety checks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="scanner-representation.html">PulSeg representation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="rf-phase-conventions.html">RF and ADC phase conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="raw-data.html">MRD enrichment</a></li>
+<li class="toctree-l2"><a class="reference internal" href="reconstruction.html">Reconstruction units</a></li>
+<li class="toctree-l2"><a class="reference internal" href="calibration-context.html">Calibration context</a></li>
+<li class="toctree-l2 current active"><a class="current reference internal" href="#">Reconstruction session</a></li>
+<li class="toctree-l2"><a class="reference internal" href="virtual-scanner.html">Virtual scanner model</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../api/protocol.html">Protocol</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/design.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/host.html">Design calls</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/ir.html">IR conversion</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/proxy.html">Reconstruction proxy</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/recon.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/mrd.html">MRD data</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/validate.html">Validation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/virtual.html">Virtual scanner</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/writing.html">Writing plugins</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/design.html">Sequence plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/protocol.html">Protocol keys</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools.html">Plugin tools</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/recon.html">Reconstruction plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/mrd.html">MRD data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/zoo.html">Shipped plugins</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/virtual.html">Virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/internals.html">Service internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/host.html">Design calls</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/ir.html">IR conversion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/validate.html">Playout validation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/proxy.html">Reconstruction proxy</a></li>
+</ul>
+</details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../technical-reference/index.html">Technical reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/layout.html">Design store and interfaces</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/protocol-wire.html">Protocol text blocks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/design-calls.html">Design call implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/sequence-definitions.html">Sequence definitions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/ir-cache.html">IR cache</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/sar-ratios.html">SAR ratios against a reference pulse</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/reconstruction-client.html">Reconstruction client messages</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/reconstruction-proxy.html">Reconstruction proxy implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/calibration.html">Calibration, noise and coil compression</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/shipped-recons.html">Shipped reconstructions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/virtual-scanner.html">Virtual scanner implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/site-packages.html">Site packages</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/documentation.html">Documentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/terminology.html">Terminology and conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/continuous-integration.html">Continuous integration and publishing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/test-coverage.html">Test coverage of the explained behaviour</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../misc/index.html">Miscellaneous</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../misc/license.html">License and notices</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../misc/related.html">Related projects</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../misc/contributors.html">Contributors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../misc/support.html">Reporting problems</a></li>
 </ul>
 </details></li>
 </ul>
@@ -487,15 +503,8 @@
             </div>
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#capabilities">Capabilities</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#division-of-responsibility">Division of responsibility</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#method">Method</a><ul class="nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#messages">Messages</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#workers-and-slots">Workers and slots</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#forwarding">Forwarding</a></li>
-</ul>
-</li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#examples">Examples</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#acquisition-and-reconstruction">Acquisition and reconstruction</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#concurrent-reconstructions">Concurrent reconstructions</a></li>
 </ul>
             </nav>
         </div>
@@ -512,124 +521,40 @@
 <div class="tldr admonition">
 <p class="admonition-title">TL;DR</p>
 <ul class="simple">
-<li><p>The proxy speaks Gadgetron’s MRD streaming messages: one series per connection, images back on the same one.</p></li>
-<li><p>The client’s config names the recon plugin, so one design can be reconstructed by any plugin.</p></li>
-<li><p>Each series runs in its own worker process, queued on disk when every slot is busy or memory is short, or is forwarded to a reconstruction server.</p></li>
+<li><p>Each acquired series is reconstructed independently on the scanner’s reconstruction computer.</p></li>
+<li><p>Reconstruction can proceed during acquisition.</p></li>
+<li><p>When computational resources are temporarily unavailable, reconstruction can be deferred automatically.</p></li>
 </ul>
 </div>
-<p>The scanner’s reconstruction client opens a connection per series, sends a
-config, the MRD header and the acquisitions, and reads images back. The proxy
-on the other end refuses a series it cannot serve, enriches it from its design
-(<a class="reference internal" href="raw-data.html"><span class="doc">MRD enrichment</span></a>), and runs your recon plugin on it. Lesson 4 of the
-<a class="reference internal" href="../examples/course.html"><span class="doc">Course</span></a> runs one series through it.</p>
-<section id="capabilities">
-<h2>Capabilities<a class="headerlink" href="#capabilities" title="Link to this heading">#</a></h2>
-<div class="capabilities docutils container">
-<ul>
-<li><p><strong>Accepts one series per connection and returns its images, then closes.</strong></p>
-<p>Code: <a class="reference internal" href="../generated/pulserver.proxy.ReconProxy.html#pulserver.proxy.ReconProxy" title="pulserver.proxy.ReconProxy"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReconProxy</span></code></a>. Tests: <em>a series returns images then closes</em>; <em>a connection that sends nothing is not a failed series</em> (<code class="docutils literal notranslate"><span class="pre">test_proxy.py</span></code>).</p>
-</li>
-<li><p><strong>Runs the plugin the client’s config names, by name or by the path of its file.</strong></p>
-<p>Code: <a class="reference internal" href="../generated/pulserver.proxy.ReconProxy.html#pulserver.proxy.ReconProxy" title="pulserver.proxy.ReconProxy"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReconProxy</span></code></a>. Tests: <em>the proxy resolves a plugin file path to its stem</em>; <em>a series opening with its header names no reconstruction and is refused</em>; <em>a manifest naming a reconstruction is read and the name ignored</em> (<code class="docutils literal notranslate"><span class="pre">test_proxy.py</span></code>).</p>
-</li>
-<li><p><strong>Reads each design once from the store, or from its own intake, and refuses a series naming none.</strong></p>
-<p>Code: <a class="reference internal" href="../generated/pulserver.proxy.DesignCache.html#pulserver.proxy.DesignCache" title="pulserver.proxy.DesignCache"><code class="xref py py-class docutils literal notranslate"><span class="pre">DesignCache</span></code></a>, <a class="reference internal" href="../generated/pulserver.proxy.DesignIntake.html#pulserver.proxy.DesignIntake" title="pulserver.proxy.DesignIntake"><code class="xref py py-class docutils literal notranslate"><span class="pre">DesignIntake</span></code></a>. Tests: <em>a design pushed to the intake is reconstructed from its store</em>; <em>a series naming no stored design is refused</em> (<code class="docutils literal notranslate"><span class="pre">test_proxy.py</span></code>).</p>
-</li>
-<li><p><strong>Refuses a malformed stream with a text the console shows.</strong></p>
-<p>Code: <a class="reference internal" href="../generated/pulserver.proxy.ReconProxy.html#pulserver.proxy.ReconProxy" title="pulserver.proxy.ReconProxy"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReconProxy</span></code></a>. Tests: <em>a series carrying no header or two is refused</em>; <em>a series that ends before its last readout is refused</em>; <em>a message the proxy cannot read ends the output with its type</em>; <em>a series carrying a message the proxy cannot read is refused</em> (<code class="docutils literal notranslate"><span class="pre">test_proxy.py</span></code>).</p>
-</li>
-<li><p><strong>Returns nothing of a scan whose client ends the stream without a <code class="docutils literal notranslate"><span class="pre">CLOSE</span></code>, though its images were already made.</strong></p>
-<p>Code: <a class="reference internal" href="../generated/pulserver.proxy.ReconProxy.html#pulserver.proxy.ReconProxy" title="pulserver.proxy.ReconProxy"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReconProxy</span></code></a>. Tests: <em>a scan stopped after its last readout exports nothing</em> (<code class="docutils literal notranslate"><span class="pre">test_proxy.py</span></code>).</p>
-</li>
-<li><p><strong>Reconstructs each series in a fresh worker process, with spares that have already imported the engine, and returns why one failed.</strong></p>
-<p>Code: <a class="reference internal" href="../generated/pulserver.proxy.ReconProxy.html#pulserver.proxy.ReconProxy" title="pulserver.proxy.ReconProxy"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReconProxy</span></code></a>. Tests: <em>the spare worker is replaced after each series</em>; <em>the proxy process does not import the reconstruction engine</em>; <em>a crashing plugin closes its series and frees the slot</em>; <em>a plugin crashing while its series still arrives reports why</em> (<code class="docutils literal notranslate"><span class="pre">test_proxy.py</span></code>).</p>
-</li>
-<li><p><strong>Bounds concurrent series by slots, one per GPU by default, and by the memory available, and holds the rest on disk.</strong></p>
-<p>Code: <code class="docutils literal notranslate"><span class="pre">--slots</span></code>, <code class="docutils literal notranslate"><span class="pre">--gpu-slots</span></code>, <code class="docutils literal notranslate"><span class="pre">--queue</span></code>. Tests: <em>a second series waits for a slot and still returns images</em>; <em>a series with every slot busy is held on disk until one frees</em>; <em>a series arriving while memory is short is held on disk until a series finishes</em>; <em>a series reads the gpu its slot holds</em> (<code class="docutils literal notranslate"><span class="pre">test_proxy.py</span></code>).</p>
-</li>
-<li><p><strong>Stops a reconstruction past its timeout and tells the client.</strong></p>
-<p>Code: <code class="docutils literal notranslate"><span class="pre">--recon-timeout</span></code>. Tests: <em>a reconstruction past the recon timeout is stopped and reported</em>; <em>a reconstruction outlasting the worker timeout still returns its image</em> (<code class="docutils literal notranslate"><span class="pre">test_proxy.py</span></code>).</p>
-</li>
-<li><p><strong>Returns images as MRD images, or as DICOM.</strong></p>
-<p>Code: <code class="docutils literal notranslate"><span class="pre">--dicom</span></code>. Tests: <em>images come back as dicom when asked</em>; <em>forwarded images come back as dicom when asked</em> (<code class="docutils literal notranslate"><span class="pre">test_proxy.py</span></code>).</p>
-</li>
-<li><p><strong>Forwards each enriched series to a reconstruction server instead of reconstructing it.</strong></p>
-<p>Code: <code class="docutils literal notranslate"><span class="pre">--forward</span></code>, <a class="reference internal" href="../generated/pulserver.proxy.ReconServer.html#pulserver.proxy.ReconServer" title="pulserver.proxy.ReconServer"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReconServer</span></code></a>. Tests: <em>a forwarded series returns the image a local worker returns</em>; <em>a forwarded series names its reconstruction in a config file message</em> (<code class="docutils literal notranslate"><span class="pre">test_proxy.py</span></code>).</p>
-</li>
-<li><p><strong>Shares an exam cache between the series of one exam, across proxies on one host.</strong></p>
-<p>Code: <code class="docutils literal notranslate"><span class="pre">--exams</span></code>. Tests: <em>the series of one exam share its exam cache</em>; <em>a closed proxy leaves the exam root for the proxies still running</em> (<code class="docutils literal notranslate"><span class="pre">test_proxy.py</span></code>).</p>
-</li>
-<li><p><strong>Publishes the poses of a motion-corrected series to the running scan.</strong></p>
-<p>Code: <code class="docutils literal notranslate"><span class="pre">pulserver.proxy._motion</span></code>. Tests: <em>a motion corrected series publishes its poses to the scan</em>; <em>a series not corrected for motion writes no pose file</em> (<code class="docutils literal notranslate"><span class="pre">test_proxy.py</span></code>).</p>
-</li>
-<li><p><strong>Keeps each series enriched, for an offline rerun that gives the same image.</strong></p>
-<p>Code: <code class="docutils literal notranslate"><span class="pre">--save-data</span></code>. Tests: <em>a kept series runs offline and gives the image the proxy returned</em>; <em>what a proxy keeps is the series it reconstructed, enriched</em>; <em>a kept series given its design is not enriched twice</em>; <em>a kept series takes its name only once its stream has ended</em> (<code class="docutils literal notranslate"><span class="pre">test_proxy.py</span></code>).</p>
-</li>
-<li><p><strong>Holds images for a client that dropped, or stores them to a DICOM receiver, and closes on its own when idle.</strong></p>
-<p>Code: <code class="docutils literal notranslate"><span class="pre">--idle-timeout</span></code>, <code class="docutils literal notranslate"><span class="pre">--dicom-receiver</span></code>. Tests: <em>images whose client has gone reach it when it returns</em>; <em>the images of a series whose client has gone reach the dicom receiver</em>; <em>a series the dicom receiver does not take is held for its client</em>; <em>the idle timeout counts from the last client leaving</em> (<code class="docutils literal notranslate"><span class="pre">test_proxy.py</span></code>).</p>
-</li>
-</ul>
-</div>
+<section id="acquisition-and-reconstruction">
+<h2>Acquisition and reconstruction<a class="headerlink" href="#acquisition-and-reconstruction" title="Link to this heading">#</a></h2>
+<p>As data become available during acquisition, the scanner’s reconstruction
+client sends them to the reconstruction proxy. The proxy enriches the MRD
+stream with information from the executed sequence and passes it to the
+selected reconstruction plugin.</p>
+<p>Reconstruction may begin before the acquisition has finished. For example, in
+a multislice acquisition, individual slices can be reconstructed as soon as
+their corresponding k-space data are complete.</p>
+<p>The reconstructed images are returned to the scanner after the successful
+completion of the acquisition. If the acquisition is interrupted, its
+reconstruction output is discarded.</p>
 </section>
-<section id="division-of-responsibility">
-<h2>Division of responsibility<a class="headerlink" href="#division-of-responsibility" title="Link to this heading">#</a></h2>
-<ul class="simple">
-<li><p><strong>The client</strong> sends the series and shows what comes back (<a class="reference internal" href="../user-guide/reconstruction-client.html"><span class="doc">Reconstruction client</span></a>).</p></li>
-<li><p><strong>Your recon plugin</strong> turns the series into images (<a class="reference internal" href="reconstruction.html"><span class="doc">Reconstruction plugins and calibration context</span></a>).</p></li>
-</ul>
-</section>
-<section id="method">
-<h2>Method<a class="headerlink" href="#method" title="Link to this heading">#</a></h2>
-<figure class="only-light align-default" id="id1">
-<img alt="../_images/session.svg" src="../_images/session.svg" />
-<figcaption>
-<p><span class="caption-text">A series streamed to the proxy, enriched, and reconstructed in a worker or forwarded.</span><a class="headerlink" href="#id1" title="Link to this image">#</a></p>
-</figcaption>
-</figure>
-<figure class="only-dark align-default" id="id2">
-<img alt="../_images/session-dark.svg" src="../_images/session-dark.svg" />
-<figcaption>
-<p><span class="caption-text">A series streamed to the proxy, enriched, and reconstructed in a worker or forwarded.</span><a class="headerlink" href="#id2" title="Link to this image">#</a></p>
-</figcaption>
-</figure>
-<section id="messages">
-<h3>Messages<a class="headerlink" href="#messages" title="Link to this heading">#</a></h3>
-<p>A series is <code class="docutils literal notranslate"><span class="pre">CONFIG</span></code>, <code class="docutils literal notranslate"><span class="pre">HEADER</span></code>, the <code class="docutils literal notranslate"><span class="pre">ACQUISITION</span></code>s and optional <code class="docutils literal notranslate"><span class="pre">WAVEFORM</span></code>s,
-then <code class="docutils literal notranslate"><span class="pre">CLOSE</span></code>; what returns is <code class="docutils literal notranslate"><span class="pre">IMAGE</span></code>, <code class="docutils literal notranslate"><span class="pre">DICOM_WITHNAME</span></code> and <code class="docutils literal notranslate"><span class="pre">TEXT</span></code> messages,
-then <code class="docutils literal notranslate"><span class="pre">CLOSE</span></code>. These are the identifiers of Gadgetron’s MRD streaming protocol.
-A refused series receives one <code class="docutils literal notranslate"><span class="pre">TEXT</span></code> beginning <code class="docutils literal notranslate"><span class="pre">pulserver:</span></code> and a <code class="docutils literal notranslate"><span class="pre">CLOSE</span></code> at
-once. A stream that ends without its <code class="docutils literal notranslate"><span class="pre">CLOSE</span></code> is a scan that did not finish: it
-is refused, and what its reconstruction produced is not returned. An MRD
-message carries no length, so a message type the proxy cannot read ends the
-series.</p>
-</section>
-<section id="workers-and-slots">
-<h3>Workers and slots<a class="headerlink" href="#workers-and-slots" title="Link to this heading">#</a></h3>
-<p>A worker reconstructs one series and exits, which frees whatever memory the
-reconstruction allocated; the import cost is paid by a spare started in
-advance. Slots are derived from memory and the GPUs found through
-<code class="docutils literal notranslate"><span class="pre">CUDA_VISIBLE_DEVICES</span></code> or <code class="docutils literal notranslate"><span class="pre">nvidia-smi</span></code>. A series without a slot, or arriving
-while another runs and the available memory is short of one reconstruction’s
-budget, is written to the queue, enriched, as it arrives, and the client stays connected until its
-images come back. <a class="reference internal" href="../developer-guide/internals/reconstruction-proxy.html"><span class="doc">Reconstruction proxy</span></a>
-states the details.</p>
-</section>
-<section id="forwarding">
-<h3>Forwarding<a class="headerlink" href="#forwarding" title="Link to this heading">#</a></h3>
-<p>With <code class="docutils literal notranslate"><span class="pre">--forward</span></code>, the proxy enriches each series and sends it to an MRD server
-on another computer, with a config naming the plugin or <code class="docutils literal notranslate"><span class="pre">--forward-config</span></code>. A
-<a class="reference internal" href="../generated/pulserver.proxy.ReconServer.html#pulserver.proxy.ReconServer" title="pulserver.proxy.ReconServer"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReconServer</span></code></a> runs the plugin in its own workers and
-enriches nothing.</p>
-</section>
-</section>
-<section id="examples">
-<h2>Examples<a class="headerlink" href="#examples" title="Link to this heading">#</a></h2>
-<ul class="simple">
-<li><p><a class="reference internal" href="../generated/gallery/01-course/04_reconstruction_plugin.html"><span class="doc">4. What your recon receives</span></a>: one series through the proxy.</p></li>
-<li><p><a class="reference internal" href="../user-guide/running.html"><span class="doc">Services</span></a>: the proxy’s options.</p></li>
-<li><p><a class="reference internal" href="../user-guide/reconstruction-client.html"><span class="doc">Reconstruction client</span></a>: the messages and header a client sends.</p></li>
-<li><p><a class="reference internal" href="../api/proxy.html"><span class="doc">Reconstruction proxy</span></a>: <a class="reference internal" href="../generated/pulserver.proxy.ReconProxy.html#pulserver.proxy.ReconProxy" title="pulserver.proxy.ReconProxy"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReconProxy</span></code></a> and <a class="reference internal" href="../generated/pulserver.proxy.ReconServer.html#pulserver.proxy.ReconServer" title="pulserver.proxy.ReconServer"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReconServer</span></code></a>.</p></li>
-</ul>
+<section id="concurrent-reconstructions">
+<h2>Concurrent reconstructions<a class="headerlink" href="#concurrent-reconstructions" title="Link to this heading">#</a></h2>
+<p>Each series is reconstructed in a separate process. Multiple series can
+therefore be reconstructed concurrently, subject to the available memory and
+computational resources.</p>
+<p>When these resources are temporarily unavailable, incoming data are normally
+buffered on disk and reconstructed when resources become available.</p>
+<p>For prospective motion correction, the reconstruction must provide pose
+estimates to the scanner during acquisition. Only one such reconstruction
+can run at a time on the reconstruction computer. These series bypass the
+deferred reconstruction queue and wait for an available reconstruction slot
+instead.</p>
+<p>Reconstruction processes belonging to the same exam can share calibration
+data through the exam cache, as described in <a class="reference internal" href="calibration-context.html"><span class="doc">Calibration context</span></a>.</p>
+<p><strong>Further reading:</strong> The <a class="reference internal" href="../technical-reference/reconstruction-proxy.html"><span class="doc">reconstruction proxy technical reference</span></a>
+describes the streaming protocol, worker management and scheduling mechanisms.</p>
 </section>
 </section>
 
@@ -645,20 +570,20 @@ enriches nothing.</p>
                   
 <div class="prev-next-area">
     <a class="left-prev"
-       href="raw-data.html"
+       href="calibration-context.html"
        title="previous page">
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">MRD enrichment</p>
+        <p class="prev-next-title">Calibration context</p>
       </div>
     </a>
     <a class="right-next"
-       href="reconstruction.html"
+       href="virtual-scanner.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">Reconstruction plugins and calibration context</p>
+        <p class="prev-next-title">Virtual scanner model</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>
@@ -680,15 +605,8 @@ enriches nothing.</p>
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#capabilities">Capabilities</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#division-of-responsibility">Division of responsibility</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#method">Method</a><ul class="nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#messages">Messages</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#workers-and-slots">Workers and slots</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#forwarding">Forwarding</a></li>
-</ul>
-</li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#examples">Examples</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#acquisition-and-reconstruction">Acquisition and reconstruction</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#concurrent-reconstructions">Concurrent reconstructions</a></li>
 </ul>
   </nav></div>
 

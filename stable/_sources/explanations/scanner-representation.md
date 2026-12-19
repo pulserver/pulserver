@@ -3,221 +3,121 @@
 ```{admonition} TL;DR
 :class: tldr
 
-- Each Pulseq file becomes an IR cache in PulSeg's terms: base blocks, virtual segments prepared once, and a stream of segment instances.
-- The repetition is pypulseqpp's period of the block table; segments are cut within it where the gradients are near zero, under a grouping each vendor can set.
-- The interpreter reads the cache through a C89 library pulserver ships.
+- PulSeg separates reusable waveform definitions from the parameters that vary during an acquisition.
+- Pulseq sequences are partitioned into virtual segments that the scanner can prepare once and execute repeatedly.
+- Conversion accounts for scanner-specific waveform memory and sequencer timing constraints.
 ```
 
-A scanner plays faster and loads less when it prepares each distinct piece of
-the sequence once and then only updates amplitudes, phases and rotations.
-pulserver finds those pieces in each file of a `NextSequence` chain, in the
-terms of PulSeg 2.1-alpha ([HarmonizedMRI/pulseg](https://github.com/HarmonizedMRI/pulseg)).
-Lesson 3 of the {doc}`Course <../examples/course>` converts `gre2d` and looks at
-its segments.
+In a Pulseq sequence composed of many repetitions, the waveforms often differ
+only in amplitude, phase or frequency offset. By separating waveform
+definitions from the parameters of their individual occurrences, the IR
+allows the interpreter to reuse prepared waveforms, reducing waveform memory
+requirements and scan preparation time.
 
-## Capabilities
+Pulserver converts the Pulseq sequence chain into a binary intermediate
+representation (IR) derived from the [PulSeg data model](https://github.com/HarmonizedMRI/pulseg).
 
-:::{container} capabilities
-
-- **Converts a text or binary Pulseq chain into an IR cache that plays every block as designed.**
-
-  Code: {func}`~pulserver.ir.convert`. Tests: *a converted cache reads back as the sequence it came from*; *the scanner plays every block as its file designs it*; *a binary file segments into the scan its text does*; *a chain plays its prescan file then its scan* (`test_ir.py`).
-- **Takes the repetition pypulseqpp reports, and segments within it.**
-
-  Code: `src/cpp/ir/structure.cpp`. Tests: *the ir segments the repetition pypulseqpp finds*; *a hyper tr declared as pypulseqpp writes it is the repeating unit* (`test_ir_repetition.py`).
-- **Treats a sequence that does not repeat as one repetition, however long it plays.**
-
-  Code: `src/cpp/ir/structure.cpp`. Tests: *a sequence that does not repeat is one repetition*; *a sequence that does not repeat is one repetition however long it plays* (`test_ir_repetition.py`); *a repetition past a 32 bit count of microseconds reads the same in the scanner reader* (`test_ir.py`).
-- **Cuts virtual segments only where every gradient is near zero, under a tunable grouping.**
-
-  Code: {class}`~pulserver.ir.Grouping`. Tests: *the default grouping is what a conversion does unasked*; *a grouping moves the boundaries and not the gradient* (`test_ir_grouping.py`); *a gradient its file ends live may not end the repetition* (`test_ir.py`).
-- **Converts under the grouping and number formats a vendor file states.**
-
-  Code: {func}`~pulserver.ir.read_vendor`, `ir_vendor_file`. Tests: *a design is converted under the vendor file its limits name*; *an unreadable vendor file is refused and stores nothing* (`test_design_service.py`); *a vendor file stating anything else is refused* (`test_ir_vendor.py`).
-- **Gives repetitions that differ in pulses, timing or arbitrary gradients their own segment variant.**
-
-  Code: `src/cpp/ir/`. Tests: *repetitions that play different pulses each play their own*; *repetitions whose gradients differ in timing each play their own* (`test_ir_segments.py`).
-- **Streams waves through waveform memory, and refuses a conversion whose waves cannot load in time.**
-
-  Code: {class}`~pulserver.ir.WaveBudget`. Tests: *waves that do not fit at once stream through a ring of slots per position*; *an instance that cannot load while the one before it plays is refused* (`test_ir_waves.py`).
-- **Sets triggers, digital outputs and the `NOROT` exemption per block, as the labels state.**
-
-  Code: `src/cpp/ir/`. Tests: *the scan waits for a cardiac trigger without driving an output*; *the scan pulses each output and leaves norot blocks unrotated* (`test_ir_playout.py`).
-- **Moves the design to the field-of-view offset with RF and ADC frequency and phase offsets alone.**
-
-  Code: {func}`~pulserver.ir.prescribe`. Tests: *a prescribed offset moves every readout of a file by one frequency*; *a prescribed slice offset moves every excitation by one frequency* (`test_ir.py`).
-- **Writes the sound pressure levels and SAR ratios of each subsequence into the cache.**
-
-  Code: {func}`~pulserver.ir.convert`. Tests: *each file of a chain carries its sound pressure levels into the cache*; *each file of a chain carries its sar ratios into the cache* (`test_ir.py`).
-- **Ships the C89 reader and playout the interpreter links, tested 32-bit and vendor-tagged.**
-
-  Code: `src/c/`, {func}`~pulserver.ir.play`. Tests: *a vendor cache written here loads in the scanner reader*; *a reader built for another vendor refuses the cache* (`test_ir.py`).
-
-:::
-
-## Division of responsibility
-
-- **Prepares each virtual segment once and plays its instances**, loading waves into waveform memory on the cache's schedule.
-- **Generates the scanner's instructions**, resampling waveforms onto the scanner's rasters ({doc}`safety-checks`).
-- **Applies the prescription's rotation**, after each block's own.
-
-## Method
-
-### The PulSeg model
+## Base blocks and virtual segments
 
 ```{figure} ../_static/pulseg.svg
 :figclass: only-light
 
-Base blocks, virtual segments and the execution stream of segment instances.
+The hierarchy of base blocks, virtual segments and segment instances in the PulSeg representation.
 ```
 
 ```{figure} ../_static/pulseg-dark.svg
 :figclass: only-dark
 
-Base blocks, virtual segments and the execution stream of segment instances.
+The hierarchy of base blocks, virtual segments and segment instances in the PulSeg representation.
 ```
 
-- A **base block** fixes the shapes and timing of its events at normalised amplitude; equal ones are stored once.
-- A **virtual segment** is an ordered list of base blocks, such as an excitation and readout.
-- A **segment instance** is one occurrence of a segment: gradient scales and rotation, swapped gradient waveforms, RF amplitude, offsets and shim, ADC offsets or no acquisition, triggers, outputs and block durations.
-- The **execution stream** is the ordered list of instances, and it is the whole scan.
+The IR model distinguishes four levels:
 
-An output trigger's delay and duration belong to the base block. Blocks that
-differ only in them share one, and every instance fires the first block's
-trigger. To vary the trigger timing, give each timing a block of its own
-duration.
+- A **base block** specifies the event definitions and timing with normalized waveform amplitudes.
+- A **virtual segment** is an ordered list of base blocks, prepared as a reusable structural unit.
+- A **segment instance** is one occurrence of a virtual segment, specifying the amplitudes, frequency and phase offsets, rotations, RF shim, trigger information and variable delay durations of its constituent blocks.
+- The **execution stream** is the ordered sequence of segment instances covering the entire acquisition.
 
-An instance plays $\mathbf{g}(t) = R\, s\, \hat{\mathbf{g}}(t)$: the base
-block's normalised waveform, scaled by $s$ and rotated by $R$.
+For example, consider a 2D Cartesian gradient-echo acquisition in which each
+repetition contains excitation, phase encoding, readout and spoiling. A
+single virtual segment can represent this structure, with individual
+instances specifying different phase-encoding amplitudes, RF and ADC phase
+offsets, and slice-selective RF frequency offsets.
 
-### Repetition detection
+For a block with three normalized gradient waveforms $\hat{\mathbf{g}}(t)$, the physical gradient can be represented as
 
-The repetition, the TR the scanner prepares for, is what
-`pypulseqpp.Sequence.repetition` reports for each file of the chain. It starts
-at the first block and is the first of these that applies:
+$$
+\mathbf{g}_{\mathrm{phys}}(t)
+= R_{\mathrm{presc}} R_{\mathrm{block}} \, D \, \hat{\mathbf{g}}(t),
+$$
 
-1. A `TRSize` definition in the file, when it is shorter than the sequence,
-   divides it and the blocks repeat it. This is how you declare a hyper-TR.
-2. The shortest period of the block definitions that every later block
-   repeats, the last copy possibly cut short.
-3. The shortest period dividing the sequence over which blocks match in
-   duration and in the channels they play, so that shots with their own
-   pulses or gradient shapes still repeat.
-4. Otherwise the whole file is one repetition, however long. Nothing holds a
-   repetition's samples: the timing and RF costing walk its blocks and plays,
-   and gradient heating is costed over stretches of at most `PULSEG_STRETCH_US`.
+where $D$ is the diagonal matrix of gradient amplitude scales in mT/m, $R_{\mathrm{block}}$ is the block rotation, and $R_{\mathrm{presc}}$ is the prescription rotation from logical to physical coordinates. The resulting gradient vector is in mT/m. $R_{\mathrm{block}}$ is the identity when no block rotation is specified. $R_{\mathrm{presc}}$ is replaced by the identity for a block labelled `NOROT`.
 
-A slice played with its own preparation and dummy shots is therefore one
-repetition, and a block played once makes the whole file one. The segment IDs
-of the execution stream are then run-length encoded over the shortest period
-the whole stream repeats with.
+## Repetition and segmentation
+
+The repetition is determined automatically from the structure of the Pulseq
+sequence. Sequence developers can suggest a longer repetition (hyper-TR)
+using `TRSize` in the Pulseq `[DEFINITIONS]` section. The suggested period
+is used only if it divides the sequence and the block definitions repeat over
+that extent.
+
+A repetition may contain one or more virtual segments. Their boundaries are
+determined by the interpreter's grouping constraints. For example, a segment
+boundary normally requires the gradients to be at rest, and RF pulses
+associated with a readout are grouped with that readout.
 
 ```{figure} ../_static/repetition.svg
 :figclass: only-light
 
-One repetition of three segments played N times: IDs stored once, parameters per instance.
+A repetition partitioned into three virtual segments, with segment instances repeated over the acquisition.
 ```
 
 ```{figure} ../_static/repetition-dark.svg
 :figclass: only-dark
 
-One repetition of three segments played N times: IDs stored once, parameters per instance.
+A repetition partitioned into three virtual segments, with segment instances repeated over the acquisition.
 ```
 
-### Segmentation rules
+Although segmentation is automatic, sequence developers can explicitly group
+blocks into a single segment instance using the `PACK_START` and `PACK_END`
+labels. The resulting grouping must remain compatible with the scanner's
+constraints.
 
-Within the repetition, a {class}`~pulserver.ir.Grouping` decides where one
-virtual segment ends and the next begins:
+## Scanner resource requirements
 
-- a boundary **may** fall between two blocks only where every gradient is
-  within `boundary_gradient_hz_per_m` of zero at the join (100 Hz/m);
-- a boundary **must** fall where the `NOROT` or `PMC` label changes, since the
-  scanner sets one prescription rotation per segment instance; a change under
-  a gradient is refused;
-- a boundary is **added** around navigator readouts (`split_navigators`),
-  around pure delays at a segment's edge (`split_edge_delays`), and between
-  runs that play other RF or ADC events (`split_by_pulses`,
-  `split_by_readouts`);
-- a single pure delay a segment ends on, shorter than
-  `join_trailing_delay_us`, is **kept** in that segment as its quiet tail, and
-  lasts the same in every instance of the segment.
+Reusing waveform definitions and virtual segments reduces the requirements
+for waveform and instruction memory, respectively. Waveform memory stores the
+samples to be played, whereas instruction memory stores the corresponding
+sequencer instructions. When all required waveforms fit in memory, they can
+be stored before acquisition. Otherwise, waveform memory can be reused by
+loading the waveforms required by upcoming segment instances while earlier
+instances are being executed.
 
-### Segment timing
+## Spatial prescription
 
-A scanner's sequencer takes a gap after every segment instance and plays an
-active one a short tail past its blocks
-({class}`~pulserver.ir.SequencerTiming`). A pure delay gives that time back by
-playing a shorter wait, but never one under the sequencer's least wait, so a
-delay shorter than the gap plus the least wait costs time of its own. A
-sequencer that ends an active segment early ends it inside its **quiet tail**,
-the silence from its last event to its end: an RF pulse counts until its
-ringdown, a readout until the receiver's dead time after its last sample, a
-gradient until its last non-zero corner. It ends the segment by the quiet tail
-less a margin of at least one gradient raster, on the raster, and by no more
-than the gap and tail. A segment that ends on enough silence then plays its
-blocks, short of them by nothing and long by only the part of the gap and
-tail off the raster. Such a sequencer states the gap plus the least wait as
-`join_trailing_delay_us`, so a short wait at the end of a segment becomes that
-segment's quiet tail instead of a wait of its own. The conversion and the
-sequencer evaluate the same quiet tail, so the time
-{func}`~pulserver.ir.played_time` predicts is the time the scanner plays.
+The Pulseq sequence is designed in a logical coordinate system, independently
+of the prescribed field-of-view position and orientation.
 
-A repetition whose pulses, timing or arbitrary gradients differ from the
-first plays its own variant of a segment, up to 64 per segment.
+A translation of the field of view is implemented through transmit and receive
+frequency and phase corrections, without changing the gradient waveforms.
+The interpreter applies the RF corrections and the ADC frequency and phase
+offsets, while the reconstruction proxy applies any residual receive phase
+correction for time-varying readout gradients. Blocks labelled `NOPOS` are
+exempt from the positional correction.
 
-### Vendor configuration
+The prescription rotation is applied by the interpreter, rather than
+incorporated into the gradient waveforms stored in the IR cache. See
+{doc}`raw-data` for the receive phase correction and {doc}`rf-phase-conventions`
+for the transmit and receive phase conventions.
 
-The grouping and the number formats the cache is written in are the
-interpreter's, not the sequence's. An interpreter states them in a vendor file
-and names it with `ir_vendor_file` in the limits it sends
-({doc}`../user-guide/running`):
-
-```text
-[Grouping]
-boundary_gradient_hz_per_m: 100
-split_by_pulses: true
-split_by_readouts: true
-split_navigators: true
-split_edge_delays: true
-[Grouping End]
-[VendorProfile]
-grad_sample: float32 0
-...
-[VendorProfile End]
+```{note}
+Sequence developers can use {func}`~pulserver.ir.convert` to generate the IR
+cache and {func}`~pulserver.ir.played_blocks` to inspect the resulting block
+waveforms. The {doc}`IR cache internals <../technical-reference/ir-cache>`
+describe the detailed conversion and segmentation rules.
 ```
 
-A sequencer that can start a segment under a gradient states a large
-`boundary_gradient_hz_per_m`; one that inserts switching time at every
-boundary sets `split_edge_delays: false` to keep segments few. The
-`[VendorProfile]` block gives each waveform and amplitude as a float or as an
-integer with its step, so a sequencer that plays integers converts nothing
-while it plays. The `ir_wave_` limits state the waveform memory the waves are
-laid out for ({class}`~pulserver.ir.WaveBudget`). Every field but
-`join_trailing_delay_us`, 0 when left out, must be stated, and
-{func}`~pulserver.ir.read_vendor` refuses a file that leaves one out.
-
-### Field-of-view offset
-
-The offset is applied by {func}`~pulserver.ir.prescribe` as RF and ADC
-frequency and phase offsets at the middle of each window; the remaining phase
-under a varying readout gradient is applied by the proxy ({doc}`raw-data`).
-Two offsets give two caches, and two designs.
-
-### Differences from PulSeg 2.1-alpha
-
-| Aspect | PulSeg 2.1-alpha | pulserver |
-| --- | --- | --- |
-| Segment-instance boundaries | Marked by the sequence designer with `TRID` labels (§4.2) | Found within the repetition under the {class}`~pulserver.ir.Grouping` |
-| `TRID` | Identifies the virtual segment an instance plays | Carried with each block; it places no segment boundary |
-| Periodicity | Not part of the model | Taken from pypulseqpp when present, and used to encode the stream |
-| Multishot gradient variants | One base block with shot variants, chosen per instance by the optional `gradient_shot_index` | Supported without a shot index: each block instance names the shape its arbitrary gradient plays (`gx_shape_id`, `gy_shape_id`, `gz_shape_id`; the first through `pulseg_get_grad_initial_shape_id`), and the shapes are held in waveform memory, all resident or streamed through slots, so one base block plays a different shape per instance |
-
-## Examples
-
-- {doc}`../generated/gallery/01-course/03_scanner_representation`: `gre2d`
-  converted, its segments, and what changes from one TR to the next.
-- {doc}`/generated/gallery/02-tours/02_segmentation`: the segmentation of the
-  shipped sequences.
-- {doc}`../developer-guide/internals/ir-cache`: the conversion passes, waves,
-  the two stages of a playout and the cache file.
-- {doc}`../api/ir`: the conversion interface.
+```{tip}
+The course lesson on {doc}`the scanner representation <../generated/gallery/01-course/04_scanner_representation>`
+demonstrates the conversion of a 2D gradient-echo sequence to the IR cache.
+```

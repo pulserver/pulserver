@@ -1,22 +1,33 @@
 # Explanations
 
-The concepts behind pulserver, one page each, in the order of a scan.
-Interfaces are in the {doc}`API reference <../api/index>`, procedures in the
-{doc}`user guide <../user-guide/index>`.
+Pulserver connects interactive protocol prescription, Pulseq sequence generation,
+scanner execution and image reconstruction. This section describes the physical
+models, data representations and computational principles underlying these
+stages.
 
-| Page | Contents |
-| --- | --- |
-| {doc}`architecture` | Design calls, reconstruction proxy and the design store |
-| {doc}`protocol` | Prescription, resolved protocol, units and wire precision |
-| {doc}`safety-checks` | Checks run before a design is stored, and those computed by the vendor's routines |
-| {doc}`scanner-representation` | Base blocks, virtual segments, segment instances and the execution stream |
-| {doc}`raw-data` | Counters, flags, encoding spaces, trajectory and field-of-view phase |
-| {doc}`reconstruction-session` | MRD streaming, design lookup, workers and slots, forwarding and DICOM |
-| {doc}`reconstruction` | Reconstruction units, results and the exam's calibration context |
-| {doc}`virtual-scanner` | Virtual interpreter, Fourier engine and reconstruction client |
+For practical examples of sequence and reconstruction development, follow the
+{doc}`../examples/course`. For detailed programming interfaces, consult the
+{doc}`../api/index`; for implementation details and interoperability
+specifications, consult the {doc}`../technical-reference/index`.
 
-Layouts, wire formats and numerical methods are in the
-{doc}`internals <../developer-guide/internals/index>`.
+## Acquisition
+
+- {doc}`architecture` — Coordination of sequence design, execution and reconstruction.
+- {doc}`protocol` — Interactive parameterization and timing constraints.
+- {doc}`safety-checks` — Hardware, physiological and acoustic constraints.
+- {doc}`scanner-representation` — Representation of pulse sequences for scanner execution.
+- {doc}`rf-phase-conventions` — Transmit and receive phase conventions and RF shimming.
+
+## Reconstruction
+
+- {doc}`raw-data` — Encoding information, trajectories and spatial conventions.
+- {doc}`reconstruction` — Streaming data processing, buffering and image formation.
+- {doc}`calibration-context` — Estimation and reuse of calibration data.
+- {doc}`reconstruction-session` — Series processing and computational resource management.
+
+## Simulation
+
+- {doc}`virtual-scanner` — Simulation of MR signal acquisition from the executed pulse sequence.
 
 ```{toctree}
 :hidden:
@@ -25,8 +36,10 @@ architecture
 protocol
 safety-checks
 scanner-representation
+rf-phase-conventions
 raw-data
-reconstruction-session
 reconstruction
+calibration-context
+reconstruction-session
 virtual-scanner
 ```

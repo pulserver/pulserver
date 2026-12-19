@@ -7,6 +7,15 @@
    :show-inheritance:
 
 
+.. minigallery:: pulserver.recon.ReconContext
+   :add-heading: Gallery examples using ``ReconContext``
+   :heading-level: ^
+
+
+
+
+
+
 
 .. rubric:: Methods
 
@@ -14,11 +23,15 @@
    :toctree:
    :nosignatures:
 
+   ~ReconContext.memoized
    ~ReconContext.offline
 
 
 
-.. rubric:: Attributes
+
+
+
+.. rubric:: Other attributes
 
 .. autosummary::
    :toctree:
@@ -32,3 +45,5 @@
    ~ReconContext.header
    ~ReconContext.exam
    ~ReconContext.coil_maps
+   ~ReconContext.coil_compressions
+   ~ReconContext.memos

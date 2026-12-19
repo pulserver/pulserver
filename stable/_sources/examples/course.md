@@ -1,35 +1,38 @@
 # Course
 
-Six lessons that take you from a scan run with the shipped plugins to a scan
-run with your own sequence and your own reconstruction. They follow the steps
-of a scan in order, so read them in order.
+The eight lessons introduce sequence and reconstruction plugin development in
+Pulserver, from a complete virtual acquisition to user-defined plugins. They
+are intended to be read in order and can be run on the virtual scanner without
+access to scanner hardware, including in Google Colab.
 
-You need nothing installed: every lesson has an *Open in Colab* button that
-runs it in your browser. The scanner is the virtual scanner throughout, so
-everything you see is computed by the code on the page.
+The [pypulseqpp course](https://pulserver.github.io/pypulseqpp/stable/examples/course.html) covers
+Pulseq sequence construction, and the [bartorch course](https://pulserver.github.io/bartorch/stable/examples/index.html)
+covers numerical reconstruction. The emphasis here is on integrating these
+operations into the scanner acquisition and reconstruction workflow.
 
 | Lesson | Contents |
 | --- | --- |
-| {doc}`1. Your first scan </generated/gallery/01-course/01_protocol_to_image>` | Acquisition on the virtual scanner, from protocol to image |
-| {doc}`2. Your sequence in the scanner UI </generated/gallery/01-course/02_sequence_plugin>` | Sequence plugin, protocol entries and `evaluate` |
-| {doc}`3. What the scanner plays </generated/gallery/01-course/03_scanner_representation>` | Safety checks, repetition, virtual segments and segment instances |
-| {doc}`4. What your recon receives </generated/gallery/01-course/04_reconstruction_plugin>` | MRD enrichment: counters, flags, encoding spaces and trajectory |
-| {doc}`5. Your recon plugin </generated/gallery/01-course/05_recon_plugin>` | Reconstruction units, inverse FFT and `pics` |
-| {doc}`6. Test your pair on the virtual scanner </generated/gallery/01-course/06_testing_on_the_virtual_scanner>` | Flip-angle series against the closed-form signal |
+| {doc}`1. First scan on the virtual scanner </generated/gallery/01-course/01_protocol_to_image>` | Interactive protocol, sequence design, acquisition and reconstruction |
+| {doc}`2. Sequence plugin hooks </generated/gallery/01-course/02_three_hooks>` | Bind protocol parameters to a sequence function, generate a sequence chain and use the default evaluation |
+| {doc}`3. Efficient evaluate() </generated/gallery/01-course/03_evaluate>` | Evaluate a representative repetition and report timing and waveform layouts |
+| {doc}`4. Safety checks and PulSeg representation </generated/gallery/01-course/04_scanner_representation>` | Verify a design offline and inspect its scanner representation |
+| {doc}`5. 3D FSE with an approximate evaluate() </generated/gallery/01-course/05_fse_evaluate>` | Approximations and bounds for computationally expensive design operations |
+| {doc}`6. MRD data received by the recon </generated/gallery/01-course/06_reconstruction_plugin>` | MRD enrichment, plugin hooks and grouping readouts into reconstruction units |
+| {doc}`7. Recon plugin </generated/gallery/01-course/07_recon_plugin>` | Image formation, Cartesian and non-Cartesian data, and reconstruction metadata |
+| {doc}`8. Per-readout processing with gadgets </generated/gallery/01-course/08_receive>` | Gadgets, noise prewhitening, coil compression and calibration sharing |
 
-By the end you have two files, a sequence plugin and a recon plugin, that run
-unchanged on a real scanner through its interpreter
-({doc}`/user-guide/running`).
-
-If you know Gadgetron, lessons 4 and 5 map each of its pieces to pulserver's.
+The {doc}`../api/index` provides the detailed contracts of the interfaces
+introduced in the course. The {doc}`tours` cover further applications.
 
 ```{toctree}
 :hidden:
 
 /generated/gallery/01-course/01_protocol_to_image
-/generated/gallery/01-course/02_sequence_plugin
-/generated/gallery/01-course/03_scanner_representation
-/generated/gallery/01-course/04_reconstruction_plugin
-/generated/gallery/01-course/05_recon_plugin
-/generated/gallery/01-course/06_testing_on_the_virtual_scanner
+/generated/gallery/01-course/02_three_hooks
+/generated/gallery/01-course/03_evaluate
+/generated/gallery/01-course/04_scanner_representation
+/generated/gallery/01-course/05_fse_evaluate
+/generated/gallery/01-course/06_reconstruction_plugin
+/generated/gallery/01-course/07_recon_plugin
+/generated/gallery/01-course/08_receive
 ```

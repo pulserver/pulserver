@@ -15,28 +15,20 @@ from.
    :nosignatures:
 
    SequencePlugin
-   Evaluation
    Protocol
-   ScannerSequence
-   load_plugin
-   load_exam
-   option
-   OptionParam
-   OptionError
-   recon_parameters
-   RECON_PARAMETERS
+   load_sequence_plugin
+   Float
+   Int
+   Choice
+   Flag
+   Evaluation
+   DesignPeriod
+   design_period
    RfLayout
-   RfControl
-   TimeParam
-   FloatParam
-   IntParam
-   BoolParam
-   ChoiceParam
-   StringListParam
-   AveragesParam
-   StatedParam
-   ConfigParam
-   Description
+   GradLayout
+   GradRepetition
+   load_exam
+   set_recon_parameters
 
 .. currentmodule:: pulserver.host
 
@@ -44,11 +36,34 @@ from.
    :toctree: generated
    :nosignatures:
 
-   call
+   answer_design_call
    DesignStore
    prune
-   design_identity
    design_id
+
+.. currentmodule:: pulserver.protocol
+
+.. autosummary::
+   :toctree: generated
+   :nosignatures:
+
+   Parameter
+   Validation
+   Display
+   format_listing
+   parse_listing
+   format_values
+   parse_values
+   format_validation
+   parse_validation
+
+.. autosummary::
+   :toctree: generated
+   :nosignatures:
+   :template: autosummary/enum.rst
+
+   Kind
+   InputMode
 
 .. currentmodule:: pulserver.ir
 
@@ -56,42 +71,24 @@ from.
    :toctree: generated
    :nosignatures:
 
-   convert
-   prescribe
-   check
-   CheckLimits
-   sar_ratios
-   SarRatio
-   spl_levels
-   SplLevels
-   played_rf
-   summary
-   play
    plan_waves
-   played_time
    SequencerTiming
-   PlayedTime
    WaveBudget
    Grouping
    VendorProfile
    read_vendor
-   Quantity
-   sample_wave
    playout
-   Prescan
-   channel_drives
-   receive_calibration
-   receive_calibration_sequence
-   gradient_stretch
-   chain
-   cache_path
 
 .. autosummary::
    :toctree: generated
    :nosignatures:
-   :template: autosummary/enum.rst
 
-   Format
+   check_limits
+   CheckLimits
+   convert
+   chain_files
+   segmentation
+   played_blocks
 
 .. currentmodule:: pulserver.mrd
 
@@ -101,22 +98,10 @@ from.
 
    has_acquisition_flag
    acquisition_label
-   acquisition_labels
    AcquisitionBucket
-   AcquisitionBucketStats
-   MrdMetadata
    EncodingSpace
-   LOOP_COUNTERS
    user_parameter
-   max_stored_value
    diffusion_table
-   DIFFUSION_TABLE
-   coil_combine
-   center_crop
-   as_numpy
-   read_chain
-   SequenceDefinitions
-   ReadoutTable
 
 .. autosummary::
    :toctree: generated
@@ -131,55 +116,22 @@ from.
    :toctree: generated
    :nosignatures:
 
-   Parameter
-   ProtocolKey
    UIParam
-   PRESCRIPTION
-   FOV_OFFSET
-   FOV_ROTATION
-   prescribed_offset
-   prescribed_rotation
-   PROTOCOL_BEGIN
-   PROTOCOL_END
-   format_listing
-   parse_listing
-   format_values
-   parse_values
-   format_prescription
-   parse_prescription
-   Validation
-   Display
-   parse_display
-   format_validation
-   parse_validation
-   RfDefinitionRecord
-   format_rf_definitions
-   parse_rf_definitions
-   RfLayoutRecord
-   format_rf_layout
-   parse_rf_layout
 
 .. autosummary::
    :toctree: generated
    :nosignatures:
    :template: autosummary/enum.rst
 
-   Kind
-   InputMode
-   TEPreset
-   TRPreset
-   FloatKey
-   IntKey
-   BoolKey
-   EnumKey
-   ConfigKey
    UserKey
-   UserNameKey
+   ConfigKey
    SequenceType
    ImagingMode
    PreparationType
    TriggerType
    Excitation
+   TEPreset
+   TRPreset
 
 .. currentmodule:: pulserver.proxy
 
@@ -191,13 +143,9 @@ from.
    ReconServer
    DicomReceiver
    LocalReconstruction
-   DesignCache
    Design
-   SCAN_PARAMETER
-   DESIGN_PARAMETER
    DesignIntake
    SequenceTable
-   TableSpace
    enrich_header
    enrich_acquisition
 
@@ -208,32 +156,40 @@ from.
    :nosignatures:
 
    ReconPlugin
-   Gadget
-   load_plugin
-   AsymmetricEcho
-   CompressChannels
-   Prewhiten
-   RemoveReadoutOversampling
    ReconContext
-   ExamCache
-   ExamImage
-   B0_MAP
-   B1_MAP
-   COIL_SENSITIVITIES
-   NOISE_COVARIANCE
-   EXAM_ARTIFACTS
+   ReconData
+   ReconResult
+   ReconBuffer
+   Gadget
+   Prewhiten
+   CompressChannels
+   ZeroFillAsymmetricEcho
+   RemoveReadoutOversampling
    coil_maps
    CoilSensitivities
-   MissingCalibration
+   volume_coil_maps
    CoilCompression
+   MissingCalibration
+   ExamCache
+   ExamImage
    Corrections
-   fermi_filtered
-   gradient_unwarped
-   IntensityCorrection
-   ReconData
-   ReconBuffer
-   ReconResult
-   figure_rgb
+   load_recon_plugin
+
+.. currentmodule:: pulserver.tools
+
+.. autosummary::
+   :toctree: generated
+   :nosignatures:
+
+   dummy_count
+   pixel_bandwidth
+   readout_bandwidth
+   imaging_readout
+   heaviest_encoding
+   design_clear_of_forbidden_bands
+   memoized
+   saturation_band_entries
+   saturation_band_arguments
 
 .. currentmodule:: pulserver.validate
 
@@ -242,12 +198,6 @@ from.
    :nosignatures:
 
    validate
-   Comparison
-   ChannelAgreement
-   gradient_tolerance_mt_per_m
-   read_waveform_xml
-   PlayedWaveforms
-   VENDORS
 
 .. currentmodule:: pulserver.virtual
 
@@ -255,22 +205,19 @@ from.
    :toctree: generated
    :nosignatures:
 
-   simulate
-   FourierPlayer
-   Tissue
-   RigidMotion
-   Girf
-   Scan
-   Chunk
-   SAMPLE_RATE
-   export
+   Console
    Phantom
    BrainWeb
    Ellipse
    localizer
    Coil
    COILS
-   send
-   record
-   Console
+   simulate
+   Scan
+   write_series
+   send_series
+   RigidMotion
+   Girf
+   ReceiveNoise
+   PhysiologicalField
 

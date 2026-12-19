@@ -21,7 +21,7 @@ reader then has to reconstruct the standard concept from a description of it.
 Repeating the correct technical term is always preferable to varying the
 wording.
 
-## 1. Terminology is the substance
+## 1. Established terms
 
 Use the established term. Do not explain around it.
 
@@ -45,7 +45,7 @@ Use the established term. Do not explain around it.
 | the reconstruction's code | the reconstruction plugin |
 | the sequence's code | the scanner-sequence plugin, the sequence function |
 
-### Distinctions that must not be blurred
+### Definitions
 
 **Protocol.** A *prescription* or *requested protocol* is what the operator
 enters. The *resolved protocol* is what the design achieves and what the
@@ -56,15 +56,13 @@ design choice, not a time.
 **Design.** A *sequence function* is a function of the scanner limits and the
 protocol arguments that returns the designed sequences, a chain with the
 prescans first and the main sequence last. A *scanner sequence* is the
-pulserver `SequencePlugin` that binds a sequence function, its `app`
-attribute, to protocol entries. "App" names that attribute only; in prose the
-bound function is the *sequence function*. A *plugin* is the file a scanner sequence or a reconstruction is loaded
+pulserver `SequencePlugin` that binds protocol entries to the arguments of the
+sequence function its `generate()` calls. A *plugin* is the file a scanner sequence or a reconstruction is loaded
 from; say which kind. The *evaluation* of a prescription is what the scanner
 sequence's `evaluate` returns: the resolved protocol, the scan time, a note and,
-optionally, the *RF layout*. An RF layout is the RF *definitions* of a sequence,
-the RF *instances* of one TR in play order with the TR as its *period*, and for
-each instance the *control* its amplitude follows, the flip angle or a float
-user entry. The `list` and `validate` replies carry it when asked, as an
+optionally, the *RF layout*. An RF layout is the RF *definitions* of a sequence
+and the RF *instances* of one TR in play order with the TR as its *period*.
+The `list` and `validate` replies carry it when asked, as an
 estimate; the design the interpreter plays is the stored one.
 
 **Storage.** A *design* is one generated or imported chain with its IR cache,
@@ -92,7 +90,9 @@ every block. The *repetition* of a subsequence is the period
 does not repeat; the conversion finds virtual segments within it. Do not write
 "repeating unit", which implies that every sequence is periodic, nor "segment
 definition" for a virtual segment. A `TRID` label is carried with each block
-and places no segment boundary. The *IR cache* is the file; the *collection* is what a
+and places no segment boundary. A *packed section* is the run of blocks from
+one setting `PACK_START` to one setting `PACK_END`, both included, which plays
+from one segment instance. The *IR cache* is the file; the *collection* is what a
 reader loads from it.
 
 **Virtual scanner.** The stand-ins for the scanner in tests: the *virtual
@@ -129,8 +129,8 @@ design is not a `.seq` file, and the IR cache is not the design of record.
 ## 2. Register
 
 Write direct technical prose for an MR scientist. Address the reader as
-"you" where they act (write a plugin, run a scan), lead with what they get,
-and keep each sentence to one claim. Technical, not cumbersome: a short plain
+"you" only in the instructions of Course lessons; elsewhere state what the
+object does. Keep each sentence to one claim. Technical, not cumbersome: a short plain
 sentence in the field's vocabulary is preferred to a long precise-sounding one.
 
 **No personification.** A server does not decide, a design does not know, a
@@ -176,6 +176,9 @@ Every documented quantity carries its unit.
 | Scan time in a `VALIDATE` reply | s; `?` where the evaluation states none |
 | Figures of a `[Display]` block | `EchoSpacing` and `FrameTime` in s, `PixelBandwidth` in Hz |
 | Times, frequencies and flip angles of an RF block | s, Hz and degrees; the amplitude of an instance in an `[RfLayout]` block is unitless, the peak RF amplitude over the `peak_hz` the listing states for its definition |
+| Times and gradients of a `[GradLayout]` block | corner times, durations and periods in µs; the amplitude of a repetition in Hz/m, its shape's values unitless, over the shape's peak |
+| Design peak-B1 limit (`design_max_b1`) | µT, whatever `b1_unit` says |
+| Limits a file records (`DesignMaxSlew`, `DesignMaxGrad`, `DesignMaxB1`) | T/m/s, mT/m and µT, per logical axis, the design margin taken |
 | Rasters passed to the IR conversion | s in `pypulseqpp.Opts`, µs in the cache |
 | Gyromagnetic ratio, field strength | Hz/T, T |
 | Field-of-view offset in a protocol or an import block | mm |
@@ -226,7 +229,7 @@ establish scanner or patient safety.
 - A valid `VALIDATE` reply means the plugin's evaluation accepted the
   prescription under the scanner limits it was given. State that, not more.
 
-## 6. Source of truth
+## 6. Verification sources
 
 Existing documentation is not evidence. Before writing or changing a
 substantive statement, verify it against, in order of authority:
@@ -244,7 +247,7 @@ leave the rest undocumented rather than guessing.
 Do not print measured constants that are not guaranteed across releases or
 hardware.
 
-## 7. What to document, and what not to
+## 7. Documentation scope
 
 The `Docstrings` section of `AGENTS.md` governs docstrings: document what the
 name, signature and annotations do not already state, and write no docstring
@@ -258,7 +261,7 @@ implementation detail and for a choice a reader would otherwise undo.
 - C and C++ documentation comments are Doxygen-style and follow this guide's
   terminology and register rules in full.
 
-## 9. Do not churn
+## 9. Editing correct text
 
 Rewriting correct technical prose for stylistic preference wastes review effort
 and risks introducing errors. Leave alone documentation that already uses the

@@ -1,0 +1,1328 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Virtual scanner implementation &#8212; pulserver documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../_static/styles/theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/sphinx-book-theme.css?v=4418a689" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sg_gallery.css?v=c83e6b79" />
+    <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-binder.css?v=f4aeca0c" />
+    <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-dataframe.css?v=2082cf3c" />
+    <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
+    <link rel="stylesheet" type="text/css" href="../_static/pulserver.css?v=5a57a824" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
+
+    <script src="../_static/documentation_options.js?v=0276d8cc"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=f281be69"></script>
+    <script src="../_static/sg-tags.js?v=d80f6fa4"></script>
+    <script src="../_static/scripts/sphinx-book-theme.js?v=fab101a9"></script>
+    <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
+    <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'technical-reference/virtual-scanner';</script>
+    <script>
+        DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/pulserver/versions.json';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.4.79';
+        DOCUMENTATION_OPTIONS.show_version_warning_banner =
+            true;
+        </script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <script src="../_static/capabilities.js?v=421ebb92"></script>
+    <link rel="canonical" href="https://pulserver.github.io/pulserver/stable/technical-reference/virtual-scanner.html" />
+    <link rel="icon" href="../_static/pulserver-mark.svg"/>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Site packages" href="site-packages.html" />
+    <link rel="prev" title="Shipped reconstructions" href="shipped-recons.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="v0.4.79" />
+  
+    
+    <script src="../_static/searchtools.js"></script>
+    <script src="../_static/language_data.js"></script>
+    <script src="../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search..."
+         aria-label="Search..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../_static/pulserver-mark.svg" class="logo__image only-light" alt="pulserver"/>
+    <img src="../_static/pulserver-mark-dark.svg" class="logo__image only-dark pst-js-only" alt="pulserver"/>
+  
+  
+</a></div>
+        <div class="sidebar-primary-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-2"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-2"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-2"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-2">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+        <div class="sidebar-primary-item">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button></div>
+        <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
+    <div class="bd-toc-item navbar-nav active">
+        
+        <ul class="nav bd-sidenav bd-sidenav__home-link">
+            <li class="toctree-l1">
+                <a class="reference internal" href="../index.html">
+                    Pulserver
+                </a>
+            </li>
+        </ul>
+        <ul class="current nav bd-sidenav">
+<li class="toctree-l1 has-children"><a class="reference internal" href="../user-guide/index.html">User guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../user-guide/running.html">Command-line services</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../user-guide/scanner-limits.html">Scanner limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../user-guide/virtual-scanner.html">Running the virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../examples/course.html">Course</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/01_protocol_to_image.html">1. First scan on the virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/02_three_hooks.html">2. Sequence plugin hooks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/03_evaluate.html">3. Efficient evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/04_scanner_representation.html">4. Safety checks and PulSeg representation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/05_fse_evaluate.html">5. 3D FSE with an approximate evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/06_reconstruction_plugin.html">6. MRD data received by the recon</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/07_recon_plugin.html">7. Recon plugin</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/08_receive.html">8. Per-readout processing with gadgets</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../examples/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/02-tours/01_evaluation_tools.html">Evaluation tools on a 3D gradient echo</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/02-tours/02_waveform_memory.html">Fitting a spiral scan into the waveform memory</a></li>
+</ul>
+</details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/architecture.html">Scan pipeline and design store</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/protocol.html">Protocol resolution</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/safety-checks.html">Safety checks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/scanner-representation.html">PulSeg representation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/rf-phase-conventions.html">RF and ADC phase conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/raw-data.html">MRD enrichment</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/reconstruction.html">Reconstruction units</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/calibration-context.html">Calibration context</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/reconstruction-session.html">Reconstruction session</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/virtual-scanner.html">Virtual scanner model</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/writing.html">Writing plugins</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/design.html">Sequence plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/protocol.html">Protocol keys</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools.html">Plugin tools</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/recon.html">Reconstruction plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/mrd.html">MRD data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/zoo.html">Shipped plugins</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/virtual.html">Virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/internals.html">Service internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/host.html">Design calls</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/ir.html">IR conversion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/validate.html">Playout validation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/proxy.html">Reconstruction proxy</a></li>
+</ul>
+</details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">Technical reference</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="layout.html">Design store and interfaces</a></li>
+<li class="toctree-l2"><a class="reference internal" href="protocol-wire.html">Protocol text blocks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="design-calls.html">Design call implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="sequence-definitions.html">Sequence definitions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ir-cache.html">IR cache</a></li>
+<li class="toctree-l2"><a class="reference internal" href="sar-ratios.html">SAR ratios against a reference pulse</a></li>
+<li class="toctree-l2"><a class="reference internal" href="reconstruction-client.html">Reconstruction client messages</a></li>
+<li class="toctree-l2"><a class="reference internal" href="reconstruction-proxy.html">Reconstruction proxy implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="calibration.html">Calibration, noise and coil compression</a></li>
+<li class="toctree-l2"><a class="reference internal" href="shipped-recons.html">Shipped reconstructions</a></li>
+<li class="toctree-l2 current active"><a class="current reference internal" href="#">Virtual scanner implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="site-packages.html">Site packages</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/documentation.html">Documentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/terminology.html">Terminology and conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/continuous-integration.html">Continuous integration and publishing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/test-coverage.html">Test coverage of the explained behaviour</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../misc/index.html">Miscellaneous</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../misc/license.html">License and notices</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../misc/related.html">Related projects</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../misc/contributors.html">Contributors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../misc/support.html">Reporting problems</a></li>
+</ul>
+</details></li>
+</ul>
+
+    </div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+<div class="sbt-scroll-pixel-helper"></div>
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button class="sidebar-toggle primary-toggle btn btn-sm" title="Toggle primary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="article-header-buttons">
+
+
+
+
+
+<div class="dropdown dropdown-source-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Source repositories">
+    <i class="fab fa-github"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="https://github.com/pulserver/pulserver" target="_blank"
+   class="btn btn-sm btn-source-repository-button dropdown-item"
+   title="Source repository"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fab fa-github"></i>
+  </span>
+<span class="btn__text-container">Repository</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/pulserver/pulserver/edit/main/docs/technical-reference/virtual-scanner.md" target="_blank"
+   class="btn btn-sm btn-source-edit-button dropdown-item"
+   title="Suggest edit"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-pencil-alt"></i>
+  </span>
+<span class="btn__text-container">Suggest edit</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/pulserver/pulserver/issues/new?title=Issue%20on%20page%20%2Ftechnical-reference/virtual-scanner.html&body=Your%20issue%20content%20here." target="_blank"
+   class="btn btn-sm btn-source-issues-button dropdown-item"
+   title="Open an issue"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-lightbulb"></i>
+  </span>
+<span class="btn__text-container">Open issue</span>
+</a>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+
+
+<div class="dropdown dropdown-download-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Download this page">
+    <i class="fas fa-download"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="../_sources/technical-reference/virtual-scanner.md" target="_blank"
+   class="btn btn-sm btn-download-source-button dropdown-item"
+   title="Download source file"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file"></i>
+  </span>
+<span class="btn__text-container">.md</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li>
+<button onclick="window.print()"
+  class="btn btn-sm btn-download-pdf-button dropdown-item"
+  title="Print to PDF"
+  data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file-pdf"></i>
+  </span>
+<span class="btn__text-container">.pdf</span>
+</button>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+<button onclick="toggleFullScreen()"
+  class="btn btn-sm btn-fullscreen-button pst-navbar-icon"
+  title="Fullscreen mode"
+  data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-expand"></i>
+  </span>
+
+</button>
+
+
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div>
+
+
+<button class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+<button class="sidebar-toggle secondary-toggle btn btn-sm pst-navbar-icon" title="Toggle secondary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <span class="fa-solid fa-list"></span>
+</button>
+</div></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+
+<div id="jb-print-docs-body" class="onlyprint">
+    <h1>Virtual scanner implementation</h1>
+    <!-- Table of contents -->
+    <div id="print-main-content">
+        <div id="jb-print-toc">
+            
+            <div>
+                <h2> Contents </h2>
+            </div>
+            <nav aria-label="Page">
+                <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#vs-played-waveforms">Played waveforms</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#played-trajectory">Played trajectory</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#signal-model">Signal model</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#tissue">Tissue</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#rf-pulses">RF pulses</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#configuration-states">Configuration states</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#temporal-and-readout-bases">Temporal and readout bases</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#demodulation-and-the-field-of-view-offset">Demodulation and the field-of-view offset</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#diffusion-motion-and-the-gradient-response">Diffusion, motion and the gradient response</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#model-limitations">Model limitations</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#coils-and-the-subject-s-field">Coils and the subject’s field</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#fourier-engine">Fourier engine</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#timeline">Timeline</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#groups-stations-and-shifts">Groups, stations and shifts</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#event-streams">Event streams</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bases-and-images">Bases and images</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#external-simulators">External simulators</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#console-messages">Console messages</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#test-coverage">Test coverage</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#vs-coils-from-field-maps">Coils from field maps</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#scan-clock-and-sound">Scan clock and sound</a></li>
+</ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section class="tex2jax_ignore mathjax_ignore" id="virtual-scanner-implementation">
+<h1>Virtual scanner implementation<a class="headerlink" href="#virtual-scanner-implementation" title="Link to this heading">#</a></h1>
+<p>This page specifies the virtual interpreter, Fourier acquisition engine
+and its signal model, coil models, export to external Bloch simulators,
+and real-time scan simulation.
+The underlying concepts are introduced in <a class="reference internal" href="../explanations/virtual-scanner.html"><span class="doc">Virtual scanner model</span></a>.</p>
+<section id="vs-played-waveforms">
+<span id="played-waveforms"></span><h2>Played waveforms<a class="headerlink" href="#vs-played-waveforms" title="Link to this heading">#</a></h2>
+<p>The function <a class="reference internal" href="../generated/pulserver.ir.playout.html#pulserver.ir.playout" title="pulserver.ir.playout"><code class="xref py py-func docutils literal notranslate"><span class="pre">playout()</span></code></a> executes the IR cache using
+the same two stages as the scanner playout: waveform preparation for the
+events of each segment position, then a scan loop setting the registers
+of each block of each segment instance (<a class="reference internal" href="ir-cache.html"><span class="doc">IR cache</span></a>). With
+<code class="docutils literal notranslate"><span class="pre">waveforms</span></code> enabled, it returns the waveforms of each block, with time
+relative to the block start.</p>
+<p>For ordinary gradient events, playout uses the waveforms prepared for
+the representative instance with the highest energy
+(<code class="docutils literal notranslate"><span class="pre">pulseg_get_grad_amplitude</span></code> and <code class="docutils literal notranslate"><span class="pre">pulseg_get_grad_time_us</span></code>), scaled
+by the amplitudes specified during the scan loop. For segment positions
+with blocks that combine gradients through a rotation or have distinct
+gradient shapes (e.g. spiral interleaves), the scan loop selects the
+appropriate precomputed wave, returned by <code class="docutils literal notranslate"><span class="pre">pulseg_materialize_wave</span></code>,
+and its amplitude. RF magnitude and phase shapes are obtained
+from the prepared RF event (<code class="docutils literal notranslate"><span class="pre">pulseg_get_rf_magnitude</span></code> and
+<code class="docutils literal notranslate"><span class="pre">pulseg_get_rf_phase</span></code>), with phase in cycles according to the Pulseq
+convention and magnitude scaled by the block’s RF amplitude.</p>
+<p>A wave is interpolated linearly between its points according to the IR
+definition; the model does not reproduce hardware-specific playback of
+raster samples. <a class="reference internal" href="../generated/pulserver.ir.played_blocks.html#pulserver.ir.played_blocks" title="pulserver.ir.played_blocks"><code class="xref py py-func docutils literal notranslate"><span class="pre">played_blocks()</span></code></a> traverses the
+same cache using a cursor and resolves every block instance independently.
+Tests verify that both methods produce identical waveforms bit for bit.</p>
+</section>
+<section id="played-trajectory">
+<h2>Played trajectory<a class="headerlink" href="#played-trajectory" title="Link to this heading">#</a></h2>
+<p>The virtual scanner integrates the gradients returned by
+<a class="reference internal" href="../generated/pulserver.ir.playout.html#pulserver.ir.playout" title="pulserver.ir.playout"><code class="xref py py-func docutils literal notranslate"><span class="pre">playout()</span></code></a>
+(<a class="reference internal" href="#vs-played-waveforms"><span class="std std-ref">Played waveforms</span></a>) to determine the
+k-space location <span class="math notranslate nohighlight">\(\mathbf{k}\)</span> of every ADC sample in 1/m along the
+physical axes. The prescribed logical-to-physical rotation <span class="math notranslate nohighlight">\(R\)</span> is
+supplied to the virtual interpreter, as for a scanner playout, rather
+than stored in the IR cache (<a class="reference internal" href="../explanations/scanner-representation.html"><span class="doc">PulSeg representation</span></a>).
+It is composed after each block’s rotation, except in segment instances
+labelled <code class="docutils literal notranslate"><span class="pre">NOROT</span></code>, whose gradients are executed without the prescription
+rotation. This produces the physical frame used by
+<a class="reference internal" href="../generated/pulserver.ir.check_limits.html#pulserver.ir.check_limits" title="pulserver.ir.check_limits"><code class="xref py py-func docutils literal notranslate"><span class="pre">check_limits()</span></code></a>. For an identity prescription,
+the physical and logical frames coincide.</p>
+<p>An excitation resets <span class="math notranslate nohighlight">\(\mathbf{k}\)</span> to zero and a refocusing pulse negates
+it, at the RF centre stored in the cache along with RF use.
+Each file in a chain starts at zero. Tests compare this trajectory with
+the source sequence under <code class="docutils literal notranslate"><span class="pre">pypulseqpp.TransformFOV</span></code> as used for the
+checks; for an identity prescription, they also compare it with the
+trajectory supplied during MRD enrichment.</p>
+</section>
+<section id="signal-model">
+<h2>Signal model<a class="headerlink" href="#signal-model" title="Link to this heading">#</a></h2>
+<p>The Fourier engine (<code class="docutils literal notranslate"><span class="pre">FourierPlayer</span></code>) simulates measurements of
+phantom tissue using the RF pulses, gradients and ADC events of the
+executed IR cache. Its signal model separates the time-dependent tissue
+magnetization computed by extended phase graph simulation from the
+spatial Fourier encoding determined by the trajectory.</p>
+<section id="tissue">
+<h3>Tissue<a class="headerlink" href="#tissue" title="Link to this heading">#</a></h3>
+<p>The phantom lies in the physical frame, where a rotation and a position place
+it (<a class="reference internal" href="../generated/pulserver.virtual.Phantom.html#pulserver.virtual.Phantom" title="pulserver.virtual.Phantom"><code class="xref py py-class docutils literal notranslate"><span class="pre">Phantom</span></code></a>).
+<a class="reference internal" href="../generated/pulserver.virtual.Phantom.tissue.html#pulserver.virtual.Phantom.tissue" title="pulserver.virtual.Phantom.tissue"><code class="xref py py-meth docutils literal notranslate"><span class="pre">tissue()</span></code></a> samples it as cubes of uniform
+magnetization (<code class="docutils literal notranslate"><span class="pre">Tissue</span></code>), <span class="math notranslate nohighlight">\(\Delta\)</span> wide along the
+axes the phantom spans: a square in the plane of a phantom of ellipses, a
+cube of BrainWeb’s head. Each cube <span class="math notranslate nohighlight">\(j\)</span> holds a proton density <span class="math notranslate nohighlight">\(\rho_j\)</span>,
+relaxation times <span class="math notranslate nohighlight">\(T_{1,j}\)</span>, <span class="math notranslate nohighlight">\(T_{2,j}\)</span> and <span class="math notranslate nohighlight">\(T'_{2,j}\)</span>, and a frequency <span class="math notranslate nohighlight">\(f_j\)</span>
+from the scanner’s centre frequency: its chemical shift <span class="math notranslate nohighlight">\(\sigma\)</span>, in ppm from
+water, resolved at the magnet’s field <span class="math notranslate nohighlight">\(B_0\)</span> with pypulseqpp’s default
+<span class="math notranslate nohighlight">\(\gamma\)</span>, in Hz/T, plus the precession in the field <span class="math notranslate nohighlight">\(\Delta B_j\)</span>, in T, the
+subject adds and an off-resonance <span class="math notranslate nohighlight">\(\Delta f\)</span> common to every cube,</p>
+<div class="math notranslate nohighlight">
+\[f_j = 10^{-6}\sigma_j\gamma B_0 + \gamma\,\Delta B_j + \Delta f .\]</div>
+<p>Cubes of the same <span class="math notranslate nohighlight">\(T_1\)</span>, <span class="math notranslate nohighlight">\(T_2\)</span> and <span class="math notranslate nohighlight">\(T'_2\)</span> form a class of tissue.</p>
+<p>The frequency is assumed constant over each tissue element. When the
+phantom is sampled no more finely than the acquired voxel grid, a
+spatially varying field is discretized as voxel-wise steps. EPI
+distortion that stretches the image along the phase-encoding axis can
+separate these steps and produce a comb-like artifact. The engine
+warns when the tissue sampling may produce this effect.
+For submillimetre BrainWeb sampling at integer subdivisions of 1 mm,
+each source voxel is divided into smaller elements and the field is
+linearly interpolated at their centres.</p>
+</section>
+<section id="rf-pulses">
+<h3>RF pulses<a class="headerlink" href="#rf-pulses" title="Link to this heading">#</a></h3>
+<p>Each RF pulse turns the magnetization as a rotation at its centre. On
+resonance, its flip angle <span class="math notranslate nohighlight">\(\alpha\)</span> and the phase of the axis it turns about
+are those of pypulseqpp’s relaxation-free Bloch simulation
+(<code class="docutils literal notranslate"><span class="pre">pypulseqpp.sim_bloch</span></code>) of the waveform the cache plays, the phase taken at
+the pulse’s centre: its phase offset plus its frequency offset times the time
+since the pulse began. Its profile <span class="math notranslate nohighlight">\(P(\delta)\)</span> is the angle the same
+simulation tips magnetization at rest through at a detuning <span class="math notranslate nohighlight">\(\delta\)</span> from the
+pulse’s frequency, over the angle on resonance. A pulse played under a
+gradient <span class="math notranslate nohighlight">\(\mathbf{g}\)</span>, in Hz/m, held during it turns cube <span class="math notranslate nohighlight">\(j\)</span> through</p>
+<div class="math notranslate nohighlight">
+\[\alpha_j = \alpha\,|b^+(\mathbf{r}_j)|\,P(\mathbf{g}\cdot\mathbf{r}_j + f_j - f_\mathrm{rf}),\]</div>
+<p>with <span class="math notranslate nohighlight">\(b^+\)</span> relative to the pulse’s nominal amplitude, about its axis turned as
+a pulse phase of <span class="math notranslate nohighlight">\(-\arg b^+\)</span> turns it (<a class="reference internal" href="../explanations/rf-phase-conventions.html#transmit-phase-convention"><span class="std std-ref">RF drive and receive phase</span></a>). A
+pulse played under a gradient that changes along one direction <span class="math notranslate nohighlight">\(\hat{\mathbf{n}}\)</span>, as a spectral-spatial pulse’s
+alternating lobes do, has a profile in both the field and the position along
+it, <span class="math notranslate nohighlight">\(P(f_j - f_\mathrm{rf}, \hat{\mathbf{n}}\cdot\mathbf{r}_j)\)</span>, simulated
+from its samples under that gradient; a pulse played under no gradient, or
+under one that turns during it, selects by frequency alone. A pulse of phase zero turns
+<span class="math notranslate nohighlight">\(+z\)</span> towards <span class="math notranslate nohighlight">\(+y\)</span>: after a 90° excitation of phase <span class="math notranslate nohighlight">\(\phi_e\)</span> the magnetization
+is transverse at the phase <span class="math notranslate nohighlight">\(\pi/2 - \phi_e\)</span>. Cubes that every pulse turns
+through about the same angle form a group.</p>
+</section>
+<section id="configuration-states">
+<h3>Configuration states<a class="headerlink" href="#configuration-states" title="Link to this heading">#</a></h3>
+<p>The gradient moment <span class="math notranslate nohighlight">\(\Delta\mathbf{m}\)</span> in an interval between events,
+in 1/m, produces a phase dispersion of
+<span class="math notranslate nohighlight">\(\Delta\mathbf{m}\cdot\mathbf{v}\)</span> cycles across a voxel of size
+<span class="math notranslate nohighlight">\(\mathbf{v}\)</span> along the tissue axes. The voxel resolution along each
+logical axis is determined by the maximum extent of k-space,
+the selected slab thickness for an unencoded dimension, or the tissue
+extent where neither constraint applies. An interval whose phase
+dispersion across a voxel reaches half a cycle produces a
+configuration-state shift of one order, so its intravoxel magnetization
+is represented through dephased pathways rather than spatially sampled
+isochromats, as in the extended phase graph formalism
+(Weigel, J Magn Reson Imaging 41:266, 2015,
+doi:<a class="reference external" href="https://doi.org/10.1002/jmri.24619">10.1002/jmri.24619</a>).
+A phase-encoding moment cancelled over the intervals between two RF
+pulses does not shift the configuration states. A moment varying between
+repetitions that is not cancelled over those intervals (e.g. a rotated
+radial prephaser) contributes to the shift. A readout samples the pathway
+that passes through the k-space centre during the acquisition, either
+free induction or an echo from an earlier interval (e.g. an SSFP-echo
+readout). Its echo time is the time of the sample closest to the centre
+along that pathway.</p>
+<p>A <em>station</em> comprises the excitations associated with a common
+gradient, frequency and profile selection, together with the subsequent
+readouts. For each station, blochsim’s EPG implementation simulates the
+corresponding RF pulses and the configuration-state shifts at the
+readouts for each tissue class and for discrete off-resonance and
+transmit-field magnitudes. Interpolation gives the signal of each
+tissue element. Off-resonance enters the configuration-state evolution
+only if an interval between two RF pulses does not produce a state
+shift, as for a balanced or refocused sequence. Otherwise it contributes
+to sample phase alone.</p>
+</section>
+<section id="temporal-and-readout-bases">
+<h3>Temporal and readout bases<a class="headerlink" href="#temporal-and-readout-bases" title="Link to this heading">#</a></h3>
+<p>For a station, a set of temporal basis functions <span class="math notranslate nohighlight">\(u_p\)</span> spans the
+signals of the tissue classes and groups at the echoes of its readouts.
+Within a readout, relative to the echo at <span class="math notranslate nohighlight">\(\tau = 0\)</span>, transverse
+relaxation is represented by <span class="math notranslate nohighlight">\(e^{-\tau/T_2}\)</span>, dephasing by
+<span class="math notranslate nohighlight">\(e^{-|t_u|/T'_2}\)</span>, where <span class="math notranslate nohighlight">\(t_u\)</span> is the unrefocused evolution time, and
+off-resonance evolution by <span class="math notranslate nohighlight">\(e^{-2\pi i f_j\tau}\)</span> (or
+<span class="math notranslate nohighlight">\(e^{-2\pi i f_j t_u}\)</span> when not included in the states). A readout-time
+basis <span class="math notranslate nohighlight">\(v_q\)</span> spans these factors. Each tissue element defines a
+coefficient for every pair <span class="math notranslate nohighlight">\((u_p, v_q)\)</span>; compression of these
+coefficients yields a smaller set of combined terms indexed by <span class="math notranslate nohighlight">\(t\)</span>.
+The corresponding images <span class="math notranslate nohighlight">\(m_t(\mathbf{r})\)</span> contain the coefficients
+of each tissue element weighted by its proton density. The signal at
+sample <span class="math notranslate nohighlight">\(n\)</span> in receive coil <span class="math notranslate nohighlight">\(c\)</span>, with sensitivity <span class="math notranslate nohighlight">\(s_c(\mathbf{r})\)</span>, is</p>
+<div class="math notranslate nohighlight">
+\[S_c(n) = e^{i\psi_n} \sum_t w_t(n) \int s_c(\mathbf{r})\, m_t(\mathbf{r})\,
+e^{-2\pi i\,\mathbf{k}(n)\cdot\mathbf{r}}\, d\mathbf{r},\]</div>
+<p>where <span class="math notranslate nohighlight">\(w_t(n)\)</span> is the product-basis coefficient at the sample and
+<span class="math notranslate nohighlight">\(\psi_n\)</span> is the phase arising from RF pulse evolution that is
+demodulated by the receiver phase. The image grid spans the encoded
+logical axes over the tissue elements excited by the station. Its
+resolution is determined by the maximum extent of the trajectory.
+The rectangular support of each uniform element contributes its
+Fourier transform as a sample factor. For each coil, the images weighted
+by the coil sensitivity are transformed to the sampled k-space
+trajectory with bartorch’s NUFFT. Tissue sampling determines spatial
+discretization accuracy, whereas encoding resolution is set by the
+trajectory.</p>
+</section>
+<section id="demodulation-and-the-field-of-view-offset">
+<h3>Demodulation and the field-of-view offset<a class="headerlink" href="#demodulation-and-the-field-of-view-offset" title="Link to this heading">#</a></h3>
+<p>The playout demodulates <span class="math notranslate nohighlight">\(S_c\)</span> by <span class="math notranslate nohighlight">\(\exp(i\theta(t))\)</span>, where the receiver phase
+<span class="math notranslate nohighlight">\(\theta\)</span> is the ADC phase offset at the ADC’s start, advancing at its
+frequency offset. The cache carries no ADC phase modulation: the
+reconstruction proxy applies the rest of the field-of-view phase to the
+received samples (<a class="reference internal" href="../explanations/raw-data.html"><span class="doc">MRD enrichment</span></a>).</p>
+<p>These are the conventions under which the field-of-view translation applied
+when the IR is built (<a class="reference internal" href="../explanations/scanner-representation.html"><span class="doc">PulSeg representation</span></a>) recentres an object. Where every block
+is turned by <span class="math notranslate nohighlight">\(R\)</span>, <span class="math notranslate nohighlight">\(\mathbf{k}\)</span> is <span class="math notranslate nohighlight">\(R\mathbf{k}_L\)</span>, with <span class="math notranslate nohighlight">\(\mathbf{k}_L\)</span> its
+value along the logical axes. An object displaced to the prescribed centre
+<span class="math notranslate nohighlight">\(R\mathbf{d}\)</span>, for the offset <span class="math notranslate nohighlight">\(\mathbf{d}\)</span> along the logical axes, gains the
+phase <span class="math notranslate nohighlight">\(-2\pi\,(R\mathbf{d})\cdot(R\mathbf{k}_L) = -2\pi\,\mathbf{d}\cdot\mathbf{k}_L\)</span>,
+which the demodulation removes where the readout gradient holds one value
+across the sampling window; under one that varies, the demodulation removes
+the line through the window centre and the proxy the rest. An object turned by <span class="math notranslate nohighlight">\(R\)</span> presents at
+<span class="math notranslate nohighlight">\(R\mathbf{k}_L\)</span> its own transform at <span class="math notranslate nohighlight">\(\mathbf{k}_L\)</span>. An object posed at the
+prescribed centre, its axes turned by <span class="math notranslate nohighlight">\(R\)</span>, is therefore acquired as the same
+object at the isocentre under the identity, a reflection in <span class="math notranslate nohighlight">\(R\)</span> included.</p>
+</section>
+<section id="diffusion-motion-and-the-gradient-response">
+<h3>Diffusion, motion and the gradient response<a class="headerlink" href="#diffusion-motion-and-the-gradient-response" title="Link to this heading">#</a></h3>
+<p>The diffusion attenuation at each readout for a tissue class with
+diffusion coefficient <span class="math notranslate nohighlight">\(D\)</span> is <span class="math notranslate nohighlight">\(e^{-bD}\)</span>, where
+<span class="math notranslate nohighlight">\(b = (2\pi)^2\int |\mathbf{k}(t)|^2\,dt\)</span> is integrated from the last
+excitation. Here the moment is measured relative to the readout’s
+origins, accounting for the sign reversal at a refocusing pulse. The
+model assumes isotropic diffusion. The diffusion term is omitted when
+all classes have zero diffusion coefficient, or the maximum b-value
+times the maximum diffusion coefficient of the phantom is less than
+<span class="math notranslate nohighlight">\(0.01\)</span>.</p>
+<p>A subject in rigid motion, <a class="reference internal" href="../generated/pulserver.virtual.RigidMotion.html#pulserver.virtual.RigidMotion" title="pulserver.virtual.RigidMotion"><code class="xref py py-class docutils literal notranslate"><span class="pre">RigidMotion</span></code></a>, is held in
+the pose it has at each readout’s echo for the whole readout. It is at rest
+until its <code class="docutils literal notranslate"><span class="pre">start</span></code>, from which it plays its model at the time since; a <code class="docutils literal notranslate"><span class="pre">start</span></code>
+of <code class="docutils literal notranslate"><span class="pre">&quot;imaging&quot;</span></code> is resolved when the player is built, to the last excitation at
+or before the first readout of the chain’s last file that reads out
+(<code class="docutils literal notranslate"><span class="pre">_imaging_start</span></code>). The pose turns
+the readout’s k-space and shifts its phase, as a phantom placed in that pose
+would be acquired; the transmit field and the relaxation move with the object.
+The receive coils stay fixed in the physical frame. A subject whose point
+<span class="math notranslate nohighlight">\(\mathbf{p}\)</span> lies at <span class="math notranslate nohighlight">\(R\mathbf{p} + \mathbf{s}\)</span> is received by coil <span class="math notranslate nohighlight">\(c\)</span> as</p>
+<div class="math notranslate nohighlight">
+\[S_c(n) = e^{i\psi_n}\, e^{-2\pi i\,\mathbf{k}(n)\cdot\mathbf{s}} \sum_t w_t(n)
+\int s_c(R\mathbf{p} + \mathbf{s})\, m_t(\mathbf{p})\,
+e^{-2\pi i\,(R^T\mathbf{k}(n))\cdot\mathbf{p}}\, d\mathbf{p},\]</div>
+<p>so the images, which lie in the subject’s frame, are weighted by the
+sensitivities at the places the pose moves their points to. Each set of
+sensitivities costs a transform of the images of its own, so each readout’s
+pose is held to whole steps of <code class="docutils literal notranslate"><span class="pre">_COIL_TURN</span></code> along its rotation vector and
+<code class="docutils literal notranslate"><span class="pre">_COIL_SHIFT</span></code> along its shift, and the readouts held to one pose share one set.
+Along an axis the images do not span, through a slice, the sensitivities are
+taken in the plane the grid’s centre is moved into, where the excited spins
+lie; a phantom placed in the pose at rest is received the same way.</p>
+<p>A gradient impulse response, <a class="reference internal" href="../generated/pulserver.virtual.Girf.html#pulserver.virtual.Girf" title="pulserver.virtual.Girf"><code class="xref py py-class docutils literal notranslate"><span class="pre">Girf</span></code></a>, filters the
+moment the gradients play on each physical axis, so the trajectory, the
+origins and the dephasing all follow the filtered gradients.</p>
+</section>
+<section id="model-limitations">
+<h3>Model limitations<a class="headerlink" href="#model-limitations" title="Link to this heading">#</a></h3>
+<p>RF pulses are modeled as ideal instantaneous rotations at the pulse
+centre with no relaxation during the pulse. Phase variation across a
+slab due to a selective pulse beyond that represented by the ideal
+rotation is omitted. For pTx pulses the channel waveforms are summed
+as for unit, in-phase sensitivity. Readouts before the first excitation
+of their subsequence return zero signal.</p>
+</section>
+</section>
+<section id="coils-and-the-subject-s-field">
+<h2>Coils and the subject’s field<a class="headerlink" href="#coils-and-the-subject-s-field" title="Link to this heading">#</a></h2>
+<p>A phantom is received by coils of its own. Its tissue can be sampled in one of
+the scanner’s <a class="reference internal" href="../generated/pulserver.virtual.COILS.html#pulserver.virtual.COILS" title="pulserver.virtual.COILS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">COILS</span></code></a> instead, fixed in the physical frame, each a transmit coil and a receive coil,
+named <code class="docutils literal notranslate"><span class="pre">transmit/receive</span></code>: the body coil both ways, taken to be one channel of
+unit sensitivity each way; the body coil transmitting to a 48-channel receive
+head array, <code class="docutils literal notranslate"><span class="pre">body/head48</span></code>; and an 8-channel head coil for parallel transmission
+with a 32-channel receive head array, <code class="docutils literal notranslate"><span class="pre">head8/head32</span></code>. The 8-channel coil is
+BART’s <code class="docutils literal notranslate"><span class="pre">HEAD_2D_8CH</span></code> model, constant along <span class="math notranslate nohighlight">\(z\)</span>. The receive arrays are
+arrays of 48 and 32 circular loops of
+7 cm diameter, their centres spread evenly over an ellipsoidal helmet about the
+head, and each sensitivity is <span class="math notranslate nohighlight">\(B_x + jB_y\)</span> of its loop by the Biot-Savart law.
+The loops sit as close to the head as a product array’s do, so their
+sensitivities fall off from the scalp inwards and unfold parallel-imaging
+aliasing with the g-factors of such an array. Each model is sampled over a cube
+25.6 cm wide about the isocentre and interpolated linearly between the samples.
+The receive sensitivities <span class="math notranslate nohighlight">\(s_c\)</span> have a root sum of squares of 1 at the
+isocentre. The transmit sensitivities <span class="math notranslate nohighlight">\(s^+_c\)</span> are the complex conjugates of the
+8-channel coil’s receive sensitivities, the quasi-static limit of reciprocity;
+the models show none of the dielectric effects of a wavelength comparable to
+the head.</p>
+<p>A pulse plays on every transmit channel, weighted by the coil’s default shim,
+the weights of magnitude <span class="math notranslate nohighlight">\(1/\sqrt{N}\)</span> for <span class="math notranslate nohighlight">\(N\)</span> channels that bring the channels
+into phase at the isocentre, where the pulse then has its nominal amplitude:
+each cube sees the transmit field
+<span class="math notranslate nohighlight">\(b^+(\mathbf{r}) = \sum_c \overline{w_c}\,s^+_c(\mathbf{r})\)</span>, for the weights
+<span class="math notranslate nohighlight">\(w_c\)</span>, which drive the channels. The
+squares of the weights sum to 1, so the channels together carry the power of
+one channel at the pulse’s amplitude, and an RF shim is written in the same
+normalisation: a circularly polarised shim of <span class="math notranslate nohighlight">\(N\)</span> channels has weights of
+magnitude <span class="math notranslate nohighlight">\(1/\sqrt{N}\)</span>.</p>
+<p>A console given field maps takes the coils, and the subject’s field, from
+electromagnetic and susceptibility models of BrainWeb’s head instead
+(<a class="reference internal" href="#vs-coils-from-field-maps"><span class="std std-ref">Coils from field maps</span></a>).</p>
+</section>
+<section id="fourier-engine">
+<h2>Fourier engine<a class="headerlink" href="#fourier-engine" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">FourierPlayer</span></code> builds the acquisition model once from the complete
+playout and can then generate any requested range of readouts.
+The engine is implemented in <code class="docutils literal notranslate"><span class="pre">src/pulserver/virtual/_fourier.py</span></code>,
+the timeline in <code class="docutils literal notranslate"><span class="pre">src/pulserver/virtual/_timeline.py</span></code>, and the numerical
+gradient integration and echo search in the native sources under
+<code class="docutils literal notranslate"><span class="pre">src/cpp/fourier/</span></code>.</p>
+<section id="timeline">
+<h3>Timeline<a class="headerlink" href="#timeline" title="Link to this heading">#</a></h3>
+<p>The timeline stores the cumulative gradient moment from the start of
+the scan, expressed along the logical axes and without resetting at
+excitations. Block rotations are included. For a block labelled
+<code class="docutils literal notranslate"><span class="pre">NOROT</span></code>, the executed gradients are along the physical axes and
+are transformed back into logical coordinates by the inverse of <span class="math notranslate nohighlight">\(R\)</span>.
+An excitation establishes the origin relative to which <span class="math notranslate nohighlight">\(k\)</span> is measured,
+and refocusing negates the moment relative to that origin. Both
+operations occur at the RF centre stored in the cache. Each file of
+the chain begins without a preceding excitation.</p>
+<p>Each RF pulse is reduced to a flip angle and the phase of its axis, from
+<code class="docutils literal notranslate"><span class="pre">pypulseqpp.sim_bloch</span></code> of its samples on a uniform raster with the channels of
+a pTx pulse summed, and to a profile: the angle it tips magnetization at rest
+through, over the angle on resonance, at detunings <span class="math notranslate nohighlight">\(1/(16T)\)</span> apart within
+<span class="math notranslate nohighlight">\(\pm 64/T\)</span> of its frequency, for a pulse of duration <span class="math notranslate nohighlight">\(T\)</span>, or out to the
+farthest band a pass at <span class="math notranslate nohighlight">\(1/T\)</span> apart finds it exciting, up to <span class="math notranslate nohighlight">\(\pm 1024/T\)</span> or
+the raster’s Nyquist frequency, as the outer bands of a multiband pulse lie
+beyond <span class="math notranslate nohighlight">\(64/T\)</span>; cut where it falls below <span class="math notranslate nohighlight">\(1/128\)</span>. Pulses of the same samples at the same amplitude share one
+profile. A pulse plays under the gradient read at five points of its duration
+when the gradient changes by less than <span class="math notranslate nohighlight">\(10^{-6}\)</span> of its largest axis. A
+gradient that changes but keeps one direction across the pulse’s raster, as
+the alternating lobes of a spectral-spatial pulse do, gives the pulse a profile
+across both the field and the position along that direction: a Bloch
+simulation of its samples under that gradient, over the box of fields and
+positions the tissue’s cubes span, at 8 points per resolution (<span class="math notranslate nohighlight">\(1/T\)</span> in
+frequency, the inverse of the span of its excitation k-space in position), at
+most 256 along either, read bilinearly. A pulse under a gradient that turns
+selects by frequency alone.</p>
+<p>The echo of each readout is the sample at which the sampled pathway
+is nearest to the k-space centre. The search first evaluates 64
+samples distributed across the acquisition window and then refines the
+search near the closest candidate. The candidate pathways are free
+induction and echoes from the previous one or two intervals. If the
+associated excitation interval produces less than <code class="docutils literal notranslate"><span class="pre">SHIFT_CYCLES</span></code>
+of phase dispersion (half a cycle) across a voxel, the readout samples
+the free induction pathway.</p>
+</section>
+<section id="groups-stations-and-shifts">
+<h3>Groups, stations and shifts<a class="headerlink" href="#groups-stations-and-shifts" title="Link to this heading">#</a></h3>
+<p>The voxel along each logical axis is the smallest of <span class="math notranslate nohighlight">\(1/(2k_\mathrm{max})\)</span>,
+the full width at half maximum of each excitation’s profile over its gradient
+along that axis (on resonance across the position, for a profile in both),
+and the extent of the tissue. A pulse’s selector is its
+gradient, its frequency and its profile, and the direction and samples of a
+profile in both field and position; where the pulses play under more than
+16 distinct gradients, as a ZTE scan’s do, every selector selects by frequency
+alone, about the pulse’s frequency less the part <span class="math notranslate nohighlight">\(\mathbf{g}\cdot\mathbf{r}_0\)</span>
+that follows its gradient to an off-centre prescription, <span class="math notranslate nohighlight">\(\mathbf{r}_0\)</span> fitted
+by least squares over those pulses. Under each selector, a cube’s flip angle relative to the one on
+resonance is rounded to a level: halving from <span class="math notranslate nohighlight">\(2^{-7}\)</span> to <span class="math notranslate nohighlight">\(2^{-4}\)</span>, then in
+steps of 0.05 from 0.1 to 2. Cubes of the same levels under every selector form
+a group, and the groups that together hold less than <span class="math notranslate nohighlight">\(10^{-3}\)</span> of the excited
+density join the kept group nearest in level that the same selectors turn.
+Cubes no excitation turns are dropped.</p>
+<p>An interval between two events shifts the states by one order where the
+median of its dephasing across the voxel, over the intervals at the same pair
+of segment positions, reaches <code class="docutils literal notranslate"><span class="pre">SHIFT_CYCLES</span></code>. The part of an
+interval’s moment that changes from one repetition to the next counts where
+the intervals between two consecutive pulses do not sum it to less than that.</p>
+</section>
+<section id="event-streams">
+<h3>Event streams<a class="headerlink" href="#event-streams" title="Link to this heading">#</a></h3>
+<p>A station’s event stream contains the pulses selecting its tissue
+groups and readout events at the echo times of the subsequent
+acquisitions. blochsim represents each pulse as an ideal rotation at
+the flip angle corresponding to the selector and group. <code class="docutils literal notranslate"><span class="pre">EpgEngine</span></code>
+simulates the stream for each combination of tissue class, off-resonance
+bin and transmit magnitude bin (an atom). The signal of a tissue
+element is obtained by bilinear interpolation between the four
+atoms bracketing its frequency and transmit amplitude. The transmit
+magnitude bins are spaced by 0.05 of the nominal amplitude.
+Off-resonance bins are used only if an interval between RF pulses
+does not shift the configuration states. Their spacing is the lesser
+of the frequency offset producing a phase change of 0.3 rad over
+the longest excitation-to-echo interval and one thirty-second of
+the inverse of the shortest such interval, constrained to 0.5–16 Hz.</p>
+<p>The stream is played in the frame of the prescription’s centre <span class="math notranslate nohighlight">\(\mathbf{r}_0\)</span>.
+Off centre, the scanner advances each pulse’s phase by
+<span class="math notranslate nohighlight">\(2\pi\,\mathbf{m}\cdot\mathbf{r}_0\)</span>, <span class="math notranslate nohighlight">\(\mathbf{m}\)</span> the moment of the gradients
+from the start of the scan, in step with the magnetization at <span class="math notranslate nohighlight">\(\mathbf{r}_0\)</span>,
+and each receiver with it. A stream whose shifts take a moment as balanced
+holds that moment balanced at one place; each pulse’s phase less its own
+<span class="math notranslate nohighlight">\(2\pi\,\mathbf{m}\cdot\mathbf{r}_0\)</span>, and each readout’s less that of the
+pulse before it, puts the place at <span class="math notranslate nohighlight">\(\mathbf{r}_0\)</span> and keeps what the readout
+encodes of it. Played in the frame of the isocentre instead, these phases
+appear as a cycle of the pulses’ phases, and an unspoiled ZTE 25 mm off centre
+keeps about a thousandth of its signal.</p>
+<p>A stream whose pulses recur, with the same phase increments, times and
+shifts, every <span class="math notranslate nohighlight">\(q\)</span> of them, plays its first periods until the deviation from
+the periodic state, which relaxation contracts by at least
+<span class="math notranslate nohighlight">\(\exp(-t/T_{1,\mathrm{max}})\)</span>, falls below <span class="math notranslate nohighlight">\(10^{-3}\)</span> of the equilibrium
+magnetization, and its readouts in later periods record what the same readout
+of the last period played records. Up to 64 periods are tried, from those at
+which the middle pulse of the stream recurs.</p>
+</section>
+<section id="bases-and-images">
+<h3>Bases and images<a class="headerlink" href="#bases-and-images" title="Link to this heading">#</a></h3>
+<p>The signals of a station’s groups and atoms at its readouts’ echoes are
+spanned by the fewest leading singular vectors that leave a relative residual
+of <code class="docutils literal notranslate"><span class="pre">TOLERANCE</span></code>, at most
+<code class="docutils literal notranslate"><span class="pre">MAX_TERMS</span></code> of them; where the groups and
+atoms are too many to simulate at once, the basis is fitted to a random sample
+of them and the rest are projected onto it. The decay, <span class="math notranslate nohighlight">\(T'_2\)</span> dephasing and
+precession across the readouts are tabulated per pair of <span class="math notranslate nohighlight">\(T_2\)</span> and <span class="math notranslate nohighlight">\(T'_2\)</span> at
+frequencies at most 0.5 Hz apart and spanned, by a randomized range finder, to
+the same residual; a cube’s coefficients interpolate linearly in frequency.</p>
+<p>The pairs of temporal and readout terms are compressed to the fewest
+combinations that span the weights of up to <span class="math notranslate nohighlight">\(2^{16}\)</span> cubes of the station to
+the same residual, and each combination is an image. The image grid spans the
+logical axes the trajectory encodes across the cubes, at least two, with
+frequencies reaching 1.25 times past the widest <span class="math notranslate nohighlight">\(k\)</span> and at least 16 points
+along each axis. Where the cubes lie on a lattice finer than that, the grid is
+the lattice itself: each image holds the cubes’ weights at their centres, and
+each sample is weighed by the cube’s spectrum, a product of sincs along its
+edges, with its <span class="math notranslate nohighlight">\(k\)</span> folded into the period the lattice’s spectrum repeats over.
+Elsewhere, the cubes are spread onto the grid by the adjoint of bartorch’s
+NUFFT and multiplied by the cube’s spectrum at the grid’s frequencies. The
+receive sensitivities are evaluated at points at most 4 mm apart over the grid
+and interpolated linearly onto it. Each image times each coil’s sensitivity is
+transformed to the samples by bartorch’s NUFFT, its centre’s phase and the
+receiver phase relative to the echo’s applied to each sample.</p>
+<p>Readouts are acquired in batches that run ahead of the range asked for,
+growing from <span class="math notranslate nohighlight">\(2^{18}\)</span> samples to <span class="math notranslate nohighlight">\(2^{21}\)</span>, since a batch costs one transform of
+the images whatever its samples.</p>
+</section>
+</section>
+<section id="external-simulators">
+<h2>External simulators<a class="headerlink" href="#external-simulators" title="Link to this heading">#</a></h2>
+<p>A Bloch simulator that reads Pulseq files can integrate the Bloch
+equation throughout each RF pulse rather than applying the
+instantaneous-rotation approximation of the Fourier engine. To
+test the IR representation (rather than only the original sequence
+design), <code class="docutils literal notranslate"><span class="pre">export</span></code> writes the executed blocks from the cache.
+Each block has a corresponding block in a Pulseq 1.5.1 file with its
+actual duration:</p>
+<ul class="simple">
+<li><p>The RF pulse as the cache holds it: its samples at their times, its
+frequency and phase offsets with their ppm terms resolved at the field the
+cache was converted at, its centre and its use. The channels of a pTx pulse
+are summed, as at unit, in-phase sensitivity. A simulator reads the pulse as
+it reads the design’s, and applies the offsets as it applies a design’s. In
+Pulseq, a frequency offset and the same phase ramp written into the samples
+play one pulse; the file keeps the offset apart, its phase referred to the
+pulse’s centre, which the file therefore records.</p></li>
+<li><p>The gradients along the physical axes: those the cache plays, the block’s
+rotation in them, turned by <span class="math notranslate nohighlight">\(R\)</span> except in blocks labelled <code class="docutils literal notranslate"><span class="pre">NOROT</span></code>, as the
+virtual interpreter turns them. A time-shaped gradient through the corners of all three axes
+carries each, and a step from or to zero at a gradient’s first or last
+corner is a ramp 10 ns wide, since a time shape holds one value per time.
+The file therefore needs no rotation extension.</p></li>
+<li><p>The ADC window without its offsets. The receiver phase <span class="math notranslate nohighlight">\(\theta\)</span> of every
+sample is returned instead, and the simulated samples are demodulated by it
+as the playout demodulates. The offsets act on the samples alone, so no
+simulator has to apply them.</p></li>
+</ul>
+<p>The file holds the standard sections alone. The text format writes a
+gradient’s amplitude to six significant figures, and a turned gradient’s
+amplitude is written as the rotation leaves it, so the k-space of a file
+exported under an oblique prescription agrees with the played trajectory to a
+relative <span class="math notranslate nohighlight">\(10^{-5}\)</span> of its extent.</p>
+</section>
+<section id="console-messages">
+<h2>Console messages<a class="headerlink" href="#console-messages" title="Link to this heading">#</a></h2>
+<p>Each request is a JSON object carrying <code class="docutils literal notranslate"><span class="pre">call</span></code> and an <code class="docutils literal notranslate"><span class="pre">id</span></code> that every reply to
+it repeats:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p><code class="docutils literal notranslate"><span class="pre">call</span></code></p></th>
+<th class="head"><p>Fields</p></th>
+<th class="head"><p>Replies</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">plugins</span></code></p></td>
+<td><p></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">plugins</span></code>: the scanner-sequence plugin names</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">recons</span></code></p></td>
+<td><p></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">recons</span></code>: the reconstruction plugin names, the shipped ones and those of <code class="docutils literal notranslate"><span class="pre">--recon-plugins</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">coils</span></code></p></td>
+<td><p></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">coils</span></code>: each coil’s <code class="docutils literal notranslate"><span class="pre">name</span></code> and its <code class="docutils literal notranslate"><span class="pre">transmit</span></code> and <code class="docutils literal notranslate"><span class="pre">receive</span></code> channels</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">version</span></code></p></td>
+<td><p></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">image</span></code>: the digest of the image the console runs in, named by <code class="docutils literal notranslate"><span class="pre">PULSERVER_IMAGE</span></code> as <code class="docutils literal notranslate"><span class="pre">&lt;repository&gt;&#64;&lt;digest&gt;</span></code>; <code class="docutils literal notranslate"><span class="pre">latest</span></code>: the digest the registry publishes for that repository’s <code class="docutils literal notranslate"><span class="pre">latest</span></code> tag; each <code class="docutils literal notranslate"><span class="pre">null</span></code> where it is not known</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">list</span></code>, <code class="docutils literal notranslate"><span class="pre">validate</span></code>, <code class="docutils literal notranslate"><span class="pre">generate</span></code>, <code class="docutils literal notranslate"><span class="pre">import</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">plugin</span></code>, <code class="docutils literal notranslate"><span class="pre">block</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">status</span></code> and <code class="docutils literal notranslate"><span class="pre">reply</span></code>, as <code class="docutils literal notranslate"><span class="pre">pulserver</span> <span class="pre">design</span></code> answers; <code class="docutils literal notranslate"><span class="pre">design</span></code> for a generated or imported design</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">exam</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">subject</span></code>, <code class="docutils literal notranslate"><span class="pre">coil</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">localizer</span></code>: the axial, coronal and sagittal images of the subject’s phantom, as base64 DICOM files</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">scan</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">design</span></code>, <code class="docutils literal notranslate"><span class="pre">rotation</span></code> (nine elements), <code class="docutils literal notranslate"><span class="pre">centre_mm</span></code>, <code class="docutils literal notranslate"><span class="pre">sound</span></code>, <code class="docutils literal notranslate"><span class="pre">recon</span></code></p></td>
+<td><p>At a speed, <code class="docutils literal notranslate"><span class="pre">preparing</span></code> about twice a second until the clock starts, the wall-clock time left in s or <code class="docutils literal notranslate"><span class="pre">null</span></code> before there is an estimate; <code class="docutils literal notranslate"><span class="pre">clock</span></code> and <code class="docutils literal notranslate"><span class="pre">duration</span></code> after each span played, a span lasting at least a second; when asked, each span’s <code class="docutils literal notranslate"><span class="pre">sound</span></code> before its clock, once the clock reaches the span’s <code class="docutils literal notranslate"><span class="pre">start</span></code>, as base64 of 16-bit little-endian stereo samples at <code class="docutils literal notranslate"><span class="pre">rate</span></code> Hz; <code class="docutils literal notranslate"><span class="pre">dicom</span></code> and <code class="docutils literal notranslate"><span class="pre">name</span></code> for each image the reconstruction returns, <code class="docutils literal notranslate"><span class="pre">text</span></code>, then <code class="docutils literal notranslate"><span class="pre">done</span></code> with the status</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cancel</span></code></p></td>
+<td><p></p></td>
+<td><p>Stops the scan in progress</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The <code class="docutils literal notranslate"><span class="pre">recon</span></code> field of a <code class="docutils literal notranslate"><span class="pre">scan</span></code> request specifies the reconstruction
+plugin independently of the sequence plugin used for design generation.
+When it is omitted, generated designs from shipped sequences use their
+paired reconstruction (<a class="reference internal" href="../api/zoo.html#shipped-sequences"><span class="std std-ref">Sequences</span></a>). Other designs, such as
+imported chains, require an explicit reconstruction plugin; otherwise
+an <code class="docutils literal notranslate"><span class="pre">error</span></code> response identifies the missing selection. If the console
+uses an external reconstruction proxy, its listing contains only shipped
+reconstruction plugins, but it accepts any plugin installed on that
+proxy.</p>
+<p><a class="reference internal" href="../generated/pulserver.virtual.Console.answer.html#pulserver.virtual.Console.answer" title="pulserver.virtual.Console.answer"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Console.answer</span></code></a> processes
+one request in the calling process and returns equivalent responses
+without the <code class="docutils literal notranslate"><span class="pre">id</span></code>. This interface supports transports other than a
+WebSocket, for example communication with a Web Worker running
+pulserver next to a browser page.</p>
+</section>
+<section id="test-coverage">
+<h2>Test coverage<a class="headerlink" href="#test-coverage" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p>The trajectory the cache plays is the one each file designs, for the
+fixtures and for every sequence pypulseqpp ships, at small sizes, and under
+an oblique and a reflected prescription the one <code class="docutils literal notranslate"><span class="pre">pypulseqpp.TransformFOV</span></code>
+turns the design into for the checks. A block labelled <code class="docutils literal notranslate"><span class="pre">NOROT</span></code> plays turned
+by its own rotation alone.</p></li>
+<li><p>The cache carries the RF centre a design records where it is away from the
+magnitude peak, and plays every RF pulse of a fat-saturated EPI and of a
+spin echo as the design draws it.</p></li>
+<li><p>Off resonance, every sample of the fixtures and of every shipped sequence
+accrues the phase its file’s excitation, refocusing and ADC timing give it,
+so the cache plays each echo as the design times it.</p></li>
+<li><p>Fat precesses at its chemical shift at the magnet’s field. A fat saturation
+leaves water and fat what pypulseqpp’s relaxation-free Bloch simulation of
+the designed pulse leaves them, and one converted at another field misses
+the fat.</p></li>
+<li><p>The enrichment states the trajectory of the identity, along the logical
+axes, for every readout.</p></li>
+<li><p>An object posed where an axial, an oblique or a reflected prescription
+places the field of view is acquired by every shipped sequence as it is at
+the isocentre, EPI and spiral readouts, whose curvature the proxy’s phase
+completes, and readouts turned by a rotation extension included; an object
+away from the offset, or turned otherwise than prescribed, is not.</p></li>
+<li><p>A subject held in a pose is acquired as a phantom placed in it at rest.
+Through receive coils fixed in the physical frame, a translated subject, one
+turned in the slices’ plane and one tilted through them are received as the
+same subject placed there at rest, and not as one whose coils moved with it;
+a subject held still is received as one without motion.</p></li>
+<li><p>A series streamed through the proxy under an axial, an oblique and a
+reflected prescription is reconstructed into the image of the phantom at the
+isocentre, and the image carries the prescribed centre and the columns of
+<span class="math notranslate nohighlight">\(R\)</span> as its read, phase and slice directions; a series short of a readout is
+refused.</p></li>
+<li><p>The Fourier engine’s timeline samples the trajectory the cache plays, for
+the fixtures under an axial, an oblique and a reflected prescription. Each
+readout’s echo is its sample nearest the centre of k-space, and each readout
+reads the pathway that passes the centre during it.</p></li>
+<li><p>A spoiled train shifts the states after each readout and nowhere else, and a
+flat phantom is not dephased along the axis it does not span. Each slice of
+an interleaved multislice scan is a station of its own, and a pulse played
+without a gradient selects by frequency: a fat saturation turns the fat and
+not the water.</p></li>
+<li><p>Of a phantom filling its slices, of an unspoiled and of a balanced steady
+state, the Fourier engine acquires the signals of a Bloch simulation of
+isochromats held as reference fixtures, to a few per cent of their norm.</p></li>
+<li><p>A stream plays its repetitions until they settle and reads the rest off the
+last; a cube lattice finer than the image grid is read through the cubes’
+spectrum; and a group of flip angles holding too little of the density joins
+the nearest one the same pulses turn.</p></li>
+<li><p>Played in spans, a gradient echo and an EPI play each block once: the
+spans’ readouts are those of the whole scan, and their sound, joined across
+spans and stretches, is <code class="docutils literal notranslate"><span class="pre">Sequence.sound</span></code> of the design as the checks turn it,
+under an axial, an oblique and a reflected prescription. A scan simulated in
+one stretch is released in spans of the length asked for. A span played at a
+speed is released once the clock has passed it, and a series streamed
+readout by readout is reconstructed as the same series sent whole. A scan
+simulated twice as slowly as it plays starts its clock late enough that no
+span holds it; a stretch simulated after its time holds the clock, and the
+spans after it keep its pace.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">pulserver</span> <span class="pre">scan</span></code> records the series the virtual scanner acquires of an
+imported file, sample for sample, and streams a generated design to a
+reconstruction proxy, whose image carries the prescribed centre and
+directions.</p></li>
+<li><p>The exported file of every fixture and every shipped sequence, read and
+integrated by pypulseqpp, has the trajectory the cache plays, under an
+axial, an oblique and a reflected prescription, and holds each RF pulse with
+the samples, offsets, centre and use of the design’s.</p></li>
+</ul>
+</section>
+<section id="vs-coils-from-field-maps">
+<span id="coils-from-field-maps"></span><h2>Coils from field maps<a class="headerlink" href="#vs-coils-from-field-maps" title="Link to this heading">#</a></h2>
+<p>A console given field maps takes the same coils from electromagnetic
+simulations of BrainWeb’s head instead. mariepy, a port of MARIE 3.0, solves
+the head in a quadrature birdcage, whose two linear modes are the body coil’s
+two channels, in the 8-channel coil and in the two arrays, and writes each
+channel’s circular components <span class="math notranslate nohighlight">\(B^\pm_c = \mu_0 (H_x \pm j H_y)\)</span> over the head,
+for the time dependence <span class="math notranslate nohighlight">\(e^{+j\omega t}\)</span>. With <span class="math notranslate nohighlight">\(B_0\)</span> along <span class="math notranslate nohighlight">\(+z\)</span>, the part of a
+channel’s field that rotates with the magnetization is half the complex
+conjugate of its <span class="math notranslate nohighlight">\(B^-_c\)</span>, and what it receives is weighted by the complex
+conjugate of its <span class="math notranslate nohighlight">\(B^+_c\)</span>: <span class="math notranslate nohighlight">\(s^+_c \propto \overline{B^-_c}\)</span> and
+<span class="math notranslate nohighlight">\(s_c \propto \overline{B^+_c}\)</span>, scaled as the models’ are. Outside the head
+each map takes the value of the nearest voxel inside it, and between voxels it
+is interpolated linearly. The maps show the dielectric effects the models do
+not; they are solved in BrainWeb’s head alone, so such a console examines
+BrainWeb whatever the subject is called.</p>
+<p>The maps’ transmit coils come with the VOPs mariepy compresses from the same
+fields, and every design is made under those of the exam’s transmit coil: its
+limits name the VOP file, the default shim, the drive of every channel per
+hertz of a pulse’s amplitude with which the channels’ fields reach that
+amplitude at the isocentre through the default shim,
+<span class="math notranslate nohighlight">\(2\sqrt{N} / (\gamma \sum_c |B^-_c(\mathbf{0})|)\)</span> in the maps’ unit of drive, and the head and local SAR limits of IEC 60601-2-33’s
+normal operating mode. The IR cache then reports each subsequence’s SAR against
+the reference pulse in that coil (<a class="reference internal" href="../explanations/safety-checks.html"><span class="doc">Safety checks</span></a>).</p>
+<p><a class="reference internal" href="../generated/pulserver.virtual.BrainWeb.html#pulserver.virtual.BrainWeb" title="pulserver.virtual.BrainWeb"><code class="xref py py-class docutils literal notranslate"><span class="pre">BrainWeb</span></code></a> carries the field its own susceptibility
+adds to <span class="math notranslate nohighlight">\(B_0\)</span>. Its head is water, of volume susceptibility <span class="math notranslate nohighlight">\(-9.05\)</span> ppm, in air
+of <span class="math notranslate nohighlight">\(0.36\)</span> ppm (Schenck, Med Phys 23:815, 1996), and the field along <span class="math notranslate nohighlight">\(B_0\)</span> is
+the susceptibility difference convolved with the dipole kernel
+<span class="math notranslate nohighlight">\(1/3 - k_z^2/|\mathbf{k}|^2\)</span>, whose <span class="math notranslate nohighlight">\(1/3\)</span> is the Lorentz sphere’s (Marques and
+Bowtell, Concepts Magn Reson B 25:65, 2005). The constant and linear terms over
+the head are removed, as a first-order shim removes them. The field is in ppm
+of <span class="math notranslate nohighlight">\(B_0\)</span>, so a cube precesses <span class="math notranslate nohighlight">\(\gamma B_0\)</span> times it faster, whatever
+the magnet’s field.</p>
+</section>
+<section id="scan-clock-and-sound">
+<h2>Scan clock and sound<a class="headerlink" href="#scan-clock-and-sound" title="Link to this heading">#</a></h2>
+<p>The virtual scanner can emulate real-time measurement and transfer.
+<a class="reference internal" href="../generated/pulserver.virtual.Scan.html#pulserver.virtual.Scan" title="pulserver.virtual.Scan"><code class="xref py py-class docutils literal notranslate"><span class="pre">Scan</span></code></a> uses the Fourier engine with a scan
+clock equal to the sum of elapsed block durations. The engine is
+constructed at scan initialization. The simulator releases groups
+of whole blocks (spans) at least as long as the requested interval,
+including their readouts, as returned by
+<a class="reference internal" href="../generated/pulserver.virtual.simulate.html#pulserver.virtual.simulate" title="pulserver.virtual.simulate"><code class="xref py py-func docutils literal notranslate"><span class="pre">simulate()</span></code></a>, and their gradient sound.
+For a specified playback speed, a span is released when the wall clock,
+scaled by that speed, reaches the end of the span.
+<a class="reference internal" href="../generated/pulserver.virtual.send_series.html#pulserver.virtual.send_series" title="pulserver.virtual.send_series"><code class="xref py py-func docutils literal notranslate"><span class="pre">send_series()</span></code></a> then sends each available
+readout in order, at the simulated acquisition rate.</p>
+<p>A simulation thread computes stretches ahead of release. Each stretch
+has at least the requested span duration, ending at the first whole
+block for which the cumulative number of acquired samples crosses
+a multiple of <span class="math notranslate nohighlight">\(2^{18}\)</span>, or at the end of the scan. Thus a stretch
+typically requires one Fourier transform of the images. It is
+released as several spans, the final span including any short
+remainder.</p>
+<p>The clock starts sufficiently late that the estimated simulation
+progress remains ahead of the acquisition clock throughout the scan.
+Each stretch is due for release beginning at its scheduled time.
+The simulator estimates its computation time from completed
+stretches, per ADC sample for acquisition stretches (dominated by
+Fourier encoding) or per unit scan duration for stretches without
+ADC events, such as dummy repetitions. The latter estimate uses
+the rate for acquisition stretches until a non-acquisition stretch
+has been simulated. If simulation is faster than scan playback,
+the clock starts after the first acquisition stretch has been
+computed. For a more expensive simulation, such as a multichannel
+head acquisition on a CPU, a larger fraction of the scan is
+computed before starting the clock. If a stretch misses its
+estimated deadline, the clock pauses until it is available and
+subsequent spans retain the specified playback speed.</p>
+<p>The sound is MATLAB Pulseq’s, from <code class="docutils literal notranslate"><span class="pre">pypulseqpp.gradient_sound</span></code>: the gradients
+along the physical axes, the x axis on the left channel, the y axis on the
+right and half of the z axis on both, smoothed by MATLAB’s Gaussian window of
+<span class="math notranslate nohighlight">\(2\,\mathrm{round}(f_s/6000) + 1\)</span> samples at the sample rate <span class="math notranslate nohighlight">\(f_s\)</span>, and scaled
+so that the loudest sample of the scan is 0.95. The window reaches past the
+ends of each span into the gradients on either side, so the spans’ sounds,
+joined, are the sound of the whole scan: that of <code class="docutils literal notranslate"><span class="pre">Sequence.sound</span></code> of the design
+under the same prescription, to the single precision of the cache.</p>
+</section>
+</section>
+
+
+                </article>
+              
+
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="shipped-recons.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Shipped reconstructions</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="site-packages.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Site packages</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item"><div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> Contents
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#vs-played-waveforms">Played waveforms</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#played-trajectory">Played trajectory</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#signal-model">Signal model</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#tissue">Tissue</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#rf-pulses">RF pulses</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#configuration-states">Configuration states</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#temporal-and-readout-bases">Temporal and readout bases</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#demodulation-and-the-field-of-view-offset">Demodulation and the field-of-view offset</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#diffusion-motion-and-the-gradient-response">Diffusion, motion and the gradient response</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#model-limitations">Model limitations</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#coils-and-the-subject-s-field">Coils and the subject’s field</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#fourier-engine">Fourier engine</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#timeline">Timeline</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#groups-stations-and-shifts">Groups, stations and shifts</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#event-streams">Event streams</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bases-and-images">Bases and images</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#external-simulators">External simulators</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#console-messages">Console messages</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#test-coverage">Test coverage</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#vs-coils-from-field-maps">Coils from field maps</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#scan-clock-and-sound">Scan clock and sound</a></li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+<div class="bd-footer-content__inner container">
+  
+  <div class="footer-item">
+    
+<p class="component-author">
+By pulserver contributors
+</p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+
+  <p class="copyright">
+    
+      © Copyright 2024-2026, pulserver contributors.
+      <br/>
+    
+  </p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+</div>
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9"></script>
+
+  <footer class="bd-footer">
+  </footer>
+  </body>
+</html>

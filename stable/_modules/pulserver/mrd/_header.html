@@ -36,7 +36,7 @@
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../../../_static/pulserver.css?v=6854ff42" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/pulserver.css?v=5a57a824" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../../../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../../../_static/documentation_options.js?v=47770eee"></script>
+    <script src="../../../_static/documentation_options.js?v=0276d8cc"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -55,7 +55,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/pulserver/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.4.23';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.4.79';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -67,7 +67,7 @@
     <link rel="search" title="Search" href="../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.4.23" />
+  <meta name="docsearch:version" content="v0.4.79" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -191,83 +191,99 @@
         <ul class="nav bd-sidenav bd-sidenav__home-link">
             <li class="toctree-l1">
                 <a class="reference internal" href="../../../index.html">
-                    Homepage
+                    Pulserver
                 </a>
             </li>
         </ul>
         <ul class="nav bd-sidenav">
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../user-guide/index.html">User guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/running.html">Services</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/scanner-sequences.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/reconstruction-plugins.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/reconstruction-client.html">Reconstruction client</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/virtual-scanner.html">Virtual scanner</a></li>
-</ul>
-</details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../../../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/installation.html">Development setup</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/workflow.html">Contribution workflow</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/style.html">Coding style</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/documentation.html">Documentation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/terminology.html">Terminology and conventions</a></li>
-<li class="toctree-l2 has-children"><a class="reference internal" href="../../../developer-guide/internals/index.html">Internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/calibration.html">Calibration, noise and coil compression</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/ir-cache.html">IR cache</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/protocol-wire.html">Protocol text blocks</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/reconstruction-proxy.html">Reconstruction proxy</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/sar-ratios.html">SAR ratios against a reference pulse</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/sequence-definitions.html">Sequence definitions</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/virtual-scanner.html">Virtual scanner</a></li>
-</ul>
-</details></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/releases.html">Releases</a></li>
-</ul>
-</details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../../../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/architecture.html">Architecture</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/protocol.html">Protocol resolution</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/safety-checks.html">Safety checks</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/scanner-representation.html">PulSeg representation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/raw-data.html">MRD enrichment</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction-session.html">Reconstruction session</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction.html">Reconstruction plugins and calibration context</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/running.html">Command-line services</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/scanner-limits.html">Scanner limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/virtual-scanner.html">Running the virtual scanner</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../examples/course.html">Course</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/01_protocol_to_image.html">1. Your first scan</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/02_sequence_plugin.html">2. Your sequence in the scanner UI</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/03_scanner_representation.html">3. What the scanner plays</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/04_reconstruction_plugin.html">4. What your recon receives</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/05_recon_plugin.html">5. Your recon plugin</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/06_testing_on_the_virtual_scanner.html">6. Test your pair on the virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/01_protocol_to_image.html">1. First scan on the virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/02_three_hooks.html">2. Sequence plugin hooks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/03_evaluate.html">3. Efficient evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/04_scanner_representation.html">4. Safety checks and PulSeg representation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/05_fse_evaluate.html">5. 3D FSE with an approximate evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/06_reconstruction_plugin.html">6. MRD data received by the recon</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/07_recon_plugin.html">7. Recon plugin</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/08_receive.html">8. Per-readout processing with gadgets</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../examples/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/01_protocol_resolution.html">Protocol resolution for a 2D gradient echo</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/02_segmentation.html">Segmentation of a sequence for the scanner</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/03_fov_offset_enrichment.html">Field-of-view offset and the proxy phase</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/01_evaluation_tools.html">Evaluation tools on a 3D gradient echo</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/02_waveform_memory.html">Fitting a spiral scan into the waveform memory</a></li>
 </ul>
 </details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/architecture.html">Scan pipeline and design store</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/protocol.html">Protocol resolution</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/safety-checks.html">Safety checks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/scanner-representation.html">PulSeg representation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/rf-phase-conventions.html">RF and ADC phase conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/raw-data.html">MRD enrichment</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction.html">Reconstruction units</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/calibration-context.html">Calibration context</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction-session.html">Reconstruction session</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/virtual-scanner.html">Virtual scanner model</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/protocol.html">Protocol</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/design.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/host.html">Design calls</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/ir.html">IR conversion</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/proxy.html">Reconstruction proxy</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/recon.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/mrd.html">MRD data</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/validate.html">Validation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/virtual.html">Virtual scanner</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/writing.html">Writing plugins</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/design.html">Sequence plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/protocol.html">Protocol keys</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/tools.html">Plugin tools</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/recon.html">Reconstruction plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/mrd.html">MRD data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/zoo.html">Shipped plugins</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/virtual.html">Virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/internals.html">Service internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/host.html">Design calls</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/ir.html">IR conversion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/validate.html">Playout validation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/proxy.html">Reconstruction proxy</a></li>
+</ul>
+</details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../technical-reference/index.html">Technical reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/layout.html">Design store and interfaces</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/protocol-wire.html">Protocol text blocks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/design-calls.html">Design call implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/sequence-definitions.html">Sequence definitions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/ir-cache.html">IR cache</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/sar-ratios.html">SAR ratios against a reference pulse</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/reconstruction-client.html">Reconstruction client messages</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/reconstruction-proxy.html">Reconstruction proxy implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/calibration.html">Calibration, noise and coil compression</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/shipped-recons.html">Shipped reconstructions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/virtual-scanner.html">Virtual scanner implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/site-packages.html">Site packages</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/documentation.html">Documentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/terminology.html">Terminology and conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/continuous-integration.html">Continuous integration and publishing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/test-coverage.html">Test coverage of the explained behaviour</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../misc/index.html">Miscellaneous</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/license.html">License and notices</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/related.html">Related projects</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/contributors.html">Contributors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../misc/support.html">Reporting problems</a></li>
 </ul>
 </details></li>
 </ul>
@@ -495,7 +511,7 @@
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    index</span>
-<span class="sd">        Position in the header's encoding list; what ``encoding_space_ref`` names.</span>
+<span class="sd">        Index in the header encoding list, referenced by ``encoding_space_ref``.</span>
 <span class="sd">    coils</span>
 <span class="sd">        Receive channels.</span>
 <span class="sd">    readout</span>
@@ -503,28 +519,22 @@
 <span class="sd">    phase_encodes, partitions</span>
 <span class="sd">        Extent along ``kspace_encode_step_1`` and ``kspace_encode_step_2``.</span>
 <span class="sd">    loops</span>
-<span class="sd">        Counters that vary in this space and are laid out as axes, outermost</span>
-<span class="sd">        first: those of :data:`LOOP_COUNTERS`, and ``segment`` when</span>
-<span class="sd">        :meth:`from_header` was asked for it.</span>
+<span class="sd">        Counter axes, outermost first: ``LOOP_COUNTERS``, plus ``segment`` if requested in</span>
+<span class="sd">        :meth:`from_header`.</span>
 <span class="sd">    loop_sizes</span>
 <span class="sd">        Extent of each counter in ``loops``.</span>
 <span class="sd">    recon_matrix</span>
-<span class="sd">        Image matrix, ``(n_y, n_x)`` for a plane or ``(n_z, n_y, n_x)`` for a</span>
-<span class="sd">        volume. Independent of the buffer axes: a stack of spokes has no</span>
-<span class="sd">        partition axis and a three-dimensional matrix.</span>
+<span class="sd">        Image matrix, ``(n_y, n_x)`` or ``(n_z, n_y, n_x)``; independent of</span>
+<span class="sd">        the buffer axes (a stack of spokes has no partition axis).</span>
 <span class="sd">    recon_fov</span>
 <span class="sd">        Field of view of the image in metres, ordered as ``recon_matrix``;</span>
 <span class="sd">        ``None`` when the header states none.</span>
 <span class="sd">    cartesian</span>
-<span class="sd">        Whether the space samples a Cartesian grid. A readout of a Cartesian</span>
-<span class="sd">        space is placed by its echo along the readout, and its lines by their</span>
-<span class="sd">        offset from the k-space centre; a non-Cartesian space places a readout</span>
-<span class="sd">        as it arrives and a view by its counter.</span>
+<span class="sd">        For Cartesian sampling, align readouts and phase encodes to k-space centre;</span>
+<span class="sd">        otherwise use acquisition order and unshifted counters.</span>
 <span class="sd">    phase_center, partition_center</span>
-<span class="sd">        Counter value of the k-space centre along ``kspace_encode_step_1`` and</span>
-<span class="sd">        ``kspace_encode_step_2``, from the ``center`` of the header's encoding</span>
-<span class="sd">        limits; ``None`` where the header states none, so the counter is the</span>
-<span class="sd">        position on the grid.</span>
+<span class="sd">        Counter of the k-space centre along ``kspace_encode_step_1`` and</span>
+<span class="sd">        ``kspace_encode_step_2``; ``None``: the counter is the grid position.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
@@ -558,21 +568,10 @@
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">EncodingSpace</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Read encoding space ``index`` of a parsed MRD header.</span>
 
-<span class="sd">        For a Cartesian space, ``phase_encodes`` and ``partitions`` are the</span>
-<span class="sd">        encoded matrix, the whole grid whatever number of lines an undersampled</span>
-<span class="sd">        scan took, and ``phase_center`` and ``partition_center`` place the</span>
-<span class="sd">        counters on it.</span>
-
-<span class="sd">        For a non-Cartesian space, ``phase_encodes`` is the</span>
-<span class="sd">        ``kspace_encoding_step_1`` limit, which counts views, or the encoded</span>
-<span class="sd">        matrix when no limit is stated. ``partitions`` is 1 when the</span>
-<span class="sd">        ``kspace_encoding_step_2`` limit states a single partition, as for a</span>
-<span class="sd">        trajectory that encodes kz itself, and otherwise the larger of that</span>
-<span class="sd">        limit and the encoded matrix, as for a stack that is Cartesian along z.</span>
-<span class="sd">        Both centres are ``None``, so no counter is shifted.</span>
-
-<span class="sd">        ``recon_matrix`` and ``recon_fov`` fall back to the encoded space when</span>
-<span class="sd">        the header has no ``reconSpace``.</span>
+<span class="sd">        For Cartesian sampling, ``phase_encodes`` and ``partitions`` describe the full</span>
+<span class="sd">        encoded matrix, including unsampled positions. The ``phase_center`` and</span>
+<span class="sd">        ``partition_center`` counters determine the grid alignment. The encoded space also</span>
+<span class="sd">        defines ``recon_matrix`` and ``recon_fov`` if the header omits ``reconSpace``.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -581,14 +580,46 @@
 <span class="sd">        index : int, default=0</span>
 <span class="sd">            Position in the header's encoding list.</span>
 <span class="sd">        loops : Iterable[str], default=None</span>
-<span class="sd">            Counters to lay out as axes where the header gives them more than one</span>
-<span class="sd">            value, in the order of :data:`LOOP_COUNTERS` followed by ``segment``;</span>
-<span class="sd">            ``None`` takes every counter of :data:`LOOP_COUNTERS`.</span>
+<span class="sd">            Counter axes with more than one value, ordered by ``LOOP_COUNTERS`` then</span>
+<span class="sd">            ``segment``; ``None`` includes all.</span>
 
 <span class="sd">        Raises</span>
 <span class="sd">        ------</span>
 <span class="sd">        IndexError</span>
 <span class="sd">            If the header describes no such encoding space.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        EncodingSpace</span>
+
+<span class="sd">        Notes</span>
+<span class="sd">        -----</span>
+<span class="sd">        - For non-Cartesian sampling, ``phase_encodes`` uses the number of views specified</span>
+<span class="sd">          by the ``kspace_encoding_step_1`` limit, or the encoded matrix if absent.</span>
+<span class="sd">          ``partitions`` is 1 for a single-partition ``kspace_encoding_step_2`` limit</span>
+<span class="sd">          (e.g. a three-dimensional trajectory that encodes kz directly). Otherwise it is</span>
+<span class="sd">          the larger of the counter extent and encoded matrix, as in a stack acquired with</span>
+<span class="sd">          Cartesian encoding along z. Both centres are ``None``, so no counter shift is</span>
+<span class="sd">          applied.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; from types import SimpleNamespace as NS</span>
+<span class="sd">        &gt;&gt;&gt; from pulserver.mrd import EncodingSpace</span>
+<span class="sd">        &gt;&gt;&gt; xyz = lambda x, y, z: NS(x=x, y=y, z=z)</span>
+<span class="sd">        &gt;&gt;&gt; header = NS(</span>
+<span class="sd">        ...     acquisitionSystemInformation=NS(receiverChannels=4),</span>
+<span class="sd">        ...     encoding=[</span>
+<span class="sd">        ...         NS(</span>
+<span class="sd">        ...             encodedSpace=NS(matrixSize=xyz(64, 32, 1)),</span>
+<span class="sd">        ...             reconSpace=NS(matrixSize=xyz(32, 32, 1), fieldOfView_mm=xyz(220, 220, 5)),</span>
+<span class="sd">        ...             encodingLimits=NS(slice=NS(maximum=1)),</span>
+<span class="sd">        ...         )</span>
+<span class="sd">        ...     ],</span>
+<span class="sd">        ... )</span>
+<span class="sd">        &gt;&gt;&gt; space = EncodingSpace.from_header(header)</span>
+<span class="sd">        &gt;&gt;&gt; space.shape, space.recon_matrix</span>
+<span class="sd">        ((4, 2, 32, 64), (32, 32))</span>
 <span class="sd">        """</span>
         <span class="n">encodings</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">header</span><span class="p">,</span> <span class="s2">"encoding"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">or</span> <span class="p">()</span>
         <span class="n">encoding</span> <span class="o">=</span> <span class="n">encodings</span><span class="p">[</span><span class="n">index</span><span class="p">]</span>
@@ -647,7 +678,27 @@
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">EncodingSpace</span><span class="p">,</span> <span class="o">...</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""Read every encoding space of a parsed MRD header, in index order.</span>
 
-<span class="sd">        ``loops`` is as for :meth:`from_header`.</span>
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        header : ismrmrd.xsd.ismrmrdHeader</span>
+<span class="sd">            Parsed MRD header.</span>
+<span class="sd">        loops : Iterable[str], default=None</span>
+<span class="sd">            As for :meth:`from_header`.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        tuple of EncodingSpace</span>
+<span class="sd">            One per entry of the header's encoding list.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; from types import SimpleNamespace as NS</span>
+<span class="sd">        &gt;&gt;&gt; from pulserver.mrd import EncodingSpace</span>
+<span class="sd">        &gt;&gt;&gt; xyz = lambda x, y, z: NS(x=x, y=y, z=z)</span>
+<span class="sd">        &gt;&gt;&gt; encoding = NS(encodedSpace=NS(matrixSize=xyz(64, 32, 1)))</span>
+<span class="sd">        &gt;&gt;&gt; header = NS(encoding=[encoding, encoding])</span>
+<span class="sd">        &gt;&gt;&gt; [space.index for space in EncodingSpace.all_from_header(header)]</span>
+<span class="sd">        [0, 1]</span>
 <span class="sd">        """</span>
         <span class="n">encodings</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">header</span><span class="p">,</span> <span class="s2">"encoding"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">or</span> <span class="p">()</span>
         <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span>
@@ -658,12 +709,34 @@
 <div class="viewcode-block" id="EncodingSpace.offset">
 <a class="viewcode-back" href="../../../generated/pulserver.mrd.EncodingSpace.offset.html#pulserver.mrd.EncodingSpace.offset">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">offset</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">axis</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Shift that places a counter of ``axis`` on this space's grid.</span>
+<span class="w">        </span><span class="sd">"""Return the counter offset for grid placement along ``axis``.</span>
 
-<span class="sd">        ``extent // 2 - center`` along ``phase_encode`` and, in a volume,</span>
-<span class="sd">        ``partition`` of a Cartesian space whose header states the centre, so the</span>
-<span class="sd">        centre line lands on ``extent // 2``; 0 for every other axis and for a</span>
-<span class="sd">        space that states no centre.</span>
+<span class="sd">        For a Cartesian encoding space with an explicit centre counter, the offset is</span>
+<span class="sd">        ``extent // 2 - center`` along ``phase_encode`` and (for volumes) ``partition``.</span>
+<span class="sd">        This centres k-space at grid index ``extent // 2``. The offset is 0 for other axes</span>
+<span class="sd">        or unspecified centres.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        axis : str</span>
+<span class="sd">            Placement axis, one of those of :attr:`extents`.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        int</span>
+<span class="sd">            Counter shift, in lines.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; from pulserver.mrd import EncodingSpace</span>
+<span class="sd">        &gt;&gt;&gt; space = EncodingSpace(</span>
+<span class="sd">        ...     index=0, coils=1, readout=64, phase_encodes=32, partitions=1,</span>
+<span class="sd">        ...     loops=(), loop_sizes=(), recon_matrix=(32, 32), phase_center=12,</span>
+<span class="sd">        ... )</span>
+<span class="sd">        &gt;&gt;&gt; space.offset("phase_encode")</span>
+<span class="sd">        4</span>
+<span class="sd">        &gt;&gt;&gt; space.offset("partition")</span>
+<span class="sd">        0</span>
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">cartesian</span><span class="p">:</span>
             <span class="k">return</span> <span class="mi">0</span>
@@ -701,7 +774,7 @@
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">shape</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="o">...</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">"""Shape of a buffer of this space, named by :attr:`axes`."""</span>
+<span class="w">        </span><span class="sd">"""Buffer shape for this encoding space, in :attr:`~pulserver.mrd.EncodingSpace.axes` order."""</span>
         <span class="n">varying</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">extent</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">extent</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">extents</span> <span class="k">if</span> <span class="n">extent</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">)</span>
         <span class="k">return</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">coils</span><span class="p">,</span> <span class="o">*</span><span class="n">varying</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">readout</span><span class="p">)</span></div>
 

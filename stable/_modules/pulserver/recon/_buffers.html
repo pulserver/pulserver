@@ -36,7 +36,7 @@
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../../../_static/pulserver.css?v=6854ff42" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/pulserver.css?v=5a57a824" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../../../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../../../_static/documentation_options.js?v=47770eee"></script>
+    <script src="../../../_static/documentation_options.js?v=0276d8cc"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -55,7 +55,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/pulserver/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.4.23';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.4.79';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -67,7 +67,7 @@
     <link rel="search" title="Search" href="../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.4.23" />
+  <meta name="docsearch:version" content="v0.4.79" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -191,83 +191,99 @@
         <ul class="nav bd-sidenav bd-sidenav__home-link">
             <li class="toctree-l1">
                 <a class="reference internal" href="../../../index.html">
-                    Homepage
+                    Pulserver
                 </a>
             </li>
         </ul>
         <ul class="nav bd-sidenav">
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../user-guide/index.html">User guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/running.html">Services</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/scanner-sequences.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/reconstruction-plugins.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/reconstruction-client.html">Reconstruction client</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/virtual-scanner.html">Virtual scanner</a></li>
-</ul>
-</details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../../../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/installation.html">Development setup</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/workflow.html">Contribution workflow</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/style.html">Coding style</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/documentation.html">Documentation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/terminology.html">Terminology and conventions</a></li>
-<li class="toctree-l2 has-children"><a class="reference internal" href="../../../developer-guide/internals/index.html">Internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/calibration.html">Calibration, noise and coil compression</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/ir-cache.html">IR cache</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/protocol-wire.html">Protocol text blocks</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/reconstruction-proxy.html">Reconstruction proxy</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/sar-ratios.html">SAR ratios against a reference pulse</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/sequence-definitions.html">Sequence definitions</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../developer-guide/internals/virtual-scanner.html">Virtual scanner</a></li>
-</ul>
-</details></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/releases.html">Releases</a></li>
-</ul>
-</details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../../../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/architecture.html">Architecture</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/protocol.html">Protocol resolution</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/safety-checks.html">Safety checks</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/scanner-representation.html">PulSeg representation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/raw-data.html">MRD enrichment</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction-session.html">Reconstruction session</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction.html">Reconstruction plugins and calibration context</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../explanations/virtual-scanner.html">Virtual scanner</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/running.html">Command-line services</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/scanner-limits.html">Scanner limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/virtual-scanner.html">Running the virtual scanner</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../examples/course.html">Course</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/01_protocol_to_image.html">1. Your first scan</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/02_sequence_plugin.html">2. Your sequence in the scanner UI</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/03_scanner_representation.html">3. What the scanner plays</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/04_reconstruction_plugin.html">4. What your recon receives</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/05_recon_plugin.html">5. Your recon plugin</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/06_testing_on_the_virtual_scanner.html">6. Test your pair on the virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/01_protocol_to_image.html">1. First scan on the virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/02_three_hooks.html">2. Sequence plugin hooks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/03_evaluate.html">3. Efficient evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/04_scanner_representation.html">4. Safety checks and PulSeg representation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/05_fse_evaluate.html">5. 3D FSE with an approximate evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/06_reconstruction_plugin.html">6. MRD data received by the recon</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/07_recon_plugin.html">7. Recon plugin</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/08_receive.html">8. Per-readout processing with gadgets</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../examples/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/01_protocol_resolution.html">Protocol resolution for a 2D gradient echo</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/02_segmentation.html">Segmentation of a sequence for the scanner</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/03_fov_offset_enrichment.html">Field-of-view offset and the proxy phase</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/01_evaluation_tools.html">Evaluation tools on a 3D gradient echo</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/02_waveform_memory.html">Fitting a spiral scan into the waveform memory</a></li>
 </ul>
 </details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/architecture.html">Scan pipeline and design store</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/protocol.html">Protocol resolution</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/safety-checks.html">Safety checks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/scanner-representation.html">PulSeg representation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/rf-phase-conventions.html">RF and ADC phase conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/raw-data.html">MRD enrichment</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction.html">Reconstruction units</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/calibration-context.html">Calibration context</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction-session.html">Reconstruction session</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/virtual-scanner.html">Virtual scanner model</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/protocol.html">Protocol</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/design.html">Scanner sequences</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/host.html">Design calls</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/ir.html">IR conversion</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/proxy.html">Reconstruction proxy</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/recon.html">Reconstruction plugins</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/mrd.html">MRD data</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/validate.html">Validation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../api/virtual.html">Virtual scanner</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/writing.html">Writing plugins</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/design.html">Sequence plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/protocol.html">Protocol keys</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/tools.html">Plugin tools</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/recon.html">Reconstruction plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/mrd.html">MRD data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/zoo.html">Shipped plugins</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/virtual.html">Virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/internals.html">Service internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/host.html">Design calls</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/ir.html">IR conversion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/validate.html">Playout validation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/proxy.html">Reconstruction proxy</a></li>
+</ul>
+</details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../technical-reference/index.html">Technical reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/layout.html">Design store and interfaces</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/protocol-wire.html">Protocol text blocks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/design-calls.html">Design call implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/sequence-definitions.html">Sequence definitions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/ir-cache.html">IR cache</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/sar-ratios.html">SAR ratios against a reference pulse</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/reconstruction-client.html">Reconstruction client messages</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/reconstruction-proxy.html">Reconstruction proxy implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/calibration.html">Calibration, noise and coil compression</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/shipped-recons.html">Shipped reconstructions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/virtual-scanner.html">Virtual scanner implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/site-packages.html">Site packages</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/documentation.html">Documentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/terminology.html">Terminology and conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/continuous-integration.html">Continuous integration and publishing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/test-coverage.html">Test coverage of the explained behaviour</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../misc/index.html">Miscellaneous</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/license.html">License and notices</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/related.html">Related projects</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../misc/contributors.html">Contributors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../misc/support.html">Reporting problems</a></li>
 </ul>
 </details></li>
 </ul>
@@ -449,7 +465,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">..mrd._header</span><span class="w"> </span><span class="kn">import</span> <span class="n">LOOP_COUNTERS</span><span class="p">,</span> <span class="n">EncodingSpace</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">..mrd._metadata</span><span class="w"> </span><span class="kn">import</span> <span class="n">acquisition_label</span><span class="p">,</span> <span class="n">has_acquisition_flag</span>
 
-<span class="c1">#: Every name :meth:`ReconBuffer.select` accepts, whether or not a space varies it.</span>
+<span class="c1">#: Every name :meth:`~pulserver.recon.ReconBuffer.select` accepts, whether or not a space varies it.</span>
 <span class="n">_AXIS_NAMES</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">((</span><span class="o">*</span><span class="n">LOOP_COUNTERS</span><span class="p">,</span> <span class="s2">"segment"</span><span class="p">,</span> <span class="s2">"partition"</span><span class="p">,</span> <span class="s2">"phase_encode"</span><span class="p">))</span>
 
 <span class="c1">#: The MRD counter each placement axis is read from.</span>
@@ -521,7 +537,7 @@
 <span class="w">    </span><span class="sd">"""Return the readout samples of a buffer whose first readout is ``acquisition``.</span>
 
 <span class="sd">    The readout's own samples when it is a centred full echo, which is how a</span>
-<span class="sd">    readout completed by :class:`~pulserver.recon.AsymmetricEcho` arrives, or</span>
+<span class="sd">    readout completed by :class:`~pulserver.recon.ZeroFillAsymmetricEcho` arrives, or</span>
 <span class="sd">    when the space is not Cartesian; otherwise the encoded matrix, in which a</span>
 <span class="sd">    partial echo is placed by its echo.</span>
 <span class="sd">    """</span>
@@ -534,60 +550,64 @@
 <div class="viewcode-block" id="ReconBuffer">
 <a class="viewcode-back" href="../../../generated/pulserver.recon.ReconBuffer.html#pulserver.recon.ReconBuffer">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">ReconBuffer</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""K-space of one encoding space, filled one acquisition at a time.</span>
+<span class="w">    </span><span class="sd">"""K-space buffer for incremental placement of acquisitions in one encoding space.</span>
 
-<span class="sd">    Along the readout of a Cartesian space, the samples of an acquisition from</span>
-<span class="sd">    ``discard_pre`` to ``number_of_samples - discard_post`` are placed so that</span>
-<span class="sd">    its echo, ``center_sample``, lies at sample ``samples // 2`` of the buffer.</span>
-<span class="sd">    Along an encoded axis of a Cartesian space, a counter is placed at</span>
-<span class="sd">    ``counter - center + extent // 2``, ``center`` being the counter of the</span>
-<span class="sd">    k-space centre the header's limits state, so the centre line lies at</span>
-<span class="sd">    ``extent // 2`` whatever the counters start at. A non-Cartesian space</span>
-<span class="sd">    places a readout right-aligned and a counter as it is. The axes are those</span>
-<span class="sd">    of ``space``: its counters that vary and were asked for, then the encoded</span>
-<span class="sd">    axes.</span>
+<span class="sd">    For a Cartesian encoding, the acquisition samples from ``discard_pre`` to</span>
+<span class="sd">    ``number_of_samples - discard_post`` are placed with ``center_sample`` at buffer index</span>
+<span class="sd">    ``samples // 2``. The layout uses the varying counter axes selected in ``space``,</span>
+<span class="sd">    followed by the encoded axes.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    space : EncodingSpace</span>
 <span class="sd">        Encoding space to lay out.</span>
 <span class="sd">    coils : int, default=None</span>
-<span class="sd">        Channels to allocate; ``space.coils`` when not given. Fewer than the</span>
-<span class="sd">        header declares is valid, for data compressed before placement.</span>
+<span class="sd">        Number of channels; defaults to ``space.coils``. Fewer channels are allowed for</span>
+<span class="sd">        coil-compressed data.</span>
 <span class="sd">    samples : int, default=None</span>
 <span class="sd">        Samples to allocate along the readout; ``space.readout`` when not given.</span>
 <span class="sd">    crop : Mapping[str, tuple[int, int]], default=None</span>
-<span class="sd">        ``{axis: (first, stop)}`` for the ``phase_encode`` and ``partition``</span>
-<span class="sd">        axes: the positions of the space's grid the buffer holds, the whole axis</span>
-<span class="sd">        where an axis is not named.</span>
+<span class="sd">        Retained grid intervals ``{axis: (first, stop)}`` for ``phase_encode`` and</span>
+<span class="sd">        ``partition``; other axes remain uncropped.</span>
 <span class="sd">    dtype : numpy.dtype, default=np.complex64</span>
-<span class="sd">        Complex dtype of :attr:`kspace`.</span>
+<span class="sd">        Complex dtype of :attr:`~pulserver.recon.ReconBuffer.kspace`.</span>
+<span class="sd">    compact : bool, default=False</span>
+<span class="sd">        Store sparse readouts separately instead of on the full grid; retain only</span>
+<span class="sd">        acquisition headers in ``headers``.</span>
 
 <span class="sd">    Attributes</span>
 <span class="sd">    ----------</span>
 <span class="sd">    kspace : ndarray</span>
-<span class="sd">        Shaped as :attr:`axes` names.</span>
+<span class="sd">        K-space on the grid, with dimensions ordered as</span>
+<span class="sd">        :attr:`~pulserver.recon.ReconBuffer.axes`.</span>
 <span class="sd">    mask : ndarray</span>
-<span class="sd">        Boolean, :attr:`kspace` without the coil axis: samples that were placed.</span>
-<span class="sd">    origin : dict of str to int</span>
-<span class="sd">        Position on the space's grid of the first entry of each placement axis</span>
-<span class="sd">        of :attr:`axes`; 0 along an axis that is not cropped.</span>
+<span class="sd">        Boolean sampling mask, with the shape of</span>
+<span class="sd">        :attr:`~pulserver.recon.ReconBuffer.kspace` excluding the coil axis.</span>
+<span class="sd">    origin : dict[str, int]</span>
+<span class="sd">        First grid index retained along each placement axis</span>
+<span class="sd">        (:attr:`~pulserver.recon.ReconBuffer.axes`); 0 for uncropped axes.</span>
 <span class="sd">    readout : tuple of int or None</span>
 <span class="sd">        First and last sample of the readout axis placed, inclusive; ``None``</span>
 <span class="sd">        until an acquisition is placed. The samples outside it are zero fill.</span>
 <span class="sd">    trajectory : ndarray or None</span>
-<span class="sd">        ``(dimensions, ...)`` over the axes of :attr:`mask`, in the units the</span>
-<span class="sd">        acquisitions carry. ``None`` until an acquisition carries a trajectory;</span>
-<span class="sd">        widened to the most dimensions any acquisition carried, missing trailing</span>
-<span class="sd">        dimensions reading 0.</span>
+<span class="sd">        ``(dimensions, *mask.shape)`` trajectory in the units of the source</span>
+<span class="sd">        acquisitions (1/m for enriched Pulserver data), or ``None`` if absent.</span>
 <span class="sd">    center_sample : int or None</span>
-<span class="sd">        Echo index along the readout axis. ``samples // 2`` in a Cartesian</span>
-<span class="sd">        space, where every echo is placed there; in a non-Cartesian space that</span>
-<span class="sd">        of the first acquisition that states it, after alignment.</span>
+<span class="sd">        Echo index along the readout axis: ``samples // 2`` in a Cartesian</span>
+<span class="sd">        space; in a non-Cartesian one, the first stated, after alignment.</span>
 <span class="sd">    sample_time : float or None</span>
 <span class="sd">        Dwell time in seconds, from the first acquisition that states it.</span>
 <span class="sd">    headers : list</span>
-<span class="sd">        Placed acquisitions, in placement order.</span>
+<span class="sd">        Placed acquisitions, in placement order; their headers alone</span>
+<span class="sd">        (``ismrmrd.AcquisitionHeader``) in a ``compact`` buffer.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    - On a Cartesian encoded axis, placement index is ``counter - center + extent // 2``,</span>
+<span class="sd">      where ``center`` is specified by the MRD encoding limits. The k-space centre is</span>
+<span class="sd">      therefore at grid index ``extent // 2`` regardless of the counter range.</span>
+<span class="sd">    - In non-Cartesian encodings, readouts are right-aligned and counters are used without</span>
+<span class="sd">      an offset.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
@@ -614,6 +634,7 @@
         <span class="n">samples</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">crop</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">dtype</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">complex64</span><span class="p">,</span>
+        <span class="n">compact</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">space</span> <span class="o">=</span> <span class="n">space</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">coils</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">coils</span><span class="p">)</span> <span class="k">if</span> <span class="n">coils</span> <span class="k">else</span> <span class="n">space</span><span class="o">.</span><span class="n">coils</span>
@@ -635,45 +656,218 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">origin</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">first</span>
             <span class="n">extents</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">stop</span> <span class="o">-</span> <span class="n">first</span><span class="p">)</span>
         <span class="n">shape</span> <span class="o">=</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">coils</span><span class="p">,</span> <span class="o">*</span><span class="n">extents</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="n">samples</span><span class="p">)</span> <span class="k">if</span> <span class="n">samples</span> <span class="k">else</span> <span class="n">space</span><span class="o">.</span><span class="n">readout</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">kspace</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">shape</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">dtype</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_shape</span> <span class="o">=</span> <span class="n">shape</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_dtype</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">dtype</span><span class="p">(</span><span class="n">dtype</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_rows</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="nb">int</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_kspace</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_trajectory</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="n">compact</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_rows</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_kspace</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">shape</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">dtype</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">mask</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">:],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">readout</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">trajectory</span><span class="p">:</span> <span class="n">Any</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">center_sample</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">sample_time</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">headers</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_overwrote</span> <span class="o">=</span> <span class="kc">False</span>
 
     <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">kspace</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""K-space on the grid, with dimensions ordered as :attr:`~pulserver.recon.ReconBuffer.axes`."""</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_lay_out</span><span class="p">()</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_kspace</span>
+
+    <span class="nd">@kspace</span><span class="o">.</span><span class="n">setter</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">kspace</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_lay_out_points</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_rows</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_kspace</span> <span class="o">=</span> <span class="n">value</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">trajectory</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Trajectory on the buffer grid, or None if absent (see class Attributes)."""</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_lay_out_points</span><span class="p">()</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_trajectory</span>
+
+    <span class="nd">@trajectory</span><span class="o">.</span><span class="n">setter</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">trajectory</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_lay_out_points</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_trajectory</span> <span class="o">=</span> <span class="n">value</span>
+
+<div class="viewcode-block" id="ReconBuffer.release">
+<a class="viewcode-back" href="../../../generated/pulserver.recon.ReconBuffer.release.html#pulserver.recon.ReconBuffer.release">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">release</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Release k-space and trajectory storage, retaining the mask, headers and geometry.</span>
+
+<span class="sd">        Subsequent access to :attr:`~pulserver.recon.ReconBuffer.kspace` returns an empty</span>
+<span class="sd">        array and :attr:`~pulserver.recon.ReconBuffer.trajectory` returns ``None``.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">        &gt;&gt;&gt; import pulserver.mrd as mrd</span>
+<span class="sd">        &gt;&gt;&gt; import pulserver.recon as recon</span>
+<span class="sd">        &gt;&gt;&gt; space = mrd.EncodingSpace(</span>
+<span class="sd">        ...     index=0, coils=2, readout=8, phase_encodes=4, partitions=1,</span>
+<span class="sd">        ...     loops=(), loop_sizes=(), recon_matrix=(4, 8),</span>
+<span class="sd">        ... )</span>
+<span class="sd">        &gt;&gt;&gt; bucket = mrd.AcquisitionBucket.from_arrays(</span>
+<span class="sd">        ...     np.ones((4, 2, 8), dtype=np.complex64),</span>
+<span class="sd">        ...     labels={"kspace_encode_step_1": np.arange(4)},</span>
+<span class="sd">        ... )</span>
+<span class="sd">        &gt;&gt;&gt; buffer = recon.ReconBuffer(space)</span>
+<span class="sd">        &gt;&gt;&gt; for acquisition in bucket.acquisitions:</span>
+<span class="sd">        ...     buffer.add(acquisition)</span>
+<span class="sd">        &gt;&gt;&gt; buffer.release()</span>
+<span class="sd">        &gt;&gt;&gt; buffer.kspace.shape, int(buffer.mask.sum())</span>
+<span class="sd">        ((0,), 32)</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_kspace</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_kspace</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="p">(</span><span class="mi">0</span><span class="p">,):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_shape</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_kspace</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_rows</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_kspace</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">0</span><span class="p">,),</span> <span class="n">dtype</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_dtype</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_trajectory</span> <span class="o">=</span> <span class="kc">None</span></div>
+
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">compact</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Whether readouts are stored separately and have not yet been placed on the grid."""</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_rows</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_lay_out</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_rows</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_lay_out_points</span><span class="p">()</span>
+        <span class="n">rows</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_rows</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_rows</span><span class="p">,</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_kspace</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_shape</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_dtype</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">where</span><span class="p">,</span> <span class="n">start</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">:</span>
+            <span class="n">region</span> <span class="o">=</span> <span class="nb">slice</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">start</span> <span class="o">+</span> <span class="n">data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_kspace</span><span class="p">[(</span><span class="nb">slice</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> <span class="o">*</span><span class="n">where</span><span class="p">,</span> <span class="n">region</span><span class="p">)]</span> <span class="o">=</span> <span class="n">data</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_lay_out_points</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Move the held readouts' trajectories onto the grid; their samples stay held."""</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_rows</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span>
+        <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="p">(</span><span class="n">where</span><span class="p">,</span> <span class="n">start</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">traj</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_rows</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">traj</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_place_points</span><span class="p">(</span><span class="n">traj</span><span class="p">,</span> <span class="n">where</span><span class="p">,</span> <span class="nb">slice</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">start</span> <span class="o">+</span> <span class="n">data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]))</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_rows</span><span class="p">[</span><span class="n">n</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">where</span><span class="p">,</span> <span class="n">start</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+
+<div class="viewcode-block" id="ReconBuffer.readouts">
+<a class="viewcode-back" href="../../../generated/pulserver.recon.ReconBuffer.readouts.html#pulserver.recon.ReconBuffer.readouts">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">readouts</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""Return the placed readouts without allocating the full grid.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        lines : ndarray</span>
+<span class="sd">            ``(lines, placement axes)`` int64 index of each placed readout along</span>
+<span class="sd">            the placement axes of :attr:`~pulserver.recon.ReconBuffer.kspace`, in C order of the grid.</span>
+<span class="sd">        mask : ndarray</span>
+<span class="sd">            ``(lines, readout)``, the samples of each line that were placed.</span>
+<span class="sd">        kspace : ndarray</span>
+<span class="sd">            ``(coils, lines, readout)``, zero at unsampled positions. Repeated placements</span>
+<span class="sd">            retain the last readout.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">        &gt;&gt;&gt; import pulserver.mrd as mrd</span>
+<span class="sd">        &gt;&gt;&gt; import pulserver.recon as recon</span>
+<span class="sd">        &gt;&gt;&gt; space = mrd.EncodingSpace(</span>
+<span class="sd">        ...     index=0, coils=2, readout=8, phase_encodes=4, partitions=1,</span>
+<span class="sd">        ...     loops=(), loop_sizes=(), recon_matrix=(4, 8),</span>
+<span class="sd">        ... )</span>
+<span class="sd">        &gt;&gt;&gt; bucket = mrd.AcquisitionBucket.from_arrays(</span>
+<span class="sd">        ...     np.ones((4, 2, 8), dtype=np.complex64),</span>
+<span class="sd">        ...     labels={"kspace_encode_step_1": np.arange(4)},</span>
+<span class="sd">        ... )</span>
+<span class="sd">        &gt;&gt;&gt; buffer = recon.ReconBuffer(space)</span>
+<span class="sd">        &gt;&gt;&gt; for acquisition in bucket.acquisitions:</span>
+<span class="sd">        ...     buffer.add(acquisition)</span>
+<span class="sd">        &gt;&gt;&gt; lines, mask, kspace = buffer.readouts()</span>
+<span class="sd">        &gt;&gt;&gt; lines.ravel().tolist(), mask.shape, kspace.shape</span>
+<span class="sd">        ([0, 1, 2, 3], (4, 8), (2, 4, 8))</span>
+<span class="sd">        """</span>
+        <span class="n">placed</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">mask</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">axis</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+        <span class="n">lines</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argwhere</span><span class="p">(</span><span class="n">placed</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span>
+        <span class="n">mask</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ascontiguousarray</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">mask</span><span class="p">[</span><span class="n">placed</span><span class="p">])</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_rows</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">moved</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">moveaxis</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_kspace</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="o">-</span><span class="mi">2</span><span class="p">)[</span><span class="n">placed</span><span class="p">]</span>
+            <span class="k">return</span> <span class="n">lines</span><span class="p">,</span> <span class="n">mask</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ascontiguousarray</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">moveaxis</span><span class="p">(</span><span class="n">moved</span><span class="p">,</span> <span class="o">-</span><span class="mi">2</span><span class="p">,</span> <span class="mi">0</span><span class="p">))</span>
+        <span class="n">row</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">placed</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span>
+        <span class="n">row</span><span class="p">[</span><span class="n">placed</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">lines</span><span class="p">))</span>
+        <span class="n">kspace</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span>
+            <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_shape</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="nb">len</span><span class="p">(</span><span class="n">lines</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_shape</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]),</span> <span class="n">dtype</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_dtype</span>
+        <span class="p">)</span>
+        <span class="k">for</span> <span class="n">where</span><span class="p">,</span> <span class="n">start</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_rows</span><span class="p">:</span>
+            <span class="n">kspace</span><span class="p">[:</span> <span class="n">data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">row</span><span class="p">[</span><span class="n">where</span><span class="p">],</span> <span class="n">start</span> <span class="p">:</span> <span class="n">start</span> <span class="o">+</span> <span class="n">data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]]</span> <span class="o">=</span> <span class="n">data</span>
+        <span class="k">return</span> <span class="n">lines</span><span class="p">,</span> <span class="n">mask</span><span class="p">,</span> <span class="n">kspace</span></div>
+
+
+    <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">axes</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">"""Name of every axis of :attr:`kspace`, in order."""</span>
+<span class="w">        </span><span class="sd">"""Name of every axis of :attr:`~pulserver.recon.ReconBuffer.kspace`, in order."""</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">space</span><span class="o">.</span><span class="n">axes</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">extents</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">"""Extent of each axis of :attr:`kspace`, by name.</span>
+<span class="w">        </span><span class="sd">"""Extent of each axis of :attr:`~pulserver.recon.ReconBuffer.kspace`, by name.</span>
 
-<span class="sd">        Axes that do not vary are absent, so ``extents.get("slice", 1)`` answers for</span>
-<span class="sd">        any scan.</span>
+<span class="sd">        Singleton counter axes are omitted; ``extents.get("slice", 1)`` returns the slice</span>
+<span class="sd">        extent for any scan.</span>
 <span class="sd">        """</span>
-        <span class="k">return</span> <span class="nb">dict</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">axes</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">kspace</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+        <span class="n">shape</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_shape</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">compact</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">_kspace</span><span class="o">.</span><span class="n">shape</span> <span class="o">==</span> <span class="p">(</span><span class="mi">0</span><span class="p">,)</span>
+            <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">_kspace</span><span class="o">.</span><span class="n">shape</span>
+        <span class="p">)</span>
+        <span class="k">return</span> <span class="nb">dict</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">axes</span><span class="p">,</span> <span class="n">shape</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">image_shape</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="o">...</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">"""Image matrix the header prescribes; see :attr:`EncodingSpace.recon_matrix`."""</span>
+<span class="w">        </span><span class="sd">"""Reconstruction matrix specified by :attr:`~pulserver.mrd.EncodingSpace.recon_matrix`."""</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">space</span><span class="o">.</span><span class="n">recon_matrix</span>
 
 <div class="viewcode-block" id="ReconBuffer.position">
 <a class="viewcode-back" href="../../../generated/pulserver.recon.ReconBuffer.position.html#pulserver.recon.ReconBuffer.position">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">position</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">acquisition</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="o">...</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">"""Index along each placement axis of :attr:`kspace` this acquisition fills.</span>
+<span class="w">        </span><span class="sd">"""Return an acquisition's index along each placement axis of :attr:`~pulserver.recon.ReconBuffer.kspace`.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        acquisition : ismrmrd.Acquisition</span>
+<span class="sd">            Read for its counters.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        tuple of int</span>
+<span class="sd">            One index per placement axis of :attr:`~pulserver.recon.ReconBuffer.axes`, relative to the first</span>
+<span class="sd">            position the buffer holds (``origin``).</span>
 
 <span class="sd">        Raises</span>
 <span class="sd">        ------</span>
 <span class="sd">        ValueError</span>
-<span class="sd">            If a counter, placed about the limits' centre, lies outside what the</span>
-<span class="sd">            header laid this space out for, or outside the part of the grid a</span>
-<span class="sd">            cropped buffer holds.</span>
+<span class="sd">            If a centred counter maps outside the encoding space or outside the retained</span>
+<span class="sd">            region of a cropped buffer.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">        &gt;&gt;&gt; import pulserver.mrd as mrd</span>
+<span class="sd">        &gt;&gt;&gt; import pulserver.recon as recon</span>
+<span class="sd">        &gt;&gt;&gt; space = mrd.EncodingSpace(</span>
+<span class="sd">        ...     index=0, coils=2, readout=8, phase_encodes=4, partitions=1,</span>
+<span class="sd">        ...     loops=(), loop_sizes=(), recon_matrix=(4, 8),</span>
+<span class="sd">        ... )</span>
+<span class="sd">        &gt;&gt;&gt; bucket = mrd.AcquisitionBucket.from_arrays(</span>
+<span class="sd">        ...     np.ones((4, 2, 8), dtype=np.complex64),</span>
+<span class="sd">        ...     labels={"kspace_encode_step_1": np.arange(4)},</span>
+<span class="sd">        ... )</span>
+<span class="sd">        &gt;&gt;&gt; buffer = recon.ReconBuffer(space)</span>
+<span class="sd">        &gt;&gt;&gt; buffer.position(bucket.acquisitions[3])</span>
+<span class="sd">        (3,)</span>
 <span class="sd">        """</span>
         <span class="n">grid</span> <span class="o">=</span> <span class="n">_grid_position</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">space</span><span class="p">,</span> <span class="n">acquisition</span><span class="p">)</span>
         <span class="n">where</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span>
@@ -681,7 +875,7 @@
             <span class="k">for</span> <span class="n">index</span><span class="p">,</span> <span class="n">name</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">grid</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
         <span class="p">)</span>
         <span class="k">for</span> <span class="n">index</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">size</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span>
-            <span class="n">where</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">kspace</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span>
+            <span class="n">where</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">_shape</span><span class="p">[</span><span class="mi">1</span><span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span>
         <span class="p">):</span>
             <span class="k">if</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">index</span> <span class="o">&lt;</span> <span class="n">size</span><span class="p">:</span>
                 <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
@@ -695,32 +889,49 @@
 <div class="viewcode-block" id="ReconBuffer.add">
 <a class="viewcode-back" href="../../../generated/pulserver.recon.ReconBuffer.add.html#pulserver.recon.ReconBuffer.add">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">add</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">acquisition</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Place one acquisition where its counters and echo say it belongs.</span>
+<span class="w">        </span><span class="sd">"""Place one acquisition using its encoding counters and echo index.</span>
 
-<span class="sd">        Also records its trajectory, and ``center_sample`` and dwell when not yet</span>
-<span class="sd">        known. A readout placed where one already is replaces it, with a warning</span>
-<span class="sd">        the first time: the sequence labels neither apart.</span>
+<span class="sd">        Store the trajectory and initialize ``center_sample`` and dwell time if</span>
+<span class="sd">        unspecified. An acquisition replaces any previously placed readout at the same</span>
+<span class="sd">        indices; the first such collision generates a warning.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
 <span class="sd">        acquisition : ismrmrd.Acquisition</span>
-<span class="sd">            The acquisition, for its counters, ``center_sample``, discards and</span>
-<span class="sd">            flags, and its data. An acquisition that states no ``center_sample``</span>
-<span class="sd">            is a centred full echo.</span>
+<span class="sd">            Source of counters, ``center_sample``, discards, flags and data;</span>
+<span class="sd">            no ``center_sample`` means a centred full echo.</span>
 <span class="sd">        data : array_like, default=None</span>
-<span class="sd">            ``(coils, samples)`` to place instead of ``acquisition.data``: a</span>
-<span class="sd">            readout corrected before placement, whose ``center_sample`` and</span>
-<span class="sd">            discards the acquisition states.</span>
+<span class="sd">            ``(coils, samples)`` placed instead of ``acquisition.data``;</span>
+<span class="sd">            ``center_sample`` and discards still come from ``acquisition``.</span>
 
 <span class="sd">        Raises</span>
 <span class="sd">        ------</span>
 <span class="sd">        ValueError</span>
 <span class="sd">            If the data is not two-dimensional, the readout does not fit the</span>
 <span class="sd">            buffer along the readout, or a counter is outside the laid-out extent.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">        &gt;&gt;&gt; import pulserver.mrd as mrd</span>
+<span class="sd">        &gt;&gt;&gt; import pulserver.recon as recon</span>
+<span class="sd">        &gt;&gt;&gt; space = mrd.EncodingSpace(</span>
+<span class="sd">        ...     index=0, coils=2, readout=8, phase_encodes=4, partitions=1,</span>
+<span class="sd">        ...     loops=(), loop_sizes=(), recon_matrix=(4, 8),</span>
+<span class="sd">        ... )</span>
+<span class="sd">        &gt;&gt;&gt; bucket = mrd.AcquisitionBucket.from_arrays(</span>
+<span class="sd">        ...     np.ones((4, 2, 8), dtype=np.complex64),</span>
+<span class="sd">        ...     labels={"kspace_encode_step_1": np.arange(4)},</span>
+<span class="sd">        ... )</span>
+<span class="sd">        &gt;&gt;&gt; buffer = recon.ReconBuffer(space)</span>
+<span class="sd">        &gt;&gt;&gt; for acquisition in bucket.acquisitions:</span>
+<span class="sd">        ...     buffer.add(acquisition)</span>
+<span class="sd">        &gt;&gt;&gt; int(buffer.mask.sum()), buffer.readout, buffer.center_sample</span>
+<span class="sd">        (32, (0, 7), 4)</span>
 <span class="sd">        """</span>
         <span class="n">data</span> <span class="o">=</span> <span class="n">_as_readout</span><span class="p">(</span><span class="n">acquisition</span><span class="o">.</span><span class="n">data</span> <span class="k">if</span> <span class="n">data</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">data</span><span class="p">)</span>
         <span class="n">coils</span><span class="p">,</span> <span class="n">samples</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">shape</span>
-        <span class="n">width</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">kspace</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+        <span class="n">width</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_shape</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
         <span class="k">if</span> <span class="n">coils</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">coils</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
                 <span class="sa">f</span><span class="s2">"acquisition has </span><span class="si">{</span><span class="n">coils</span><span class="si">}</span><span class="s2"> channels, more than the </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">coils</span><span class="si">}</span><span class="s2"> "</span>
@@ -754,7 +965,14 @@
                 <span class="s2">"partition, slice, average or repetition (pypulseqpp.make_label)"</span><span class="p">,</span>
                 <span class="n">stacklevel</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
             <span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">kspace</span><span class="p">[(</span><span class="nb">slice</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">coils</span><span class="p">),</span> <span class="o">*</span><span class="n">where</span><span class="p">,</span> <span class="n">region</span><span class="p">)]</span> <span class="o">=</span> <span class="n">data</span><span class="p">[:,</span> <span class="n">skip</span> <span class="p">:</span> <span class="n">skip</span> <span class="o">+</span> <span class="n">count</span><span class="p">]</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_rows</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_kspace</span><span class="p">[(</span><span class="nb">slice</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">coils</span><span class="p">),</span> <span class="o">*</span><span class="n">where</span><span class="p">,</span> <span class="n">region</span><span class="p">)]</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span>
+                <span class="p">:,</span> <span class="n">skip</span> <span class="p">:</span> <span class="n">skip</span> <span class="o">+</span> <span class="n">count</span>
+            <span class="p">]</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_rows</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="p">(</span><span class="n">where</span><span class="p">,</span> <span class="n">offset</span><span class="p">,</span> <span class="n">data</span><span class="p">[:,</span> <span class="n">skip</span> <span class="p">:</span> <span class="n">skip</span> <span class="o">+</span> <span class="n">count</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_dtype</span><span class="p">),</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">mask</span><span class="p">[(</span><span class="o">*</span><span class="n">where</span><span class="p">,</span> <span class="n">region</span><span class="p">)]</span> <span class="o">=</span> <span class="kc">True</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_place_trajectory</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">where</span><span class="p">,</span> <span class="n">region</span><span class="p">,</span> <span class="n">skip</span><span class="p">,</span> <span class="n">samples</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">readout</span> <span class="o">=</span> <span class="p">(</span>
@@ -776,7 +994,7 @@
             <span class="n">dwell</span> <span class="o">=</span> <span class="n">acquisition_label</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="s2">"sample_time_us"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">dwell</span><span class="p">:</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">sample_time</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">dwell</span><span class="p">)</span> <span class="o">*</span> <span class="mf">1e-6</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">headers</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">acquisition</span><span class="p">)</span></div>
+        <span class="bp">self</span><span class="o">.</span><span class="n">headers</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">_header_only</span><span class="p">(</span><span class="n">acquisition</span><span class="p">)</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">compact</span> <span class="k">else</span> <span class="n">acquisition</span><span class="p">)</span></div>
 
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_place_trajectory</span><span class="p">(</span>
@@ -803,32 +1021,40 @@
             <span class="n">traj</span> <span class="o">=</span> <span class="n">traj</span><span class="p">[</span><span class="n">skip</span> <span class="p">:</span> <span class="n">skip</span> <span class="o">+</span> <span class="n">count</span><span class="p">]</span>
         <span class="k">elif</span> <span class="n">traj</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">!=</span> <span class="n">count</span><span class="p">:</span>
             <span class="k">return</span>
-        <span class="n">dimensions</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">traj</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">trajectory</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">trajectory</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span>
-                <span class="p">(</span><span class="n">dimensions</span><span class="p">,</span> <span class="o">*</span><span class="bp">self</span><span class="o">.</span><span class="n">kspace</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">:]),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">traj</span><span class="o">.</span><span class="n">dtype</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_rows</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_trajectory</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">where_</span><span class="p">,</span> <span class="n">start</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_rows</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_rows</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">where_</span><span class="p">,</span> <span class="n">start</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">traj</span><span class="o">.</span><span class="n">T</span><span class="p">))</span>
+            <span class="k">return</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_place_points</span><span class="p">(</span><span class="n">traj</span><span class="o">.</span><span class="n">T</span><span class="p">,</span> <span class="n">where</span><span class="p">,</span> <span class="n">region</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_place_points</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">points</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">where</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">,</span> <span class="n">region</span><span class="p">:</span> <span class="nb">slice</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Write ``(dimensions, samples)`` trajectory points, widening :attr:`~pulserver.recon.ReconBuffer.trajectory` to their dimensions."""</span>
+        <span class="n">dimensions</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">points</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_trajectory</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_trajectory</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span>
+                <span class="p">(</span><span class="n">dimensions</span><span class="p">,</span> <span class="o">*</span><span class="bp">self</span><span class="o">.</span><span class="n">_shape</span><span class="p">[</span><span class="mi">1</span><span class="p">:]),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">points</span><span class="o">.</span><span class="n">dtype</span>
             <span class="p">)</span>
-        <span class="k">elif</span> <span class="n">dimensions</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">trajectory</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]:</span>
+        <span class="k">elif</span> <span class="n">dimensions</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">_trajectory</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]:</span>
             <span class="n">widened</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span>
-                <span class="p">(</span><span class="n">dimensions</span><span class="p">,</span> <span class="o">*</span><span class="bp">self</span><span class="o">.</span><span class="n">trajectory</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">:]),</span>
-                <span class="n">dtype</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">trajectory</span><span class="o">.</span><span class="n">dtype</span><span class="p">,</span>
+                <span class="p">(</span><span class="n">dimensions</span><span class="p">,</span> <span class="o">*</span><span class="bp">self</span><span class="o">.</span><span class="n">_trajectory</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">:]),</span>
+                <span class="n">dtype</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_trajectory</span><span class="o">.</span><span class="n">dtype</span><span class="p">,</span>
             <span class="p">)</span>
-            <span class="n">widened</span><span class="p">[:</span> <span class="bp">self</span><span class="o">.</span><span class="n">trajectory</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">trajectory</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">trajectory</span> <span class="o">=</span> <span class="n">widened</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">trajectory</span><span class="p">[(</span><span class="nb">slice</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">dimensions</span><span class="p">),</span> <span class="o">*</span><span class="n">where</span><span class="p">,</span> <span class="n">region</span><span class="p">)]</span> <span class="o">=</span> <span class="n">traj</span><span class="o">.</span><span class="n">T</span>
+            <span class="n">widened</span><span class="p">[:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_trajectory</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_trajectory</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_trajectory</span> <span class="o">=</span> <span class="n">widened</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_trajectory</span><span class="p">[(</span><span class="nb">slice</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">dimensions</span><span class="p">),</span> <span class="o">*</span><span class="n">where</span><span class="p">,</span> <span class="n">region</span><span class="p">)]</span> <span class="o">=</span> <span class="n">points</span>
 
 <div class="viewcode-block" id="ReconBuffer.select">
 <a class="viewcode-back" href="../../../generated/pulserver.recon.ReconBuffer.select.html#pulserver.recon.ReconBuffer.select">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">select</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">**</span><span class="n">where</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""Return the ``(kspace, mask)`` at one position along named axes.</span>
 
-<span class="sd">        An axis this space does not vary is accepted at index 0, its only position,</span>
-<span class="sd">        so ``select(slice=i)`` works whether or not the scan has slices.</span>
+<span class="sd">        A singleton encoding axis accepts index 0 even when it is absent from the buffer.</span>
+<span class="sd">        Thus ``select(slice=0)`` also works if no slice axis is allocated.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
 <span class="sd">        **where</span>
-<span class="sd">            Index per axis, by the names in :attr:`axes`; unnamed axes are kept</span>
+<span class="sd">            Index per axis, by the names in :attr:`~pulserver.recon.ReconBuffer.axes`; unnamed axes are kept</span>
 <span class="sd">            whole.</span>
 
 <span class="sd">        Returns</span>
@@ -842,6 +1068,26 @@
 <span class="sd">            If a name is not an encoding axis.</span>
 <span class="sd">        IndexError</span>
 <span class="sd">            If an axis this space does not vary is asked for beyond index 0.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">        &gt;&gt;&gt; import pulserver.mrd as mrd</span>
+<span class="sd">        &gt;&gt;&gt; import pulserver.recon as recon</span>
+<span class="sd">        &gt;&gt;&gt; space = mrd.EncodingSpace(</span>
+<span class="sd">        ...     index=0, coils=2, readout=8, phase_encodes=4, partitions=1,</span>
+<span class="sd">        ...     loops=(), loop_sizes=(), recon_matrix=(4, 8),</span>
+<span class="sd">        ... )</span>
+<span class="sd">        &gt;&gt;&gt; bucket = mrd.AcquisitionBucket.from_arrays(</span>
+<span class="sd">        ...     np.ones((4, 2, 8), dtype=np.complex64),</span>
+<span class="sd">        ...     labels={"kspace_encode_step_1": np.arange(4)},</span>
+<span class="sd">        ... )</span>
+<span class="sd">        &gt;&gt;&gt; buffer = recon.ReconBuffer(space)</span>
+<span class="sd">        &gt;&gt;&gt; for acquisition in bucket.acquisitions:</span>
+<span class="sd">        ...     buffer.add(acquisition)</span>
+<span class="sd">        &gt;&gt;&gt; kspace, mask = buffer.select(phase_encode=1)</span>
+<span class="sd">        &gt;&gt;&gt; kspace.shape, mask.shape</span>
+<span class="sd">        ((2, 8), (8,))</span>
 <span class="sd">        """</span>
         <span class="n">picks</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_picks</span><span class="p">(</span><span class="n">where</span><span class="p">)</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">kspace</span><span class="p">[(</span><span class="nb">slice</span><span class="p">(</span><span class="kc">None</span><span class="p">),</span> <span class="o">*</span><span class="n">picks</span><span class="p">)],</span> <span class="bp">self</span><span class="o">.</span><span class="n">mask</span><span class="p">[</span><span class="n">picks</span><span class="p">]</span></div>
@@ -849,14 +1095,12 @@
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">reference</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""The placed acquisition nearest the k-space centre, ``None`` while none is placed.</span>
+<span class="w">        </span><span class="sd">"""Acquisition nearest the k-space centre, or ``None`` for an empty buffer.</span>
 
-<span class="sd">        Nearness is the Euclidean distance, in positions on the grid of the</span>
-<span class="sd">        space, from ``extent // 2``, where the buffer places the k-space centre,</span>
-<span class="sd">        along ``phase_encode`` and, where the space has more than one partition,</span>
-<span class="sd">        ``partition``; the first placed of acquisitions at the same distance is</span>
-<span class="sd">        returned. A :class:`~pulserver.recon.ReconResult` takes the geometry of</span>
-<span class="sd">        the image from this acquisition unless it names another.</span>
+<span class="sd">        Distance is Euclidean in grid-index units, relative to ``extent // 2`` along</span>
+<span class="sd">        ``phase_encode`` and (for volumes) ``partition``. Ties select the earliest placed</span>
+<span class="sd">        acquisition. A :class:`~pulserver.recon.ReconResult` uses this acquisition's image</span>
+<span class="sd">        geometry unless an explicit reference is supplied.</span>
 <span class="sd">        """</span>
         <span class="k">return</span> <span class="n">nearest_to_centre</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">space</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">headers</span><span class="p">)</span>
 
@@ -868,21 +1112,21 @@
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">sample_time</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">center_sample</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">return</span> <span class="kc">None</span>
-        <span class="n">samples</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">kspace</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+        <span class="n">samples</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_shape</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
         <span class="k">return</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">samples</span><span class="p">)</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">center_sample</span><span class="p">)</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">sample_time</span>
 
 <div class="viewcode-block" id="ReconBuffer.grid_trajectory">
 <a class="viewcode-back" href="../../../generated/pulserver.recon.ReconBuffer.grid_trajectory.html#pulserver.recon.ReconBuffer.grid_trajectory">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">grid_trajectory</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return the trajectory in grid units, laid out as ``bartorch.linop.NUFFT`` takes it.</span>
+<span class="w">        </span><span class="sd">"""Return the trajectory in grid units and ``bartorch.linop.NUFFT`` axis order.</span>
 
-<span class="sd">        ``(*placement, readout, 3)``: the placement axes of :attr:`mask`, the</span>
-<span class="sd">        samples, then kx, ky and kz, each k in 1/m, as the proxy's enrichment</span>
-<span class="sd">        writes it, times the reconstructed field of view along its axis, so</span>
-<span class="sd">        that an ``N``-point image matrix spans ``[-N/2, N/2)``. Axes the</span>
-<span class="sd">        acquisitions do not carry are 0. The phase-encoding axis is the last</span>
-<span class="sd">        placement axis, so this is ``(*encoding, shots, samples, 3)`` against</span>
-<span class="sd">        :attr:`kspace` as ``(coils, *encoding, shots, samples)``.</span>
+<span class="sd">        The shape is ``(*placement, readout, 3)``, ordered as the mask placement axes,</span>
+<span class="sd">        sample index, then kx, ky and kz. Coordinates supplied by MRD enrichment in 1/m</span>
+<span class="sd">        are multiplied by the reconstructed field of view along each axis (an N-point grid</span>
+<span class="sd">        spans ``[-N/2, N/2)``); absent components are zero. With phase encoding as the</span>
+<span class="sd">        final placement axis, the trajectory is ``(*encoding, shots, samples, 3)`` and</span>
+<span class="sd">        :attr:`~pulserver.recon.ReconBuffer.kspace` is ``(coils, *encoding, shots,</span>
+<span class="sd">        samples)``.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
@@ -894,6 +1138,28 @@
 <span class="sd">        ValueError</span>
 <span class="sd">            If the header states no field of view along an axis the trajectory</span>
 <span class="sd">            carries.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">        &gt;&gt;&gt; import pulserver.mrd as mrd</span>
+<span class="sd">        &gt;&gt;&gt; import pulserver.recon as recon</span>
+<span class="sd">        &gt;&gt;&gt; space = mrd.EncodingSpace(</span>
+<span class="sd">        ...     index=0, coils=2, readout=8, phase_encodes=4, partitions=1,</span>
+<span class="sd">        ...     loops=(), loop_sizes=(), recon_matrix=(4, 8), recon_fov=(0.1, 0.2),</span>
+<span class="sd">        ... )</span>
+<span class="sd">        &gt;&gt;&gt; trajectory = np.zeros((4, 8, 2), dtype=np.float32)</span>
+<span class="sd">        &gt;&gt;&gt; trajectory[..., 0] = np.linspace(-0.5, 0.5, 8)</span>
+<span class="sd">        &gt;&gt;&gt; bucket = mrd.AcquisitionBucket.from_arrays(</span>
+<span class="sd">        ...     np.ones((4, 2, 8), dtype=np.complex64),</span>
+<span class="sd">        ...     trajectory=trajectory,</span>
+<span class="sd">        ...     labels={"kspace_encode_step_1": np.arange(4)},</span>
+<span class="sd">        ... )</span>
+<span class="sd">        &gt;&gt;&gt; buffer = recon.ReconBuffer(space)</span>
+<span class="sd">        &gt;&gt;&gt; for acquisition in bucket.acquisitions:</span>
+<span class="sd">        ...     buffer.add(acquisition)</span>
+<span class="sd">        &gt;&gt;&gt; buffer.grid_trajectory().shape</span>
+<span class="sd">        (4, 8, 3)</span>
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">trajectory</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">return</span> <span class="kc">None</span>
@@ -915,13 +1181,40 @@
 <div class="viewcode-block" id="ReconBuffer.points">
 <a class="viewcode-back" href="../../../generated/pulserver.recon.ReconBuffer.points.html#pulserver.recon.ReconBuffer.points">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">points</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">**</span><span class="n">where</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return the trajectory at one position, indexed as :meth:`select` indexes.</span>
+<span class="w">        </span><span class="sd">"""Return the trajectory at one position, indexed as :meth:`~pulserver.recon.ReconBuffer.select` indexes.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        **where</span>
+<span class="sd">            Index per axis, as in :meth:`~pulserver.recon.ReconBuffer.select`.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
 <span class="sd">        ndarray or None</span>
 <span class="sd">            ``(dimensions, ...)`` over the axes not fixed, or ``None`` when no</span>
 <span class="sd">            acquisition carried a trajectory.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">        &gt;&gt;&gt; import pulserver.mrd as mrd</span>
+<span class="sd">        &gt;&gt;&gt; import pulserver.recon as recon</span>
+<span class="sd">        &gt;&gt;&gt; space = mrd.EncodingSpace(</span>
+<span class="sd">        ...     index=0, coils=2, readout=8, phase_encodes=4, partitions=1,</span>
+<span class="sd">        ...     loops=(), loop_sizes=(), recon_matrix=(4, 8), recon_fov=(0.1, 0.2),</span>
+<span class="sd">        ... )</span>
+<span class="sd">        &gt;&gt;&gt; trajectory = np.zeros((4, 8, 2), dtype=np.float32)</span>
+<span class="sd">        &gt;&gt;&gt; trajectory[..., 0] = np.linspace(-0.5, 0.5, 8)</span>
+<span class="sd">        &gt;&gt;&gt; bucket = mrd.AcquisitionBucket.from_arrays(</span>
+<span class="sd">        ...     np.ones((4, 2, 8), dtype=np.complex64),</span>
+<span class="sd">        ...     trajectory=trajectory,</span>
+<span class="sd">        ...     labels={"kspace_encode_step_1": np.arange(4)},</span>
+<span class="sd">        ... )</span>
+<span class="sd">        &gt;&gt;&gt; buffer = recon.ReconBuffer(space)</span>
+<span class="sd">        &gt;&gt;&gt; for acquisition in bucket.acquisitions:</span>
+<span class="sd">        ...     buffer.add(acquisition)</span>
+<span class="sd">        &gt;&gt;&gt; buffer.points(phase_encode=1).shape</span>
+<span class="sd">        (2, 8)</span>
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">trajectory</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">return</span> <span class="kc">None</span>
@@ -947,9 +1240,7 @@
         <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">where</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="nb">slice</span><span class="p">(</span><span class="kc">None</span><span class="p">))</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">placement</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-        <span class="n">named</span> <span class="o">=</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
-            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2">=</span><span class="si">{</span><span class="n">s</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">s</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">axes</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">kspace</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-        <span class="p">)</span>
+        <span class="n">named</span> <span class="o">=</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2">=</span><span class="si">{</span><span class="n">s</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">s</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">extents</span><span class="o">.</span><span class="n">items</span><span class="p">())</span>
         <span class="k">return</span> <span class="sa">f</span><span class="s2">"ReconBuffer(encoding=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">space</span><span class="o">.</span><span class="n">index</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">named</span><span class="si">}</span><span class="s2">)"</span></div>
 
 
@@ -958,39 +1249,39 @@
 <a class="viewcode-back" href="../../../generated/pulserver.recon.ReconData.html#pulserver.recon.ReconData">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">eq</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">ReconData</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""The readouts of one reconstruction unit, as :meth:`ReconPlugin.recon` receives them.</span>
+<span class="w">    </span><span class="sd">"""Readouts of one reconstruction unit passed to :meth:`ReconPlugin.recon`.</span>
 
-<span class="sd">    A unit is the set of readouts of one branch and encoding space that share</span>
-<span class="sd">    every image counter not listed in the plugin's ``axes``; the plugin</span>
-<span class="sd">    documents how a unit is closed. A unit is allocated on its first readout</span>
-<span class="sd">    and released once :meth:`ReconPlugin.recon` has returned.</span>
+<span class="sd">    A unit comprises readouts of one branch and encoding space, with equal image counters</span>
+<span class="sd">    except those in the plugin's ``axes`` or ``merge``. It is allocated at the first</span>
+<span class="sd">    readout and released after :meth:`ReconPlugin.recon` returns.</span>
 
 <span class="sd">    Attributes</span>
 <span class="sd">    ----------</span>
 <span class="sd">    branch : str</span>
 <span class="sd">        The branch the unit belongs to.</span>
 <span class="sd">    data : ReconBuffer or None</span>
-<span class="sd">        K-space of the imaging readouts, with the unit's ``axes`` along the</span>
-<span class="sd">        header's encoded axes. ``None`` when the unit placed none: the plugin</span>
-<span class="sd">        is not ``buffered``, the header describes no encoding space, or every</span>
-<span class="sd">        readout was calibration only.</span>
+<span class="sd">        Imaging k-space, with the unit's ``axes`` and the MRD encoded axes.</span>
 <span class="sd">    ref : ReconBuffer or None</span>
-<span class="sd">        K-space of the parallel-imaging calibration readouts, laid out as</span>
-<span class="sd">        ``data`` but cropped along the phase-encode and partition axes to the</span>
-<span class="sd">        lines the readouts cover, whose position on the grid is its</span>
-<span class="sd">        :attr:`~ReconBuffer.origin`; ``None`` when the unit has none. A readout</span>
-<span class="sd">        flagged as calibration and imaging is in both buffers; one flagged as</span>
-<span class="sd">        calibration only is in ``ref`` alone; a phase-correction readout is in</span>
-<span class="sd">        neither.</span>
-<span class="sd">    counters : dict of str to int</span>
+<span class="sd">        Calibration k-space cropped to acquired lines (``ReconBuffer.origin``); ``None``</span>
+<span class="sd">        if absent.</span>
+<span class="sd">    counters : dict[str, int]</span>
 <span class="sd">        The unit's image counters not listed in ``axes``, by MRD name.</span>
 <span class="sd">    waveforms : tuple</span>
-<span class="sd">        The waveforms received since the previous close; units that close</span>
-<span class="sd">        together share them.</span>
+<span class="sd">        Waveforms received since the previous unit closed; shared by units closing</span>
+<span class="sd">        simultaneously.</span>
 <span class="sd">    acquisitions : list</span>
-<span class="sd">        Every readout the unit received, as received and in arrival order,</span>
-<span class="sd">        whichever buffer it was placed in. All a plugin that is not</span>
-<span class="sd">        ``buffered`` is given.</span>
+<span class="sd">        All acquisitions in their original form and arrival order, irrespective of buffer</span>
+<span class="sd">        assignment.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    - ``data`` is ``None`` when no imaging acquisition was placed (buffering disabled, no</span>
+<span class="sd">      encoding space specified, or calibration-only data).</span>
+<span class="sd">    - A readout flagged as calibration and imaging is in ``data`` and ``ref``; one</span>
+<span class="sd">      flagged as calibration only is in ``ref`` alone; a phase-correction readout</span>
+<span class="sd">      is in neither.</span>
+<span class="sd">    - Unbuffered plugins use ``acquisitions`` alone. Compact non-Cartesian units retain</span>
+<span class="sd">      only acquisition headers (``ismrmrd.AcquisitionHeader``).</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
@@ -1032,6 +1323,10 @@
 <span class="sd">        Positions of the plugin's ``merge`` counters by encoding space index:</span>
 <span class="sd">        the combinations of their values that the closing flag has to arrive</span>
 <span class="sd">        at, in addition to those along the axes. 1 where a space is absent.</span>
+<span class="sd">    compact : bool, default=False</span>
+<span class="sd">        Hold the imaging readouts of a non-Cartesian space as</span>
+<span class="sd">        :class:`ReconBuffer` ``compact`` does, and list the headers of its</span>
+<span class="sd">        readouts alone in :attr:`ReconData.acquisitions`.</span>
 
 <span class="sd">    Attributes</span>
 <span class="sd">    ----------</span>
@@ -1048,8 +1343,10 @@
         <span class="n">buffered</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
         <span class="n">dtype</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">complex64</span><span class="p">,</span>
         <span class="n">merged</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">compact</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">branch</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">space_index</span><span class="p">,</span> <span class="n">counters</span> <span class="o">=</span> <span class="n">key</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">compact</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">compact</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">key</span> <span class="o">=</span> <span class="n">key</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">spaces</span> <span class="o">=</span> <span class="n">spaces</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">buffered</span> <span class="o">=</span> <span class="n">buffered</span>
@@ -1092,14 +1389,18 @@
 <span class="sd">        Raises</span>
 <span class="sd">        ------</span>
 <span class="sd">        KeyError</span>
-<span class="sd">            If the header describes encoding spaces and not the one this unit</span>
-<span class="sd">            is in.</span>
+<span class="sd">            If the acquisition's encoding space is absent from the header.</span>
 <span class="sd">        ValueError</span>
-<span class="sd">            As :meth:`ReconBuffer.add`.</span>
+<span class="sd">            As :meth:`~pulserver.recon.ReconBuffer.add`.</span>
 <span class="sd">        """</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">acquisitions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">acquisition</span><span class="p">)</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">buffered</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">spaces</span><span class="p">):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">acquisitions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">acquisition</span><span class="p">)</span>
             <span class="k">return</span>
+        <span class="n">space</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">spaces</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">space_index</span><span class="p">)</span>
+        <span class="n">compact</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">compact</span> <span class="ow">and</span> <span class="n">space</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">space</span><span class="o">.</span><span class="n">cartesian</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">acquisitions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+            <span class="n">_header_only</span><span class="p">(</span><span class="n">acquisition</span><span class="p">)</span> <span class="k">if</span> <span class="n">compact</span> <span class="k">else</span> <span class="n">acquisition</span>
+        <span class="p">)</span>
         <span class="n">readout</span> <span class="o">=</span> <span class="n">_as_readout</span><span class="p">(</span><span class="n">readout</span><span class="p">)</span>
         <span class="n">placed</span> <span class="o">=</span> <span class="n">acquisition</span> <span class="k">if</span> <span class="n">placed</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">placed</span>
         <span class="n">in_data</span><span class="p">,</span> <span class="n">in_ref</span> <span class="o">=</span> <span class="n">readout_roles</span><span class="p">(</span><span class="n">acquisition</span><span class="p">)</span>
@@ -1140,6 +1441,7 @@
                 <span class="n">coils</span><span class="o">=</span><span class="n">coils</span><span class="p">,</span>
                 <span class="n">samples</span><span class="o">=</span><span class="n">_width</span><span class="p">(</span><span class="n">space</span><span class="p">,</span> <span class="n">placed</span><span class="p">,</span> <span class="n">samples</span><span class="p">),</span>
                 <span class="n">dtype</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">dtype</span><span class="p">,</span>
+                <span class="n">compact</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">compact</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">space</span><span class="o">.</span><span class="n">cartesian</span><span class="p">,</span>
             <span class="p">)</span>
         <span class="n">buffer</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">placed</span><span class="p">,</span> <span class="n">readout</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">buffer</span>
@@ -1167,6 +1469,12 @@
         <span class="k">for</span> <span class="n">placed</span><span class="p">,</span> <span class="n">readout</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">readouts</span><span class="p">:</span>
             <span class="n">buffer</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">placed</span><span class="p">,</span> <span class="n">readout</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">buffer</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_header_only</span><span class="p">(</span><span class="n">acquisition</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return an acquisition's header without its samples, the acquisition itself where it has no separate header."""</span>
+    <span class="n">get_head</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="s2">"getHead"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">get_head</span><span class="p">()</span> <span class="k">if</span> <span class="nb">callable</span><span class="p">(</span><span class="n">get_head</span><span class="p">)</span> <span class="k">else</span> <span class="n">acquisition</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">nearest_to_centre</span><span class="p">(</span><span class="n">space</span><span class="p">:</span> <span class="n">EncodingSpace</span><span class="p">,</span> <span class="n">acquisitions</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
