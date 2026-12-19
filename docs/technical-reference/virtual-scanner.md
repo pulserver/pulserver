@@ -293,8 +293,7 @@ one channel at the pulse's amplitude, and an RF shim is written in the same
 normalisation: a circularly polarised shim of $N$ channels has weights of
 magnitude $1/\sqrt{N}$.
 
-A console given field maps takes the coils, and the subject's field, from
-electromagnetic and susceptibility models of BrainWeb's head instead
+When electromagnetic field maps are supplied, the virtual scanner uses transmit and receive fields and subject-induced off-resonance based on the BrainWeb head model instead
 ({ref}`vs-coils-from-field-maps`).
 
 ## Fourier engine
@@ -399,9 +398,7 @@ encodes of it. Played in the frame of the isocentre instead, these phases
 appear as a cycle of the pulses' phases, and an unspoiled ZTE 25 mm off centre
 keeps about a thousandth of its signal.
 
-A stream whose pulses recur, with the same phase increments, times and
-shifts, every $q$ of them, plays its first periods until the deviation from
-the periodic state, which relaxation contracts by at least
+For a pulse schedule that is periodic every $q$ events in phase increments, timing and shifts, simulate successive periods until the deviation from the periodic state is sufficiently small. Relaxation contracts this deviation by at least
 $\exp(-t/T_{1,\mathrm{max}})$, falls below $10^{-3}$ of the equilibrium
 magnetization, and its readouts in later periods record what the same readout
 of the last period played records. Up to 64 periods are tried, from those at
@@ -552,8 +549,8 @@ pulserver next to a browser page.
 - Of a phantom filling its slices, of an unspoiled and of a balanced steady
   state, the Fourier engine acquires the signals of a Bloch simulation of
   isochromats held as reference fixtures, to a few per cent of their norm.
-- A stream plays its repetitions until they settle and reads the rest off the
-  last; a cube lattice finer than the image grid is read through the cubes'
+- Periodic sequences are simulated until convergence; subsequent repetitions
+  reuse the converged response; a cube lattice finer than the image grid is read through the cubes'
   spectrum; and a group of flip angles holding too little of the density joins
   the nearest one the same pulses turn.
 - Played in spans, a gradient echo and an EPI play each block once: the
@@ -578,8 +575,7 @@ pulserver next to a browser page.
 (vs-coils-from-field-maps)=
 ## Coils from field maps
 
-A console given field maps takes the same coils from electromagnetic
-simulations of BrainWeb's head instead. mariepy, a port of MARIE 3.0, solves
+The field-map configuration uses electromagnetic simulations of the same coils loaded with the BrainWeb head model. mariepy, a port of MARIE 3.0, solves
 the head in a quadrature birdcage, whose two linear modes are the body coil's
 two channels, in the 8-channel coil and in the two arrays, and writes each
 channel's circular components $B^\pm_c = \mu_0 (H_x \pm j H_y)$ over the head,
@@ -602,8 +598,7 @@ $2\sqrt{N} / (\gamma \sum_c |B^-_c(\mathbf{0})|)$ in the maps' unit of drive, an
 normal operating mode. The IR cache then reports each subsequence's SAR against
 the reference pulse in that coil ({doc}`../explanations/safety-checks`).
 
-{class}`~pulserver.virtual.BrainWeb` carries the field its own susceptibility
-adds to $B_0$. Its head is water, of volume susceptibility $-9.05$ ppm, in air
+{class}`~pulserver.virtual.BrainWeb` includes the susceptibility-induced perturbation of $B_0$. Its head is water, of volume susceptibility $-9.05$ ppm, in air
 of $0.36$ ppm (Schenck, Med Phys 23:815, 1996), and the field along $B_0$ is
 the susceptibility difference convolved with the dipole kernel
 $1/3 - k_z^2/|\mathbf{k}|^2$, whose $1/3$ is the Lorentz sphere's (Marques and

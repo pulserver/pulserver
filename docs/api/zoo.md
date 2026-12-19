@@ -1,4 +1,4 @@
-# Shipped plugins
+# Built-in plugins
 
 The ready-to-run acquisition and reconstruction plugins supplied by Pulserver.
 For the interfaces used to develop plugins, see {doc}`writing` and the
@@ -50,7 +50,7 @@ The console uses the paired reconstruction plugin if none is specified for the s
 
 ### Shared user entries
 
-Shipped plugins expose each applicable control at the same user entry
+Built-in plugins expose each applicable control at the same user entry
 across sequences. The wire format represents each entry with a
 `user<n>_name` label and a `user<n>_value`. Plugin-specific user entries
 start at `user12`; `user35` is reserved for the time-series TTL output.

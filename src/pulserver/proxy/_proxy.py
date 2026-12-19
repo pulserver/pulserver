@@ -270,8 +270,8 @@ class ReconProxy(_Listener):
         Convert each image to DICOM, from the enriched header, before it is
         relayed; for a client that reads DICOM alone.
     save_to : Path | str, default=None
-        Directory each series is kept in, as the scanner sent it, for offline
-        reconstruction; not kept when ``None``.
+        Directory for storing the incoming scanner data for offline reconstruction;
+        ``None`` disables storage.
     idle_timeout : float, default=None
         Idle timeout in seconds after the last client disconnects for
         :meth:`~pulserver.proxy.ReconServer.serve`; ``None`` disables it.
@@ -481,7 +481,7 @@ class ReconServer(_Listener):
         Directory the caches of an exam are held in, as for
         :class:`ReconProxy`; ``DEFAULT_EXAM_DIRECTORY`` when ``None``.
     save_to : Path | str, default=None
-        Directory each series is kept in, as received; not kept when ``None``.
+        Directory for storing incoming series; ``None`` disables storage.
     idle_timeout : float, default=None
         Seconds without a client after which :meth:`~pulserver.proxy.ReconServer.serve` returns; never when
         ``None``.
@@ -815,7 +815,7 @@ class _Remote:
         items: Iterator[Any],
         motion: Path | None = None,
     ) -> None:
-        """Stream the series ``items`` carries to the server and its outputs back.
+        """Stream the series in ``items`` to the reconstruction server and return its outputs.
 
         The poses the server passes back are published into ``motion``, the
         scan's pose file, when there is one. A series whose scan is corrected
@@ -1053,7 +1053,7 @@ def _opening(connection: Connection) -> tuple[str, Any]:
     _NothingSent
         If the connection ended before anything arrived.
     ValueError
-        If the stream carries no header after at most a config.
+        If there is no header after the optional configuration message.
     """
     config = _first(connection)
     if config is None:

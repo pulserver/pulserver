@@ -40,7 +40,7 @@ def read_chain(path: Path | str, *, verify: bool = False) -> list[tuple[Path, An
     path : Path | str
         The first file of the chain.
     verify : bool, default=False
-        Refuse a file whose contents do not match the signature it carries. A
+        Reject a sequence file if its content does not match the embedded signature. A
         file carrying none is read either way.
 
     Returns
@@ -282,7 +282,7 @@ class ReadoutTable:
     def _for_k(self) -> ReadoutTable:
         """Return the table cut to what readout_k and readout_phase_modulation read.
 
-        The sequence is kept only where k is integrated from it.
+        Retain the sequence only when it is needed to integrate k-space coordinates.
         """
         empty = np.zeros(0, dtype=np.int8)
         return replace(
