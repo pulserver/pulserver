@@ -919,8 +919,7 @@ class ReconUnit:
         Raises
         ------
         KeyError
-            If the header describes encoding spaces and not the one this unit
-            is in.
+            If the acquisition's encoding space is absent from the header.
         ValueError
             As :meth:`~pulserver.recon.ReconBuffer.add`.
         """

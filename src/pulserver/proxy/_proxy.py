@@ -89,7 +89,7 @@ class _Listener:
         self._keeping = threading.Lock()
 
     def bind(self, port: int = 0, host: str = "127.0.0.1") -> int:
-        """Listen on ``port`` and return the port bound; 0 takes a free one.
+        """Bind the listening socket and return its port; 0 selects a free port.
 
         ``host`` is the address to listen on, the loopback interface by
         default; ``"0.0.0.0"`` is every interface. The stream is neither
@@ -104,13 +104,12 @@ class _Listener:
         return int(server.getsockname()[1])
 
     def serve(self) -> None:
-        """Accept clients until :meth:`~pulserver.proxy.ReconServer.stop`, :meth:`~pulserver.proxy.ReconServer.close`, or nothing comes.
+        """Accept connections until stopped, closed or the idle timeout expires.
 
-        A server started for one scan outlives it: whoever started it has gone
-        by the time the last series is reconstructed, and nothing is left to
-        stop it. An idle timeout is how it ends on its own, counted from the
-        last client to leave rather than from when it started, so a long
-        reconstruction never trips it.
+        A scan-specific server may remain active after its initiator exits.
+        The idle timeout is measured from the last client disconnect, not
+        from server startup, so a long-running reconstruction does not
+        prematurely terminate the server.
         """
         if self._server is None:
             self.bind()

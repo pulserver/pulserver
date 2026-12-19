@@ -96,11 +96,10 @@ def gradient_unwarped(
     data : ReconData
         The plugin's :class:`ReconData`, whose buffer states the geometry.
     cache : dict, default=None
-        Corrections already built for the stream, by the reference
-        acquisition's encoding space, position and orientation; the one this
-        unit needs is taken from it or added to it. A stream of several units
-        of one geometry, the echoes of a multi-echo scan or the volumes of a
-        time series, so builds its correction once.
+        Cached corrections indexed by the reference acquisition's encoding space,
+        position and orientation. The correction for this unit is retrieved
+        or added to the cache. Units with identical geometry, such as echoes of a
+        multi-echo scan or volumes in a time series, reuse the same correction.
     planes : sequence of float, default=None
         Position (mm) along the reference acquisition's slice direction of
         each partition of ``image`` where the partitions are slices of their
@@ -612,11 +611,11 @@ class IntensityCorrection:
     partition axis, where the call says ``by_plane``. Make one instance per
     stream.
 
-    A field measured apart from the images, such as the one an EPI
-    calibration's proton-density image gives (:meth:`prescribe`), divides
-    every image of its slice in place of the estimate: N4 cannot tell a
-    smooth receive field from the contrast of an image that nulls a tissue,
-    such as grey matter in a T1-FLAIR. A series without a calibration of its
+    A separately measured field, such as the proton-density image from EPI
+    calibration (:meth:`prescribe`), replaces the estimated bias field for all
+    images of the corresponding slice. Bias-field estimation with N4 may
+    confuse spatial contrast from tissue suppression, such as grey matter
+    in T1-FLAIR, with receive-field variation. A series without a calibration of its
     own takes the field of its slice from the exam (:class:`ReceiveFields`).
 
     A magnitude image that is not 2D or 3D once its axes of one point are
@@ -977,7 +976,7 @@ class ReceiveFields:
         self.planes: dict[tuple[float, ...], Any] = {}
 
     def add(self, field: Any) -> None:
-        """Keep ``field``, an :class:`~pulserver.recon.ExamImage` of one plane, in place of any field of the same plane."""
+        """Store a field image, replacing any previous field for the same plane."""
         geometry = field.geometry
         key = tuple(
             round(float(v), 2)
@@ -987,7 +986,7 @@ class ReceiveFields:
         self.planes[key] = field
 
     def resample_to_unit(self, context: Any, unit: Any) -> np.ndarray | None:
-        """Return the field of the plane of ``unit``'s slice on its reconstruction grid, mean 1; ``None`` where no plane is that close.
+        """Resample the nearest compatible field to the reconstruction grid.
 
         Parameters
         ----------
@@ -1000,7 +999,8 @@ class ReceiveFields:
         -------
         numpy.ndarray or None
             ``(y, x)`` field, divided by its mean over the points the stored
-            plane covers, and 1 beyond them.
+            plane covers, and 1 elsewhere. Return ``None`` if no
+            compatible field covers the slice.
         """
         from ._exam_image import _unit_geometry
 
