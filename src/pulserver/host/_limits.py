@@ -1,4 +1,4 @@
-"""The limits a design call carries: scanner limits, design limits, IR conversion options and check limits."""
+"""Configuration for a design request: scanner limits, design limits, IR conversion options and safety-check limits."""
 
 from __future__ import annotations
 

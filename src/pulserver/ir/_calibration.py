@@ -64,7 +64,7 @@ class _Span:
 
 
 class _File:
-    """What the generator reads of one file of the chain, each table once."""
+    """Calibration metadata extracted from one file of a sequence chain, with each table read once."""
 
     def __init__(self, sequence: pp.Sequence):
         self.sequence = sequence

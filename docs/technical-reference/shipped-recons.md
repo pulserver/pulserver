@@ -1,6 +1,6 @@
 # Shipped reconstructions
 
-This page describes the ten shipped reconstruction plugins and their image
+This page describes the ten built-in reconstruction plugins and their image
 correction methods. The plugin catalog, scanner-console pairings and user
 parameters are listed in {doc}`../api/zoo`.
 
@@ -20,7 +20,7 @@ volumes as one image per partition.
 (shipped-reconstructions)=
 ## Corrections
 
-Every shipped plugin corrects each image in three steps, in this order
+Each built-in reconstruction plugin applies image corrections in the following order
 ({class}`~pulserver.recon.Corrections`):
 
 ### Fermi filter
@@ -218,12 +218,12 @@ with the same position contribute to one image.
   train or shot navigator (`bart` ramp operator,
   `estimate_epi_echo_phase`, `estimate_epi_phase`).
 - The first reference or navigator also gives the read-gradient delay, by which every later readout's trajectory is delayed before it is resampled.
-- The coil sensitivities of the whole stack are estimated once by nlinv from the calibration the scan opens with (FLEET's EPI shots, each slice on its own, each polarity's maps unfolding the images of its set), cropped to their support (`EPI_MAP_CROP`, widened by `EPI_MAP_MARGIN_MM`); from a single-band slice's SBRef on (set 4, the scan's train at its echo time, reconstructed and sent as no image), the slice takes the maps nlinv fits to every line of that reference, its lattice gaps first filled by SPIRiT from the slice's calibration.
-- A single-shot unit is filled by GRAPPA and combined by its maps (the least-squares SENSE combination, `bartorch.linop.MultiplySum` adjoint): a multiband unit separated band by band by split-slice GRAPPA (`bartorch.linop.SliceGrappa`, kernels fitted to the bands' SBRefs), every plane filled in plane from its slice's calibration (`bartorch.linop.Grappa`).
+- Coil sensitivity maps are estimated once for the slice stack by nonlinear inversion (`nlinv`) of the initial FLEET EPI calibration shots. Each slice and polarity is calibrated separately; polarity-specific maps unfold the corresponding images. Crop the maps to their support using `EPI_MAP_CROP` and `EPI_MAP_MARGIN_MM`. When a single-band reference (SBRef, set 4) becomes available for a slice, missing lattice lines are filled by SPIRiT using its calibration. Nonlinear inversion of the reference then updates that slice's sensitivity maps; the reference itself is not returned as an image.
+- Single-shot acquisitions are reconstructed by GRAPPA interpolation followed by a least-squares SENSE coil combination (`bartorch.linop.MultiplySum` adjoint). For multiband data, split-slice GRAPPA (`bartorch.linop.SliceGrappa`) first separates the bands using kernels estimated from their SBRefs. In-plane GRAPPA (`bartorch.linop.Grappa`) uses the corresponding slice calibration.
 - A segmented unit, or one without a GRAPPA calibration, is solved by SENSE at `EPI_LINEAR_L2` (`l2`), the same linear map for every volume, in closed form per aliasing set where its lattice allows (`bartorch.apps.SenseUnfolding`), otherwise `EPI_LINEAR_ITERATIONS` conjugate-gradient steps from zero.
-- The lines partial Fourier leaves out stay zero, as product fMRI reconstructions leave them.
-- A segmented unit (`SEG`) is solved with the phase each shot adds to the image (MUSE, Chen et al. 2013): each shot's phase relative to the first's, a sum of Legendre polynomials of degree `SHOT_PHASE_ORDER` in plane per band, is fitted by Gauss-Newton against the slice's SBRef, the forward planes of its field pair for a forward-encoded unit, or else the SENSE image of its first shot alone, alternating with the joint solve (`bartorch.tools.shot_encoding`) until the data residual settles; the phases are kept only if they lower it (`Epi2dRecon(shot_phase=False)` solves every unit as one).
-- A multiband unit whose bands lie on calibrated slices is filtered and corrected band by band, as the slices it holds.
+- Unacquired partial-Fourier lines are left zero-filled.
+- Segmented acquisitions (`SEG`) use a MUSE-like reconstruction (Chen et al. 2013) with shot-dependent phase. Parameterize each shot's phase relative to the first using in-plane Legendre polynomials of degree `SHOT_PHASE_ORDER` for each band. Fit these parameters by Gauss–Newton using the slice's SBRef, the forward planes of the field pair for a forward-encoded acquisition, or the SENSE reconstruction of the first shot. Alternate phase estimation with the joint reconstruction (`bartorch.tools.shot_encoding`) until the data residual stabilizes; retain the phases only if they reduce the residual. With `Epi2dRecon(shot_phase=False)`, reconstruct the shots jointly without shot-dependent phase.
+- For multiband acquisitions with calibration for all constituent slices, apply filtering and image corrections separately to each reconstructed slice.
 - The phase-encode-reversed reference set is reconstructed and sent as no image.
 - With PyHySCO installed (GPL-3.0, optional; included in the Docker
   image), the plugin estimates one displacement field from the initial
@@ -281,7 +281,7 @@ with the same position contribute to one image.
 - The coil sensitivities are estimated once by nlinv from the slab calibration the scan opens with (each polarity's maps unfolding the images of its set), cropped to their support (`EPI_MAP_CROP`, widened by `EPI_MAP_MARGIN_MM`).
 - Each excitation has its phase, a constant and a linear term across the readout, fitted from its navigator, scaled from the navigator's echo time to the train's (`TrainEchoTime` over `NavigatorEchoTime`), and removed from its readouts as they arrive.
 - A slab whose shots are not posed is filled on its CAIPI lattice by GRAPPA (`bartorch.linop.Grappa`, kernels fitted once per lattice to the forward slab calibration) and combined by its maps (`bartorch.linop.MultiplySum` adjoint).
-- A segmented slab has each shot's rigid pose fitted jointly with the slab's image on data consistency, the object turning inside fixed coils (mcSENSE, Chen, Wu and Chiew 2024; `bartorch.tools.estimate_rigid_motion` on the central `SHOT_MOTION_CENTRE` of k-space, `bartorch.tools.ShotSense` Fourier-shear encoding, the base built once per series and posed per volume), and is solved in those poses, so each volume's image sits in the pose of its first shot and motion between volumes is left to the series' realignment (`Epi3dRecon(shot_motion=False)` reads every shot in one pose and fills the slab by GRAPPA).
+- For segmented slabs, jointly estimate the image and shot-dependent rigid motion from the acquired data (mcSENSE, Chen, Wu and Chiew 2024). The encoding assumes motion of the object relative to stationary coils. Estimate the poses using `bartorch.tools.estimate_rigid_motion` on the central `SHOT_MOTION_CENTRE` of k-space; `bartorch.tools.ShotSense` implements Fourier-shear encoding. Reuse the base encoding across the series and update poses per volume. Reconstruct each volume in the reference frame of its first shot; inter-volume motion is handled by series realignment. With `Epi3dRecon(shot_motion=False)`, assume a common pose and interpolate the slab by GRAPPA.
 - A slab without a GRAPPA calibration is solved by SENSE at `EPI_LINEAR_L2`, in closed form per aliasing set where its lattice allows (`bartorch.apps.SenseUnfolding`), otherwise by `EPI_LINEAR_ITERATIONS` conjugate-gradient steps.
 - The lines partial Fourier leaves out stay zero.
 - The field pair's planes lie on the slab's partitions and take the slab's maps at their partition, held until the slab calibration is estimated.

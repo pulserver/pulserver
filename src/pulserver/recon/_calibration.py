@@ -88,7 +88,7 @@ class Basis:
     """The basis a :class:`CoilCompression` projects the channels of k-space onto.
 
     ``matrix`` is the unitary ``(coils, coils)`` matrix from BARTorch coil calibration
-    returns, of which ``n_virtual`` virtual channels are kept; ``id``
+    returns, of which ``n_virtual`` virtual channels are retained; ``id``
     identifies the basis. A geometric basis (``geometric_basis_of``) is
     ``(readout, n_virtual, coils)``: the projection onto the virtual channels
     at each position along the readout, in image order.
@@ -497,7 +497,7 @@ class CoilCompression:
     Parameters
     ----------
     n_virtual : int
-        Virtual channels kept, at most the number of channels of the units.
+        Number of retained virtual channels, no greater than the original channel count.
     by_slice : bool, default=True
         Estimate a basis per slice location rather than one for the stream.
 

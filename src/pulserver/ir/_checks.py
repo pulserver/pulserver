@@ -431,7 +431,7 @@ def _problems(
 
 
 def _rf_with_adc(sequence: pp.Sequence) -> list[str]:
-    """Return the problem of blocks playing an RF pulse and an ADC together, which Pulseq does not allow."""
+    """Report blocks containing simultaneous RF and ADC events, which Pulseq prohibits."""
     blocks = np.asarray(sequence.libraries().blocks)
     both = np.flatnonzero(blocks[:, 0] & blocks[:, _ADC_COLUMN])
     if not both.size:
@@ -538,7 +538,7 @@ def _raster_steps(shapes: Any, row: np.ndarray) -> float:
 
 
 class _Largest:
-    """The largest reading of each check over a chain, kept in a caller's dict from the checks' threads."""
+    """Maximum value of each check across a sequence chain, accumulated in the caller's dictionary."""
 
     def __init__(self, readings: dict[str, float] | None) -> None:
         self._readings = readings
