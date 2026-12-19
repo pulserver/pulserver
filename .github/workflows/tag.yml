@@ -1,8 +1,9 @@
 name: Tag
 
 # Starts a release from the Actions page: pushes the version tag on a commit of
-# main, then runs tags-release.yml on that tag. A tag pushed with the workflow
-# token does not start other workflows, so the release run is started here.
+# main, then runs tags-release.yml (package release) and docs.yml (versioned
+# documentation) on that tag. A tag pushed with the workflow token does not
+# start other workflows, so both runs are started here.
 
 on:
   workflow_dispatch:
@@ -18,7 +19,7 @@ on:
 
 permissions:
   contents: write # push the tag
-  actions: write # start the release run
+  actions: write # start the release runs
 
 jobs:
   tag:
@@ -37,3 +38,4 @@ jobs:
           git tag "$VERSION" "$SHA"
           git push origin "refs/tags/$VERSION"
           gh workflow run tags-release.yml --repo "$GITHUB_REPOSITORY" --ref "$VERSION"
+          gh workflow run docs.yml --repo "$GITHUB_REPOSITORY" --ref "$VERSION"
