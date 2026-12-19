@@ -69,8 +69,8 @@ resolve, the installed API is right and this table is wrong: fix the table.
 | Image metrics | `bt.tools.nrmse`, `bt.tools.ssim`, `bt.tools.psnr`, `bt.tools.mse` |
 | Model-based reconstruction | `bt.apps.moba`, `bt.apps.mobafit`, `bt.nlop.*`, `bt.nlop.irgnm` |
 | Closed-form and EPG signals | `bs.simulate` |
-| Sequence models | `bs.simulators.SPGRSimulator`, `FSESimulator`, `MPRAGESimulator`, `MOLLISimulator`, ...; any sequence through `bs.Simulator.from_pulseq` / `from_description` |
-| Derivatives of a signal | `Simulator.jacobian(diff, **tissue)` (autograd; never finite differences) |
+| Sequence models | `bs.models.SPGRModel`, `FSEModel`, `MPRAGEModel`, `MOLLIModel`, ...; any sequence through `bs.SignalModel.from_pulseq` / `from_description` |
+| Derivatives of a signal | `SignalModel.jacobian(diff, **tissue)` (autograd; never finite differences) |
 | RF pulse rotation | `bs.sequence.compose_spinor(drive, turn_z)` (Cayley-Klein pair) |
 | Temporal subspace | `bs.Subspace.fit(signals, rank)`, then `.project`, `.expand` |
 | Dictionary matching | `bs.estimators.DictionaryMatcher(acquisition, ...)` |

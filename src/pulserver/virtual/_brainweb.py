@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 import pypulseqpp as pp
-from blochsim.simulators.gradient_echo import FAT_SPECTRA
+from blochsim.models.gradient_echo import FAT_SPECTRA
 
 from ._coils import Coil
 
@@ -174,7 +174,7 @@ class BrainWeb:
 
     #: The six-peak spectrum of fat, ``(shift_ppm, fraction)`` relative to
     #: water: blochsim's ``middleton2009`` entry of
-    #: ``blochsim.simulators.gradient_echo.FAT_SPECTRA``, the methyl,
+    #: ``blochsim.models.gradient_echo.FAT_SPECTRA``, the methyl,
     #: methylene, allylic, diallylic, glycerol and olefinic resonances. The
     #: olefinic peak lies on the water side, out of reach of a fat-saturation
     #: pulse centred on the methylene peak.

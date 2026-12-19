@@ -361,7 +361,7 @@ from pulserver.host._server import DesignServer
 designed = []
 fse3D_sequence.design_trains = lambda *args, **kwargs: designed.append(args)
 DesignServer(sys.argv[1], sys.argv[1] + "/s").warm()
-modules = ("blochsim.optim", "blochsim.simulators", "torch")
+modules = ("blochsim.optim", "blochsim.models", "torch")
 loaded = sorted(m for m in modules if m in sys.modules)
 import torch
 print(loaded, torch.cuda.is_initialized(), len(designed), flush=True)
@@ -395,7 +395,7 @@ def test_a_warm_server_imports_the_train_design_and_leaves_autograd_and_cuda_to_
         timeout=DEADLINE,
     )
     parent, child = warmed.stdout.strip().splitlines()[-2:]
-    assert parent == "['blochsim.optim', 'blochsim.simulators', 'torch'] False 0"
+    assert parent == "['blochsim.models', 'blochsim.optim', 'torch'] False 0"
     # On macOS a child forked after the gradient echo design aborts in the
     # Objective-C runtime, train warm-up or not.
     if sys.platform != "darwin":
