@@ -362,8 +362,8 @@ class Fse3D(SequencePlugin):
 plugin = Fse3D()
 
 # %%
-# Same answers as the shipped plugin
-# ----------------------------------
+# Comparison with the built-in plugin
+# -----------------------------------
 #
 # The shipped ``fse3d`` plugin exposes additional parameters for resolution,
 # acceleration, partial Fourier, Busse angles, view ordering and wave-CAIPI.
@@ -436,7 +436,7 @@ print(
 )
 
 # %%
-# The evaluation takes a fraction of the fitted train's generation time,
+# Evaluation requires only a fraction of the time needed to generate the fitted train,
 # even for a scan lasting over half an hour. Its main operations are two
 # short representative designs and calculations over the view ordering.
 # The first call is dominated by determining the train of maximum gradient

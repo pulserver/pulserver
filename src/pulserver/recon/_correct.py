@@ -51,7 +51,7 @@ _log = logging.getLogger("pulserver.recon")
 
 
 def states_gradient_coefficients(header: Any) -> bool:
-    """Whether an MRD header carries a gradient coil's coefficient table."""
+    """Whether the MRD header contains a gradient-coil coefficient table."""
     return _coefficient_parameter(header) is not None
 
 
@@ -322,7 +322,7 @@ def _off(header: Any, name: str, argument: str) -> str:
 
 
 class Corrections:
-    """Image corrections applied by a shipped reconstruction over one MRD stream.
+    """Image corrections applied by a built-in reconstruction to an MRD series.
 
     In order: Fermi filtering of complex-image k-space (``fermi_filtered``, history
     ``FERMI``), gradient nonlinearity correction when the coil table is available in the

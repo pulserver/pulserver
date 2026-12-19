@@ -544,7 +544,7 @@ class ReconBuffer:
     def _place_trajectory(
         self, acquisition: Any, where: tuple, region: slice, skip: int, samples: int
     ) -> None:
-        """Store the acquisition's trajectory, if it carries one.
+        """Store the acquisition trajectory, if present.
 
         MRD trajectories are ``(samples, dimensions)`` and are stored transposed.
         A trajectory with a row for each of the readout's ``samples`` is cut to
@@ -596,7 +596,7 @@ class ReconBuffer:
         Parameters
         ----------
         **where
-            Index per axis, by the names in :attr:`~pulserver.recon.ReconBuffer.axes`; unnamed axes are kept
+            Index per axis, by the names in :attr:`~pulserver.recon.ReconBuffer.axes`; unnamed axes are retained
             whole.
 
         Returns

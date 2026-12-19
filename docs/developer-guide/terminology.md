@@ -166,7 +166,7 @@ Do not restate the signature, the annotations or the parameter names in prose.
 
 ## 4. Units and frames
 
-Every documented quantity carries its unit.
+Specify the physical units of each documented quantity.
 
 | Quantity | Unit |
 |---|---|

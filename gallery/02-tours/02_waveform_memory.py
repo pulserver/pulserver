@@ -104,7 +104,7 @@ for load_us in (1.0, 8.0):
         print(f"{load_us} us per sample: {error}")
 
 # %%
-# Slots the playout reads
+# Waveform slots used during execution
 # -----------------------
 #
 # The :func:`~pulserver.ir.playout` function executes the C library's playout
