@@ -6,7 +6,7 @@
 
 Computation times
 =================
-**00:41.630** total execution time for 10 files **from all galleries**:
+**00:38.412** total execution time for 10 files **from all galleries**:
 
 .. container::
 
@@ -33,32 +33,32 @@ Computation times
      - Time
      - Mem (MB)
    * - :ref:`sphx_glr_generated_gallery_01-course_05_fse_evaluate.py` (``../gallery/01-course/05_fse_evaluate.py``)
-     - 00:22.169
+     - 00:21.315
      - 0.0
    * - :ref:`sphx_glr_generated_gallery_01-course_08_receive.py` (``../gallery/01-course/08_receive.py``)
-     - 00:13.392
+     - 00:11.469
      - 0.0
    * - :ref:`sphx_glr_generated_gallery_01-course_04_scanner_representation.py` (``../gallery/01-course/04_scanner_representation.py``)
-     - 00:01.632
+     - 00:01.507
      - 0.0
    * - :ref:`sphx_glr_generated_gallery_01-course_07_recon_plugin.py` (``../gallery/01-course/07_recon_plugin.py``)
-     - 00:01.097
+     - 00:00.973
      - 0.0
    * - :ref:`sphx_glr_generated_gallery_01-course_06_reconstruction_plugin.py` (``../gallery/01-course/06_reconstruction_plugin.py``)
-     - 00:01.019
+     - 00:00.847
      - 0.0
    * - :ref:`sphx_glr_generated_gallery_01-course_01_protocol_to_image.py` (``../gallery/01-course/01_protocol_to_image.py``)
-     - 00:00.757
+     - 00:00.708
      - 0.0
    * - :ref:`sphx_glr_generated_gallery_02-tours_02_waveform_memory.py` (``../gallery/02-tours/02_waveform_memory.py``)
-     - 00:00.549
+     - 00:00.606
      - 0.0
    * - :ref:`sphx_glr_generated_gallery_01-course_03_evaluate.py` (``../gallery/01-course/03_evaluate.py``)
-     - 00:00.518
+     - 00:00.560
      - 0.0
    * - :ref:`sphx_glr_generated_gallery_02-tours_01_evaluation_tools.py` (``../gallery/02-tours/01_evaluation_tools.py``)
-     - 00:00.298
+     - 00:00.268
      - 0.0
    * - :ref:`sphx_glr_generated_gallery_01-course_02_three_hooks.py` (``../gallery/01-course/02_three_hooks.py``)
-     - 00:00.199
+     - 00:00.158
      - 0.0
