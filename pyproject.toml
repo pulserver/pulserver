@@ -24,14 +24,14 @@ classifiers = [
 ]
 
 dependencies = [
-  "pypulseqpp>=0.0.103",
+  "pypulseqpp>=0.0.108rc1,<0.1",
   "numpy>=2.2.6",
   "packaging>=24",
   "ismrmrd>=1.15.0",
   "pydicom>=3.0.2",
   "torch>=2.4",
-  "blochsim>=0.0.23",
-  "bartorch>=0.0.60",
+  "blochsim>=0.0.32rc1,<0.1",
+  "bartorch>=0.0.61rc1,<0.1",
   # The virtual scanner's BrainWeb phantom and its console's server.
   "brainweb-dl>=0.4.6",
   "websockets>=16.1.1",

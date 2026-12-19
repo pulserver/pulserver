@@ -410,8 +410,6 @@ def _warm_trains() -> None:
     """
     if importlib.util.find_spec("blochsim") is None:
         return
-    import blochsim.optim
-    import blochsim.simulators  # noqa: F401
     import pypulseqpp.sequences.sequence.fse3D_sequence  # noqa: F401
     import torch  # noqa: F401
 
