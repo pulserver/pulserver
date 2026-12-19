@@ -36,7 +36,7 @@
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../../../_static/pulserver.css?v=af6c1046" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/pulserver.css?v=5a57a824" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../../../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -556,14 +556,13 @@
 <a class="viewcode-back" href="../../../generated/pulserver.recon.CoilSensitivities.html#pulserver.recon.CoilSensitivities">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">eq</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">CoilSensitivities</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Receive coil sensitivity maps, with what they were estimated from.</span>
+<span class="w">    </span><span class="sd">"""Receive coil sensitivity maps and their calibration metadata.</span>
 
-<span class="sd">    Maps stored in the stream serve only data with the coils, prewhitening,</span>
-<span class="sd">    compression and geometry of the calibration data they were estimated</span>
-<span class="sd">    from; :meth:`incompatibility` states the comparison. Maps stored in the</span>
-<span class="sd">    exam also serve data at another position, orientation or grid, resliced</span>
-<span class="sd">    onto it, and data compressed by a basis of its own when they were</span>
-<span class="sd">    estimated from uncompressed channels; :func:`coil_maps` states when.</span>
+<span class="sd">    Stream-local maps require matching receive channels, prewhitening,</span>
+<span class="sd">    compression and acquisition geometry; see :meth:`incompatibility`.</span>
+<span class="sd">    Exam-wide maps can be resampled to a different position, orientation</span>
+<span class="sd">    or grid. Maps estimated from uncompressed channels can also be projected</span>
+<span class="sd">    into a later series' compression basis; see :func:`coil_maps`.</span>
 
 <span class="sd">    Attributes</span>
 <span class="sd">    ----------</span>

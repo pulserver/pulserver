@@ -37,7 +37,7 @@
     <link rel="stylesheet" type="text/css" href="_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="_static/pulserver.css?v=af6c1046" />
+    <link rel="stylesheet" type="text/css" href="_static/pulserver.css?v=5a57a824" />
   
   <!-- So that users can add custom icons -->
   <script defer src="_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -587,7 +587,7 @@ from.</p>
 <td><p>Reply of the <code class="docutils literal notranslate"><span class="pre">validate</span></code> design call.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.protocol.Display.html#pulserver.protocol.Display" title="pulserver.protocol.Display"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Display</span></code></a></p></td>
-<td><p>What a design states about itself that a console shows and nobody sets.</p></td>
+<td><p>Read-only scan parameters displayed on the scanner console.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.protocol.format_listing.html#pulserver.protocol.format_listing" title="pulserver.protocol.format_listing"><code class="xref py py-obj docutils literal notranslate"><span class="pre">format_listing</span></code></a></p></td>
 <td><p>Serialize a protocol listing including its console schema.</p></td>
@@ -616,7 +616,7 @@ from.</p>
 <td><p>Type tag of a protocol entry on the wire.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.protocol.InputMode.html#pulserver.protocol.InputMode" title="pulserver.protocol.InputMode"><code class="xref py py-obj docutils literal notranslate"><span class="pre">InputMode</span></code></a></p></td>
-<td><p>How a numeric entry is presented in the scanner UI.</p></td>
+<td><p>Presentation mode of a numeric scanner protocol entry.</p></td>
 </tr>
 </tbody>
 </table>
@@ -809,7 +809,7 @@ from.</p>
 <td><p>Return coil sensitivities for a reconstruction unit from the first compatible source.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.recon.CoilSensitivities.html#pulserver.recon.CoilSensitivities" title="pulserver.recon.CoilSensitivities"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CoilSensitivities</span></code></a></p></td>
-<td><p>Receive coil sensitivity maps, with what they were estimated from.</p></td>
+<td><p>Receive coil sensitivity maps and their calibration metadata.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.recon.volume_coil_maps.html#pulserver.recon.volume_coil_maps" title="pulserver.recon.volume_coil_maps"><code class="xref py py-obj docutils literal notranslate"><span class="pre">volume_coil_maps</span></code></a></p></td>
 <td><p>Estimate coil sensitivities jointly for one stack and cache them by slice.</p></td>
@@ -841,10 +841,10 @@ from.</p>
 <td><p>Return the number of dummy repetitions preceding data acquisition.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.tools.pixel_bandwidth.html#pulserver.tools.pixel_bandwidth" title="pulserver.tools.pixel_bandwidth"><code class="xref py py-obj docutils literal notranslate"><span class="pre">pixel_bandwidth</span></code></a></p></td>
-<td><p>Return the pixel bandwidth in Hz of <code class="docutils literal notranslate"><span class="pre">main</span></code>: the inverse of the window of its first ADC event outside a navigator.</p></td>
+<td><p>Return bandwidth per pixel (Hz) from the first non-navigator ADC event.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.tools.readout_bandwidth.html#pulserver.tools.readout_bandwidth" title="pulserver.tools.readout_bandwidth"><code class="xref py py-obj docutils literal notranslate"><span class="pre">readout_bandwidth</span></code></a></p></td>
-<td><p>Return the receiver bandwidth in Hz of <code class="docutils literal notranslate"><span class="pre">main</span></code>: the inverse of the dwell time of its first ADC event outside a navigator.</p></td>
+<td><p>Return receiver bandwidth (Hz) from the first non-navigator ADC event.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.tools.imaging_readout.html#pulserver.tools.imaging_readout" title="pulserver.tools.imaging_readout"><code class="xref py py-obj docutils literal notranslate"><span class="pre">imaging_readout</span></code></a></p></td>
 <td><p>Return the samples and the dwell time of the first ADC event of <code class="docutils literal notranslate"><span class="pre">main</span></code> outside a navigator.</p></td>

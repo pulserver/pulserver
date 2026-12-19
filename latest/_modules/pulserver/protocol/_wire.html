@@ -36,7 +36,7 @@
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../../../_static/pulserver.css?v=af6c1046" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/pulserver.css?v=5a57a824" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../../../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -489,22 +489,20 @@
 <a class="viewcode-back" href="../../../generated/pulserver.protocol.Display.html#pulserver.design.Display">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">Display</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""What a design states about itself that a console shows and nobody sets.</span>
+<span class="w">    </span><span class="sd">"""Read-only scan parameters displayed on the scanner console.</span>
 
-<span class="sd">    A valid ``validate`` reply carries the figures stated in its ``[Display]``</span>
-<span class="sd">    block.</span>
+<span class="sd">    The ``[Display]`` block of a successful ``validate`` reply provides</span>
+<span class="sd">    these calculated values.</span>
 
 <span class="sd">    Attributes</span>
 <span class="sd">    ----------</span>
 <span class="sd">    echo_spacing</span>
-<span class="sd">        The spacing of the echoes of the train the protocol plays, in</span>
-<span class="sd">        seconds; ``None`` where the design states none.</span>
+<span class="sd">        Echo spacing in seconds, or ``None`` if unspecified.</span>
 <span class="sd">    pixel_bandwidth</span>
-<span class="sd">        The receive bandwidth across one pixel of the readout field of view,</span>
-<span class="sd">        in Hz; ``None`` where the design states none.</span>
+<span class="sd">        Receive bandwidth per readout pixel in Hz, or ``None`` if unspecified.</span>
 <span class="sd">    frame_time</span>
-<span class="sd">        The time one frame of a scan of several takes, in seconds; ``None``</span>
-<span class="sd">        where the design states none.</span>
+<span class="sd">        Duration of one frame of a dynamic acquisition in seconds, or</span>
+<span class="sd">        ``None`` if unspecified.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>

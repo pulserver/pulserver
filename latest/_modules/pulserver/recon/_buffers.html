@@ -36,7 +36,7 @@
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../../../_static/pulserver.css?v=af6c1046" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/pulserver.css?v=5a57a824" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../../../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -590,8 +590,8 @@
 <span class="sd">        First and last sample of the readout axis placed, inclusive; ``None``</span>
 <span class="sd">        until an acquisition is placed. The samples outside it are zero fill.</span>
 <span class="sd">    trajectory : ndarray or None</span>
-<span class="sd">        ``(dimensions, ...)`` over the axes of ``mask``, in the units the</span>
-<span class="sd">        acquisitions carry. ``None`` until one carries a trajectory.</span>
+<span class="sd">        ``(dimensions, *mask.shape)`` trajectory in the units of the source</span>
+<span class="sd">        acquisitions (1/m for enriched Pulserver data), or ``None`` if absent.</span>
 <span class="sd">    center_sample : int or None</span>
 <span class="sd">        Echo index along the readout axis: ``samples // 2`` in a Cartesian</span>
 <span class="sd">        space; in a non-Cartesian one, the first stated, after alignment.</span>
@@ -686,6 +686,7 @@
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">trajectory</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Trajectory on the buffer grid, or None if absent (see class Attributes)."""</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_lay_out_points</span><span class="p">()</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_trajectory</span>
 
@@ -697,7 +698,7 @@
 <div class="viewcode-block" id="ReconBuffer.release">
 <a class="viewcode-back" href="../../../generated/pulserver.recon.ReconBuffer.release.html#pulserver.recon.ReconBuffer.release">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">release</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Release :attr:`~pulserver.recon.ReconBuffer.kspace` and :attr:`~pulserver.recon.ReconBuffer.trajectory`, retaining the mask, headers and geometry.</span>
+<span class="w">        </span><span class="sd">"""Release k-space and trajectory storage, retaining the mask, headers and geometry.</span>
 
 <span class="sd">        Subsequent access to :attr:`~pulserver.recon.ReconBuffer.kspace` returns an empty</span>
 <span class="sd">        array and :attr:`~pulserver.recon.ReconBuffer.trajectory` returns ``None``.</span>
@@ -1388,8 +1389,7 @@
 <span class="sd">        Raises</span>
 <span class="sd">        ------</span>
 <span class="sd">        KeyError</span>
-<span class="sd">            If the header describes encoding spaces and not the one this unit</span>
-<span class="sd">            is in.</span>
+<span class="sd">            If the acquisition's encoding space is absent from the header.</span>
 <span class="sd">        ValueError</span>
 <span class="sd">            As :meth:`~pulserver.recon.ReconBuffer.add`.</span>
 <span class="sd">        """</span>

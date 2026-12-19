@@ -37,7 +37,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../_static/pulserver.css?v=af6c1046" />
+    <link rel="stylesheet" type="text/css" href="../_static/pulserver.css?v=5a57a824" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -530,7 +530,7 @@
 <p>Buffer the initial calibration readouts (<code class="docutils literal notranslate"><span class="pre">REF</span></code> or <code class="docutils literal notranslate"><span class="pre">IMA</span></code>) until the first
 non-calibration readout and, for multislice encodings, until every prescribed slice
 has contributed calibration data. The compression basis contains the <code class="docutils literal notranslate"><span class="pre">n_virtual</span></code>
-leading eigenvectors of channel covariance (<code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.tools.CoilCompression</span></code>), estimated from
+leading eigenvectors of channel covariance (<a class="reference external" href="https://pulserver.github.io/bartorch/latest/generated/bartorch.tools.CoilCompression.html#bartorch.tools.CoilCompression" title="(in bartorch latest)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.tools.CoilCompression</span></code></a>), estimated from
 the first contrast (all calibration readouts if that contrast is absent), and is
 stored in <code class="docutils literal notranslate"><span class="pre">context.coil_compression</span></code>.</p>
 <dl class="field-list simple">

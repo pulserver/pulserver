@@ -37,7 +37,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../_static/pulserver.css?v=af6c1046" />
+    <link rel="stylesheet" type="text/css" href="../_static/pulserver.css?v=5a57a824" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -525,7 +525,7 @@
 <p>Whiten the channels of each readout with the stream’s noise measurement.</p>
 <p>Readouts flagged <code class="docutils literal notranslate"><span class="pre">IS_NOISE_MEASUREMENT</span></code> are collected and consumed before
 reconstruction. At the first non-noise readout, compute the whitening matrix <code class="docutils literal notranslate"><span class="pre">W</span></code>
-from the accumulated noise samples (<code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.tools.NoiseWhitening</span></code>), store it in
+from the accumulated noise samples (<a class="reference external" href="https://pulserver.github.io/bartorch/latest/generated/bartorch.tools.NoiseWhitening.html#bartorch.tools.NoiseWhitening" title="(in bartorch latest)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.tools.NoiseWhitening</span></code></a>), store it in
 <code class="docutils literal notranslate"><span class="pre">context.noise</span></code>, and left-multiply this and subsequent readouts by <code class="docutils literal notranslate"><span class="pre">W</span></code> to obtain
 unit channel noise covariance.</p>
 <dl class="field-list simple">

@@ -37,7 +37,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../_static/pulserver.css?v=af6c1046" />
+    <link rel="stylesheet" type="text/css" href="../_static/pulserver.css?v=5a57a824" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -527,7 +527,7 @@
 for subsequent units at that location. With <code class="docutils literal notranslate"><span class="pre">by_slice=False</span></code>, estimate a single
 basis for the stream. The basis comprises the <code class="docutils literal notranslate"><span class="pre">n_virtual</span></code> leading eigenvectors of
 the channel covariance over acquired samples in calibration k-space (or imaging
-k-space if calibration is unavailable; <code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.tools.CoilCompression</span></code>).</p>
+k-space if calibration is unavailable; <a class="reference external" href="https://pulserver.github.io/bartorch/latest/generated/bartorch.tools.CoilCompression.html#bartorch.tools.CoilCompression" title="(in bartorch latest)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.tools.CoilCompression</span></code></a>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -539,7 +539,7 @@ k-space if calibration is unavailable; <code class="xref py py-class docutils li
 <p class="rubric">Notes</p>
 <ul class="simple">
 <li><p>The virtual channels are uncorrelated and ordered by decreasing power.
-<code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.tools.CoilCompression</span></code> projects the k-space of <code class="docutils literal notranslate"><span class="pre">data.data</span></code> and
+<a class="reference external" href="https://pulserver.github.io/bartorch/latest/generated/bartorch.tools.CoilCompression.html#bartorch.tools.CoilCompression" title="(in bartorch latest)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.tools.CoilCompression</span></code></a> projects the k-space of <code class="docutils literal notranslate"><span class="pre">data.data</span></code> and
 <code class="docutils literal notranslate"><span class="pre">data.ref</span></code> onto the basis, on the host.</p></li>
 <li><p>Bases are cached in <code class="docutils literal notranslate"><span class="pre">context.coil_compressions</span></code> by slice location (<code class="docutils literal notranslate"><span class="pre">None</span></code> for a
 stream-wide basis). The current basis is recorded in <code class="docutils literal notranslate"><span class="pre">context.coil_compression</span></code>

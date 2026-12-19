@@ -36,7 +36,7 @@
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../../../_static/pulserver.css?v=af6c1046" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/pulserver.css?v=5a57a824" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../../../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -538,11 +538,10 @@
 <span class="sd">    data : ReconData</span>
 <span class="sd">        The plugin's :class:`ReconData`, whose buffer states the geometry.</span>
 <span class="sd">    cache : dict, default=None</span>
-<span class="sd">        Corrections already built for the stream, by the reference</span>
-<span class="sd">        acquisition's encoding space, position and orientation; the one this</span>
-<span class="sd">        unit needs is taken from it or added to it. A stream of several units</span>
-<span class="sd">        of one geometry, the echoes of a multi-echo scan or the volumes of a</span>
-<span class="sd">        time series, so builds its correction once.</span>
+<span class="sd">        Cached corrections indexed by the reference acquisition's encoding space,</span>
+<span class="sd">        position and orientation. The correction for this unit is retrieved</span>
+<span class="sd">        or added to the cache. Units with identical geometry, such as echoes of a</span>
+<span class="sd">        multi-echo scan or volumes in a time series, reuse the same correction.</span>
 <span class="sd">    planes : sequence of float, default=None</span>
 <span class="sd">        Position (mm) along the reference acquisition's slice direction of</span>
 <span class="sd">        each partition of ``image`` where the partitions are slices of their</span>
@@ -1072,11 +1071,11 @@
 <span class="sd">    partition axis, where the call says ``by_plane``. Make one instance per</span>
 <span class="sd">    stream.</span>
 
-<span class="sd">    A field measured apart from the images, such as the one an EPI</span>
-<span class="sd">    calibration's proton-density image gives (:meth:`prescribe`), divides</span>
-<span class="sd">    every image of its slice in place of the estimate: N4 cannot tell a</span>
-<span class="sd">    smooth receive field from the contrast of an image that nulls a tissue,</span>
-<span class="sd">    such as grey matter in a T1-FLAIR. A series without a calibration of its</span>
+<span class="sd">    A separately measured field, such as the proton-density image from EPI</span>
+<span class="sd">    calibration (:meth:`prescribe`), replaces the estimated bias field for all</span>
+<span class="sd">    images of the corresponding slice. Bias-field estimation with N4 may</span>
+<span class="sd">    confuse spatial contrast from tissue suppression, such as grey matter</span>
+<span class="sd">    in T1-FLAIR, with receive-field variation. A series without a calibration of its</span>
 <span class="sd">    own takes the field of its slice from the exam (:class:`ReceiveFields`).</span>
 
 <span class="sd">    A magnitude image that is not 2D or 3D once its axes of one point are</span>
@@ -1437,7 +1436,7 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">planes</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">add</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">field</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Keep ``field``, an :class:`~pulserver.recon.ExamImage` of one plane, in place of any field of the same plane."""</span>
+<span class="w">        </span><span class="sd">"""Store a field image, replacing any previous field for the same plane."""</span>
         <span class="n">geometry</span> <span class="o">=</span> <span class="n">field</span><span class="o">.</span><span class="n">geometry</span>
         <span class="n">key</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span>
             <span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">v</span><span class="p">),</span> <span class="mi">2</span><span class="p">)</span>
@@ -1447,7 +1446,7 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">planes</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">resample_to_unit</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">unit</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return the field of the plane of ``unit``'s slice on its reconstruction grid, mean 1; ``None`` where no plane is that close.</span>
+<span class="w">        </span><span class="sd">"""Resample the nearest compatible field to the reconstruction grid.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -1460,7 +1459,8 @@
 <span class="sd">        -------</span>
 <span class="sd">        numpy.ndarray or None</span>
 <span class="sd">            ``(y, x)`` field, divided by its mean over the points the stored</span>
-<span class="sd">            plane covers, and 1 beyond them.</span>
+<span class="sd">            plane covers, and 1 elsewhere. Return ``None`` if no</span>
+<span class="sd">            compatible field covers the slice.</span>
 <span class="sd">        """</span>
         <span class="kn">from</span><span class="w"> </span><span class="nn">._exam_image</span><span class="w"> </span><span class="kn">import</span> <span class="n">_unit_geometry</span>
 

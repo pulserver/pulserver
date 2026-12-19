@@ -187,7 +187,7 @@ plt.show()
 # independently of its arrival order.
 #
 # Inspecting a reconstruction unit
-# ---------------------
+# --------------------------------
 #
 # A reconstruction plugin can organize processing in two stages:
 #

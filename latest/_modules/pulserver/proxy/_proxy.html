@@ -36,7 +36,7 @@
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../../../_static/pulserver.css?v=af6c1046" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/pulserver.css?v=5a57a824" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../../../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -531,7 +531,7 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_keeping</span> <span class="o">=</span> <span class="n">threading</span><span class="o">.</span><span class="n">Lock</span><span class="p">()</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">bind</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">port</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="n">host</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"127.0.0.1"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Listen on ``port`` and return the port bound; 0 takes a free one.</span>
+<span class="w">        </span><span class="sd">"""Bind the listening socket and return its port; 0 selects a free port.</span>
 
 <span class="sd">        ``host`` is the address to listen on, the loopback interface by</span>
 <span class="sd">        default; ``"0.0.0.0"`` is every interface. The stream is neither</span>
@@ -546,13 +546,12 @@
         <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">server</span><span class="o">.</span><span class="n">getsockname</span><span class="p">()[</span><span class="mi">1</span><span class="p">])</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">serve</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Accept clients until :meth:`~pulserver.proxy.ReconServer.stop`, :meth:`~pulserver.proxy.ReconServer.close`, or nothing comes.</span>
+<span class="w">        </span><span class="sd">"""Accept connections until stopped, closed or the idle timeout expires.</span>
 
-<span class="sd">        A server started for one scan outlives it: whoever started it has gone</span>
-<span class="sd">        by the time the last series is reconstructed, and nothing is left to</span>
-<span class="sd">        stop it. An idle timeout is how it ends on its own, counted from the</span>
-<span class="sd">        last client to leave rather than from when it started, so a long</span>
-<span class="sd">        reconstruction never trips it.</span>
+<span class="sd">        A scan-specific server may remain active after its initiator exits.</span>
+<span class="sd">        The idle timeout is measured from the last client disconnect, not</span>
+<span class="sd">        from server startup, so a long-running reconstruction does not</span>
+<span class="sd">        prematurely terminate the server.</span>
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_server</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">bind</span><span class="p">()</span>

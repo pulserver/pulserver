@@ -244,7 +244,7 @@ The encoding counters determine where a readout is placed in k-space,
 independently of its arrival order.
 
 Inspecting a reconstruction unit
----------------------
+--------------------------------
 
 A reconstruction plugin can organize processing in two stages:
 
@@ -750,7 +750,7 @@ Task statement
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.942 seconds)
+   **Total running time of the script:** (0 minutes 1.019 seconds)
 
 
 .. _sphx_glr_download_generated_gallery_01-course_06_reconstruction_plugin.py:

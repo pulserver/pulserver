@@ -37,7 +37,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../_static/pulserver.css?v=af6c1046" />
+    <link rel="stylesheet" type="text/css" href="../_static/pulserver.css?v=5a57a824" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -526,15 +526,14 @@
 <dt class="sig sig-object py" id="pulserver.protocol.Display">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pulserver.protocol.</span></span><span class="sig-name descname"><span class="pre">Display</span></span><a class="reference internal" href="../_modules/pulserver/protocol/_wire.html#Display"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.protocol.Display" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
-<p>What a design states about itself that a console shows and nobody sets.</p>
-<p>A valid <code class="docutils literal notranslate"><span class="pre">validate</span></code> reply carries the figures stated in its <code class="docutils literal notranslate"><span class="pre">[Display]</span></code>
-block.</p>
+<p>Read-only scan parameters displayed on the scanner console.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">[Display]</span></code> block of a successful <code class="docutils literal notranslate"><span class="pre">validate</span></code> reply provides
+these calculated values.</p>
 <p class="rubric">Attributes</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pulserver.protocol.Display.echo_spacing">
 <span class="sig-name descname"><span class="pre">echo_spacing</span></span><a class="headerlink" href="#pulserver.protocol.Display.echo_spacing" title="Link to this definition">#</a></dt>
-<dd><p>The spacing of the echoes of the train the protocol plays, in
-seconds; <code class="docutils literal notranslate"><span class="pre">None</span></code> where the design states none.</p>
+<dd><p>Echo spacing in seconds, or <code class="docutils literal notranslate"><span class="pre">None</span></code> if unspecified.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)">float</a> | None</p>
@@ -545,8 +544,7 @@ seconds; <code class="docutils literal notranslate"><span class="pre">None</span
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pulserver.protocol.Display.pixel_bandwidth">
 <span class="sig-name descname"><span class="pre">pixel_bandwidth</span></span><a class="headerlink" href="#pulserver.protocol.Display.pixel_bandwidth" title="Link to this definition">#</a></dt>
-<dd><p>The receive bandwidth across one pixel of the readout field of view,
-in Hz; <code class="docutils literal notranslate"><span class="pre">None</span></code> where the design states none.</p>
+<dd><p>Receive bandwidth per readout pixel in Hz, or <code class="docutils literal notranslate"><span class="pre">None</span></code> if unspecified.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)">float</a> | None</p>
@@ -557,8 +555,8 @@ in Hz; <code class="docutils literal notranslate"><span class="pre">None</span><
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pulserver.protocol.Display.frame_time">
 <span class="sig-name descname"><span class="pre">frame_time</span></span><a class="headerlink" href="#pulserver.protocol.Display.frame_time" title="Link to this definition">#</a></dt>
-<dd><p>The time one frame of a scan of several takes, in seconds; <code class="docutils literal notranslate"><span class="pre">None</span></code>
-where the design states none.</p>
+<dd><p>Duration of one frame of a dynamic acquisition in seconds, or
+<code class="docutils literal notranslate"><span class="pre">None</span></code> if unspecified.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)">float</a> | None</p>

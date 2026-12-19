@@ -37,7 +37,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../_static/pulserver.css?v=af6c1046" />
+    <link rel="stylesheet" type="text/css" href="../_static/pulserver.css?v=5a57a824" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -604,13 +604,13 @@ removed on <a class="reference internal" href="pulserver.proxy.ReconServer.close
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.proxy.ReconServer.bind.html#pulserver.proxy.ReconServer.bind" title="pulserver.proxy.ReconServer.bind"><code class="xref py py-obj docutils literal notranslate"><span class="pre">bind</span></code></a></p></td>
-<td><p>Listen on <code class="docutils literal notranslate"><span class="pre">port</span></code> and return the port bound; 0 takes a free one.</p></td>
+<td><p>Bind the listening socket and return its port; 0 selects a free port.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="pulserver.proxy.ReconServer.close.html#pulserver.proxy.ReconServer.close" title="pulserver.proxy.ReconServer.close"><code class="xref py py-obj docutils literal notranslate"><span class="pre">close</span></code></a></p></td>
 <td><p>Stop accepting clients, wait for running series and release the spares.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="pulserver.proxy.ReconServer.serve.html#pulserver.proxy.ReconServer.serve" title="pulserver.proxy.ReconServer.serve"><code class="xref py py-obj docutils literal notranslate"><span class="pre">serve</span></code></a></p></td>
-<td><p>Accept clients until <a class="reference internal" href="pulserver.proxy.ReconServer.stop.html#pulserver.proxy.ReconServer.stop" title="pulserver.proxy.ReconServer.stop"><code class="xref py py-meth docutils literal notranslate"><span class="pre">stop()</span></code></a>, <a class="reference internal" href="pulserver.proxy.ReconServer.close.html#pulserver.proxy.ReconServer.close" title="pulserver.proxy.ReconServer.close"><code class="xref py py-meth docutils literal notranslate"><span class="pre">close()</span></code></a>, or nothing comes.</p></td>
+<td><p>Accept connections until stopped, closed or the idle timeout expires.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="pulserver.proxy.ReconServer.stop.html#pulserver.proxy.ReconServer.stop" title="pulserver.proxy.ReconServer.stop"><code class="xref py py-obj docutils literal notranslate"><span class="pre">stop</span></code></a></p></td>
 <td><p>Make <a class="reference internal" href="pulserver.proxy.ReconServer.serve.html#pulserver.proxy.ReconServer.serve" title="pulserver.proxy.ReconServer.serve"><code class="xref py py-meth docutils literal notranslate"><span class="pre">serve()</span></code></a> return within one accept poll.</p></td>
