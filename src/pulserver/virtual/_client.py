@@ -68,8 +68,8 @@ def send_series(
     Returns
     -------
     list
-        What the proxy sends back: images, DICOM datasets and texts, in
-        arrival order.
+        Reconstruction outputs (images, DICOM datasets and text messages),
+        in arrival order.
 
     Notes
     -----

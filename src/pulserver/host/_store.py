@@ -65,12 +65,12 @@ def design_id(identity: str) -> str:
     Parameters
     ----------
     identity : str
-        SHA-256 of what the design depends on, in hexadecimal.
+        Hexadecimal SHA-256 hash of the design inputs.
 
     Returns
     -------
     str
-        18 hexadecimal digits; the identifier a series header carries as three
+        18 hexadecimal digits, stored in the series header as three
         24-bit integers.
 
     Examples

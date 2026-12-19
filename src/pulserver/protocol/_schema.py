@@ -28,7 +28,7 @@ class Kind(str, Enum):
 
 
 class InputMode(str, Enum):
-    """How a numeric entry is presented in the scanner UI.
+    """Presentation mode of a numeric scanner protocol entry.
 
     Examples
     --------
