@@ -242,7 +242,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../api/tools.html">Plugin tools</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/recon.html">Reconstruction plugins</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/mrd.html">MRD data</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../api/zoo.html">Shipped plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/zoo.html">Built-in plugins</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../api/simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -669,7 +669,7 @@ mapping.</p></li>
 <section id="dicom-orientation">
 <h3>DICOM orientation<a class="headerlink" href="#dicom-orientation" title="Link to this heading">#</a></h3>
 <p>A DICOM image is written in the radiological display orientation of the plane it lies closest to: an axial image with the patient’s right on the left and anterior at the top, a coronal one with the right on the left and superior at the top, a sagittal one with anterior on the left and superior at the top. Its pixels are flipped and transposed to that orientation, never resampled; the MRD image keeps the orientation the reconstruction returned.</p>
-<p>Each <code class="docutils literal notranslate"><span class="pre">series_index</span></code> is a DICOM series of its own. The first to arrive takes the series identity the header states; each later one a series UID derived from it and, on a GE system, the series number <code class="docutils literal notranslate"><span class="pre">100</span> <span class="pre">×</span> <span class="pre">measurementID</span> <span class="pre">+</span> <span class="pre">k</span></code> for the <code class="docutils literal notranslate"><span class="pre">k</span></code>-th after the first. A result of <code class="docutils literal notranslate"><span class="pre">image_type=&quot;rgb&quot;</span></code> is stored as a DICOM secondary capture.</p>
+<p>Each <code class="docutils literal notranslate"><span class="pre">series_index</span></code> identifies a separate DICOM series. The first series uses the identity in the MRD header. Subsequent series receive derived series UIDs and, on GE systems, the series number <code class="docutils literal notranslate"><span class="pre">100</span> <span class="pre">×</span> <span class="pre">measurementID</span> <span class="pre">+</span> <span class="pre">k</span></code>, where <code class="docutils literal notranslate"><span class="pre">k</span></code> indexes the series after the first. Results with <code class="docutils literal notranslate"><span class="pre">image_type=&quot;rgb&quot;</span></code> are stored as DICOM secondary captures.</p>
 </section>
 </section>
 <section id="reconstruction-placement">
@@ -877,18 +877,16 @@ it do not depend on the gradients played before it, and a run integrated from
 there gives the k-space locations of the scan integrated from its first block.
 A refocusing pulse reverses k rather than resetting it and does not begin an
 integration, nor does an excitation in a block that also holds a readout.</p>
-<p>An acquisition carries as its trajectory every axis its encoding space varies
-along, up to the last, whether or not its own k moves along it: the line of a
+<p>The trajectory contains coordinates for each axis of its encoding space up
+to the highest varying axis, even if an individual readout has a constant
+coordinate on that axis: the line of a
 PROPELLER blade that is played unrotated keeps its phase encoding in ky. The
 partitions of a stack of spokes or spirals are Cartesian along z and placed by
 their <code class="docutils literal notranslate"><span class="pre">kspace_encode_step_2</span></code> counter, so their kz is not part of the
 trajectory. A reconstruction takes the trajectory in grid units, k times the
 reconstructed field of view, through
 <a class="reference internal" href="../generated/pulserver.recon.ReconBuffer.grid_trajectory.html#pulserver.recon.ReconBuffer.grid_trajectory" title="pulserver.recon.ReconBuffer.grid_trajectory"><code class="xref py py-meth docutils literal notranslate"><span class="pre">grid_trajectory()</span></code></a>.</p>
-<p>A Cartesian readout carries a trajectory only when it samples the ramps of its
-readout gradient. Sampled on the flat top alone, its samples are equally
-spaced in k and placed by the encoding counters and <code class="docutils literal notranslate"><span class="pre">center_sample</span></code>, and an
-encoding space whose readouts are all of that kind carries no trajectory.</p>
+<p>A Cartesian readout requires explicit trajectory coordinates only when ADC sampling extends onto the readout-gradient ramps. Flat-top samples lie on a uniform k-space grid determined by the encoding counters and <code class="docutils literal notranslate"><span class="pre">center_sample</span></code>. An encoding space containing only flat-top readouts needs no explicit trajectories.</p>
 <p>Tabulating a design integrates every range once, for the echo sample of each
 readout and the k-space axes its trajectory spans, which decide the header’s
 trajectory type. An acquisition’s trajectory is integrated again when it is

@@ -242,7 +242,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../api/tools.html">Plugin tools</a></li>
 <li class="toctree-l3 current active"><a class="reference internal" href="../api/recon.html">Reconstruction plugins</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/mrd.html">MRD data</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../api/zoo.html">Shipped plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/zoo.html">Built-in plugins</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../api/simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -522,7 +522,7 @@
 <dt class="sig sig-object py" id="pulserver.recon.Corrections">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pulserver.recon.</span></span><span class="sig-name descname"><span class="pre">Corrections</span></span><a class="reference internal" href="../_modules/pulserver/recon/_correct.html#Corrections"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pulserver.recon.Corrections" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
-<p>Image corrections applied by a shipped reconstruction over one MRD stream.</p>
+<p>Image corrections applied by a built-in reconstruction to an MRD series.</p>
 <p>In order: Fermi filtering of complex-image k-space (<code class="docutils literal notranslate"><span class="pre">fermi_filtered</span></code>, history
 <code class="docutils literal notranslate"><span class="pre">FERMI</span></code>), gradient nonlinearity correction when the coil table is available in the
 header (<code class="docutils literal notranslate"><span class="pre">gradient_unwarped</span></code>, history <code class="docutils literal notranslate"><span class="pre">GRADUNWARP</span></code>), and receive-field correction

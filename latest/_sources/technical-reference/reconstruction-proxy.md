@@ -154,7 +154,7 @@ used for images of the same DICOM series (images sharing an
 
 A DICOM image is written in the radiological display orientation of the plane it lies closest to: an axial image with the patient's right on the left and anterior at the top, a coronal one with the right on the left and superior at the top, a sagittal one with anterior on the left and superior at the top. Its pixels are flipped and transposed to that orientation, never resampled; the MRD image keeps the orientation the reconstruction returned.
 
-Each `series_index` is a DICOM series of its own. The first to arrive takes the series identity the header states; each later one a series UID derived from it and, on a GE system, the series number `100 × measurementID + k` for the `k`-th after the first. A result of `image_type="rgb"` is stored as a DICOM secondary capture.
+Each `series_index` identifies a separate DICOM series. The first series uses the identity in the MRD header. Subsequent series receive derived series UIDs and, on GE systems, the series number `100 × measurementID + k`, where `k` indexes the series after the first. Results with `image_type="rgb"` are stored as DICOM secondary captures.
 
 (reconstruction-placement)=
 ## Placement
@@ -376,8 +376,9 @@ there gives the k-space locations of the scan integrated from its first block.
 A refocusing pulse reverses k rather than resetting it and does not begin an
 integration, nor does an excitation in a block that also holds a readout.
 
-An acquisition carries as its trajectory every axis its encoding space varies
-along, up to the last, whether or not its own k moves along it: the line of a
+The trajectory contains coordinates for each axis of its encoding space up
+ to the highest varying axis, even if an individual readout has a constant
+ coordinate on that axis: the line of a
 PROPELLER blade that is played unrotated keeps its phase encoding in ky. The
 partitions of a stack of spokes or spirals are Cartesian along z and placed by
 their `kspace_encode_step_2` counter, so their kz is not part of the
@@ -385,10 +386,7 @@ trajectory. A reconstruction takes the trajectory in grid units, k times the
 reconstructed field of view, through
 {meth}`~pulserver.recon.ReconBuffer.grid_trajectory`.
 
-A Cartesian readout carries a trajectory only when it samples the ramps of its
-readout gradient. Sampled on the flat top alone, its samples are equally
-spaced in k and placed by the encoding counters and `center_sample`, and an
-encoding space whose readouts are all of that kind carries no trajectory.
+A Cartesian readout requires explicit trajectory coordinates only when ADC sampling extends onto the readout-gradient ramps. Flat-top samples lie on a uniform k-space grid determined by the encoding counters and `center_sample`. An encoding space containing only flat-top readouts needs no explicit trajectories.
 
 Tabulating a design integrates every range once, for the echo sample of each
 readout and the k-space axes its trajectory spans, which decide the header's

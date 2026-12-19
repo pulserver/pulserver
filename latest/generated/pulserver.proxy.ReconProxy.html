@@ -242,7 +242,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../api/tools.html">Plugin tools</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/recon.html">Reconstruction plugins</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/mrd.html">MRD data</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../api/zoo.html">Shipped plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/zoo.html">Built-in plugins</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../api/simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -556,8 +556,8 @@ local workers when <code class="docutils literal notranslate"><span class="pre">
 <li><p><strong>forward_config</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>default=None</em>) – Config name sent to that server instead of the reconstruction plugin.</p></li>
 <li><p><strong>dicom</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a><em>, </em><em>default=False</em>) – Convert each image to DICOM, from the enriched header, before it is
 relayed; for a client that reads DICOM alone.</p></li>
-<li><p><strong>save_to</strong> (<em>Path</em><em> | </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>default=None</em>) – Directory each series is kept in, as the scanner sent it, for offline
-reconstruction; not kept when <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></li>
+<li><p><strong>save_to</strong> (<em>Path</em><em> | </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>default=None</em>) – Directory for storing the incoming scanner data for offline reconstruction;
+<code class="docutils literal notranslate"><span class="pre">None</span></code> disables storage.</p></li>
 <li><p><strong>idle_timeout</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>default=None</em>) – Idle timeout in seconds after the last client disconnects for
 <a class="reference internal" href="pulserver.proxy.ReconServer.serve.html#pulserver.proxy.ReconServer.serve" title="pulserver.proxy.ReconServer.serve"><code class="xref py py-meth docutils literal notranslate"><span class="pre">serve()</span></code></a>; <code class="docutils literal notranslate"><span class="pre">None</span></code> disables it.</p></li>
 <li><p><strong>dicom_receiver</strong> (<a class="reference internal" href="pulserver.proxy.DicomReceiver.html#pulserver.proxy.DicomReceiver" title="pulserver.proxy.DicomReceiver"><em>DicomReceiver</em></a><em>, </em><em>default=None</em>) – Destination for DICOM images after client disconnection; <code class="docutils literal notranslate"><span class="pre">None</span></code> retains them

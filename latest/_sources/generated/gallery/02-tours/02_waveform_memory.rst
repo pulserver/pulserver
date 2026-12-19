@@ -212,7 +212,7 @@ to load the waveforms within the available time.
 
 .. GENERATED FROM PYTHON SOURCE LINES 107-113
 
-Slots the playout reads
+Waveform slots used during execution
 -----------------------
 
 The :func:`~pulserver.ir.playout` function executes the C library's playout
@@ -300,7 +300,7 @@ Take-home
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.382 seconds)
+   **Total running time of the script:** (0 minutes 0.559 seconds)
 
 
 .. _sphx_glr_download_generated_gallery_02-tours_02_waveform_memory.py:

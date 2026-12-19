@@ -241,7 +241,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../api/tools.html">Plugin tools</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../api/recon.html">Reconstruction plugins</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../api/mrd.html">MRD data</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../api/zoo.html">Shipped plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/zoo.html">Built-in plugins</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -533,7 +533,7 @@
 <span class="w">    </span><span class="sd">"""The basis a :class:`CoilCompression` projects the channels of k-space onto.</span>
 
 <span class="sd">    ``matrix`` is the unitary ``(coils, coils)`` matrix from BARTorch coil calibration</span>
-<span class="sd">    returns, of which ``n_virtual`` virtual channels are kept; ``id``</span>
+<span class="sd">    returns, of which ``n_virtual`` virtual channels are retained; ``id``</span>
 <span class="sd">    identifies the basis. A geometric basis (``geometric_basis_of``) is</span>
 <span class="sd">    ``(readout, n_virtual, coils)``: the projection onto the virtual channels</span>
 <span class="sd">    at each position along the readout, in image order.</span>
@@ -956,7 +956,7 @@
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    n_virtual : int</span>
-<span class="sd">        Virtual channels kept, at most the number of channels of the units.</span>
+<span class="sd">        Number of retained virtual channels, no greater than the original channel count.</span>
 <span class="sd">    by_slice : bool, default=True</span>
 <span class="sd">        Estimate a basis per slice location rather than one for the stream.</span>
 

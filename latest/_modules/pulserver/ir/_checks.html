@@ -241,7 +241,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../api/tools.html">Plugin tools</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../api/recon.html">Reconstruction plugins</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../api/mrd.html">MRD data</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../api/zoo.html">Shipped plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/zoo.html">Built-in plugins</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -882,7 +882,7 @@
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_rf_with_adc</span><span class="p">(</span><span class="n">sequence</span><span class="p">:</span> <span class="n">pp</span><span class="o">.</span><span class="n">Sequence</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""Return the problem of blocks playing an RF pulse and an ADC together, which Pulseq does not allow."""</span>
+<span class="w">    </span><span class="sd">"""Report blocks containing simultaneous RF and ADC events, which Pulseq prohibits."""</span>
     <span class="n">blocks</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">sequence</span><span class="o">.</span><span class="n">libraries</span><span class="p">()</span><span class="o">.</span><span class="n">blocks</span><span class="p">)</span>
     <span class="n">both</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">blocks</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">&amp;</span> <span class="n">blocks</span><span class="p">[:,</span> <span class="n">_ADC_COLUMN</span><span class="p">])</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">both</span><span class="o">.</span><span class="n">size</span><span class="p">:</span>
@@ -989,7 +989,7 @@
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">_Largest</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""The largest reading of each check over a chain, kept in a caller's dict from the checks' threads."""</span>
+<span class="w">    </span><span class="sd">"""Maximum value of each check across a sequence chain, accumulated in the caller's dictionary."""</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">readings</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_readings</span> <span class="o">=</span> <span class="n">readings</span>

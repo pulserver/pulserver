@@ -386,11 +386,11 @@ shipped plugin:
 
 .. GENERATED FROM PYTHON SOURCE LINES 331-339
 
-Same answers as the shipped plugin
-----------------------------------
+Comparison with the built-in plugin
+-----------------------------------
 
-The virtual console from lesson 1 uses the shipped ``gre2d`` plugin.
-For the following edits with numeric TE and TR, its replies agree with
+The virtual console from Lesson 1 uses the built-in ``gre2d`` plugin.
+For the following numeric TE and TR settings, its evaluation results agree with
 those of this plugin. The console derives design limits for the prescribed
 geometry, so a resolved minimum timing may differ from one calculated
 using the full limits of ``system``.
@@ -1173,7 +1173,7 @@ API reference
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.398 seconds)
+   **Total running time of the script:** (0 minutes 0.547 seconds)
 
 
 .. _sphx_glr_download_generated_gallery_01-course_03_evaluate.py:

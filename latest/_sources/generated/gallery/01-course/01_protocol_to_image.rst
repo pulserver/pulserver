@@ -203,7 +203,7 @@ Pulseq sequence and IR cache.
 
  .. code-block:: none
 
-    GENERATED 58a811f6df5711071a
+    GENERATED 4b24e77c88004fd77d
 
     ['manifest.json', 'resolved.protocol', 'sequence.pseg', 'sequence.seq', 'sequence_main.seq']
 
@@ -321,7 +321,7 @@ API reference
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.575 seconds)
+   **Total running time of the script:** (0 minutes 0.792 seconds)
 
 
 .. _sphx_glr_download_generated_gallery_01-course_01_protocol_to_image.py:

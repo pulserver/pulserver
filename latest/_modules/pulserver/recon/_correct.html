@@ -241,7 +241,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../api/tools.html">Plugin tools</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../api/recon.html">Reconstruction plugins</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../api/mrd.html">MRD data</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../api/zoo.html">Shipped plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/zoo.html">Built-in plugins</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -493,7 +493,7 @@
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">states_gradient_coefficients</span><span class="p">(</span><span class="n">header</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Whether an MRD header carries a gradient coil's coefficient table."""</span>
+<span class="w">    </span><span class="sd">"""Whether the MRD header contains a gradient-coil coefficient table."""</span>
     <span class="k">return</span> <span class="n">_coefficient_parameter</span><span class="p">(</span><span class="n">header</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
 
 
@@ -766,7 +766,7 @@
 <div class="viewcode-block" id="Corrections">
 <a class="viewcode-back" href="../../../generated/pulserver.recon.Corrections.html#pulserver.recon.Corrections">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">Corrections</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Image corrections applied by a shipped reconstruction over one MRD stream.</span>
+<span class="w">    </span><span class="sd">"""Image corrections applied by a built-in reconstruction to an MRD series.</span>
 
 <span class="sd">    In order: Fermi filtering of complex-image k-space (``fermi_filtered``, history</span>
 <span class="sd">    ``FERMI``), gradient nonlinearity correction when the coil table is available in the</span>
