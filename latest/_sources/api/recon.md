@@ -62,8 +62,9 @@ For a unit with no calibration readouts, pass `estimate=None` to `coil_maps` to 
 | --- | --- |
 | {obj}`~pulserver.recon.Corrections` | Image corrections used by shipped reconstructions: Fermi filtering, gradient nonlinearity and N4 receive field correction. |
 
-## Plugin loading
+## Plugin loading and output
 
 | Object | Description |
 | --- | --- |
 | {obj}`~pulserver.recon.load_recon_plugin` | Import a plugin file and return its `PLUGIN` instance. |
+| {obj}`~pulserver.recon.write_reconstruction_outputs` | Write MRD images, DICOM datasets and text messages from a reconstruction stream or replay. |

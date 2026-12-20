@@ -40,3 +40,7 @@ A preset is represented by a negative value on the interpreter wire. The console
 ## Prescription
 
 The interpreter supplies the spatial prescription, including the field-of-view offset and orientation. These parameters are not bound to sequence design arguments. For their role in conversion and checking, see {doc}`../explanations/scanner-representation`. The wire format is documented in {doc}`../technical-reference/protocol-wire`.
+
+| Object | Description |
+| --- | --- |
+| {obj}`~pulserver.protocol.ORIENTATIONS` | Axial, coronal and sagittal prescription rotations from logical to physical gradient axes. |
