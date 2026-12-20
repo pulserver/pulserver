@@ -10,11 +10,30 @@ from typing import Any
 
 
 def write_reconstruction_outputs(items: Sequence[Any], output: Path) -> int:
-    """Write the reconstruction's images and texts; return the exit status.
+    """Write reconstruction outputs to disk and standard output.
 
-    Images go to ``images.h5`` in ``output``, DICOM datasets to the files they
-    are named by, and texts to standard output. The status is 1 when a text
-    reports a refused or failed series.
+    Parameters
+    ----------
+    items : iterable
+        MRD images, named DICOM datasets and text messages.
+    output : pathlib.Path
+        Directory created if absent; MRD images are appended to ``images.h5``
+        and DICOM datasets are written to their named files.
+
+    Returns
+    -------
+    int
+        1 if any text message starts with ``pulserver:``, otherwise 0.
+
+    Examples
+    --------
+    >>> from pathlib import Path
+    >>> from tempfile import TemporaryDirectory
+    >>> from pulserver.recon import write_reconstruction_outputs
+    >>> with TemporaryDirectory() as directory:
+    ...     write_reconstruction_outputs(["pulserver: refused"], Path(directory))
+    pulserver: refused
+    1
     """
     import ismrmrd
     import ismrmrd.hdf5
