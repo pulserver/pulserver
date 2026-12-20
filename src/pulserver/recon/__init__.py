@@ -10,6 +10,7 @@ from ._calibration import (
 from ._correct import Corrections
 from ._exam_image import ExamImage
 from ._loader import load_recon_plugin
+from ._outputs import write_reconstruction_outputs
 from .gadgets import (
     CompressChannels,
     Prewhiten,
@@ -46,4 +47,5 @@ __all__ = [
     "coil_maps",
     "load_recon_plugin",
     "volume_coil_maps",
+    "write_reconstruction_outputs",
 ]

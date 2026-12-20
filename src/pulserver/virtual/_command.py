@@ -8,13 +8,14 @@ import json
 import sys
 import tempfile
 import wave
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 
 from .._zoo import ZOO_PAIRS
+from ..protocol import ORIENTATIONS
 from ._coils import COILS
 from ._girf import girf_arguments, system_girf
 from ._motion import motion_arguments, subject_motion
@@ -29,17 +30,6 @@ both. The
 design call's reply is written to standard output, and the scan clock to
 standard error.
 """
-
-#: Rotations from the logical readout, phase and slice axes to the physical
-#: x, y and z axes that ``--orientation`` names, by the physical direction of
-#: each logical axis: axial reads along x, encodes phase along y and selects
-#: along z; coronal reads along x, encodes phase along z and selects along -y;
-#: sagittal reads along y, encodes phase along z and selects along x.
-ORIENTATIONS = {
-    "axial": np.eye(3),
-    "coronal": np.array([[1.0, 0.0, 0.0], [0.0, 0.0, -1.0], [0.0, 1.0, 0.0]]),
-    "sagittal": np.array([[0.0, 0.0, 1.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]]),
-}
 
 #: Scan time, in s, between two lines of the scan clock.
 _SPAN = 0.5
@@ -316,38 +306,6 @@ def _played(
         yield from chunk.readouts
 
 
-def _received(items: Sequence[Any], output: Path) -> int:
-    """Write the reconstruction's images and texts; return the exit status.
-
-    Images go to ``images.h5`` in ``output``, DICOM datasets to the files they
-    are named by, and texts to standard output. The status is 1 when a text
-    reports a refused or failed series.
-    """
-    import ismrmrd
-    import ismrmrd.hdf5
-
-    from ..recon._runtime.mrd2dicom import DicomWithName
-
-    output.mkdir(parents=True, exist_ok=True)
-    status = 0
-    with contextlib.ExitStack() as stack:
-        images = None
-        for item in items:
-            if isinstance(item, ismrmrd.Image):
-                if images is None:
-                    images = ismrmrd.hdf5.Dataset(
-                        str(output / "images.h5"), "dataset", create_if_needed=True
-                    )
-                    stack.callback(images.close)
-                images.append_image("images", item)
-            elif isinstance(item, DicomWithName) and item.dset is not None:
-                item.dset.save_as(output / item.filename, enforce_file_format=True)
-            elif isinstance(item, str):
-                sys.stdout.write(item.rstrip("\n") + "\n")
-                status = 1 if item.startswith("pulserver:") else status
-    return status
-
-
 def check_device(parser: argparse.ArgumentParser, device: str | None) -> None:
     """Exit through ``parser`` where ``device`` is not one a scan can be simulated on.
 
@@ -367,6 +325,8 @@ def check_device(parser: argparse.ArgumentParser, device: str | None) -> None:
 def main(argv: list[str] | None = None) -> int:
     """Run ``pulserver scan`` with ``argv``; return its exit status."""
     args = _parser().parse_args(argv)
+
+    from ..recon import write_reconstruction_outputs
     if args.plugin is not None and args.plugins is None:
         _parser().error("--plugin needs --plugins")
     if args.reconstruction is not None and args.recon is None:
@@ -442,7 +402,7 @@ def _scan(
             host, _, port = args.recon.rpartition(":")
             sent = _kept(readouts, acquired) if args.mrd is not None else readouts
             config = json.dumps({"parameters": {"config": recon_plugin}})
-            status = _received(
+            status = write_reconstruction_outputs(
                 send_series(
                     (host, int(port)), scan_name, design, sent, config=config, **series
                 ),

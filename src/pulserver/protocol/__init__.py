@@ -10,6 +10,7 @@ from ._keys import (
     UIParam,
     UserKey,
 )
+from ._prescription import ORIENTATIONS
 from ._schema import InputMode, Kind, Parameter, TEPreset, TRPreset
 from ._wire import (
     Display,
@@ -29,6 +30,7 @@ __all__ = [
     "ImagingMode",
     "InputMode",
     "Kind",
+    "ORIENTATIONS",
     "Parameter",
     "PreparationType",
     "SequenceType",

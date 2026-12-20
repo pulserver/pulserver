@@ -60,7 +60,7 @@ def main(argv: list[str] | None = None) -> int:
     they are named by. A plugin's exception is not caught, so its traceback
     names the line that raised it.
     """
-    from ..virtual._command import _received
+    from ._outputs import write_reconstruction_outputs
     from ._loader import load_recon_plugin
 
     args = _parser().parse_args(argv)
@@ -72,4 +72,4 @@ def main(argv: list[str] | None = None) -> int:
         dicom=args.dicom,
         dicom_dictionary=args.dicom_dictionary,
     )
-    return _received(emitted, args.output)
+    return write_reconstruction_outputs(emitted, args.output)
