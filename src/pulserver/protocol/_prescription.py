@@ -9,11 +9,6 @@ import numpy as np
 
 from ._keys import FloatKey
 
-#: Rotations from the logical readout, phase and slice axes to the physical
-#: x, y and z axes that ``--orientation`` names, by the physical direction of
-#: each logical axis: axial reads along x, encodes phase along y and selects
-#: along z; coronal reads along x, encodes phase along z and selects along -y;
-#: sagittal reads along y, encodes phase along z and selects along x.
 ORIENTATIONS = {
     "axial": np.eye(3),
     "coronal": np.array([[1.0, 0.0, 0.0], [0.0, 0.0, -1.0], [0.0, 1.0, 0.0]]),
