@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=3c762064"></script>
+    <script src="../_static/documentation_options.js?v=878aa279"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/pulserver/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.4.80';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.4.81';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -72,7 +72,7 @@
     <link rel="prev" title="Sequence definitions" href="sequence-definitions.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.4.80" />
+  <meta name="docsearch:version" content="v0.4.81" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -244,7 +244,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../api/tools.html">Plugin tools</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/recon.html">Reconstruction plugins</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/mrd.html">MRD data</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../api/zoo.html">Shipped plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/zoo.html">Built-in plugins</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../api/simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -594,16 +594,16 @@ caches and design identifiers (<a class="reference internal" href="../explanatio
 </thead>
 <tbody>
 <tr class="row-even"><td><p>Event deduplication</p></td>
-<td><p>A library of distinct RF, gradient and ADC definitions, and a per-block instance table recording the definition each block plays and its amplitude</p></td>
+<td><p>A library of distinct RF, gradient and ADC definitions, plus a per-block instance table with the event definition and amplitude</p></td>
 </tr>
 <tr class="row-odd"><td><p>Repetition</p></td>
-<td><p>The repetition of each subsequence and its repetition time (TR): the period pypulseqpp’s <code class="docutils literal notranslate"><span class="pre">Sequence.repetition</span></code> finds, from the first block; a subsequence that does not repeat is one repetition, however long</p></td>
+<td><p>The period of each subsequence identified by pypulseqpp’s <code class="docutils literal notranslate"><span class="pre">Sequence.repetition</span></code>, beginning at the first block, and its duration (TR). A non-repeating subsequence is treated as one repetition.</p></td>
 </tr>
 <tr class="row-even"><td><p>Segmentation</p></td>
 <td><p>The repetition divided into virtual segments at block boundaries the <a class="reference internal" href="../generated/pulserver.ir.Grouping.html#pulserver.ir.Grouping" title="pulserver.ir.Grouping"><code class="xref py py-class docutils literal notranslate"><span class="pre">Grouping</span></code></a> admits</p></td>
 </tr>
 <tr class="row-odd"><td><p>Execution stream</p></td>
-<td><p>The segment instances of the whole scan, in play order</p></td>
+<td><p>The segment instances for the entire scan, ordered by execution time</p></td>
 </tr>
 <tr class="row-even"><td><p>Label table</p></td>
 <td><p>The Pulseq labels in force at every readout, three of which fill the ADC label columns</p></td>
@@ -612,7 +612,7 @@ caches and design identifiers (<a class="reference internal" href="../explanatio
 <td><p>For each RF definition: its transmit channels, flip angle and energy, as pypulseqpp counts them; its duration from the envelope; and the bandwidth and bands of a multiband pulse from its spectrum</p></td>
 </tr>
 <tr class="row-even"><td><p>Gradient statistics</p></td>
-<td><p>For each gradient definition: the range of amplitudes its instances play; and for each shape it plays, the steepest slew rate, the integrals of the squared waveform and of its squared slew rate, and its first and last values, pypulseqpp’s <code class="docutils literal notranslate"><span class="pre">Sequence.gradient_statistics</span></code> over the amplitude of the first event that plays the shape at a non-zero amplitude. A deduplicated file shares one shape between a zero encode and the encodes after it, and an event at zero amplitude has nothing to measure; a shape every event plays at zero keeps none</p></td>
+<td><p>For each gradient definition: the instance amplitude range and, for each waveform shape, maximum slew rate, integrals of the squared gradient and squared slew rate, and endpoint values. <code class="docutils literal notranslate"><span class="pre">Sequence.gradient_statistics</span></code> evaluates each shape at the amplitude of its first nonzero instance. Shapes used exclusively at zero amplitude have no measured statistics.</p></td>
 </tr>
 </tbody>
 </table>
@@ -686,25 +686,14 @@ variants of either kind for a virtual segment are rejected.</p>
 <ul class="simple">
 <li><p>A boundary may fall only where every gradient is within
 <code class="docutils literal notranslate"><span class="pre">boundary_gradient_hz_per_m</span></code> of zero, 100 Hz/m by default.</p></li>
-<li><p>The pulses from the repetition’s start, or from the first RF pulse after a
-readout, up to the next readout (preparation, excitation, refocusing) play
-in one segment with it. A spoiler after a readout plays in the readout’s
-segment. A readout and an RF pulse with no join at rest between them play
-in one segment.</p></li>
+<li><p>Preparation, excitation and refocusing pulses from the repetition’s start (or from the first RF pulse after a readout) through the next readout are grouped with that readout. A following spoiler belongs to the same segment. A readout and RF pulse with no intervening zero-gradient boundary must also belong to a single segment.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">split_navigators</span></code> adds a boundary around navigator readouts,
 <code class="docutils literal notranslate"><span class="pre">split_edge_delays</span></code> around pure delays that are waits of their own, and
 <code class="docutils literal notranslate"><span class="pre">split_by_pulses</span></code> and <code class="docutils literal notranslate"><span class="pre">split_by_readouts</span></code> between runs that play other RF
 or ADC events.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">PACK_END</span></code> on one block and <code class="docutils literal notranslate"><span class="pre">PACK_START</span></code> on the next make two sections back
-to back; a block carrying both is a section of its own. A pure delay right
-after a section that is no wait of its own ends its segment as its quiet
-tail, and the blocks after it are cut as from the repetition’s start.</p></li>
+<li><p>Consecutive <code class="docutils literal notranslate"><span class="pre">PACK_END</span></code> and <code class="docutils literal notranslate"><span class="pre">PACK_START</span></code> labels define adjacent sections. A block with both labels defines a section containing that block only. A pure delay immediately after a non-wait section forms the quiet tail of its segment; segmentation then resumes for the subsequent blocks as at the start of a repetition.</p></li>
 </ul>
-<p>A pure delay shorter than the shortest wait segment stays a block of the
-segment around it: the quiet tail of the segment it ends, the start of the
-segment it leads, or a pause between active blocks. The segment holds it at
-the length its instances wait there; where they wait different lengths, the
-scanner sets that wait per instance.</p>
+<p>A pure delay shorter than the minimum duration of a standalone wait segment remains within the adjacent segment. It can serve as the quiet tail, initial delay or interval between active blocks. When its duration varies between instances, the scanner sets it individually for each instance.</p>
 </section>
 <section id="segment-timing">
 <span id="id1"></span><h3>Segment timing<a class="headerlink" href="#segment-timing" title="Link to this heading">#</a></h3>
@@ -883,64 +872,59 @@ gradients across logical axes, or when instances at the same position use
 distinct gradient definitions or shapes (e.g. spiral interleaves with
 different shapes). In these cases each affected block uses one waveform
 per gradient axis from waveform memory, termed a <em>wave</em>.</p>
-<p>Logical axis <span class="math notranslate nohighlight">\(o\)</span> plays</p>
+<p>The resulting gradient on logical axis <span class="math notranslate nohighlight">\(o\)</span> is</p>
 <div class="math notranslate nohighlight">
 \[g_o(t) = \sum_d c_{od}\, w_d(t), \qquad c_{od} = R_{od}\, a_d,\]</div>
-<p>with <span class="math notranslate nohighlight">\(R\)</span> the block’s rotation, the identity for a block without one, <span class="math notranslate nohighlight">\(a_d\)</span> the
-amplitude of the event on axis <span class="math notranslate nohighlight">\(d\)</span>, and <span class="math notranslate nohighlight">\(w_d\)</span> its waveform normalised to a
-largest magnitude of one. Each axis plays on its own gradient board at its own
-amplitude, so two blocks play the same waveform on axis <span class="math notranslate nohighlight">\(o\)</span> whenever their
-weights <span class="math notranslate nohighlight">\(c_{o\cdot}\)</span> are proportional, the factor carrying the polarity. The
-conversion keeps one wave per subsequence for each distinct set of event
-definitions and shapes and, on each axis, the direction of <span class="math notranslate nohighlight">\(c_{o\cdot}\)</span>
-scaled to one on its largest entry, with directions whose entries round to the
-same multiple of <span class="math notranslate nohighlight">\(10^{-4}\)</span> taken as equal. The wave is normalised on each axis
-to a largest magnitude of one.</p>
-<p>A spoke turned in the plane therefore plays one wave at every angle: on each
-axis only one logical axis reaches it, and the turn moves into the
-amplitudes. A partition lobe scaled per partition plays one wave on its axis.
-An interleaf that drives two logical axes with different shapes, turned in
-the plane, mixes them in a ratio that changes with the angle, and plays a wave
-per angle.</p>
-<p>At every segment position where an instance carries a rotation other than
-the identity, or plays a gradient the position’s events are not prepared
-with, each block with a gradient event plays its wave on each axis at its own
-amplitude there, <span class="math notranslate nohighlight">\(c_{ok}/c'_{ok}\)</span> times the wave’s largest magnitude, with
-<span class="math notranslate nohighlight">\(c'\)</span> the weights the wave was laid down with and <span class="math notranslate nohighlight">\(k\)</span> their largest entry on
-that axis, and the scanner applies the
-prescription’s rotation alone, or no rotation under <code class="docutils literal notranslate"><span class="pre">NOROT</span></code>. Each such
-position records the number of points of the longest wave it plays, and the
-span of time the waves cover. Every wave a position plays, and every position
-a wave plays at, is given the union of those spans, so that the waves one
-position plays all cover one interval and a playout can prepare one waveform
-of that length for it.</p>
+<p>where <span class="math notranslate nohighlight">\(R\)</span> is the block rotation (identity if absent), <span class="math notranslate nohighlight">\(a_d\)</span> is the amplitude
+of the event on axis <span class="math notranslate nohighlight">\(d\)</span>, and <span class="math notranslate nohighlight">\(w_d\)</span> is its waveform normalized to unit peak
+magnitude. Each physical gradient board accepts an independently scaled
+waveform. Blocks can therefore share the same waveform on axis <span class="math notranslate nohighlight">\(o\)</span> if their
+coefficient vectors <span class="math notranslate nohighlight">\(c_{o\cdot}\)</span> are proportional; the scale factor includes
+polarity. Conversion stores one wave per subsequence for each distinct set of
+event definitions and shapes, and on each axis for each coefficient-vector
+direction normalized by its largest entry. Directions whose entries round to
+the same multiple of <span class="math notranslate nohighlight">\(10^{-4}\)</span> are treated as equivalent. Each stored wave
+has unit peak magnitude.</p>
+<p>For a rotated radial spoke with one nonzero logical gradient axis, all angles
+reuse the same waveform shape and rotation changes only the axis amplitudes.
+Similarly, partition encoding can reuse one waveform with varying amplitude.
+For a rotated spiral interleaf with distinct waveforms on two logical axes,
+the resulting waveform shapes depend on the angle; separate waves are required.</p>
+<p>If a segment position includes a block rotation other than identity or uses
+a gradient definition different from the prepared event, the gradient blocks
+use stored waves instead of scaling prepared events. On axis <span class="math notranslate nohighlight">\(o\)</span> the amplitude
+is <span class="math notranslate nohighlight">\(c_{ok}/c'_{ok}\)</span> times the wave’s peak magnitude, where <span class="math notranslate nohighlight">\(c'\)</span> denotes the
+coefficients used to construct the wave and <span class="math notranslate nohighlight">\(k\)</span> is their maximum-magnitude
+entry. The scanner applies only the prescription rotation, or no prescription
+rotation under <code class="docutils literal notranslate"><span class="pre">NOROT</span></code>. Each such position records the longest waveform’s
+sample count and the combined time span. The conversion takes the union of
+the time spans of waves used at a common position, and of positions sharing a
+wave, so all relevant waves cover one common interval and one waveform length
+can be prepared for that position.</p>
 <p>A wave that combines trapezoids and arbitrary gradients with time shapes is
 piecewise linear through the union of their corner times, which reproduces
 each event exactly. A wave that combines an arbitrary gradient on the gradient
 raster is evaluated at the centres of that raster, across the span of all its
 events, and holds its first and last values over the half intervals at its two
 ends, which keeps the area of every event whose corners lie on the raster.</p>
-<p>A playout holds the waves in waveform memory it sets aside for them on each
-gradient axis. How much memory, on what raster, how fast it loads a sample and
-how far its loading may run ahead of the playout are its budget
-(<a class="reference internal" href="../generated/pulserver.ir.WaveBudget.html#pulserver.ir.WaveBudget" title="pulserver.ir.WaveBudget"><code class="xref py py-class docutils literal notranslate"><span class="pre">WaveBudget</span></code></a>). The conversion lays the waves out for the
-budget it is given (<a class="reference internal" href="../generated/pulserver.ir.plan_waves.html#pulserver.ir.plan_waves" title="pulserver.ir.plan_waves"><code class="xref py py-func docutils literal notranslate"><span class="pre">plan_waves()</span></code></a>), and the cache carries
-the layout, with the budget it was made for, where both stages of a playout
-read it (<code class="docutils literal notranslate"><span class="pre">pulseg_get_wave_plan</span></code>); a playout with another budget refuses it. A
-wave, or a slot, occupies the intervals of the playout’s gradient raster that
-cover its span, sampled at their centres (<code class="docutils literal notranslate"><span class="pre">sample_wave</span></code>),
-on the axes it drives. Where every wave fits at once, each is loaded before the
-scan and an instance only selects it. Otherwise each segment position that
-plays waves holds a ring of <span class="math notranslate nohighlight">\(K\)</span> slots; the <span class="math notranslate nohighlight">\(n\)</span>-th instance of a segment in the
-scan plays slot <span class="math notranslate nohighlight">\(n \bmod K\)</span>, loaded while the instances before it play. Given
-the time the playout takes to load one sample, that loading is checked on the
-playout’s timeline, scaled by the share of it the loading may take. The scan
-starts with its first instance’s waves loaded. The waves of each later
-instance are loaded one instance after another, from once the instance <span class="math notranslate nohighlight">\(K - 1\)</span>
-before it has started, and have to be loaded before it starts: with two slots,
-while the instance before it plays; with more, from further ahead. A chain
-whose waves fit neither layout, or an instance of which cannot be loaded in
-time, is refused at conversion.</p>
+<p>The scanner reserves waveform memory on each gradient axis. Memory capacity,
+waveform raster, time to load each sample and permitted loading overlap are
+specified by <a class="reference internal" href="../generated/pulserver.ir.WaveBudget.html#pulserver.ir.WaveBudget" title="pulserver.ir.WaveBudget"><code class="xref py py-class docutils literal notranslate"><span class="pre">WaveBudget</span></code></a>. Conversion plans waveform
+storage for this budget (<a class="reference internal" href="../generated/pulserver.ir.plan_waves.html#pulserver.ir.plan_waves" title="pulserver.ir.plan_waves"><code class="xref py py-func docutils literal notranslate"><span class="pre">plan_waves()</span></code></a>) and records the
+result and its budget in the cache (<code class="docutils literal notranslate"><span class="pre">pulseg_get_wave_plan</span></code>). The playout
+rejects a cache with an incompatible budget. Each stored waveform or slot
+contains samples at the centres of the intervals of the scanner gradient
+raster spanning the waveform (<code class="docutils literal notranslate"><span class="pre">sample_wave</span></code>), on the axes it drives.</p>
+<p>If all waves fit in memory simultaneously, load them before acquisition and
+select them at each segment instance. Otherwise allocate a ring of <span class="math notranslate nohighlight">\(K\)</span> slots
+for each segment position using streamed waves. The <span class="math notranslate nohighlight">\(n\)</span>-th segment instance
+uses slot <span class="math notranslate nohighlight">\(n \bmod K\)</span>. Load the first instance before acquisition begins.
+Subsequent waves are loaded in instance order, no earlier than the start of
+the instance <span class="math notranslate nohighlight">\(K-1\)</span> before their intended use, and must finish loading before
+their instance starts. With two slots, this permits loading during the
+preceding instance. The planner verifies each load against the available
+loading time and specified sample-loading rate. Conversion rejects chains
+that cannot fit either layout or whose loads would miss their deadlines.</p>
 </section>
 <section id="playout-stages">
 <h2>Playout stages<a class="headerlink" href="#playout-stages" title="Link to this heading">#</a></h2>
@@ -1041,32 +1025,30 @@ normalised to unit peak, scaled, and clamped to the full scale
 it at. A phase is wrapped into <span class="math notranslate nohighlight">\([-\pi, \pi)\)</span> before it is scaled
 (<code class="docutils literal notranslate"><span class="pre">pulseg_phase_samples</span></code>). The defaults are single-precision samples at a full
 scale of one, and a phase full scale of <span class="math notranslate nohighlight">\(\pi\)</span>.</p>
-<p><a class="reference internal" href="../generated/pulserver.ir.playout.html#pulserver.ir.playout" title="pulserver.ir.playout"><code class="xref py py-func docutils literal notranslate"><span class="pre">playout()</span></code></a> runs both stages over a backend that plays
-nothing and records what each stage hands it, with a model of the waveform
-memory. The test suite holds every block the record plays, the events its
-position prepared at the amplitudes the scan loop set or the samples its wave
-read from memory, to the block <a class="reference internal" href="../generated/pulserver.ir.played_blocks.html#pulserver.ir.played_blocks" title="pulserver.ir.played_blocks"><code class="xref py py-func docutils literal notranslate"><span class="pre">played_blocks()</span></code></a> resolves; checks
-that no load writes over memory the instance in play reads; and compiles both
-stages into the 32-bit scanner reader, which plays the same instances and
-waves as the host and, built with 16-bit samples, loads the same waves scaled
-to that type.</p>
+<p><a class="reference internal" href="../generated/pulserver.ir.playout.html#pulserver.ir.playout" title="pulserver.ir.playout"><code class="xref py py-func docutils literal notranslate"><span class="pre">playout()</span></code></a> executes both stages against a recording backend
+that models waveform memory without driving hardware. Tests compare every
+recorded block with <a class="reference internal" href="../generated/pulserver.ir.played_blocks.html#pulserver.ir.played_blocks" title="pulserver.ir.played_blocks"><code class="xref py py-func docutils literal notranslate"><span class="pre">played_blocks()</span></code></a>, including prepared
+events, instance amplitudes and samples read from waveform memory. They also
+verify that a memory load never overwrites a waveform currently in use. Both
+stages are compiled into the 32-bit scanner reader and checked against the
+host implementation; the 16-bit build must load the same waves scaled to
+its sample representation.</p>
 </section>
 <section id="heaviest-repetition">
 <span id="id2"></span><h2>Heaviest repetition<a class="headerlink" href="#heaviest-repetition" title="Link to this heading">#</a></h2>
-<p>A scanner evaluates its gradient-heating model on the gradients of two
-stretches of each subsequence, each as if played without end against its own
-duration (<code class="docutils literal notranslate"><span class="pre">gradient_stretch</span></code>,
-<code class="docutils literal notranslate"><span class="pre">pulseg_get_gradient_stretch</span></code>). A stretch is the run of whole segment instances
-from one instance’s start until they last the subsequence’s hyper-repetition,
-or <code class="docutils literal notranslate"><span class="pre">PULSEG_STRETCH_US</span></code>, 10 s, where that is shorter, or to the subsequence’s end
-where it comes first, each block at its played duration, a pure delay at its
-instance’s. The hyper-repetition is the shortest run of repetitions whose
-durations repeat over the whole subsequence, a last run cut short allowed
-(<code class="docutils literal notranslate"><span class="pre">hyper_copies</span></code> and <code class="docutils literal notranslate"><span class="pre">hyper_us</span></code> of <code class="docutils literal notranslate"><span class="pre">pulseg_get_tr_timing</span></code>, from the prefix
-function of the repetitions’ durations in us): one repetition where all last
-the same, five for a five-slice packet whose last slice carries the pad, all of
-them where they do not repeat. Where it is one repetition, the second stretch
-is the heaviest repetition itself.</p>
+<p>For each subsequence, the scanner evaluates the gradient-heating model on two
+waveform stretches, treating each as periodic with its own duration
+(<code class="docutils literal notranslate"><span class="pre">gradient_stretch</span></code>, <code class="docutils literal notranslate"><span class="pre">pulseg_get_gradient_stretch</span></code>). A stretch comprises whole
+segment instances beginning at a segment boundary and continuing until their
+combined duration reaches the hyper-repetition duration, <code class="docutils literal notranslate"><span class="pre">PULSEG_STRETCH_US</span></code>
+(10 s) if shorter, or the end of the subsequence if reached first. Block and
+pure-delay durations are those of the selected instances.</p>
+<p>The hyper-repetition is the shortest repeating pattern of repetition durations,
+allowing an incomplete final occurrence (<code class="docutils literal notranslate"><span class="pre">hyper_copies</span></code> and <code class="docutils literal notranslate"><span class="pre">hyper_us</span></code> from
+<code class="docutils literal notranslate"><span class="pre">pulseg_get_tr_timing</span></code>). For equal durations the hyper-repetition is one
+repetition; for a five-slice packet with padding at the last slice it is five.
+If the durations do not repeat, it is the entire subsequence. When the
+hyper-repetition is one repetition, the second stretch is the heaviest repetition.</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
 <tr class="row-odd"><th class="head"><p>Stretch</p></th>
@@ -1107,11 +1089,11 @@ the repetition the second stretch starts at, over its own blocks only
 </section>
 <section id="rf-averaging-span">
 <h2>RF averaging span<a class="headerlink" href="#rf-averaging-span" title="Link to this heading">#</a></h2>
-<p>A scanner holds SAR and its RF amplifier to averages over windows, such as
-10 s and 6 min. <code class="docutils literal notranslate"><span class="pre">pulseg_get_rf_window</span></code> gives the span of a subsequence a
-window is costed over, and the plays of each pulse of the repetition in it,
-each play at its block’s start and weighed by the energy the caller gives its
-pulse. The span is costed over its own duration.</p>
+<p>The scanner evaluates SAR and RF amplifier loading over time windows, such as
+10 s and 6 min. <code class="docutils literal notranslate"><span class="pre">pulseg_get_rf_window</span></code> returns the subsequence interval used
+for a given averaging window and the RF pulse occurrences within that interval.
+Each occurrence is timed at its block start and weighted by the energy
+supplied by the caller. The average is normalized by the interval duration.</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
 <tr class="row-odd"><th class="head"><p>Subsequence</p></th>

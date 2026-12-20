@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=3c762064"></script>
+    <script src="../_static/documentation_options.js?v=878aa279"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -56,7 +56,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/pulserver/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.4.80';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.4.81';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -70,7 +70,7 @@
     <link rel="prev" title="ReconProxy.port" href="pulserver.proxy.ReconProxy.port.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.4.80" />
+  <meta name="docsearch:version" content="v0.4.81" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -242,7 +242,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../api/tools.html">Plugin tools</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/recon.html">Reconstruction plugins</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/mrd.html">MRD data</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../api/zoo.html">Shipped plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/zoo.html">Built-in plugins</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../api/simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -550,7 +550,7 @@ removed on <a class="reference internal" href="pulserver.proxy.ReconServer.close
 <code class="docutils literal notranslate"><span class="pre">DEFAULT_SLOT_DIRECTORY</span></code> when <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></li>
 <li><p><strong>exam_directory</strong> (<em>Path</em><em> | </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>default=None</em>) – Directory the caches of an exam are held in, as for
 <a class="reference internal" href="pulserver.proxy.ReconProxy.html#pulserver.proxy.ReconProxy" title="pulserver.proxy.ReconProxy"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReconProxy</span></code></a>; <code class="docutils literal notranslate"><span class="pre">DEFAULT_EXAM_DIRECTORY</span></code> when <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></li>
-<li><p><strong>save_to</strong> (<em>Path</em><em> | </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>default=None</em>) – Directory each series is kept in, as received; not kept when <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></li>
+<li><p><strong>save_to</strong> (<em>Path</em><em> | </em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><em>default=None</em>) – Directory for storing incoming series; <code class="docutils literal notranslate"><span class="pre">None</span></code> disables storage.</p></li>
 <li><p><strong>idle_timeout</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>, </em><em>default=None</em>) – Seconds without a client after which <a class="reference internal" href="pulserver.proxy.ReconServer.serve.html#pulserver.proxy.ReconServer.serve" title="pulserver.proxy.ReconServer.serve"><code class="xref py py-meth docutils literal notranslate"><span class="pre">serve()</span></code></a> returns; never when
 <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></li>
 </ul>

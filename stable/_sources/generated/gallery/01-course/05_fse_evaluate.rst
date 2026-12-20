@@ -148,7 +148,7 @@ volume and 45 acquired echoes per train; only one train's views are retained.
 
  .. code-block:: none
 
-    one fitted train: 8.7 s, 51 refocusing pulses
+    one fitted train: 8.4 s, 51 refocusing pulses
 
 
 
@@ -422,8 +422,8 @@ encoding and precede the acquired views.
 
 .. GENERATED FROM PYTHON SOURCE LINES 365-377
 
-Same answers as the shipped plugin
-----------------------------------
+Comparison with the built-in plugin
+-----------------------------------
 
 The shipped ``fse3d`` plugin exposes additional parameters for resolution,
 acceleration, partial Fourier, Busse angles, view ordering and wave-CAIPI.
@@ -529,7 +529,7 @@ Measure the latency of protocol evaluation for a change in effective TE:
 
  .. code-block:: none
 
-    validate: 105 ms, valid: True
+    validate: 106 ms, valid: True
     TE 53.8 ms, TR 1800 ms, echo spacing 4.39 ms, scan time 30.3 min
 
 
@@ -537,7 +537,7 @@ Measure the latency of protocol evaluation for a change in effective TE:
 
 .. GENERATED FROM PYTHON SOURCE LINES 439-470
 
-The evaluation takes a fraction of the fitted train's generation time,
+Evaluation requires only a fraction of the time needed to generate the fitted train,
 even for a scan lasting over half an hour. Its main operations are two
 short representative designs and calculations over the view ordering.
 The first call is dominated by determining the train of maximum gradient
@@ -832,7 +832,7 @@ API reference
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 16.496 seconds)
+   **Total running time of the script:** (0 minutes 15.816 seconds)
 
 
 .. _sphx_glr_download_generated_gallery_01-course_05_fse_evaluate.py:

@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../../../_static/documentation_options.js?v=3c762064"></script>
+    <script src="../../../_static/documentation_options.js?v=878aa279"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -56,7 +56,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/pulserver/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.4.80';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.4.81';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -70,7 +70,7 @@
     <link rel="prev" title="Course" href="../../../examples/course.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.4.80" />
+  <meta name="docsearch:version" content="v0.4.81" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -242,7 +242,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../api/tools.html">Plugin tools</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../api/recon.html">Reconstruction plugins</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../api/mrd.html">MRD data</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../api/zoo.html">Shipped plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/zoo.html">Built-in plugins</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -529,7 +529,7 @@ to download the full example code.</p>
 </div>
 <section class="sphx-glr-example-title" id="first-scan-on-the-virtual-scanner">
 <span id="sphx-glr-generated-gallery-01-course-01-protocol-to-image-py"></span><h1>1. First scan on the virtual scanner<a class="headerlink" href="#first-scan-on-the-virtual-scanner" title="Link to this heading">#</a></h1>
-<a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/pulserver/blob/gh-pages/v0.4.80/_colab/01-course/01_protocol_to_image.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
+<a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/pulserver/blob/gh-pages/v0.4.81/_colab/01-course/01_protocol_to_image.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
 </a>
 <p>Run an acquisition and reconstruction on a digital phantom using the shipped
 <code class="docutils literal notranslate"><span class="pre">gre2d</span></code> sequence and <code class="docutils literal notranslate"><span class="pre">pics</span></code> reconstruction plugins. The same sequence
@@ -636,7 +636,7 @@ Pulseq sequence and IR cache.</p>
 </span><span class="nb">print</span><span class="p">(</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">generated</span></a><span class="p">[</span><span class="s2">&quot;</span><span class="s2">reply</span><span class="s2">&quot;</span><span class="p">]</span><span class="p">)</span><span class="w">
 </span><span class="nb">print</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="p">(</span><a class="sphx-glr-backref-module-pathlib sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.PosixPath" title="pathlib.PosixPath"><span class="n">store</span></a> <span class="o">/</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="str"><span class="n">scan</span></a> <span class="o">/</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="str"><span class="n">design</span></a><span class="p">)</span><span class="o">.</span><span class="n">iterdir</span><span class="p">(</span><span class="p">)</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>GENERATED bc252281c7eb16aeb5
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>GENERATED 62c6a72d1ecce79b22
 
 ['manifest.json', 'resolved.protocol', 'sequence.pseg', 'sequence.seq', 'sequence_main.seq']
 </pre></div>
@@ -704,7 +704,7 @@ reconstruction. Show the localizer next to the image.
 <li><p><a class="reference internal" href="../../../api/virtual.html"><span class="doc">Virtual scanner</span></a> for the virtual scanner, phantom and coils.</p></li>
 <li><p><a class="reference internal" href="../../../api/design.html"><span class="doc">Sequence plugins</span></a> and <a class="reference internal" href="../../../api/protocol.html"><span class="doc">Protocol keys</span></a> for the plugin and protocol interfaces developed in the next lessons.</p></li>
 </ul>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.519 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.537 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-generated-gallery-01-course-01-protocol-to-image-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../../_downloads/968025b00f820fb8bab966158ad54e67/01_protocol_to_image.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">01_protocol_to_image.ipynb</span></code></a></p>

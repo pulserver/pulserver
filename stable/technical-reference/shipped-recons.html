@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=3c762064"></script>
+    <script src="../_static/documentation_options.js?v=878aa279"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -56,7 +56,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/pulserver/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.4.80';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.4.81';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -70,7 +70,7 @@
     <link rel="prev" title="Calibration, noise and coil compression" href="calibration.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.4.80" />
+  <meta name="docsearch:version" content="v0.4.81" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -242,7 +242,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../api/tools.html">Plugin tools</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/recon.html">Reconstruction plugins</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/mrd.html">MRD data</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../api/zoo.html">Shipped plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/zoo.html">Built-in plugins</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../api/simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -535,9 +535,9 @@
                   
   <section class="tex2jax_ignore mathjax_ignore" id="shipped-reconstructions">
 <h1>Shipped reconstructions<a class="headerlink" href="#shipped-reconstructions" title="Link to this heading">#</a></h1>
-<p>This page describes the ten shipped reconstruction plugins and their image
+<p>This page describes the ten built-in reconstruction plugins and their image
 correction methods. The plugin catalog, scanner-console pairings and user
-parameters are listed in <a class="reference internal" href="../api/zoo.html"><span class="doc">Shipped plugins</span></a>.</p>
+parameters are listed in <a class="reference internal" href="../api/zoo.html"><span class="doc">Built-in plugins</span></a>.</p>
 <p>Each reconstruction returns its numerical output without intensity scaling,
 apart from the image corrections described below. The plugins perform
 prewhitening (<a class="reference internal" href="../generated/pulserver.recon.Prewhiten.html#pulserver.recon.Prewhiten" title="pulserver.recon.Prewhiten"><code class="xref py py-class docutils literal notranslate"><span class="pre">Prewhiten</span></code></a>), compress acquisitions
@@ -553,7 +553,7 @@ imaging readouts.</p></li>
 </ul>
 <section id="id1">
 <span id="corrections"></span><h2>Corrections<a class="headerlink" href="#id1" title="Link to this heading">#</a></h2>
-<p>Every shipped plugin corrects each image in three steps, in this order
+<p>Each built-in reconstruction plugin applies image corrections in the following order
 (<a class="reference internal" href="../generated/pulserver.recon.Corrections.html#pulserver.recon.Corrections" title="pulserver.recon.Corrections"><code class="xref py py-class docutils literal notranslate"><span class="pre">Corrections</span></code></a>):</p>
 <section id="fermi-filter">
 <h3>Fermi filter<a class="headerlink" href="#fermi-filter" title="Link to this heading">#</a></h3>
@@ -610,7 +610,7 @@ Real, imaginary and phase images and maps derived from them by <code class="docu
 are not divided by this field.</p>
 <p>DICOM history entry <code class="docutils literal notranslate"><span class="pre">N4</span></code>; recon parameter <code class="docutils literal notranslate"><span class="pre">IntensityCorrection</span></code>; plugin argument <code class="docutils literal notranslate"><span class="pre">intensity_correction</span></code>.</p>
 <p>The recon parameters and plugin arguments that turn a step off are in
-<a class="reference internal" href="../api/zoo.html"><span class="doc">Shipped plugins</span></a>;
+<a class="reference internal" href="../api/zoo.html"><span class="doc">Built-in plugins</span></a>;
 <code class="docutils literal notranslate"><span class="pre">IntensityCorrectionLevels</span></code> is four where absent.</p>
 <p>When a series starts, the log states which steps are on and why any is off, such
 as a header that states no gradient coil table, and each step logs a line when
@@ -741,12 +741,12 @@ followed by odd/even phase correction using the blip-free reference
 train or shot navigator (<code class="docutils literal notranslate"><span class="pre">bart</span></code> ramp operator,
 <code class="docutils literal notranslate"><span class="pre">estimate_epi_echo_phase</span></code>, <code class="docutils literal notranslate"><span class="pre">estimate_epi_phase</span></code>).</p></li>
 <li><p>The first reference or navigator also gives the read-gradient delay, by which every later readout’s trajectory is delayed before it is resampled.</p></li>
-<li><p>The coil sensitivities of the whole stack are estimated once by nlinv from the calibration the scan opens with (FLEET’s EPI shots, each slice on its own, each polarity’s maps unfolding the images of its set), cropped to their support (<code class="docutils literal notranslate"><span class="pre">EPI_MAP_CROP</span></code>, widened by <code class="docutils literal notranslate"><span class="pre">EPI_MAP_MARGIN_MM</span></code>); from a single-band slice’s SBRef on (set 4, the scan’s train at its echo time, reconstructed and sent as no image), the slice takes the maps nlinv fits to every line of that reference, its lattice gaps first filled by SPIRiT from the slice’s calibration.</p></li>
-<li><p>A single-shot unit is filled by GRAPPA and combined by its maps (the least-squares SENSE combination, <code class="docutils literal notranslate"><span class="pre">bartorch.linop.MultiplySum</span></code> adjoint): a multiband unit separated band by band by split-slice GRAPPA (<code class="docutils literal notranslate"><span class="pre">bartorch.linop.SliceGrappa</span></code>, kernels fitted to the bands’ SBRefs), every plane filled in plane from its slice’s calibration (<code class="docutils literal notranslate"><span class="pre">bartorch.linop.Grappa</span></code>).</p></li>
+<li><p>Coil sensitivity maps are estimated once for the slice stack by nonlinear inversion (<code class="docutils literal notranslate"><span class="pre">nlinv</span></code>) of the initial FLEET EPI calibration shots. Each slice and polarity is calibrated separately; polarity-specific maps unfold the corresponding images. Crop the maps to their support using <code class="docutils literal notranslate"><span class="pre">EPI_MAP_CROP</span></code> and <code class="docutils literal notranslate"><span class="pre">EPI_MAP_MARGIN_MM</span></code>. When a single-band reference (SBRef, set 4) becomes available for a slice, missing lattice lines are filled by SPIRiT using its calibration. Nonlinear inversion of the reference then updates that slice’s sensitivity maps; the reference itself is not returned as an image.</p></li>
+<li><p>Single-shot acquisitions are reconstructed by GRAPPA interpolation followed by a least-squares SENSE coil combination (<code class="docutils literal notranslate"><span class="pre">bartorch.linop.MultiplySum</span></code> adjoint). For multiband data, split-slice GRAPPA (<code class="docutils literal notranslate"><span class="pre">bartorch.linop.SliceGrappa</span></code>) first separates the bands using kernels estimated from their SBRefs. In-plane GRAPPA (<code class="docutils literal notranslate"><span class="pre">bartorch.linop.Grappa</span></code>) uses the corresponding slice calibration.</p></li>
 <li><p>A segmented unit, or one without a GRAPPA calibration, is solved by SENSE at <code class="docutils literal notranslate"><span class="pre">EPI_LINEAR_L2</span></code> (<code class="docutils literal notranslate"><span class="pre">l2</span></code>), the same linear map for every volume, in closed form per aliasing set where its lattice allows (<code class="docutils literal notranslate"><span class="pre">bartorch.apps.SenseUnfolding</span></code>), otherwise <code class="docutils literal notranslate"><span class="pre">EPI_LINEAR_ITERATIONS</span></code> conjugate-gradient steps from zero.</p></li>
-<li><p>The lines partial Fourier leaves out stay zero, as product fMRI reconstructions leave them.</p></li>
-<li><p>A segmented unit (<code class="docutils literal notranslate"><span class="pre">SEG</span></code>) is solved with the phase each shot adds to the image (MUSE, Chen et al. 2013): each shot’s phase relative to the first’s, a sum of Legendre polynomials of degree <code class="docutils literal notranslate"><span class="pre">SHOT_PHASE_ORDER</span></code> in plane per band, is fitted by Gauss-Newton against the slice’s SBRef, the forward planes of its field pair for a forward-encoded unit, or else the SENSE image of its first shot alone, alternating with the joint solve (<code class="docutils literal notranslate"><span class="pre">bartorch.tools.shot_encoding</span></code>) until the data residual settles; the phases are kept only if they lower it (<code class="docutils literal notranslate"><span class="pre">Epi2dRecon(shot_phase=False)</span></code> solves every unit as one).</p></li>
-<li><p>A multiband unit whose bands lie on calibrated slices is filtered and corrected band by band, as the slices it holds.</p></li>
+<li><p>Unacquired partial-Fourier lines are left zero-filled.</p></li>
+<li><p>Segmented acquisitions (<code class="docutils literal notranslate"><span class="pre">SEG</span></code>) use a MUSE-like reconstruction (Chen et al. 2013) with shot-dependent phase. Parameterize each shot’s phase relative to the first using in-plane Legendre polynomials of degree <code class="docutils literal notranslate"><span class="pre">SHOT_PHASE_ORDER</span></code> for each band. Fit these parameters by Gauss–Newton using the slice’s SBRef, the forward planes of the field pair for a forward-encoded acquisition, or the SENSE reconstruction of the first shot. Alternate phase estimation with the joint reconstruction (<code class="docutils literal notranslate"><span class="pre">bartorch.tools.shot_encoding</span></code>) until the data residual stabilizes; retain the phases only if they reduce the residual. With <code class="docutils literal notranslate"><span class="pre">Epi2dRecon(shot_phase=False)</span></code>, reconstruct the shots jointly without shot-dependent phase.</p></li>
+<li><p>For multiband acquisitions with calibration for all constituent slices, apply filtering and image corrections separately to each reconstructed slice.</p></li>
 <li><p>The phase-encode-reversed reference set is reconstructed and sent as no image.</p></li>
 <li><p>With PyHySCO installed (GPL-3.0, optional; included in the Docker
 image), the plugin estimates one displacement field from the initial
@@ -805,7 +805,7 @@ train or shot navigator (<code class="docutils literal notranslate"><span class=
 <li><p>The coil sensitivities are estimated once by nlinv from the slab calibration the scan opens with (each polarity’s maps unfolding the images of its set), cropped to their support (<code class="docutils literal notranslate"><span class="pre">EPI_MAP_CROP</span></code>, widened by <code class="docutils literal notranslate"><span class="pre">EPI_MAP_MARGIN_MM</span></code>).</p></li>
 <li><p>Each excitation has its phase, a constant and a linear term across the readout, fitted from its navigator, scaled from the navigator’s echo time to the train’s (<code class="docutils literal notranslate"><span class="pre">TrainEchoTime</span></code> over <code class="docutils literal notranslate"><span class="pre">NavigatorEchoTime</span></code>), and removed from its readouts as they arrive.</p></li>
 <li><p>A slab whose shots are not posed is filled on its CAIPI lattice by GRAPPA (<code class="docutils literal notranslate"><span class="pre">bartorch.linop.Grappa</span></code>, kernels fitted once per lattice to the forward slab calibration) and combined by its maps (<code class="docutils literal notranslate"><span class="pre">bartorch.linop.MultiplySum</span></code> adjoint).</p></li>
-<li><p>A segmented slab has each shot’s rigid pose fitted jointly with the slab’s image on data consistency, the object turning inside fixed coils (mcSENSE, Chen, Wu and Chiew 2024; <code class="docutils literal notranslate"><span class="pre">bartorch.tools.estimate_rigid_motion</span></code> on the central <code class="docutils literal notranslate"><span class="pre">SHOT_MOTION_CENTRE</span></code> of k-space, <code class="docutils literal notranslate"><span class="pre">bartorch.tools.ShotSense</span></code> Fourier-shear encoding, the base built once per series and posed per volume), and is solved in those poses, so each volume’s image sits in the pose of its first shot and motion between volumes is left to the series’ realignment (<code class="docutils literal notranslate"><span class="pre">Epi3dRecon(shot_motion=False)</span></code> reads every shot in one pose and fills the slab by GRAPPA).</p></li>
+<li><p>For segmented slabs, jointly estimate the image and shot-dependent rigid motion from the acquired data (mcSENSE, Chen, Wu and Chiew 2024). The encoding assumes motion of the object relative to stationary coils. Estimate the poses using <code class="docutils literal notranslate"><span class="pre">bartorch.tools.estimate_rigid_motion</span></code> on the central <code class="docutils literal notranslate"><span class="pre">SHOT_MOTION_CENTRE</span></code> of k-space; <code class="docutils literal notranslate"><span class="pre">bartorch.tools.ShotSense</span></code> implements Fourier-shear encoding. Reuse the base encoding across the series and update poses per volume. Reconstruct each volume in the reference frame of its first shot; inter-volume motion is handled by series realignment. With <code class="docutils literal notranslate"><span class="pre">Epi3dRecon(shot_motion=False)</span></code>, assume a common pose and interpolate the slab by GRAPPA.</p></li>
 <li><p>A slab without a GRAPPA calibration is solved by SENSE at <code class="docutils literal notranslate"><span class="pre">EPI_LINEAR_L2</span></code>, in closed form per aliasing set where its lattice allows (<code class="docutils literal notranslate"><span class="pre">bartorch.apps.SenseUnfolding</span></code>), otherwise by <code class="docutils literal notranslate"><span class="pre">EPI_LINEAR_ITERATIONS</span></code> conjugate-gradient steps.</p></li>
 <li><p>The lines partial Fourier leaves out stay zero.</p></li>
 <li><p>The field pair’s planes lie on the slab’s partitions and take the slab’s maps at their partition, held until the slab calibration is estimated.</p></li>

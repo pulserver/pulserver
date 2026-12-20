@@ -49,13 +49,13 @@ caches and design identifiers ({doc}`../explanations/architecture`).
 
 | Pass | Result |
 | --- | --- |
-| Event deduplication | A library of distinct RF, gradient and ADC definitions, and a per-block instance table recording the definition each block plays and its amplitude |
-| Repetition | The repetition of each subsequence and its repetition time (TR): the period pypulseqpp's `Sequence.repetition` finds, from the first block; a subsequence that does not repeat is one repetition, however long |
+| Event deduplication | A library of distinct RF, gradient and ADC definitions, plus a per-block instance table with the event definition and amplitude |
+| Repetition | The period of each subsequence identified by pypulseqpp's `Sequence.repetition`, beginning at the first block, and its duration (TR). A non-repeating subsequence is treated as one repetition. |
 | Segmentation | The repetition divided into virtual segments at block boundaries the {class}`~pulserver.ir.Grouping` admits |
-| Execution stream | The segment instances of the whole scan, in play order |
+| Execution stream | The segment instances for the entire scan, ordered by execution time |
 | Label table | The Pulseq labels in force at every readout, three of which fill the ADC label columns |
 | RF statistics | For each RF definition: its transmit channels, flip angle and energy, as pypulseqpp counts them; its duration from the envelope; and the bandwidth and bands of a multiband pulse from its spectrum |
-| Gradient statistics | For each gradient definition: the range of amplitudes its instances play; and for each shape it plays, the steepest slew rate, the integrals of the squared waveform and of its squared slew rate, and its first and last values, pypulseqpp's `Sequence.gradient_statistics` over the amplitude of the first event that plays the shape at a non-zero amplitude. A deduplicated file shares one shape between a zero encode and the encodes after it, and an event at zero amplitude has nothing to measure; a shape every event plays at zero keeps none |
+| Gradient statistics | For each gradient definition: the instance amplitude range and, for each waveform shape, maximum slew rate, integrals of the squared gradient and squared slew rate, and endpoint values. `Sequence.gradient_statistics` evaluates each shape at the amplitude of its first nonzero instance. Shapes used exclusively at zero amplitude have no measured statistics. |
 
 ### Segmentation rules
 
@@ -132,25 +132,14 @@ The grouping admits these boundaries beyond the rules above:
 
 - A boundary may fall only where every gradient is within
   `boundary_gradient_hz_per_m` of zero, 100 Hz/m by default.
-- The pulses from the repetition's start, or from the first RF pulse after a
-  readout, up to the next readout (preparation, excitation, refocusing) play
-  in one segment with it. A spoiler after a readout plays in the readout's
-  segment. A readout and an RF pulse with no join at rest between them play
-  in one segment.
+- Preparation, excitation and refocusing pulses from the repetition's start (or from the first RF pulse after a readout) through the next readout are grouped with that readout. A following spoiler belongs to the same segment. A readout and RF pulse with no intervening zero-gradient boundary must also belong to a single segment.
 - `split_navigators` adds a boundary around navigator readouts,
   `split_edge_delays` around pure delays that are waits of their own, and
   `split_by_pulses` and `split_by_readouts` between runs that play other RF
   or ADC events.
-- `PACK_END` on one block and `PACK_START` on the next make two sections back
-  to back; a block carrying both is a section of its own. A pure delay right
-  after a section that is no wait of its own ends its segment as its quiet
-  tail, and the blocks after it are cut as from the repetition's start.
+- Consecutive `PACK_END` and `PACK_START` labels define adjacent sections. A block with both labels defines a section containing that block only. A pure delay immediately after a non-wait section forms the quiet tail of its segment; segmentation then resumes for the subsequent blocks as at the start of a repetition.
 
-A pure delay shorter than the shortest wait segment stays a block of the
-segment around it: the quiet tail of the segment it ends, the start of the
-segment it leads, or a pause between active blocks. The segment holds it at
-the length its instances wait there; where they wait different lengths, the
-scanner sets that wait per instance.
+A pure delay shorter than the minimum duration of a standalone wait segment remains within the adjacent segment. It can serve as the quiet tail, initial delay or interval between active blocks. When its duration varies between instances, the scanner sets it individually for each instance.
 
 (segment-timing)=
 ### Segment timing
@@ -338,42 +327,40 @@ distinct gradient definitions or shapes (e.g. spiral interleaves with
 different shapes). In these cases each affected block uses one waveform
 per gradient axis from waveform memory, termed a *wave*.
 
-Logical axis $o$ plays
+The resulting gradient on logical axis $o$ is
 
 $$
 g_o(t) = \sum_d c_{od}\, w_d(t), \qquad c_{od} = R_{od}\, a_d,
 $$
 
-with $R$ the block's rotation, the identity for a block without one, $a_d$ the
-amplitude of the event on axis $d$, and $w_d$ its waveform normalised to a
-largest magnitude of one. Each axis plays on its own gradient board at its own
-amplitude, so two blocks play the same waveform on axis $o$ whenever their
-weights $c_{o\cdot}$ are proportional, the factor carrying the polarity. The
-conversion keeps one wave per subsequence for each distinct set of event
-definitions and shapes and, on each axis, the direction of $c_{o\cdot}$
-scaled to one on its largest entry, with directions whose entries round to the
-same multiple of $10^{-4}$ taken as equal. The wave is normalised on each axis
-to a largest magnitude of one.
+where $R$ is the block rotation (identity if absent), $a_d$ is the amplitude
+of the event on axis $d$, and $w_d$ is its waveform normalized to unit peak
+magnitude. Each physical gradient board accepts an independently scaled
+waveform. Blocks can therefore share the same waveform on axis $o$ if their
+coefficient vectors $c_{o\cdot}$ are proportional; the scale factor includes
+polarity. Conversion stores one wave per subsequence for each distinct set of
+event definitions and shapes, and on each axis for each coefficient-vector
+direction normalized by its largest entry. Directions whose entries round to
+the same multiple of $10^{-4}$ are treated as equivalent. Each stored wave
+has unit peak magnitude.
 
-A spoke turned in the plane therefore plays one wave at every angle: on each
-axis only one logical axis reaches it, and the turn moves into the
-amplitudes. A partition lobe scaled per partition plays one wave on its axis.
-An interleaf that drives two logical axes with different shapes, turned in
-the plane, mixes them in a ratio that changes with the angle, and plays a wave
-per angle.
+For a rotated radial spoke with one nonzero logical gradient axis, all angles
+reuse the same waveform shape and rotation changes only the axis amplitudes.
+Similarly, partition encoding can reuse one waveform with varying amplitude.
+For a rotated spiral interleaf with distinct waveforms on two logical axes,
+the resulting waveform shapes depend on the angle; separate waves are required.
 
-At every segment position where an instance carries a rotation other than
-the identity, or plays a gradient the position's events are not prepared
-with, each block with a gradient event plays its wave on each axis at its own
-amplitude there, $c_{ok}/c'_{ok}$ times the wave's largest magnitude, with
-$c'$ the weights the wave was laid down with and $k$ their largest entry on
-that axis, and the scanner applies the
-prescription's rotation alone, or no rotation under `NOROT`. Each such
-position records the number of points of the longest wave it plays, and the
-span of time the waves cover. Every wave a position plays, and every position
-a wave plays at, is given the union of those spans, so that the waves one
-position plays all cover one interval and a playout can prepare one waveform
-of that length for it.
+If a segment position includes a block rotation other than identity or uses
+a gradient definition different from the prepared event, the gradient blocks
+use stored waves instead of scaling prepared events. On axis $o$ the amplitude
+is $c_{ok}/c'_{ok}$ times the wave's peak magnitude, where $c'$ denotes the
+coefficients used to construct the wave and $k$ is their maximum-magnitude
+entry. The scanner applies only the prescription rotation, or no prescription
+rotation under `NOROT`. Each such position records the longest waveform's
+sample count and the combined time span. The conversion takes the union of
+the time spans of waves used at a common position, and of positions sharing a
+wave, so all relevant waves cover one common interval and one waveform length
+can be prepared for that position.
 
 A wave that combines trapezoids and arbitrary gradients with time shapes is
 piecewise linear through the union of their corner times, which reproduces
@@ -382,27 +369,25 @@ raster is evaluated at the centres of that raster, across the span of all its
 events, and holds its first and last values over the half intervals at its two
 ends, which keeps the area of every event whose corners lie on the raster.
 
-A playout holds the waves in waveform memory it sets aside for them on each
-gradient axis. How much memory, on what raster, how fast it loads a sample and
-how far its loading may run ahead of the playout are its budget
-({class}`~pulserver.ir.WaveBudget`). The conversion lays the waves out for the
-budget it is given ({func}`~pulserver.ir.plan_waves`), and the cache carries
-the layout, with the budget it was made for, where both stages of a playout
-read it (`pulseg_get_wave_plan`); a playout with another budget refuses it. A
-wave, or a slot, occupies the intervals of the playout's gradient raster that
-cover its span, sampled at their centres (`sample_wave`),
-on the axes it drives. Where every wave fits at once, each is loaded before the
-scan and an instance only selects it. Otherwise each segment position that
-plays waves holds a ring of $K$ slots; the $n$-th instance of a segment in the
-scan plays slot $n \bmod K$, loaded while the instances before it play. Given
-the time the playout takes to load one sample, that loading is checked on the
-playout's timeline, scaled by the share of it the loading may take. The scan
-starts with its first instance's waves loaded. The waves of each later
-instance are loaded one instance after another, from once the instance $K - 1$
-before it has started, and have to be loaded before it starts: with two slots,
-while the instance before it plays; with more, from further ahead. A chain
-whose waves fit neither layout, or an instance of which cannot be loaded in
-time, is refused at conversion.
+The scanner reserves waveform memory on each gradient axis. Memory capacity,
+waveform raster, time to load each sample and permitted loading overlap are
+specified by {class}`~pulserver.ir.WaveBudget`. Conversion plans waveform
+storage for this budget ({func}`~pulserver.ir.plan_waves`) and records the
+result and its budget in the cache (`pulseg_get_wave_plan`). The playout
+rejects a cache with an incompatible budget. Each stored waveform or slot
+contains samples at the centres of the intervals of the scanner gradient
+raster spanning the waveform (`sample_wave`), on the axes it drives.
+
+If all waves fit in memory simultaneously, load them before acquisition and
+select them at each segment instance. Otherwise allocate a ring of $K$ slots
+for each segment position using streamed waves. The $n$-th segment instance
+uses slot $n \bmod K$. Load the first instance before acquisition begins.
+Subsequent waves are loaded in instance order, no earlier than the start of
+the instance $K-1$ before their intended use, and must finish loading before
+their instance starts. With two slots, this permits loading during the
+preceding instance. The planner verifies each load against the available
+loading time and specified sample-loading rate. Conversion rejects chains
+that cannot fit either layout or whose loads would miss their deadlines.
 
 ## Playout stages
 
@@ -511,33 +496,32 @@ it at. A phase is wrapped into $[-\pi, \pi)$ before it is scaled
 (`pulseg_phase_samples`). The defaults are single-precision samples at a full
 scale of one, and a phase full scale of $\pi$.
 
-{func}`~pulserver.ir.playout` runs both stages over a backend that plays
-nothing and records what each stage hands it, with a model of the waveform
-memory. The test suite holds every block the record plays, the events its
-position prepared at the amplitudes the scan loop set or the samples its wave
-read from memory, to the block {func}`~pulserver.ir.played_blocks` resolves; checks
-that no load writes over memory the instance in play reads; and compiles both
-stages into the 32-bit scanner reader, which plays the same instances and
-waves as the host and, built with 16-bit samples, loads the same waves scaled
-to that type.
+{func}`~pulserver.ir.playout` executes both stages against a recording backend
+that models waveform memory without driving hardware. Tests compare every
+recorded block with {func}`~pulserver.ir.played_blocks`, including prepared
+events, instance amplitudes and samples read from waveform memory. They also
+verify that a memory load never overwrites a waveform currently in use. Both
+stages are compiled into the 32-bit scanner reader and checked against the
+host implementation; the 16-bit build must load the same waves scaled to
+its sample representation.
 
 (heaviest-repetition)=
 ## Heaviest repetition
 
-A scanner evaluates its gradient-heating model on the gradients of two
-stretches of each subsequence, each as if played without end against its own
-duration (`gradient_stretch`,
-`pulseg_get_gradient_stretch`). A stretch is the run of whole segment instances
-from one instance's start until they last the subsequence's hyper-repetition,
-or `PULSEG_STRETCH_US`, 10 s, where that is shorter, or to the subsequence's end
-where it comes first, each block at its played duration, a pure delay at its
-instance's. The hyper-repetition is the shortest run of repetitions whose
-durations repeat over the whole subsequence, a last run cut short allowed
-(`hyper_copies` and `hyper_us` of `pulseg_get_tr_timing`, from the prefix
-function of the repetitions' durations in us): one repetition where all last
-the same, five for a five-slice packet whose last slice carries the pad, all of
-them where they do not repeat. Where it is one repetition, the second stretch
-is the heaviest repetition itself.
+For each subsequence, the scanner evaluates the gradient-heating model on two
+waveform stretches, treating each as periodic with its own duration
+(`gradient_stretch`, `pulseg_get_gradient_stretch`). A stretch comprises whole
+segment instances beginning at a segment boundary and continuing until their
+combined duration reaches the hyper-repetition duration, `PULSEG_STRETCH_US`
+(10 s) if shorter, or the end of the subsequence if reached first. Block and
+pure-delay durations are those of the selected instances.
+
+The hyper-repetition is the shortest repeating pattern of repetition durations,
+allowing an incomplete final occurrence (`hyper_copies` and `hyper_us` from
+`pulseg_get_tr_timing`). For equal durations the hyper-repetition is one
+repetition; for a five-slice packet with padding at the last slice it is five.
+If the durations do not repeat, it is the entire subsequence. When the
+hyper-repetition is one repetition, the second stretch is the heaviest repetition.
 
 | Stretch | Start |
 |---|---|
@@ -571,11 +555,11 @@ the repetition the second stretch starts at, over its own blocks only
 
 ## RF averaging span
 
-A scanner holds SAR and its RF amplifier to averages over windows, such as
-10 s and 6 min. `pulseg_get_rf_window` gives the span of a subsequence a
-window is costed over, and the plays of each pulse of the repetition in it,
-each play at its block's start and weighed by the energy the caller gives its
-pulse. The span is costed over its own duration.
+The scanner evaluates SAR and RF amplifier loading over time windows, such as
+10 s and 6 min. `pulseg_get_rf_window` returns the subsequence interval used
+for a given averaging window and the RF pulse occurrences within that interval.
+Each occurrence is timed at its block start and weighted by the energy
+supplied by the caller. The average is normalized by the interval duration.
 
 | Subsequence | Span |
 |---|---|

@@ -1,19 +1,19 @@
 [
   {
-    "name": "v0.4.80 (stable)",
-    "version": "v0.4.80",
+    "name": "v0.4.81 (stable)",
+    "version": "v0.4.81",
     "url": "https://pulserver.github.io/pulserver/stable/",
     "preferred": true
+  },
+  {
+    "name": "v0.4.80",
+    "version": "v0.4.80",
+    "url": "https://pulserver.github.io/pulserver/v0.4.80/"
   },
   {
     "name": "v0.4.79",
     "version": "v0.4.79",
     "url": "https://pulserver.github.io/pulserver/v0.4.79/"
-  },
-  {
-    "name": "v0.4.23",
-    "version": "v0.4.23",
-    "url": "https://pulserver.github.io/pulserver/v0.4.23/"
   },
   {
     "name": "latest",

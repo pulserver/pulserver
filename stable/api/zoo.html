@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Shipped plugins &#8212; pulserver documentation</title>
+    <title>Built-in plugins &#8212; pulserver documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=3c762064"></script>
+    <script src="../_static/documentation_options.js?v=878aa279"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -56,7 +56,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/pulserver/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.4.80';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.4.81';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -70,7 +70,7 @@
     <link rel="prev" title="diffusion_table" href="../generated/pulserver.mrd.diffusion_table.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.4.80" />
+  <meta name="docsearch:version" content="v0.4.81" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -242,7 +242,7 @@
 <li class="toctree-l3"><a class="reference internal" href="tools.html">Plugin tools</a></li>
 <li class="toctree-l3"><a class="reference internal" href="recon.html">Reconstruction plugins</a></li>
 <li class="toctree-l3"><a class="reference internal" href="mrd.html">MRD data</a></li>
-<li class="toctree-l3 current active"><a class="current reference internal" href="#">Shipped plugins</a></li>
+<li class="toctree-l3 current active"><a class="current reference internal" href="#">Built-in plugins</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -493,7 +493,7 @@
               
 
 <div id="jb-print-docs-body" class="onlyprint">
-    <h1>Shipped plugins</h1>
+    <h1>Built-in plugins</h1>
     <!-- Table of contents -->
     <div id="print-main-content">
         <div id="jb-print-toc">
@@ -524,8 +524,8 @@
 <div id="searchbox"></div>
                 <article class="bd-article">
                   
-  <section class="tex2jax_ignore mathjax_ignore" id="shipped-plugins">
-<h1>Shipped plugins<a class="headerlink" href="#shipped-plugins" title="Link to this heading">#</a></h1>
+  <section class="tex2jax_ignore mathjax_ignore" id="built-in-plugins">
+<h1>Built-in plugins<a class="headerlink" href="#built-in-plugins" title="Link to this heading">#</a></h1>
 <p>The ready-to-run acquisition and reconstruction plugins supplied by Pulserver.
 For the interfaces used to develop plugins, see <a class="reference internal" href="writing.html"><span class="doc">Writing plugins</span></a> and the
 <a class="reference internal" href="../examples/course.html"><span class="doc">Course</span></a>.</p>
@@ -639,7 +639,7 @@ undersampling factor along the partition-encoding direction.</p></li>
 </section>
 <section id="shared-user-entries">
 <h3>Shared user entries<a class="headerlink" href="#shared-user-entries" title="Link to this heading">#</a></h3>
-<p>Shipped plugins expose each applicable control at the same user entry
+<p>Built-in plugins expose each applicable control at the same user entry
 across sequences. The wire format represents each entry with a
 <code class="docutils literal notranslate"><span class="pre">user&lt;n&gt;_name</span></code> label and a <code class="docutils literal notranslate"><span class="pre">user&lt;n&gt;_value</span></code>. Plugin-specific user entries
 start at <code class="docutils literal notranslate"><span class="pre">user12</span></code>; <code class="docutils literal notranslate"><span class="pre">user35</span></code> is reserved for the time-series TTL output.</p>

@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../../../_static/documentation_options.js?v=3c762064"></script>
+    <script src="../../../_static/documentation_options.js?v=878aa279"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -55,7 +55,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/pulserver/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.4.80';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.4.81';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -67,7 +67,7 @@
     <link rel="search" title="Search" href="../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.4.80" />
+  <meta name="docsearch:version" content="v0.4.81" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -241,7 +241,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../api/tools.html">Plugin tools</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../api/recon.html">Reconstruction plugins</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../api/mrd.html">MRD data</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../api/zoo.html">Shipped plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/zoo.html">Built-in plugins</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -714,8 +714,8 @@
 <span class="sd">        Convert each image to DICOM, from the enriched header, before it is</span>
 <span class="sd">        relayed; for a client that reads DICOM alone.</span>
 <span class="sd">    save_to : Path | str, default=None</span>
-<span class="sd">        Directory each series is kept in, as the scanner sent it, for offline</span>
-<span class="sd">        reconstruction; not kept when ``None``.</span>
+<span class="sd">        Directory for storing the incoming scanner data for offline reconstruction;</span>
+<span class="sd">        ``None`` disables storage.</span>
 <span class="sd">    idle_timeout : float, default=None</span>
 <span class="sd">        Idle timeout in seconds after the last client disconnects for</span>
 <span class="sd">        :meth:`~pulserver.proxy.ReconServer.serve`; ``None`` disables it.</span>
@@ -931,7 +931,7 @@
 <span class="sd">        Directory the caches of an exam are held in, as for</span>
 <span class="sd">        :class:`ReconProxy`; ``DEFAULT_EXAM_DIRECTORY`` when ``None``.</span>
 <span class="sd">    save_to : Path | str, default=None</span>
-<span class="sd">        Directory each series is kept in, as received; not kept when ``None``.</span>
+<span class="sd">        Directory for storing incoming series; ``None`` disables storage.</span>
 <span class="sd">    idle_timeout : float, default=None</span>
 <span class="sd">        Seconds without a client after which :meth:`~pulserver.proxy.ReconServer.serve` returns; never when</span>
 <span class="sd">        ``None``.</span>
@@ -1269,7 +1269,7 @@
         <span class="n">items</span><span class="p">:</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">Any</span><span class="p">],</span>
         <span class="n">motion</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Stream the series ``items`` carries to the server and its outputs back.</span>
+<span class="w">        </span><span class="sd">"""Stream the series in ``items`` to the reconstruction server and return its outputs.</span>
 
 <span class="sd">        The poses the server passes back are published into ``motion``, the</span>
 <span class="sd">        scan's pose file, when there is one. A series whose scan is corrected</span>
@@ -1507,7 +1507,7 @@
 <span class="sd">    _NothingSent</span>
 <span class="sd">        If the connection ended before anything arrived.</span>
 <span class="sd">    ValueError</span>
-<span class="sd">        If the stream carries no header after at most a config.</span>
+<span class="sd">        If there is no header after the optional configuration message.</span>
 <span class="sd">    """</span>
     <span class="n">config</span> <span class="o">=</span> <span class="n">_first</span><span class="p">(</span><span class="n">connection</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">config</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>

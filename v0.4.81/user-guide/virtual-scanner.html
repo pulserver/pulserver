@@ -1,0 +1,841 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Running the virtual scanner &#8212; pulserver documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../_static/styles/theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/sphinx-book-theme.css?v=4418a689" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sg_gallery.css?v=c83e6b79" />
+    <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-binder.css?v=f4aeca0c" />
+    <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-dataframe.css?v=2082cf3c" />
+    <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
+    <link rel="stylesheet" type="text/css" href="../_static/pulserver.css?v=5a57a824" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
+
+    <script src="../_static/documentation_options.js?v=878aa279"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=f281be69"></script>
+    <script src="../_static/sg-tags.js?v=d80f6fa4"></script>
+    <script src="../_static/scripts/sphinx-book-theme.js?v=fab101a9"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'user-guide/virtual-scanner';</script>
+    <script>
+        DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/pulserver/versions.json';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.4.81';
+        DOCUMENTATION_OPTIONS.show_version_warning_banner =
+            true;
+        </script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <script src="../_static/capabilities.js?v=421ebb92"></script>
+    <link rel="canonical" href="https://pulserver.github.io/pulserver/stable/user-guide/virtual-scanner.html" />
+    <link rel="icon" href="../_static/pulserver-mark.svg"/>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Examples" href="../examples/index.html" />
+    <link rel="prev" title="Scanner limits" href="scanner-limits.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="v0.4.81" />
+  
+    
+    <script src="../_static/searchtools.js"></script>
+    <script src="../_static/language_data.js"></script>
+    <script src="../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search..."
+         aria-label="Search..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../_static/pulserver-mark.svg" class="logo__image only-light" alt="pulserver"/>
+    <img src="../_static/pulserver-mark-dark.svg" class="logo__image only-dark pst-js-only" alt="pulserver"/>
+  
+  
+</a></div>
+        <div class="sidebar-primary-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-2"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-2"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-2"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-2">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+        <div class="sidebar-primary-item">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button></div>
+        <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
+    <div class="bd-toc-item navbar-nav active">
+        
+        <ul class="nav bd-sidenav bd-sidenav__home-link">
+            <li class="toctree-l1">
+                <a class="reference internal" href="../index.html">
+                    Pulserver
+                </a>
+            </li>
+        </ul>
+        <ul class="current nav bd-sidenav">
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">User guide</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="running.html">Command-line services</a></li>
+<li class="toctree-l2"><a class="reference internal" href="scanner-limits.html">Scanner limits</a></li>
+<li class="toctree-l2 current active"><a class="current reference internal" href="#">Running the virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../examples/course.html">Course</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/01_protocol_to_image.html">1. First scan on the virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/02_three_hooks.html">2. Sequence plugin hooks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/03_evaluate.html">3. Efficient evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/04_scanner_representation.html">4. Safety checks and PulSeg representation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/05_fse_evaluate.html">5. 3D FSE with an approximate evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/06_reconstruction_plugin.html">6. MRD data received by the recon</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/07_recon_plugin.html">7. Recon plugin</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/08_receive.html">8. Per-readout processing with gadgets</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../examples/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/02-tours/01_evaluation_tools.html">Evaluation tools on a 3D gradient echo</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/02-tours/02_waveform_memory.html">Fitting a spiral scan into the waveform memory</a></li>
+</ul>
+</details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/architecture.html">Scan pipeline and design store</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/protocol.html">Protocol resolution</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/safety-checks.html">Safety checks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/scanner-representation.html">PulSeg representation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/rf-phase-conventions.html">RF and ADC phase conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/raw-data.html">MRD enrichment</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/reconstruction.html">Reconstruction units</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/calibration-context.html">Calibration context</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/reconstruction-session.html">Reconstruction session</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/virtual-scanner.html">Virtual scanner model</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/writing.html">Writing plugins</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/design.html">Sequence plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/protocol.html">Protocol keys</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools.html">Plugin tools</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/recon.html">Reconstruction plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/mrd.html">MRD data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/zoo.html">Built-in plugins</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/virtual.html">Virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/internals.html">Service internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/host.html">Design calls</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/ir.html">IR conversion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/validate.html">Playout validation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/proxy.html">Reconstruction proxy</a></li>
+</ul>
+</details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../technical-reference/index.html">Technical reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/layout.html">Design store and interfaces</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/protocol-wire.html">Protocol text blocks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/design-calls.html">Design call implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/sequence-definitions.html">Sequence definitions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/ir-cache.html">IR cache</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/sar-ratios.html">SAR ratios against a reference pulse</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/reconstruction-client.html">Reconstruction client messages</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/reconstruction-proxy.html">Reconstruction proxy implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/calibration.html">Calibration, noise and coil compression</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/shipped-recons.html">Shipped reconstructions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/virtual-scanner.html">Virtual scanner implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/site-packages.html">Site packages</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/documentation.html">Documentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/terminology.html">Terminology and conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/continuous-integration.html">Continuous integration and publishing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/test-coverage.html">Test coverage of the explained behaviour</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../misc/index.html">Miscellaneous</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../misc/license.html">License and notices</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../misc/related.html">Related projects</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../misc/contributors.html">Contributors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../misc/support.html">Reporting problems</a></li>
+</ul>
+</details></li>
+</ul>
+
+    </div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+<div class="sbt-scroll-pixel-helper"></div>
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button class="sidebar-toggle primary-toggle btn btn-sm" title="Toggle primary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="article-header-buttons">
+
+
+
+
+
+<div class="dropdown dropdown-source-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Source repositories">
+    <i class="fab fa-github"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="https://github.com/pulserver/pulserver" target="_blank"
+   class="btn btn-sm btn-source-repository-button dropdown-item"
+   title="Source repository"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fab fa-github"></i>
+  </span>
+<span class="btn__text-container">Repository</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/pulserver/pulserver/edit/main/docs/user-guide/virtual-scanner.md" target="_blank"
+   class="btn btn-sm btn-source-edit-button dropdown-item"
+   title="Suggest edit"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-pencil-alt"></i>
+  </span>
+<span class="btn__text-container">Suggest edit</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/pulserver/pulserver/issues/new?title=Issue%20on%20page%20%2Fuser-guide/virtual-scanner.html&body=Your%20issue%20content%20here." target="_blank"
+   class="btn btn-sm btn-source-issues-button dropdown-item"
+   title="Open an issue"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-lightbulb"></i>
+  </span>
+<span class="btn__text-container">Open issue</span>
+</a>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+
+
+<div class="dropdown dropdown-download-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Download this page">
+    <i class="fas fa-download"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="../_sources/user-guide/virtual-scanner.md" target="_blank"
+   class="btn btn-sm btn-download-source-button dropdown-item"
+   title="Download source file"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file"></i>
+  </span>
+<span class="btn__text-container">.md</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li>
+<button onclick="window.print()"
+  class="btn btn-sm btn-download-pdf-button dropdown-item"
+  title="Print to PDF"
+  data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file-pdf"></i>
+  </span>
+<span class="btn__text-container">.pdf</span>
+</button>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+<button onclick="toggleFullScreen()"
+  class="btn btn-sm btn-fullscreen-button pst-navbar-icon"
+  title="Fullscreen mode"
+  data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-expand"></i>
+  </span>
+
+</button>
+
+
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div>
+
+
+<button class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+<button class="sidebar-toggle secondary-toggle btn btn-sm pst-navbar-icon" title="Toggle secondary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <span class="fa-solid fa-list"></span>
+</button>
+</div></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+
+<div id="jb-print-docs-body" class="onlyprint">
+    <h1>Running the virtual scanner</h1>
+    <!-- Table of contents -->
+    <div id="print-main-content">
+        <div id="jb-print-toc">
+            
+            <div>
+                <h2> Contents </h2>
+            </div>
+            <nav aria-label="Page">
+                <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#command-line-scans">Command-line scans</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#console-server">Console server</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docker-image">Docker image</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#console-messages">Console messages</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#subjects-and-coils">Subjects and coils</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#marge">MaRGE</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#see-also">See also</a></li>
+</ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section class="tex2jax_ignore mathjax_ignore" id="running-the-virtual-scanner">
+<h1>Running the virtual scanner<a class="headerlink" href="#running-the-virtual-scanner" title="Link to this heading">#</a></h1>
+<p>The virtual scanner simulates acquisition from a phantom using a stored
+design and sends the resulting MRD series to a reconstruction proxy, using the
+same interfaces as a physical scanner (<a class="reference internal" href="../explanations/virtual-scanner.html"><span class="doc">Virtual scanner model</span></a>).
+This workflow allows a sequence plugin and a reconstruction plugin to be
+tested together without scanner hardware. The
+<a class="reference internal" href="../generated/gallery/01-course/06_reconstruction_plugin.html#offline-reconstruction"><span class="std std-ref">course</span></a> uses the Python interface.
+A browser-based console is available at <a class="reference external" href="https://pulserver.github.io/MaRGE/">https://pulserver.github.io/MaRGE/</a>.</p>
+<section id="command-line-scans">
+<h2>Command-line scans<a class="headerlink" href="#command-line-scans" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">pulserver</span> <span class="pre">scan</span></code> imports a sequence file or generates a design and uses it
+to simulate acquisition from a phantom. The resulting series can be saved
+in an ISMRMRD file, sent to a reconstruction proxy or both:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>pulserver<span class="w"> </span>scan<span class="w"> </span>--seq<span class="w"> </span>sequence.seq<span class="w"> </span>--limits<span class="w"> </span>system.txt<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--orientation<span class="w"> </span>coronal<span class="w"> </span>--center<span class="w"> </span><span class="m">10</span><span class="w"> </span>-5<span class="w"> </span><span class="m">3</span><span class="w"> </span>--mrd<span class="w"> </span>raw.h5<span class="w"> </span>--sound<span class="w"> </span>scan.wav
+
+pulserver<span class="w"> </span>scan<span class="w"> </span>--plugins<span class="w"> </span>sequences<span class="w"> </span>--plugin<span class="w"> </span>gre2d<span class="w"> </span>--protocol<span class="w"> </span>protocol.txt<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--limits<span class="w"> </span>system.txt<span class="w"> </span>--store<span class="w"> </span>designs<span class="w"> </span>--recon<span class="w"> </span><span class="m">127</span>.0.0.1:9002<span class="w"> </span>--output<span class="w"> </span>images
+</pre></div>
+</div>
+<p>The command writes the design call’s reply to standard output and reports
+the scan clock on standard error.</p>
+<ul>
+<li><p><code class="docutils literal notranslate"><span class="pre">--limits</span></code>: file containing the <code class="docutils literal notranslate"><span class="pre">[Limits]</span></code> block (<a class="reference internal" href="scanner-limits.html#scanner-limits"><span class="std std-ref">Scanner limits</span></a>).
+Chemical shifts are evaluated at its magnetic field strength <code class="docutils literal notranslate"><span class="pre">B0</span></code>.
+<code class="docutils literal notranslate"><span class="pre">--protocol</span></code> specifies a protocol block; the plugin defaults apply if
+omitted. If <code class="docutils literal notranslate"><span class="pre">--store</span></code> is omitted, the design is stored in a temporary
+directory.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--orientation</span></code>: the physical direction of each logical axis:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Orientation</p></th>
+<th class="head"><p>Readout</p></th>
+<th class="head"><p>Phase encoding</p></th>
+<th class="head"><p>Slice selection</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">axial</span></code></p></td>
+<td><p>+x</p></td>
+<td><p>+y</p></td>
+<td><p>+z</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">coronal</span></code></p></td>
+<td><p>+x</p></td>
+<td><p>+z</p></td>
+<td><p>−y</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">sagittal</span></code></p></td>
+<td><p>+y</p></td>
+<td><p>+z</p></td>
+<td><p>+x</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>For arbitrary orientations, set <code class="docutils literal notranslate"><span class="pre">--rotation</span></code> to the nine elements of the
+rotation matrix in row-major order. Set <code class="docutils literal notranslate"><span class="pre">--center</span></code> to the field-of-view
+centre in mm along the physical axes. These options override the protocol’s
+field-of-view entries.</p>
+</li>
+<li><p>The phase/frequency swap is enabled by default, corresponding to the
+orientations in the table. <code class="docutils literal notranslate"><span class="pre">--no-swap-phase-freq</span></code> exchanges the readout and
+phase-encoding axes and recomputes the slice axis to preserve a right-handed
+frame. For example, an axial scan then has its readout along +y.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--phantom</span></code>: JSON file specifying <a class="reference internal" href="../generated/pulserver.virtual.Ellipse.html#pulserver.virtual.Ellipse" title="pulserver.virtual.Ellipse"><code class="xref py py-class docutils literal notranslate"><span class="pre">Ellipse</span></code></a>
+parameters in their documented units:</p>
+<div class="highlight-json notranslate"><div class="highlight"><pre><span></span><span class="p">{</span><span class="nt">"ellipses"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">  </span><span class="p">{</span><span class="nt">"centre"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">],</span><span class="w"> </span><span class="nt">"semi_axes"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="mf">0.08</span><span class="p">,</span><span class="w"> </span><span class="mf">0.06</span><span class="p">],</span><span class="w"> </span><span class="nt">"t1"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.9</span><span class="p">,</span><span class="w"> </span><span class="nt">"t2"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.07</span><span class="p">},</span>
+<span class="w">  </span><span class="p">{</span><span class="nt">"centre"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="mf">0.02</span><span class="p">,</span><span class="w"> </span><span class="mf">0.02</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">],</span><span class="w"> </span><span class="nt">"semi_axes"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="mf">0.02</span><span class="p">,</span><span class="w"> </span><span class="mf">0.015</span><span class="p">],</span><span class="w"> </span><span class="nt">"shift_ppm"</span><span class="p">:</span><span class="w"> </span><span class="mf">-3.45</span><span class="p">}</span>
+<span class="p">]}</span>
+</pre></div>
+</div>
+<p>Set <code class="docutils literal notranslate"><span class="pre">--phantom</span> <span class="pre">brainweb</span></code> to simulate BrainWeb’s normal brain
+(<a class="reference internal" href="../generated/pulserver.virtual.BrainWeb.html#pulserver.virtual.BrainWeb" title="pulserver.virtual.BrainWeb"><code class="xref py py-class docutils literal notranslate"><span class="pre">BrainWeb</span></code></a>), downloaded on first use. Its
+tissue model includes diffusion in grey matter, white matter and CSF.
+For this phantom, <code class="docutils literal notranslate"><span class="pre">--spacing</span></code> must be an integer number of mm or the
+reciprocal of an integer in mm. The default phantom comprises seven water
+vials surrounding a fat vial, with T1 from 0.3 s to 2.0 s and T2 from
+0.04 s to 0.3 s.</p>
+</li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--spacing</span></code>: tissue sampling interval in mm; 1 by default. <code class="docutils literal notranslate"><span class="pre">--coils</span></code>
+specifies the phantom’s receive coils. Alternatively, <code class="docutils literal notranslate"><span class="pre">--coil</span></code> selects
+a scanner coil configuration: <code class="docutils literal notranslate"><span class="pre">body</span></code>, <code class="docutils literal notranslate"><span class="pre">body/head48</span></code> or <code class="docutils literal notranslate"><span class="pre">head8/head32</span></code>
+(<code class="docutils literal notranslate"><span class="pre">transmit/receive</span></code>; the head arrays have 48 and 32 loops).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--nod</span> <span class="pre">DEGREES</span> <span class="pre">PERIOD</span></code> specifies sinusoidal rotation about the physical
+x axis, with amplitude in degrees and period in s. <code class="docutils literal notranslate"><span class="pre">--drift</span> <span class="pre">X</span> <span class="pre">Y</span> <span class="pre">Z</span></code>
+specifies translational velocity along the physical axes in mm/min.
+<code class="docutils literal notranslate"><span class="pre">--jumps</span> <span class="pre">RATE</span> <span class="pre">MM</span> <span class="pre">DEGREES</span></code> specifies random rigid-motion events with mean
+rate <code class="docutils literal notranslate"><span class="pre">RATE</span></code> per s and per-axis translation and rotation-vector component
+standard deviations <code class="docutils literal notranslate"><span class="pre">MM</span></code> (mm) and <code class="docutils literal notranslate"><span class="pre">DEGREES</span></code> (degrees). The coils remain stationary. <code class="docutils literal notranslate"><span class="pre">--girf</span> <span class="pre">DELAY_US</span> <span class="pre">TIME_CONSTANT_US</span></code>
+applies a gradient delay and first-order low-pass response.
+The console supports the same options.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--recon</span></code>: stream acquisitions to a reconstruction proxy. Provide the
+proxy with the design through a shared <code class="docutils literal notranslate"><span class="pre">--store</span></code> or by setting <code class="docutils literal notranslate"><span class="pre">--push</span></code>
+to its design intake. Images are written to <code class="docutils literal notranslate"><span class="pre">images.h5</span></code> in <code class="docutils literal notranslate"><span class="pre">--output</span></code>
+and DICOM images to individual files. A text error beginning with
+<code class="docutils literal notranslate"><span class="pre">pulserver:</span></code> causes the command to exit with status 1. Use
+<code class="docutils literal notranslate"><span class="pre">--reconstruction</span></code> to select the reconstruction plugin. Shipped sequence
+plugins have a default reconstruction plugin (<a class="reference internal" href="../api/zoo.html#shipped-sequences"><span class="std std-ref">Sequences</span></a>);
+for other sequences, this option is required.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--speed</span></code>: simulated acquisition rate relative to real time, applied once
+sufficient data have been simulated; by default acquisition proceeds at
+the simulation rate.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--device</span></code>: PyTorch device, such as <code class="docutils literal notranslate"><span class="pre">cpu</span></code> or <code class="docutils literal notranslate"><span class="pre">cuda</span></code>. If the requested
+CUDA device is unavailable, the command fails before sequence design and
+identifies the required package.</p></li>
+</ul>
+</section>
+<section id="console-server">
+<h2>Console server<a class="headerlink" href="#console-server" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">pulserver</span> <span class="pre">console</span></code> exposes the virtual scanner through a WebSocket. A
+connected console can perform design calls, create exams and simulate
+acquisitions from the subject’s phantom:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>pulserver<span class="w"> </span>console<span class="w"> </span>--plugins<span class="w"> </span>sequences<span class="w"> </span>--limits<span class="w"> </span>system.txt<span class="w"> </span>--store<span class="w"> </span>designs<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--recon<span class="w"> </span><span class="m">127</span>.0.0.1:9002<span class="w"> </span>--port<span class="w"> </span><span class="m">8765</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">--plugins</span></code> and <code class="docutils literal notranslate"><span class="pre">--recon-plugins</span></code> may be specified multiple times. The
+first directory containing the requested plugin takes precedence. Specify
+<code class="docutils literal notranslate"><span class="pre">--recon-plugins</span> <span class="pre">DIR</span></code> instead of <code class="docutils literal notranslate"><span class="pre">--recon</span></code> to run reconstruction in the console
+process without a separate proxy
+(<a class="reference internal" href="../generated/pulserver.proxy.LocalReconstruction.html#pulserver.proxy.LocalReconstruction" title="pulserver.proxy.LocalReconstruction"><code class="xref py py-class docutils literal notranslate"><span class="pre">LocalReconstruction</span></code></a>). <code class="docutils literal notranslate"><span class="pre">--push</span></code> specifies a design
+intake. Repeat <code class="docutils literal notranslate"><span class="pre">--origin</span></code> to specify the allowed browser origins; by default
+all origins are accepted.</p>
+<p>Set <code class="docutils literal notranslate"><span class="pre">--fields</span> <span class="pre">DIR</span></code> to use mariepy coil field maps for BrainWeb’s head:
+<code class="docutils literal notranslate"><span class="pre">&lt;coil&gt;.npz</span></code> for <code class="docutils literal notranslate"><span class="pre">body</span></code>, <code class="docutils literal notranslate"><span class="pre">head8</span></code>, <code class="docutils literal notranslate"><span class="pre">head32</span></code> and <code class="docutils literal notranslate"><span class="pre">head48</span></code>, and
+<code class="docutils literal notranslate"><span class="pre">&lt;coil&gt;_vops.npz</span></code> for the two transmit coils. With these field maps, all exams
+use BrainWeb and sequence design uses the VOPs of the selected transmit coil.
+The console rejects maps computed at a Larmor frequency inconsistent with
+the specified <code class="docutils literal notranslate"><span class="pre">B0</span></code>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">--spacing</span></code> and <code class="docutils literal notranslate"><span class="pre">--device</span></code> act as for <code class="docutils literal notranslate"><span class="pre">pulserver</span> <span class="pre">scan</span></code>.</p>
+<section id="docker-image">
+<h3>Docker image<a class="headerlink" href="#docker-image" title="Link to this heading">#</a></h3>
+<p>The Docker image runs the virtual scanner console with BrainWeb and its
+field maps (<code class="docutils literal notranslate"><span class="pre">--fields=/console/fields</span></code>). By default acquisition proceeds in
+real time and reconstruction runs in the console process. The WebSocket
+listens on port 8765 and accepts connections from
+<code class="docutils literal notranslate"><span class="pre">https://pulserver.github.io</span></code>, <code class="docutils literal notranslate"><span class="pre">http://localhost:8000</span></code> and
+<code class="docutils literal notranslate"><span class="pre">http://127.0.0.1:8000</span></code>:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span>--restart<span class="w"> </span>unless-stopped<span class="w"> </span>--name<span class="w"> </span>pulserver<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-p<span class="w"> </span><span class="m">127</span>.0.0.1:8765:8765<span class="w"> </span>ghcr.io/pulserver/pulserver
+</pre></div>
+</div>
+<p>Arguments after the image name are appended to the console command.
+Single-valued options override the image defaults, whereas <code class="docutils literal notranslate"><span class="pre">--plugins</span></code>,
+<code class="docutils literal notranslate"><span class="pre">--recon-plugins</span></code> and <code class="docutils literal notranslate"><span class="pre">--origin</span></code> extend the default lists. To invoke another
+<code class="docutils literal notranslate"><span class="pre">pulserver</span></code> command, specify it instead of the console options. For example,
+to set the tissue sampling interval to 2 mm:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span>--restart<span class="w"> </span>unless-stopped<span class="w"> </span>--name<span class="w"> </span>pulserver<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-p<span class="w"> </span><span class="m">127</span>.0.0.1:8765:8765<span class="w"> </span>ghcr.io/pulserver/pulserver<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--spacing<span class="w"> </span><span class="m">2</span>
+</pre></div>
+</div>
+<p>The image includes the <a class="reference internal" href="../api/zoo.html#shipped-sequences"><span class="std std-ref">Sequences</span></a> and their reconstruction
+plugins. Mount custom sequence and reconstruction plugin directories at
+<code class="docutils literal notranslate"><span class="pre">/console/user/plugins</span></code> and <code class="docutils literal notranslate"><span class="pre">/console/user/recon</span></code>. These directories take
+precedence over shipped plugins of the same name. Symbolic links must
+resolve to paths inside the container. Updated plugin files take effect at
+the next call:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span>--restart<span class="w"> </span>unless-stopped<span class="w"> </span>--name<span class="w"> </span>pulserver<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-p<span class="w"> </span><span class="m">127</span>.0.0.1:8765:8765<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-v<span class="w"> </span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">/sequences:/console/user/plugins:ro"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-v<span class="w"> </span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">/recon:/console/user/recon:ro"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>ghcr.io/pulserver/pulserver
+</pre></div>
+</div>
+</section>
+<section id="console-messages">
+<h3>Console messages<a class="headerlink" href="#console-messages" title="Link to this heading">#</a></h3>
+<p>Clients send JSON requests containing <code class="docutils literal notranslate"><span class="pre">call</span></code> and <code class="docutils literal notranslate"><span class="pre">id</span></code>
+(<a class="reference internal" href="../technical-reference/virtual-scanner.html"><span class="doc">Virtual scanner implementation</span></a>). Use
+<a class="reference internal" href="../generated/pulserver.virtual.Console.answer.html#pulserver.virtual.Console.answer" title="pulserver.virtual.Console.answer"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Console.answer</span></code></a> to process a request
+directly in Python, without a WebSocket connection.</p>
+</section>
+<section id="subjects-and-coils">
+<h3>Subjects and coils<a class="headerlink" href="#subjects-and-coils" title="Link to this heading">#</a></h3>
+<p>A subject named <code class="docutils literal notranslate"><span class="pre">brainweb</span></code>, or any subject with field maps, uses the BrainWeb
+phantom. Other subjects use the vial phantom. The exam specifies its coil
+configuration, defaulting to <code class="docutils literal notranslate"><span class="pre">--coil</span></code>. Every scan in an exam starts at
+equilibrium and uses the same underlying phantom tissue model. The localizer
+is generated from proton density, allowing prescription before acquisition.</p>
+</section>
+<section id="marge">
+<h3>MaRGE<a class="headerlink" href="#marge" title="Link to this heading">#</a></h3>
+<p>To connect MaRGE to the virtual scanner, set <code class="docutils literal notranslate"><span class="pre">MARGE_PULSERVER</span></code> to the
+WebSocket address (for example, <code class="docutils literal notranslate"><span class="pre">ws://127.0.0.1:8765</span></code>). Its available sequences,
+subject and RF coil are determined by the configured plugins, phantom and
+coil configuration.</p>
+<p>The browser build (<a class="reference external" href="https://github.com/pulserver/MaRGE">pulserver/MaRGE</a>,
+published at <a class="reference external" href="https://pulserver.github.io/MaRGE/">https://pulserver.github.io/MaRGE/</a>) connects using the query
+parameter <code class="docutils literal notranslate"><span class="pre">?console=ws://127.0.0.1:8765</span></code> and reproduces the simulated scan sound.</p>
+</section>
+</section>
+<section id="see-also">
+<h2>See also<a class="headerlink" href="#see-also" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><a class="reference internal" href="../explanations/virtual-scanner.html"><span class="doc">Virtual scanner model</span></a>: the signal model.</p></li>
+<li><p><a class="reference internal" href="../api/virtual.html"><span class="doc">Virtual scanner</span></a>: the phantom, the Fourier engine, the scan clock and the client.</p></li>
+<li><p><a class="reference internal" href="../technical-reference/virtual-scanner.html"><span class="doc">Virtual scanner implementation</span></a>: the console’s messages.</p></li>
+</ul>
+</section>
+</section>
+
+
+                </article>
+              
+
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="scanner-limits.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Scanner limits</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="../examples/index.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Examples</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item"><div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> Contents
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#command-line-scans">Command-line scans</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#console-server">Console server</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docker-image">Docker image</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#console-messages">Console messages</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#subjects-and-coils">Subjects and coils</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#marge">MaRGE</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#see-also">See also</a></li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+<div class="bd-footer-content__inner container">
+  
+  <div class="footer-item">
+    
+<p class="component-author">
+By pulserver contributors
+</p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+
+  <p class="copyright">
+    
+      © Copyright 2024-2026, pulserver contributors.
+      <br/>
+    
+  </p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+</div>
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9"></script>
+
+  <footer class="bd-footer">
+  </footer>
+  </body>
+</html>

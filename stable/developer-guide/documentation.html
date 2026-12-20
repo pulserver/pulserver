@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=3c762064"></script>
+    <script src="../_static/documentation_options.js?v=878aa279"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -56,7 +56,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/pulserver/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.4.80';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.4.81';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -70,7 +70,7 @@
     <link rel="prev" title="Developer guide" href="index.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.4.80" />
+  <meta name="docsearch:version" content="v0.4.81" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -242,7 +242,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../api/tools.html">Plugin tools</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/recon.html">Reconstruction plugins</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/mrd.html">MRD data</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../api/zoo.html">Shipped plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/zoo.html">Built-in plugins</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../api/simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -643,11 +643,11 @@ are not necessary for core competence. A Tour opens with its objective and a
 links.</p>
 <p><strong>Mechanics.</strong></p>
 <ul class="simple">
-<li><p>A figure takes typography, resolution, layout engine and colours from
+<li><p>Use the typography, resolution, layout engine and colors defined in
 <code class="docutils literal notranslate"><span class="pre">docs/figure_style.py</span></code>; a script sets no font size, DPI or <code class="docutils literal notranslate"><span class="pre">rcParams</span></code>. A
 static diagram is a light and a dark SVG drawn by <code class="docutils literal notranslate"><span class="pre">scripts/make_artwork.py</span></code>
 and shown with <code class="docutils literal notranslate"><span class="pre">only-light</span></code> and <code class="docutils literal notranslate"><span class="pre">only-dark</span></code>.</p></li>
-<li><p>A legend sits outside the axes it describes; one legend for several panels
+<li><p>Place legends outside the axes they describe; a shared legend for several panels
 belongs to the figure (<code class="docutils literal notranslate"><span class="pre">layout=&quot;constrained&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">fig.legend(loc=&quot;outside</span> <span class="pre">upper</span> <span class="pre">center&quot;)</span></code>).</p></li>
 <li><p>Plotting helpers are called with their automatic choices. A poor automatic
 figure is fixed in the helper.</p></li>
@@ -658,10 +658,10 @@ when the interface returns too little, extend the interface.</p></li>
 that object’s example.</p></li>
 <li><p>Each gallery category has a landing page with a table of its pages; the
 sidebar reaches an example from that table, not from a thumbnail wall.</p></li>
-<li><p>Every example page carries an Open in Colab badge, inserted by
+<li><p>An Open in Colab link is inserted on each example page by
 <code class="docutils literal notranslate"><span class="pre">docs/colab.py</span></code>; a section importing more than the common packages lists
 them in <code class="docutils literal notranslate"><span class="pre">SECTION_PACKAGES</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">docs/examples/index.md</span></code> carries a Course table and a Tours table, which
+<li><p><code class="docutils literal notranslate"><span class="pre">docs/examples/index.md</span></code> contains Course and Tours tables, which
 <code class="docutils literal notranslate"><span class="pre">tests/test_docs.py</span></code> holds to the gallery.</p></li>
 </ul>
 </section>

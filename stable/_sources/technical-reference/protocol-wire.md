@@ -147,7 +147,7 @@ chosen option and the options:
 imaging_mode: stringlist|1|2d|3d
 ```
 
-A value block carries `name: value` lines only, a string list as the index of
+A value block contains only `name: value` lines; a string list uses the index of
 its chosen option.
 
 An option ({ref}`plugin-options`) is an integer user entry, the index

@@ -95,11 +95,11 @@ links.
 
 **Mechanics.**
 
-- A figure takes typography, resolution, layout engine and colours from
+- Use the typography, resolution, layout engine and colors defined in
   `docs/figure_style.py`; a script sets no font size, DPI or `rcParams`. A
   static diagram is a light and a dark SVG drawn by `scripts/make_artwork.py`
   and shown with `only-light` and `only-dark`.
-- A legend sits outside the axes it describes; one legend for several panels
+- Place legends outside the axes they describe; a shared legend for several panels
   belongs to the figure (`layout="constrained"`, `fig.legend(loc="outside upper
   center")`).
 - Plotting helpers are called with their automatic choices. A poor automatic
@@ -111,10 +111,10 @@ links.
   that object's example.
 - Each gallery category has a landing page with a table of its pages; the
   sidebar reaches an example from that table, not from a thumbnail wall.
-- Every example page carries an Open in Colab badge, inserted by
+- An Open in Colab link is inserted on each example page by
   `docs/colab.py`; a section importing more than the common packages lists
   them in `SECTION_PACKAGES`.
-- `docs/examples/index.md` carries a Course table and a Tours table, which
+- `docs/examples/index.md` contains Course and Tours tables, which
   `tests/test_docs.py` holds to the gallery.
 
 ## Explanation
