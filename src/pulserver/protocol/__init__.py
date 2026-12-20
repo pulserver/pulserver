@@ -24,13 +24,13 @@ from ._wire import (
 )
 
 __all__ = [
+    "ORIENTATIONS",
     "ConfigKey",
     "Display",
     "Excitation",
     "ImagingMode",
     "InputMode",
     "Kind",
-    "ORIENTATIONS",
     "Parameter",
     "PreparationType",
     "SequenceType",

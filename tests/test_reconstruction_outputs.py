@@ -13,10 +13,15 @@ from pulserver.recon import write_reconstruction_outputs
 def test_reconstruction_outputs(tmp_path, capsys):
     values = np.arange(6, dtype=np.float32).reshape(2, 3)
     image = ismrmrd.Image.from_array(values)
-    assert write_reconstruction_outputs(
-        [image, "scan complete", "pulserver: refused another series"], tmp_path
-    ) == 1
-    assert capsys.readouterr().out == "scan complete\npulserver: refused another series\n"
+    assert (
+        write_reconstruction_outputs(
+            [image, "scan complete", "pulserver: refused another series"], tmp_path
+        )
+        == 1
+    )
+    assert (
+        capsys.readouterr().out == "scan complete\npulserver: refused another series\n"
+    )
     dataset = ismrmrd.Dataset(str(tmp_path / "images.h5"), "dataset", False)
     try:
         np.testing.assert_array_equal(dataset.read_image("images", 0).data, image.data)

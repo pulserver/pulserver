@@ -60,8 +60,8 @@ def main(argv: list[str] | None = None) -> int:
     they are named by. A plugin's exception is not caught, so its traceback
     names the line that raised it.
     """
-    from ._outputs import write_reconstruction_outputs
     from ._loader import load_recon_plugin
+    from ._outputs import write_reconstruction_outputs
 
     args = _parser().parse_args(argv)
     emitted = load_recon_plugin(args.plugin).reconstruct_file(

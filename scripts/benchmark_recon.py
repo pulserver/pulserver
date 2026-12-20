@@ -181,9 +181,8 @@ def _replay_worker(argv: list[str]) -> int:
     import ismrmrd
     import torch
 
-    from pulserver.recon import load_recon_plugin
+    from pulserver.recon import load_recon_plugin, write_reconstruction_outputs
     from pulserver.recon._runtime.offline import _FileConnection
-    from pulserver.recon import write_reconstruction_outputs
 
     raw, store, plugin, output, device_name, streams = argv
     device = torch.device("cuda:0" if device_name == "cuda" else device_name)

@@ -325,8 +325,6 @@ def check_device(parser: argparse.ArgumentParser, device: str | None) -> None:
 def main(argv: list[str] | None = None) -> int:
     """Run ``pulserver scan`` with ``argv``; return its exit status."""
     args = _parser().parse_args(argv)
-
-    from ..recon import write_reconstruction_outputs
     if args.plugin is not None and args.plugins is None:
         _parser().error("--plugin needs --plugins")
     if args.reconstruction is not None and args.recon is None:
@@ -365,6 +363,7 @@ def _scan(
 
     from ..host import DesignStore
     from ..host._blocks import parse_limits
+    from ..recon import write_reconstruction_outputs
     from . import Scan, send_series, write_series
     from ._stream import SAMPLE_RATE
 
