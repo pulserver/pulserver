@@ -9,6 +9,12 @@ import numpy as np
 
 from ._keys import FloatKey
 
+ORIENTATIONS = {
+    "axial": np.eye(3),
+    "coronal": np.array([[1.0, 0.0, 0.0], [0.0, 0.0, -1.0], [0.0, 1.0, 0.0]]),
+    "sagittal": np.array([[0.0, 0.0, 1.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]]),
+}
+
 #: The translation of the field-of-view centre along the logical readout,
 #: phase and slice axes, in mm.
 FOV_OFFSET = (

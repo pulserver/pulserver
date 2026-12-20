@@ -10,6 +10,7 @@ from ._keys import (
     UIParam,
     UserKey,
 )
+from ._prescription import ORIENTATIONS as _ORIENTATIONS
 from ._schema import InputMode, Kind, Parameter, TEPreset, TRPreset
 from ._wire import (
     Display,
@@ -22,7 +23,13 @@ from ._wire import (
     parse_values,
 )
 
+#: Named rotations from logical readout, phase and slice axes to physical
+#: x, y and z gradient axes (physical = R logical). Axial maps to (x, y, z),
+#: coronal to (x, z, -y), and sagittal to (y, z, x).
+ORIENTATIONS = _ORIENTATIONS
+
 __all__ = [
+    "ORIENTATIONS",
     "ConfigKey",
     "Display",
     "Excitation",

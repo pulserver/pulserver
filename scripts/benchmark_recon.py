@@ -181,9 +181,8 @@ def _replay_worker(argv: list[str]) -> int:
     import ismrmrd
     import torch
 
-    from pulserver.recon import load_recon_plugin
+    from pulserver.recon import load_recon_plugin, write_reconstruction_outputs
     from pulserver.recon._runtime.offline import _FileConnection
-    from pulserver.virtual._command import _received
 
     raw, store, plugin, output, device_name, streams = argv
     device = torch.device("cuda:0" if device_name == "cuda" else device_name)
@@ -215,7 +214,7 @@ def _replay_worker(argv: list[str]) -> int:
     if device.type == "cuda":
         torch.cuda.synchronize(device)
     elapsed = time.perf_counter() - start
-    status = _received(items, Path(output))
+    status = write_reconstruction_outputs(items, Path(output))
     peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 2**20
     print(f"BENCH {elapsed:.3f} {read:.3f} {peak:.3f}", flush=True)
     return status
