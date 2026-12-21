@@ -314,8 +314,20 @@ def test_generate_searches_a_request_no_validation_searched(plugins, serving, tm
     ]
 
 
-def test_a_design_lowered_further_drops_the_kept_validation(plugins, serving, tmp_path):
+@pytest.mark.parametrize("role_b1", [False, True], ids=["plain", "b1_roles"])
+def test_a_design_lowered_further_drops_the_kept_validation(
+    plugins, serving, tmp_path, monkeypatch, role_b1
+):
     """The representative sequence of ``milder`` asks for less than its design."""
+    if role_b1:
+        for name, value in {
+            "max_b1": 25.0,
+            "design_max_b1": 20.0,
+            "design_b1_by_role": 0.5,
+        }.items():
+            monkeypatch.setitem(SITE, name, value)
+        plan = service._b1_roles.Plan({"excitation": 5.0}, (), 1.0)
+        monkeypatch.setattr(service._b1_roles, "plan", lambda *_args: plan)
     first = _call("validate", plugins, "milder", block=block())
     validated = _evaluations(plugins)[-1][1]
     store = DesignStore(tmp_path / "designs", "scan")

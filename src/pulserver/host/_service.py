@@ -276,7 +276,7 @@ def validate(
         if tr_padding and validation.valid
         else None,
     )
-    _keep_validation(key, reply, variant, limits, request, exam)
+    _keep_validation(key, reply, variant, designed, request, exam)
     return reply
 
 
