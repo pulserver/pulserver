@@ -16,9 +16,13 @@ import numpy as np
 
 from .._zoo import ZOO_PAIRS
 from ..protocol import ORIENTATIONS
+from ..recon import write_reconstruction_outputs
 from ._coils import COILS
 from ._girf import girf_arguments, system_girf
 from ._motion import motion_arguments, subject_motion
+
+# Transitional alias for the interpreter reconstruction acceptance script.
+_received = write_reconstruction_outputs
 
 _DESCRIPTION = """\
 Scan a phantom on the virtual scanner, as a console would. The design is
@@ -363,7 +367,6 @@ def _scan(
 
     from ..host import DesignStore
     from ..host._blocks import parse_limits
-    from ..recon import write_reconstruction_outputs
     from . import Scan, send_series, write_series
     from ._stream import SAMPLE_RATE
 

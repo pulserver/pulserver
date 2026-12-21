@@ -376,3 +376,11 @@ def test_the_swap_turned_off_images_the_same_plane_with_readout_and_phase_exchan
     reference = torch.from_numpy(np.abs(np.squeeze(on.data)).copy())
     exchanged = torch.from_numpy(np.abs(np.squeeze(off.data)).T.copy())
     assert bartorch.tools.nrmse(reference, exchanged) < 0.15
+
+
+def test_legacy_reconstruction_output_helper_is_the_shared_writer():
+    """The interpreter acceptance script can use its existing import until migration."""
+    from pulserver.recon import write_reconstruction_outputs
+    from pulserver.virtual._command import _received
+
+    assert _received is write_reconstruction_outputs

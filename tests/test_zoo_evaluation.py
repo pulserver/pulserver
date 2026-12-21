@@ -1712,20 +1712,16 @@ def test_the_main_sequence_states_the_qsm_anatomy_for_the_reconstruction(
 )
 def test_a_fitted_fse3d_busse_train_is_designed_with_blochsim_on_the_cpu(monkeypatch):
     """A host card blochsim carries no kernels for must never be asked to design a train."""
-    import contextlib
-
-    from blochsim import sequence
+    from blochsim.models import FSEModel
 
     asked = []
-    real = sequence.execution_device
+    real = FSEModel.__init__
 
-    @contextlib.contextmanager
-    def recording(target="auto", **kwargs):
-        asked.append(target)
-        with real(target, **kwargs):
-            yield
+    def recording(self, **kwargs):
+        asked.append(kwargs.get("execution"))
+        real(self, **kwargs)
 
-    monkeypatch.setattr(sequence, "execution_device", recording)
+    monkeypatch.setattr(FSEModel, "__init__", recording)
     plugin = load_sequence_plugin(_plugins.SEQUENCES / "fse3d.py")
     plugin.generate(
         SYSTEM,

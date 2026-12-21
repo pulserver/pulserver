@@ -387,10 +387,8 @@ class Fse3D(SequencePlugin):
         # CPU: the scanner host's card may be one blochsim carries no kernels
         # for, and a train the size of a clinical protocol would cross
         # blochsim's CUDA work threshold.
-        from blochsim.sequence import execution_device
 
-        with execution_device("cpu"):
-            designed = fse3d(system, **args)
+        designed = fse3d(system, **args)
         # Costed under the SAR burst limits, as ENABLE_SAR_BURST_MODE declares.
         main = designed if isinstance(designed, pp.Sequence) else designed[-1]
         main.set_definition(key="EnableSarBurstMode", value=1)
