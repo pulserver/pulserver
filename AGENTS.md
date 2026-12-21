@@ -68,11 +68,11 @@ resolve, the installed API is right and this table is wrong: fix the table.
 | Shift and registration | `bt.tools.estimate_shift`, `bt.tools.fovshift`, `bt.tools.register_affine`, `bt.tools.register_nonrigid`, `bt.tools.warp` |
 | Image metrics | `bt.tools.nrmse`, `bt.tools.ssim`, `bt.tools.psnr`, `bt.tools.mse` |
 | Model-based reconstruction | `bt.apps.moba`, `bt.apps.mobafit`, `bt.nlop.*`, `bt.nlop.irgnm` |
-| Closed-form and EPG signals | `bs.simulate` |
-| Sequence models | `bs.models.SPGRModel`, `FSEModel`, `MPRAGEModel`, `MOLLIModel`, ...; any sequence through `bs.SignalModel.from_pulseq` / `from_description` |
-| Derivatives of a signal | `SignalModel.jacobian(diff, **tissue)` (autograd; never finite differences) |
+| Closed-form and EPG signals | `bs.models.SPGRModel(...)(**tissue)` or one-shot `bs.simulators.spgr_sim(...)` |
+| Sequence models | `bs.models.SPGRModel`, `FSEModel`, `MPRAGEModel`, `MOLLIModel`, ...; any sequence through a concrete `bs.EPGModel` subclass via `from_pulseq` or `from_mrd` |
+| Derivatives of a signal | `SignalModel.jacobian(*properties, **tissue)` (autograd; never finite differences) |
 | RF pulse rotation | `bs.sequence.compose_spinor(drive, turn_z)` (Cayley-Klein pair) |
-| Temporal subspace | `bs.Subspace.fit(signals, rank)`, then `.project`, `.expand` |
+| Temporal subspace | `bs.Subspace(signals, rank=rank)`, then `.project`, `.expand` |
 | Dictionary matching | `bs.estimators.DictionaryMatcher(acquisition, ...)` |
 | Parameter estimation (PERK) | `bs.estimators.PERK(acquisition, ...)`; one unknown from a monotonic curve `bs.estimators.LookupTable` |
 | Signal model in a reconstruction | `bs.ModelOperator(acquisition, *unknown)` |

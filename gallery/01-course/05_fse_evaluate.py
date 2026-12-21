@@ -212,8 +212,6 @@ def train_views(args, centre_echo):
     return [startup + train for train in trains]
 
 
-from blochsim.sequence import execution_device
-
 from pulserver.design import (
     Evaluation,
     Float,
@@ -351,8 +349,7 @@ class Fse3D(SequencePlugin):
     def generate(self, system, protocol):
         args = protocol.arguments
         # The fit runs on the CPU, whatever card the scanner host carries.
-        with execution_device("cpu"):
-            main = busse(system, **args)
+        main = busse(system, **args)
         main.set_definition(key="EnableSarBurstMode", value=1)
         n_samples, dwell = imaging_readout(main)
         noise = sequences.noise_scan(system, dwell=dwell, n_samples=n_samples)
