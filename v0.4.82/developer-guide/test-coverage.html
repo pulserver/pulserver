@@ -1,0 +1,1022 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Test coverage of the explained behaviour &#8212; pulserver documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../_static/styles/theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/sphinx-book-theme.css?v=4418a689" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sg_gallery.css?v=c83e6b79" />
+    <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-binder.css?v=f4aeca0c" />
+    <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-dataframe.css?v=2082cf3c" />
+    <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
+    <link rel="stylesheet" type="text/css" href="../_static/pulserver.css?v=5a57a824" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
+
+    <script src="../_static/documentation_options.js?v=90fe221f"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=f281be69"></script>
+    <script src="../_static/sg-tags.js?v=d80f6fa4"></script>
+    <script src="../_static/scripts/sphinx-book-theme.js?v=fab101a9"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'developer-guide/test-coverage';</script>
+    <script>
+        DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/pulserver/versions.json';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.4.82';
+        DOCUMENTATION_OPTIONS.show_version_warning_banner =
+            true;
+        </script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <script src="../_static/capabilities.js?v=421ebb92"></script>
+    <link rel="canonical" href="https://pulserver.github.io/pulserver/stable/developer-guide/test-coverage.html" />
+    <link rel="icon" href="../_static/pulserver-mark.svg"/>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Miscellaneous" href="../misc/index.html" />
+    <link rel="prev" title="Continuous integration and publishing" href="continuous-integration.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="v0.4.82" />
+  
+    
+    <script src="../_static/searchtools.js"></script>
+    <script src="../_static/language_data.js"></script>
+    <script src="../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search..."
+         aria-label="Search..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../_static/pulserver-mark.svg" class="logo__image only-light" alt="pulserver"/>
+    <img src="../_static/pulserver-mark-dark.svg" class="logo__image only-dark pst-js-only" alt="pulserver"/>
+  
+  
+</a></div>
+        <div class="sidebar-primary-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-2"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-2"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-2"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-2">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+        <div class="sidebar-primary-item">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button></div>
+        <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
+    <div class="bd-toc-item navbar-nav active">
+        
+        <ul class="nav bd-sidenav bd-sidenav__home-link">
+            <li class="toctree-l1">
+                <a class="reference internal" href="../index.html">
+                    Pulserver
+                </a>
+            </li>
+        </ul>
+        <ul class="current nav bd-sidenav">
+<li class="toctree-l1 has-children"><a class="reference internal" href="../user-guide/index.html">User guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../user-guide/running.html">Command-line services</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../user-guide/scanner-limits.html">Scanner limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../user-guide/virtual-scanner.html">Running the virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../examples/course.html">Course</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/01_protocol_to_image.html">1. First scan on the virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/02_three_hooks.html">2. Sequence plugin hooks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/03_evaluate.html">3. Efficient evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/04_scanner_representation.html">4. Safety checks and PulSeg representation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/05_fse_evaluate.html">5. 3D FSE with an approximate evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/06_reconstruction_plugin.html">6. MRD data received by the recon</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/07_recon_plugin.html">7. Recon plugin</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/08_receive.html">8. Per-readout processing with gadgets</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../examples/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/02-tours/01_evaluation_tools.html">Evaluation tools on a 3D gradient echo</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/02-tours/02_waveform_memory.html">Fitting a spiral scan into the waveform memory</a></li>
+</ul>
+</details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/architecture.html">Scan pipeline and design store</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/protocol.html">Protocol resolution</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/safety-checks.html">Safety checks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/scanner-representation.html">PulSeg representation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/rf-phase-conventions.html">RF and ADC phase conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/raw-data.html">MRD enrichment</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/reconstruction.html">Reconstruction units</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/calibration-context.html">Calibration context</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/reconstruction-session.html">Reconstruction session</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/virtual-scanner.html">Virtual scanner model</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/writing.html">Writing plugins</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/design.html">Sequence plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/protocol.html">Protocol keys</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools.html">Plugin tools</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/recon.html">Reconstruction plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/mrd.html">MRD data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/zoo.html">Built-in plugins</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/virtual.html">Virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/internals.html">Service internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/host.html">Design calls</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/ir.html">IR conversion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/validate.html">Playout validation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/proxy.html">Reconstruction proxy</a></li>
+</ul>
+</details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../technical-reference/index.html">Technical reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/layout.html">Design store and interfaces</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/protocol-wire.html">Protocol text blocks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/design-calls.html">Design call implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/sequence-definitions.html">Sequence definitions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/ir-cache.html">IR cache</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/sar-ratios.html">SAR ratios against a reference pulse</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/reconstruction-client.html">Reconstruction client messages</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/reconstruction-proxy.html">Reconstruction proxy implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/calibration.html">Calibration, noise and coil compression</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/shipped-recons.html">Shipped reconstructions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/virtual-scanner.html">Virtual scanner implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/site-packages.html">Site packages</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">Developer guide</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="documentation.html">Documentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="terminology.html">Terminology and conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="continuous-integration.html">Continuous integration and publishing</a></li>
+<li class="toctree-l2 current active"><a class="current reference internal" href="#">Test coverage of the explained behaviour</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../misc/index.html">Miscellaneous</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../misc/license.html">License and notices</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../misc/related.html">Related projects</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../misc/contributors.html">Contributors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../misc/support.html">Reporting problems</a></li>
+</ul>
+</details></li>
+</ul>
+
+    </div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+<div class="sbt-scroll-pixel-helper"></div>
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button class="sidebar-toggle primary-toggle btn btn-sm" title="Toggle primary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="article-header-buttons">
+
+
+
+
+
+<div class="dropdown dropdown-source-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Source repositories">
+    <i class="fab fa-github"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="https://github.com/pulserver/pulserver" target="_blank"
+   class="btn btn-sm btn-source-repository-button dropdown-item"
+   title="Source repository"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fab fa-github"></i>
+  </span>
+<span class="btn__text-container">Repository</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/pulserver/pulserver/edit/main/docs/developer-guide/test-coverage.md" target="_blank"
+   class="btn btn-sm btn-source-edit-button dropdown-item"
+   title="Suggest edit"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-pencil-alt"></i>
+  </span>
+<span class="btn__text-container">Suggest edit</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/pulserver/pulserver/issues/new?title=Issue%20on%20page%20%2Fdeveloper-guide/test-coverage.html&body=Your%20issue%20content%20here." target="_blank"
+   class="btn btn-sm btn-source-issues-button dropdown-item"
+   title="Open an issue"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-lightbulb"></i>
+  </span>
+<span class="btn__text-container">Open issue</span>
+</a>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+
+
+<div class="dropdown dropdown-download-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Download this page">
+    <i class="fas fa-download"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="../_sources/developer-guide/test-coverage.md" target="_blank"
+   class="btn btn-sm btn-download-source-button dropdown-item"
+   title="Download source file"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file"></i>
+  </span>
+<span class="btn__text-container">.md</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li>
+<button onclick="window.print()"
+  class="btn btn-sm btn-download-pdf-button dropdown-item"
+  title="Print to PDF"
+  data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file-pdf"></i>
+  </span>
+<span class="btn__text-container">.pdf</span>
+</button>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+<button onclick="toggleFullScreen()"
+  class="btn btn-sm btn-fullscreen-button pst-navbar-icon"
+  title="Fullscreen mode"
+  data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-expand"></i>
+  </span>
+
+</button>
+
+
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div>
+
+
+<button class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+<button class="sidebar-toggle secondary-toggle btn btn-sm pst-navbar-icon" title="Toggle secondary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <span class="fa-solid fa-list"></span>
+</button>
+</div></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+
+<div id="jb-print-docs-body" class="onlyprint">
+    <h1>Test coverage of the explained behaviour</h1>
+    <!-- Table of contents -->
+    <div id="print-main-content">
+        <div id="jb-print-toc">
+            
+            <div>
+                <h2> Contents </h2>
+            </div>
+            <nav aria-label="Page">
+                <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#scan-pipeline-and-design-store">Scan pipeline and design store</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#protocol-resolution">Protocol resolution</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#safety-checks">Safety checks</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulseg-representation">PulSeg representation</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#mrd-enrichment">MRD enrichment</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reconstruction-session">Reconstruction session</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reconstruction-units-and-calibration-context">Reconstruction units and calibration context</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#virtual-scanner-model">Virtual scanner model</a></li>
+</ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section class="tex2jax_ignore mathjax_ignore" id="test-coverage-of-the-explained-behaviour">
+<h1>Test coverage of the explained behaviour<a class="headerlink" href="#test-coverage-of-the-explained-behaviour" title="Link to this heading">#</a></h1>
+<p>This page links the behaviour described in the explanations to the implementing code and the tests that verify it. <code class="docutils literal notranslate"><span class="pre">tests/test_docs.py</span></code> checks that every cited test exists.</p>
+<section id="scan-pipeline-and-design-store">
+<h2>Scan pipeline and design store<a class="headerlink" href="#scan-pipeline-and-design-store" title="Link to this heading">#</a></h2>
+<div class="capabilities docutils container">
+<ul>
+<li><p><strong>Execution of design calls in independent processes or through a warm server.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">pulserver</span> <span class="pre">design</span></code>, <a class="reference internal" href="../api/host.html"><span class="doc">pulserver.host</span></a>. Tests: <em>a forwarded call replies as the call answered in its own process</em>; <em>a crashing plugin fails only its call</em> (<code class="docutils literal notranslate"><span class="pre">test_design_server.py</span></code>).</p>
+</li>
+<li><p><strong>Warm-server caching of design replies, slew rates and RF pulses.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">pulserver.host._memo</span></code>. Tests: <em>a kept validation is replied without evaluating again</em>; <em>generate starts at the slew rate another call validated</em> (<code class="docutils literal notranslate"><span class="pre">test_design_memo.py</span></code>).</p>
+</li>
+<li><p><strong>SHA-256 identification of a generated design from its dependencies.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">design_identity</span></code>. Tests: <em>one resolved protocol is one design</em>; <em>an edited plugin is another design of the same protocol</em> (<code class="docutils literal notranslate"><span class="pre">test_design_service.py</span></code>).</p>
+</li>
+<li><p><strong>Identification of imported designs from their sequence files, prescription and packages.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">pulserver</span> <span class="pre">design</span> <span class="pre">import</span></code>. Tests: <em>importing the same files at the same prescription is one design</em>; <em>an import under another package version or package file is another design</em> (<code class="docutils literal notranslate"><span class="pre">test_design_service.py</span></code>).</p>
+</li>
+<li><p><strong>Design identifier encoded in the MRD header.</strong></p>
+<p>Code: <a class="reference internal" href="../generated/pulserver.host.design_id.html#pulserver.host.design_id" title="pulserver.host.design_id"><code class="xref py py-func docutils literal notranslate"><span class="pre">design_id()</span></code></a>. Tests: <em>a design identifier is three integers a float32 holds exactly</em>; <em>a design identifier holding another identity is refused</em> (<code class="docutils literal notranslate"><span class="pre">test_design_service.py</span></code>).</p>
+</li>
+<li><p><strong>Atomic storage of immutable designs.</strong></p>
+<p>Code: <a class="reference internal" href="../api/host.html"><span class="doc">pulserver.host</span></a>. Tests: <em>a design being written is invisible until it is whole</em>; <em>two processes designing one protocol at once store it once</em> (<code class="docutils literal notranslate"><span class="pre">test_design_service.py</span></code>).</p>
+</li>
+<li><p><strong>One stored design per scan; pruning of entire scans in least-recently-used order.</strong></p>
+<p>Code: <a class="reference internal" href="../generated/pulserver.host.DesignStore.html#pulserver.host.DesignStore" title="pulserver.host.DesignStore"><code class="xref py py-class docutils literal notranslate"><span class="pre">DesignStore</span></code></a>, <a class="reference internal" href="../generated/pulserver.host.prune.html#pulserver.host.prune" title="pulserver.host.prune"><code class="xref py py-func docutils literal notranslate"><span class="pre">prune()</span></code></a>. Tests: <em>a design committed to a scan replaces the scan’s previous design</em>; <em>pruning removes the scans unused for longest first</em> (<code class="docutils literal notranslate"><span class="pre">test_design_service.py</span></code>).</p>
+</li>
+<li><p><strong>Transmission of designs to a remote proxy with verification of every received file.</strong></p>
+<p>Code: <a class="reference internal" href="../generated/pulserver.proxy.DesignIntake.html#pulserver.proxy.DesignIntake" title="pulserver.proxy.DesignIntake"><code class="xref py py-class docutils literal notranslate"><span class="pre">DesignIntake</span></code></a>. Tests: <em>a generation pushes the design it replies</em>; <em>the intake refuses a tampered bundle with the reason</em> (<code class="docutils literal notranslate"><span class="pre">test_design_push.py</span></code>).</p>
+</li>
+<li><p><strong>Caching of recently used designs by the reconstruction proxy.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">DesignCache</span></code>. Tests: <em>the least recently read design is read again when next named</em>; <em>a series naming no stored design is refused</em> (<code class="docutils literal notranslate"><span class="pre">test_proxy.py</span></code>).</p>
+</li>
+<li><p><strong>Logging of design calls, reconstruction and spawned process output.</strong></p>
+<p>Code: <a class="reference internal" href="../api/host.html"><span class="doc">pulserver.host</span></a>. Tests: <em>a call naming a log file appends its outcome there</em> (<code class="docutils literal notranslate"><span class="pre">test_design_server.py</span></code>); <em>a logfile collects log output warnings and spawned children</em> (<code class="docutils literal notranslate"><span class="pre">test_logs.py</span></code>).</p>
+</li>
+</ul>
+</div>
+</section>
+<section id="protocol-resolution">
+<h2>Protocol resolution<a class="headerlink" href="#protocol-resolution" title="Link to this heading">#</a></h2>
+<div class="capabilities docutils container">
+<ul>
+<li><p><strong>Protocol listing with time values in integer microseconds and presets as negative codes.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">pulserver</span> <span class="pre">design</span> <span class="pre">list</span></code>, <a class="reference internal" href="../api/protocol.html"><span class="doc">pulserver.protocol</span></a>. Tests: <em>every listed line matches the interpreter grammar</em> (<code class="docutils literal notranslate"><span class="pre">test_wire.py</span></code>); <em>a time is listed in integer microseconds</em> (<code class="docutils literal notranslate"><span class="pre">test_resolution.py</span></code>).</p>
+</li>
+<li><p><strong>Initialization of omitted protocol entries to their default values.</strong></p>
+<p>Code: <a class="reference internal" href="../generated/pulserver.design.SequencePlugin.validate.html#pulserver.design.SequencePlugin.validate" title="pulserver.design.SequencePlugin.validate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">validate()</span></code></a>. Test: <em>an entry’s default is the protocol’s initial value</em> (<code class="docutils literal notranslate"><span class="pre">test_resolution.py</span></code>).</p>
+</li>
+<li><p><strong>Return of the resolved protocol.</strong></p>
+<p>Code: <a class="reference internal" href="../generated/pulserver.design.SequencePlugin.evaluate.html#pulserver.design.SequencePlugin.evaluate" title="pulserver.design.SequencePlugin.evaluate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">evaluate()</span></code></a>, <a class="reference internal" href="../generated/pulserver.design.Evaluation.html#pulserver.design.Evaluation" title="pulserver.design.Evaluation"><code class="xref py py-class docutils literal notranslate"><span class="pre">Evaluation</span></code></a>. Tests: <em>a minimum request resolves to the designed value</em> (<code class="docutils literal notranslate"><span class="pre">test_resolution.py</span></code>); <em>a valid reply carries the protocol duration and note of the evaluation</em> (<code class="docutils literal notranslate"><span class="pre">test_sequence_plugin.py</span></code>).</p>
+</li>
+<li><p><strong>Rejection of an infeasible protocol with the sequence function’s error message.</strong></p>
+<p>Code: <a class="reference internal" href="../generated/pulserver.design.SequencePlugin.validate.html#pulserver.design.SequencePlugin.validate" title="pulserver.design.SequencePlugin.validate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">validate()</span></code></a>. Tests: <em>an infeasible protocol is invalid with the design error as info</em>; <em>a request for an undeclared entry is invalid and names it</em> (<code class="docutils literal notranslate"><span class="pre">test_resolution.py</span></code>).</p>
+</li>
+<li><p><strong>Idempotence of protocol resolution.</strong></p>
+<p>Code: <a class="reference internal" href="../generated/pulserver.design.Protocol.html#pulserver.design.Protocol" title="pulserver.design.Protocol"><code class="xref py py-class docutils literal notranslate"><span class="pre">Protocol</span></code></a>. Tests: <em>resolving a resolved protocol changes nothing</em>; <em>a resolved protocol survives cv storage</em> (<code class="docutils literal notranslate"><span class="pre">test_resolution.py</span></code>).</p>
+</li>
+<li><p><strong>Centralized conversion between wire units and SI sequence-function arguments.</strong></p>
+<p>Code: <a class="reference internal" href="../generated/pulserver.design.Protocol.from_wire.html#pulserver.design.Protocol.from_wire" title="pulserver.design.Protocol.from_wire"><code class="xref py py-meth docutils literal notranslate"><span class="pre">from_wire()</span></code></a>, <a class="reference internal" href="../generated/pulserver.design.Protocol.to_wire.html#pulserver.design.Protocol.to_wire" title="pulserver.design.Protocol.to_wire"><code class="xref py py-meth docutils literal notranslate"><span class="pre">to_wire()</span></code></a>. Tests: <em>a protocol holds the values in the units of the application arguments</em>; <em>a protocol converts back to the wire values it was made from</em> (<code class="docutils literal notranslate"><span class="pre">test_protocol.py</span></code>).</p>
+</li>
+<li><p><strong>Preservation of the field-of-view offset and rotation throughout protocol resolution.</strong></p>
+<p>Code: <a class="reference internal" href="../api/protocol.html"><span class="doc">pulserver.protocol</span></a>. Tests: <em>the prescription travels through resolution unchanged</em>; <em>a sequence plugin may not bind a prescription entry</em> (<code class="docutils literal notranslate"><span class="pre">test_resolution.py</span></code>).</p>
+</li>
+<li><p><strong>Signal averaging repeats the main sequence but not its prescans.</strong></p>
+<p>Code: <a class="reference internal" href="../generated/pulserver.design.SequencePlugin.html#pulserver.design.SequencePlugin" title="pulserver.design.SequencePlugin"><code class="xref py py-class docutils literal notranslate"><span class="pre">SequencePlugin</span></code></a>. Tests: <em>a plugin lists averages only when it declares them</em>; <em>the averages repeat the main sequence and not its prescans</em> (<code class="docutils literal notranslate"><span class="pre">test_sequence_plugin.py</span></code>).</p>
+</li>
+<li><p><strong>RF layout of one TR returned on request.</strong></p>
+<p>Code: <a class="reference internal" href="../generated/pulserver.design.RfLayout.html#pulserver.design.RfLayout" title="pulserver.design.RfLayout"><code class="xref py py-class docutils literal notranslate"><span class="pre">RfLayout</span></code></a>. Tests: <em>a gre layout is one excitation and lists one definition whatever the matrix</em>; <em>a validated amplitude times the listed peak is the peak the instance plays</em> (<code class="docutils literal notranslate"><span class="pre">test_rf_layout.py</span></code>).</p>
+</li>
+<li><p><strong>Gradient layout for the heating calculation returned on request.</strong></p>
+<p>Code: <a class="reference internal" href="../generated/pulserver.design.GradLayout.html#pulserver.design.GradLayout" title="pulserver.design.GradLayout"><code class="xref py py-class docutils literal notranslate"><span class="pre">GradLayout</span></code></a>, <code class="docutils literal notranslate"><span class="pre">heaviest_repetitions</span></code>. Tests: <em>the gradient layout is sent only when asked</em>; <em>the gradient layout round trips its corner points copies and periods</em> (<code class="docutils literal notranslate"><span class="pre">test_grad_layout.py</span></code>).</p>
+</li>
+<li><p><strong>TR padding availability returned on request.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">format_tr_padding</span></code>, <code class="docutils literal notranslate"><span class="pre">pulserver.host._padding</span></code>. Tests: <em>the padding block is sent only when asked</em>; <em>a shipped plugin pads its tr only where a closing delay absorbs it</em> (<code class="docutils literal notranslate"><span class="pre">test_tr_padding.py</span></code>).</p>
+</li>
+<li><p><strong>Specification of prescan periods that the scanner can extend.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">DesignPeriod</span></code>, <code class="docutils literal notranslate"><span class="pre">design_period</span></code>. Tests: <em>the padding block states the periods a scanner may lengthen</em> (<code class="docutils literal notranslate"><span class="pre">test_tr_padding.py</span></code>); <em>a field pair period asked back lengthens the pair and the scan and not the tr</em> (<code class="docutils literal notranslate"><span class="pre">test_zoo_evaluation.py</span></code>).</p>
+</li>
+<li><p><strong>Evaluation of shipped plugins using a limited number of repetitions, independent of prescription size.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">src/pulserver/_zoo/sequences/</span></code>. Tests: <em>a zoo evaluation designs a few trs however large the prescription</em>; <em>an evaluation states the values and the scan time of the design</em> (<code class="docutils literal notranslate"><span class="pre">test_zoo_evaluation.py</span></code>).</p>
+</li>
+<li><p><strong>Agreement between shipped plugin evaluations and their generated designs.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">src/pulserver/_zoo/_evaluation.py</span></code>, <code class="docutils literal notranslate"><span class="pre">src/pulserver/_zoo/_fse.py</span></code>. Tests: <em>an evaluation states what its design plays within the tolerance</em>; <em>a proxy marked off states what its design plays within the tolerance</em> (<code class="docutils literal notranslate"><span class="pre">test_zoo_proxy_accuracy.py</span></code>).</p>
+</li>
+</ul>
+</div>
+</section>
+<section id="safety-checks">
+<h2>Safety checks<a class="headerlink" href="#safety-checks" title="Link to this heading">#</a></h2>
+<div class="capabilities docutils container">
+<ul>
+<li><p><strong>Checks of all files in a <code class="docutils literal notranslate"><span class="pre">NextSequence</span></code> chain; no design is stored on a violation.</strong></p>
+<p>Code: <a class="reference internal" href="../generated/pulserver.ir.check_limits.html#pulserver.ir.check_limits" title="pulserver.ir.check_limits"><code class="xref py py-func docutils literal notranslate"><span class="pre">check_limits()</span></code></a>, called by the design calls. Tests: <em>a design beyond the scanner limits is refused and stores nothing</em>; <em>an import beyond the scanner limits is refused</em> (<code class="docutils literal notranslate"><span class="pre">test_design_service.py</span></code>).</p>
+</li>
+<li><p><strong>Application of the prescription rotation, excluding blocks labelled <code class="docutils literal notranslate"><span class="pre">NOROT</span></code>.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">check(rotation=...)</span></code>. Tests: <em>a gradient within the limit on each logical axis can exceed it on a physical one</em>; <em>a block labelled NOROT is checked as it plays unrotated</em> (<code class="docutils literal notranslate"><span class="pre">test_ir_checks.py</span></code>).</p>
+</li>
+<li><p><strong>Sequence design under per-logical-axis limits and checks against per-physical-axis limits.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">design_max_grad</span></code>, <code class="docutils literal notranslate"><span class="pre">design_max_slew</span></code> in the call’s limits. Test: <em>an oblique design is held under the design limits and checked against the scanner’s</em> (<code class="docutils literal notranslate"><span class="pre">test_design_service.py</span></code>).</p>
+</li>
+<li><p><strong>Use and recording of gradient amplitude and peak B1 design limits reduced by the scanner for heating or SAR.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">design_max_grad</span></code>, <code class="docutils literal notranslate"><span class="pre">design_max_b1</span></code>; the <code class="docutils literal notranslate"><span class="pre">DesignMaxGrad</span></code> and <code class="docutils literal notranslate"><span class="pre">DesignMaxB1</span></code> definitions. Tests: <em>a request is validated and designed under a lowered design peak b1</em>; <em>every file records the gradient amplitude and peak b1 it was designed under</em> (<code class="docutils literal notranslate"><span class="pre">test_design_service.py</span></code>).</p>
+</li>
+<li><p><strong>Sequence redesign at a lower slew rate after a PNS limit violation.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">pulserver.host._slew</span></code>, <a class="reference internal" href="../generated/pulserver.design.SequencePlugin.html#pulserver.design.SequencePlugin.strict_limits" title="pulserver.design.SequencePlugin.strict_limits"><code class="xref py py-attr docutils literal notranslate"><span class="pre">strict_limits</span></code></a>, the <code class="docutils literal notranslate"><span class="pre">DesignMaxSlew</span></code> and <code class="docutils literal notranslate"><span class="pre">StrictLimits</span></code> definitions. Tests: <em>a design past the nerve limit is designed again at a lower slew rate</em>; <em>a nerve response set by a gradient below the slew rates tried is lowered to it</em>; <em>a request whose representative sequence turned past the amplitude limit is invalid</em>; <em>a strict plugin is refused as designed and says so in its files</em> (<code class="docutils literal notranslate"><span class="pre">test_slew_derate.py</span></code>).</p>
+</li>
+<li><p><strong>Design constraints and checks for arbitrary rotations during prospective motion correction.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">design_max_grad_any_rotation</span></code>, <code class="docutils literal notranslate"><span class="pre">design_max_slew_any_rotation</span></code>, <code class="docutils literal notranslate"><span class="pre">pmc_enable</span></code>; <code class="docutils literal notranslate"><span class="pre">CheckLimits.follows_poses</span></code>. Tests: <em>a navigated scan at a site following poses is designed for every rotation</em>; <em>a sequence setting EnablePmc unannounced is refused where poses could turn it</em> (<code class="docutils literal notranslate"><span class="pre">test_any_rotation.py</span></code>).</p>
+</li>
+<li><p><strong>Resampling of RF and arbitrary gradient waveforms onto scanner rasters, with rejection of incompatible timing.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">off_raster_problems</span></code> and <code class="docutils literal notranslate"><span class="pre">_resample</span></code> in <code class="docutils literal notranslate"><span class="pre">src/pulserver/ir/_source.py</span></code>. Tests: <em>a file raster converts only as an integer multiple of the scanner’s</em> (<code class="docutils literal notranslate"><span class="pre">test_ir.py</span></code>); <em>an rf pulse given at time points keeps its corners on the system raster</em> (<code class="docutils literal notranslate"><span class="pre">test_ir_rasters.py</span></code>).</p>
+</li>
+<li><p><strong>Timing checks for gradient continuity, dead times and ringdown.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">pypulseqpp.check_timing</span></code>. Test: <em>a dead time the file does not leave is a timing problem</em> (<code class="docutils literal notranslate"><span class="pre">test_ir.py</span></code>).</p>
+</li>
+<li><p><strong>Gradient amplitude and slew-rate checks on physical axes.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">pypulseqpp.safety.check_max_grad</span></code>, <code class="docutils literal notranslate"><span class="pre">check_max_slew</span></code>. Test: <em>limits without check limits check timing and gradients only</em> (<code class="docutils literal notranslate"><span class="pre">test_limits.py</span></code>).</p>
+</li>
+<li><p><strong>Rejection of RF pulses exceeding the peak B1 limit <code class="docutils literal notranslate"><span class="pre">max_b1</span></code>.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">_peak_b1</span></code> in <a class="reference internal" href="../generated/pulserver.ir.check_limits.html#pulserver.ir.check_limits" title="pulserver.ir.check_limits"><code class="xref py py-func docutils literal notranslate"><span class="pre">check_limits()</span></code></a>. Test: <em>an RF pulse peaking above the coil’s B1 limit is refused</em> (<code class="docutils literal notranslate"><span class="pre">test_ir_checks.py</span></code>).</p>
+</li>
+<li><p><strong>Rejection of readouts separated by less than <code class="docutils literal notranslate"><span class="pre">adc_gap_us</span></code>, and of blocks containing both RF and ADC events.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">CheckLimits(adc_gap=...)</span></code>. Tests: <em>readouts closer than the receiver restarts are refused</em>; <em>a block playing an RF pulse and an ADC is refused</em> (<code class="docutils literal notranslate"><span class="pre">test_ir_checks.py</span></code>).</p>
+</li>
+<li><p><strong>Rejection of arbitrary gradient waveforms exceeding the waveform memory capacity.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">CheckLimits(wave_memory=...)</span></code>. Test: <em>an arbitrary gradient longer than the waveform memory is refused</em> (<code class="docutils literal notranslate"><span class="pre">test_ir_checks.py</span></code>).</p>
+</li>
+<li><p><strong>PNS estimation and checks using the scanner’s nerve model (chronaxie or SAFE).</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">CheckLimits(pns=...,</span> <span class="pre">pns_limit=...)</span></code>, <code class="docutils literal notranslate"><span class="pre">pypulseqpp.safety.check_pns</span></code>. Test: <em>PNS is refused from the fraction of threshold the limits allow</em> (<code class="docutils literal notranslate"><span class="pre">test_ir_checks.py</span></code>).</p>
+</li>
+<li><p><strong>Rejection of gradient trains exceeding the amplitude limits in forbidden mechanical-resonance bands.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">CheckLimits(bands=...)</span></code>, <code class="docutils literal notranslate"><span class="pre">pypulseqpp.safety.check_mech_resonance</span></code>; thresholds in <a class="reference internal" href="../technical-reference/ir-cache.html"><span class="doc">IR cache</span></a>. Tests: <em>a gradient train in a forbidden band is refused on the axis it plays</em>; <em>a band stating no amplitude is held to 8 mt per m</em> (<code class="docutils literal notranslate"><span class="pre">test_ir_checks.py</span></code>).</p>
+</li>
+<li><p><strong>Sound pressure checks for the loudest repetition: 140 dB peak and 99 dB(A) average (IEC 60601-2-33).</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">CheckLimits(acoustic=...)</span></code>, <code class="docutils literal notranslate"><span class="pre">spl_levels</span></code>, <code class="docutils literal notranslate"><span class="pre">SplLevels</span></code>. Tests: <em>a repetition too loud on the physical axis it plays on is refused</em>; <em>the levels the cache carries are those the check holds to its limits</em> (<code class="docutils literal notranslate"><span class="pre">test_ir_checks.py</span></code>).</p>
+</li>
+<li><p><strong>Storage of SAR ratios computed from the pTx VOPs in the IR cache for the vendor’s SAR routine.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">sar_ratios</span></code>, <code class="docutils literal notranslate"><span class="pre">SarRatio</span></code>. Tests: <em>a repetition’s SAR is measured against the same repetition of reference pulses</em>; <em>the checks apply no SAR limit</em> (<code class="docutils literal notranslate"><span class="pre">test_ir_checks.py</span></code>).</p>
+</li>
+<li><p><strong>Rejection of VOP files with a mismatched transmit configuration.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">CheckLimits(vop_coil=...)</span></code>. Tests: <em>the VOP file must name the transmit configuration the scanner reports</em> (<code class="docutils literal notranslate"><span class="pre">test_ir_checks.py</span></code>); <em>a design is made under the VOPs of the exam’s transmit coil</em> (<code class="docutils literal notranslate"><span class="pre">test_console.py</span></code>).</p>
+</li>
+<li><p><strong>Storage of the request for SAR burst limits in the IR cache.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">EnableSarBurstMode</span></code> definition. Test: <em>a scan asking for SAR burst limits says so in its cache</em> (<code class="docutils literal notranslate"><span class="pre">test_ir_repetition.py</span></code>).</p>
+</li>
+<li><p><strong>Inclusion of the scanner limits and VOP file contents in the design identity.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">design_identity</span></code>. Test: <em>a design is one of the VOP file contents its SAR ratios came from</em> (<code class="docutils literal notranslate"><span class="pre">test_design_service.py</span></code>).</p>
+</li>
+</ul>
+</div>
+</section>
+<section id="pulseg-representation">
+<h2>PulSeg representation<a class="headerlink" href="#pulseg-representation" title="Link to this heading">#</a></h2>
+<div class="capabilities docutils container">
+<ul>
+<li><p><strong>Conversion of a text or binary Pulseq chain into an IR cache.</strong></p>
+<p>Code: <a class="reference internal" href="../generated/pulserver.ir.convert.html#pulserver.ir.convert" title="pulserver.ir.convert"><code class="xref py py-func docutils literal notranslate"><span class="pre">convert()</span></code></a>. Tests: <em>a converted cache reads back as the sequence it came from</em>; <em>the scanner plays every block as its file designs it</em> (<code class="docutils literal notranslate"><span class="pre">test_ir.py</span></code>).</p>
+</li>
+<li><p><strong>Segmentation within the repetition reported by pypulseqpp.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">src/cpp/ir/structure.cpp</span></code>. Tests: <em>the ir segments the repetition pypulseqpp finds</em>; <em>a hyper tr declared as pypulseqpp writes it is the repeating unit</em> (<code class="docutils literal notranslate"><span class="pre">test_ir_repetition.py</span></code>).</p>
+</li>
+<li><p><strong>Placement of segment boundaries near zero gradient amplitude between readouts and subsequent RF pulses.</strong></p>
+<p>Code: <a class="reference internal" href="../generated/pulserver.ir.Grouping.html#pulserver.ir.Grouping" title="pulserver.ir.Grouping"><code class="xref py py-class docutils literal notranslate"><span class="pre">Grouping</span></code></a>. Tests: <em>the default grouping is what a conversion does unasked</em>; <em>a grouping moves the boundaries and not the gradient</em> (<code class="docutils literal notranslate"><span class="pre">test_ir_grouping.py</span></code>).</p>
+</li>
+<li><p><strong>Conversion of sections delimited by <code class="docutils literal notranslate"><span class="pre">PACK_START</span></code> and <code class="docutils literal notranslate"><span class="pre">PACK_END</span></code> into single segment instances.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">src/cpp/ir/structure.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">pypulseqpp.Sequence.pack_sections</span></code>. Tests: <em>a packed section keeps the join before each excitation inside one segment</em>; <em>contiguous packed sections are cut exactly where one ends and the next starts</em> (<code class="docutils literal notranslate"><span class="pre">test_ir_segments.py</span></code>).</p>
+</li>
+<li><p><strong>Preservation of sequence timing under the sequencer constraints or rejection of the conversion.</strong></p>
+<p>Code: <a class="reference internal" href="../generated/pulserver.ir.SequencerTiming.html#pulserver.ir.SequencerTiming" title="pulserver.ir.SequencerTiming"><code class="xref py py-class docutils literal notranslate"><span class="pre">SequencerTiming</span></code></a>, <a class="reference internal" href="../generated/pulserver.ir.convert.html#pulserver.ir.convert" title="pulserver.ir.convert"><code class="xref py py-func docutils literal notranslate"><span class="pre">convert()</span></code></a>. Tests: <em>a long delay is a wait of its own that gives the gap back exactly</em>; <em>back to back segments are refused naming the segment and what ends it</em> (<code class="docutils literal notranslate"><span class="pre">test_played_time.py</span></code>).</p>
+</li>
+<li><p><strong>Conversion under the grouping and numeric formats specified by the vendor file.</strong></p>
+<p>Code: <a class="reference internal" href="../generated/pulserver.ir.read_vendor.html#pulserver.ir.read_vendor" title="pulserver.ir.read_vendor"><code class="xref py py-func docutils literal notranslate"><span class="pre">read_vendor()</span></code></a>, <code class="docutils literal notranslate"><span class="pre">ir_vendor_file</span></code>. Tests: <em>a design is converted under the vendor file its limits name</em>; <em>an unreadable vendor file is refused and stores nothing</em> (<code class="docutils literal notranslate"><span class="pre">test_design_service.py</span></code>).</p>
+</li>
+<li><p><strong>Distinct segment variants for repetitions with different pulses, timing or gradient shapes.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">src/cpp/ir/</span></code>. Tests: <em>repetitions that play different pulses each play their own</em>; <em>repetitions whose gradients differ in timing each play their own</em> (<code class="docutils literal notranslate"><span class="pre">test_ir_segments.py</span></code>).</p>
+</li>
+<li><p><strong>Waveform streaming through memory and extension of a requested <em>Minimum</em> TR to accommodate loading.</strong></p>
+<p>Code: <a class="reference internal" href="../generated/pulserver.ir.WaveBudget.html#pulserver.ir.WaveBudget" title="pulserver.ir.WaveBudget"><code class="xref py py-class docutils literal notranslate"><span class="pre">WaveBudget</span></code></a>, <code class="docutils literal notranslate"><span class="pre">generate</span></code> in <code class="docutils literal notranslate"><span class="pre">pulserver.host._service</span></code>. Tests: <em>waves that do not fit at once stream through a ring of slots per position</em>; <em>an instance that cannot load while the one before it plays is refused</em> (<code class="docutils literal notranslate"><span class="pre">test_ir_waves.py</span></code>).</p>
+</li>
+<li><p><strong>Assignment of triggers, digital outputs and the <code class="docutils literal notranslate"><span class="pre">NOROT</span></code> exemption to each block from labels.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">src/cpp/ir/</span></code>. Tests: <em>the scan waits for a cardiac trigger without driving an output</em>; <em>the scan pulses each output and leaves norot blocks unrotated</em> (<code class="docutils literal notranslate"><span class="pre">test_ir_playout.py</span></code>).</p>
+</li>
+<li><p><strong>Application of the field-of-view offset solely through RF and ADC frequency and phase offsets.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">prescribe</span></code>. Tests: <em>a prescribed offset moves every readout of a file by one frequency</em>; <em>a prescribed slice offset moves every excitation by one frequency</em> (<code class="docutils literal notranslate"><span class="pre">test_ir.py</span></code>).</p>
+</li>
+<li><p><strong>Storage of each subsequence’s sound pressure levels and SAR ratios in the IR cache.</strong></p>
+<p>Code: <a class="reference internal" href="../generated/pulserver.ir.convert.html#pulserver.ir.convert" title="pulserver.ir.convert"><code class="xref py py-func docutils literal notranslate"><span class="pre">convert()</span></code></a>. Tests: <em>each file of a chain carries its sound pressure levels into the cache</em>; <em>each file of a chain carries its sar ratios into the cache</em> (<code class="docutils literal notranslate"><span class="pre">test_ir.py</span></code>).</p>
+</li>
+<li><p><strong>C89 IR cache reader linked by the interpreter.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">src/c/</span></code>, <a class="reference internal" href="../generated/pulserver.ir.played_blocks.html#pulserver.ir.played_blocks" title="pulserver.ir.played_blocks"><code class="xref py py-func docutils literal notranslate"><span class="pre">played_blocks()</span></code></a>. Tests: <em>a vendor cache written here loads in the scanner reader</em>; <em>a reader built for another vendor refuses the cache</em> (<code class="docutils literal notranslate"><span class="pre">test_ir.py</span></code>).</p>
+</li>
+</ul>
+</div>
+</section>
+<section id="mrd-enrichment">
+<h2>MRD enrichment<a class="headerlink" href="#mrd-enrichment" title="Link to this heading">#</a></h2>
+<div class="capabilities docutils container">
+<ul>
+<li><p><strong>Encoding counters derived from the active Pulseq labels at each readout.</strong></p>
+<p>Code: <a class="reference internal" href="../generated/pulserver.proxy.SequenceTable.html#pulserver.proxy.SequenceTable" title="pulserver.proxy.SequenceTable"><code class="xref py py-class docutils literal notranslate"><span class="pre">SequenceTable</span></code></a>. Tests: <em>counters are the labels each readout sees</em> (<code class="docutils literal notranslate"><span class="pre">test_enrich.py</span></code>); <em>labels are the values in force at each readout</em> (<code class="docutils literal notranslate"><span class="pre">test_mrd_sequence.py</span></code>).</p>
+</li>
+<li><p><strong>MRD first-in, last-in and navigator acquisition flags.</strong></p>
+<p>Code: <a class="reference internal" href="../generated/pulserver.proxy.SequenceTable.html#pulserver.proxy.SequenceTable" title="pulserver.proxy.SequenceTable"><code class="xref py py-class docutils literal notranslate"><span class="pre">SequenceTable</span></code></a>. Tests: <em>a slice closes once per echo</em>; <em>only the last readout of a chain ends the measurement</em> (<code class="docutils literal notranslate"><span class="pre">test_enrich.py</span></code>).</p>
+</li>
+<li><p><strong>Encoding spaces describing the full-echo readout, individual slices in 2D acquisitions and separate navigators.</strong></p>
+<p>Code: <a class="reference internal" href="../api/proxy.html"><span class="doc">pulserver.proxy</span></a>. Tests: <em>the header describes each encoding space</em>; <em>the encoded readout is the full echo with its oversampling</em> (<code class="docutils literal notranslate"><span class="pre">test_enrich.py</span></code>).</p>
+</li>
+<li><p><strong>Encoding limits centred on the sequence’s k-space centre.</strong></p>
+<p>Code: <a class="reference internal" href="../api/proxy.html"><span class="doc">pulserver.proxy</span></a>. Tests: <em>the limits centre is the centre line the sequence defines</em>; <em>the limits centre is the middle of the lines when the sequence defines none</em> (<code class="docutils literal notranslate"><span class="pre">test_enrich.py</span></code>).</p>
+</li>
+<li><p><strong>Echo sample index of each readout derived from the design’s k-space centre.</strong></p>
+<p>Code: <a class="reference internal" href="../generated/pulserver.proxy.SequenceTable.html#pulserver.proxy.SequenceTable" title="pulserver.proxy.SequenceTable"><code class="xref py py-class docutils literal notranslate"><span class="pre">SequenceTable</span></code></a>. Tests: <em>the echo index is the design centre sample</em>; <em>reversed lines meet the echo at the mirrored sample</em> (<code class="docutils literal notranslate"><span class="pre">test_mrd_sequence.py</span></code>).</p>
+</li>
+<li><p><strong>Explicit trajectories only for non-Cartesian and ramp-sampled readouts.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">Sequence.adc_kspace</span></code> (pypulseqpp). Tests: <em>a non cartesian readout carries its absolute k</em>; <em>a ramp sampled cartesian readout carries its k as one axis</em> (<code class="docutils literal notranslate"><span class="pre">test_enrich.py</span></code>).</p>
+</li>
+<li><p><strong>Incremental k-space integration over runs of readouts, with bounded memory rather than allocation for the full scan.</strong></p>
+<p>Code: <a class="reference internal" href="../generated/pulserver.proxy.SequenceTable.html#pulserver.proxy.SequenceTable" title="pulserver.proxy.SequenceTable"><code class="xref py py-class docutils literal notranslate"><span class="pre">SequenceTable</span></code></a>. Tests: <em>k integrated a run at a time is k integrated from the first block</em>; <em>a spin echo train keeps the k its refocusing pulses reverse</em> (<code class="docutils literal notranslate"><span class="pre">test_mrd_sequence.py</span></code>).</p>
+</li>
+<li><p><strong>Residual field-of-view phase correction beyond the scanner’s frequency and phase offsets.</strong></p>
+<p>Code: <a class="reference internal" href="../api/proxy.html"><span class="doc">pulserver.proxy</span></a>. Tests: <em>a curving readout carries the phase its receiver cannot apply</em>; <em>a steady readout needs no curve</em> (<code class="docutils literal notranslate"><span class="pre">test_enrich.py</span></code>).</p>
+</li>
+<li><p><strong>Reconstruction grid centred on the field of view.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">SequenceTable.grid_offset_m</span></code>. Tests: <em>the reconstruction grid is centred half a voxel from an fft one</em> (<code class="docutils literal notranslate"><span class="pre">test_enrich.py</span></code>); <em>a point off the centre reconstructs where it was acquired</em> (<code class="docutils literal notranslate"><span class="pre">test_proxy.py</span></code>).</p>
+</li>
+<li><p><strong>MRD header entries for TR, TE, TI and flip angles, obtained from sequence definitions or derived from the sequence when omitted.</strong></p>
+<p>Code: <a class="reference internal" href="../api/mrd.html"><span class="doc">pulserver.mrd</span></a>. Tests: <em>te and tr a sequence does not define are the ones pypulseqpp measures</em>; <em>the header lists every flip angle the sequence plays</em> (<code class="docutils literal notranslate"><span class="pre">test_mrd_sequence.py</span></code>, <code class="docutils literal notranslate"><span class="pre">test_enrich.py</span></code>).</p>
+</li>
+<li><p><strong>Rejection of acquisition streams that do not match the design.</strong></p>
+<p>Code: <a class="reference internal" href="../api/proxy.html"><span class="doc">pulserver.proxy</span></a>. Tests: <em>a gap in the scan counters stops the series unreconstructed</em> (<code class="docutils literal notranslate"><span class="pre">test_proxy.py</span></code>); <em>an acquisition shorter than its row is refused</em> (<code class="docutils literal notranslate"><span class="pre">test_enrich.py</span></code>).</p>
+</li>
+</ul>
+</div>
+</section>
+<section id="reconstruction-session">
+<h2>Reconstruction session<a class="headerlink" href="#reconstruction-session" title="Link to this heading">#</a></h2>
+<div class="capabilities docutils container">
+<ul>
+<li><p><strong>One series per connection; image transmission before closure.</strong></p>
+<p>Code: <a class="reference internal" href="../generated/pulserver.proxy.ReconProxy.html#pulserver.proxy.ReconProxy" title="pulserver.proxy.ReconProxy"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReconProxy</span></code></a>. Tests: <em>a series returns images then closes</em>; <em>a connection that sends nothing is not a failed series</em> (<code class="docutils literal notranslate"><span class="pre">test_proxy.py</span></code>).</p>
+</li>
+<li><p><strong>Selection of the reconstruction plugin from the configuration name or file path.</strong></p>
+<p>Code: <a class="reference internal" href="../generated/pulserver.proxy.ReconProxy.html#pulserver.proxy.ReconProxy" title="pulserver.proxy.ReconProxy"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReconProxy</span></code></a>. Tests: <em>the proxy resolves a plugin file path to its stem</em>; <em>a series opening with its header names no reconstruction and is refused</em> (<code class="docutils literal notranslate"><span class="pre">test_proxy.py</span></code>).</p>
+</li>
+<li><p><strong>Lookup of designs in the design store, including designs received through the proxy’s intake.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">DesignCache</span></code>, <a class="reference internal" href="../generated/pulserver.proxy.DesignIntake.html#pulserver.proxy.DesignIntake" title="pulserver.proxy.DesignIntake"><code class="xref py py-class docutils literal notranslate"><span class="pre">DesignIntake</span></code></a>. Tests: <em>a design pushed to the intake is reconstructed from its store</em>; <em>a series naming no stored design is refused</em> (<code class="docutils literal notranslate"><span class="pre">test_proxy.py</span></code>).</p>
+</li>
+<li><p><strong>Rejection of malformed streams with an error message for display on the console.</strong></p>
+<p>Code: <a class="reference internal" href="../generated/pulserver.proxy.ReconProxy.html#pulserver.proxy.ReconProxy" title="pulserver.proxy.ReconProxy"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReconProxy</span></code></a>. Tests: <em>a series carrying no header or two is refused</em>; <em>a series that ends before its last readout is refused</em> (<code class="docutils literal notranslate"><span class="pre">test_proxy.py</span></code>).</p>
+</li>
+<li><p><strong>No images returned if a stream ends without <code class="docutils literal notranslate"><span class="pre">CLOSE</span></code>.</strong></p>
+<p>Code: <a class="reference internal" href="../generated/pulserver.proxy.ReconProxy.html#pulserver.proxy.ReconProxy" title="pulserver.proxy.ReconProxy"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReconProxy</span></code></a>. Test: <em>a scan stopped after its last readout exports nothing</em> (<code class="docutils literal notranslate"><span class="pre">test_proxy.py</span></code>).</p>
+</li>
+<li><p><strong>Separate worker process for each reconstructed series.</strong></p>
+<p>Code: <a class="reference internal" href="../generated/pulserver.proxy.ReconProxy.html#pulserver.proxy.ReconProxy" title="pulserver.proxy.ReconProxy"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReconProxy</span></code></a>. Tests: <em>the spare worker is replaced after each series</em>; <em>the proxy process does not import the reconstruction engine</em> (<code class="docutils literal notranslate"><span class="pre">test_proxy.py</span></code>).</p>
+</li>
+<li><p><strong>Concurrency limited by reconstruction slots and memory; additional series queued on disk.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">--slots</span></code>, <code class="docutils literal notranslate"><span class="pre">--gpu-slots</span></code>, <code class="docutils literal notranslate"><span class="pre">--queue</span></code>. Tests: <em>a series with every slot busy is held on disk until one frees</em>; <em>a series arriving while memory is short is held on disk until a series finishes</em> (<code class="docutils literal notranslate"><span class="pre">test_proxy.py</span></code>).</p>
+</li>
+<li><p><strong>Reconstruction timeout enforcement and notification of the client.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">--recon-timeout</span></code>. Test: <em>a reconstruction past the recon timeout is stopped and reported</em> (<code class="docutils literal notranslate"><span class="pre">test_proxy.py</span></code>).</p>
+</li>
+<li><p><strong>Image output in MRD or DICOM format.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">--dicom</span></code>. Tests: <em>images come back as dicom when asked</em>; <em>forwarded images come back as dicom when asked</em> (<code class="docutils literal notranslate"><span class="pre">test_proxy.py</span></code>).</p>
+</li>
+<li><p><strong>Forwarding of enriched series to a reconstruction server.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">--forward</span></code>, <a class="reference internal" href="../generated/pulserver.proxy.ReconServer.html#pulserver.proxy.ReconServer" title="pulserver.proxy.ReconServer"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReconServer</span></code></a>. Tests: <em>a forwarded series returns the image a local worker returns</em>; <em>a forwarded series names its reconstruction in a config file message</em> (<code class="docutils literal notranslate"><span class="pre">test_proxy.py</span></code>).</p>
+</li>
+<li><p><strong>Shared exam cache for series of a single exam.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">--exams</span></code>. Tests: <em>the series of one exam share its exam cache</em>; <em>a closed proxy leaves the exam root for the proxies still running</em> (<code class="docutils literal notranslate"><span class="pre">test_proxy.py</span></code>).</p>
+</li>
+<li><p><strong>Publication of estimated motion-correction poses to the scan during acquisition.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">pulserver.proxy._motion</span></code>. Tests: <em>a motion corrected series publishes its poses to the scan</em>; <em>a series not corrected for motion writes no pose file</em> (<code class="docutils literal notranslate"><span class="pre">test_proxy.py</span></code>).</p>
+</li>
+<li><p><strong>Storage of enriched series for reproducible offline reconstruction.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">--save-data</span></code>. Tests: <em>a kept series runs offline and gives the image the proxy returned</em>; <em>a kept series given its design is not enriched twice</em> (<code class="docutils literal notranslate"><span class="pre">test_proxy.py</span></code>).</p>
+</li>
+<li><p><strong>Retention of images after client disconnection or transmission to a DICOM receiver.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">--idle-timeout</span></code>, <code class="docutils literal notranslate"><span class="pre">--dicom-receiver</span></code>. Tests: <em>images whose client has gone reach it when it returns</em>; <em>the images of a series whose client has gone reach the dicom receiver</em> (<code class="docutils literal notranslate"><span class="pre">test_proxy.py</span></code>).</p>
+</li>
+</ul>
+</div>
+</section>
+<section id="reconstruction-units-and-calibration-context">
+<h2>Reconstruction units and calibration context<a class="headerlink" href="#reconstruction-units-and-calibration-context" title="Link to this heading">#</a></h2>
+<div class="capabilities docutils container">
+<ul>
+<li><p><strong>Execution of plugin gadgets on each readout before buffering.</strong></p>
+<p>Code: <a class="reference internal" href="../generated/pulserver.recon.Gadget.html#pulserver.recon.Gadget" title="pulserver.recon.Gadget"><code class="xref py py-class docutils literal notranslate"><span class="pre">Gadget</span></code></a>. Tests: <em>gadgets run before a readout is buffered</em> (<code class="docutils literal notranslate"><span class="pre">test_units.py</span></code>); <em>the completed echo is symmetric about the sample at its echo</em> (<code class="docutils literal notranslate"><span class="pre">test_gadgets.py</span></code>).</p>
+</li>
+<li><p><strong>Grouping of readouts into reconstruction units by branch, encoding space and image counters.</strong></p>
+<p>Code: <a class="reference internal" href="../generated/pulserver.recon.ReconPlugin.html#pulserver.recon.ReconPlugin" title="pulserver.recon.ReconPlugin"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReconPlugin</span></code></a>. Tests: <em>an image counter separates units unless it is an axis of the unit</em>; <em>interleaved slices each close at their own flag with their own readouts</em> (<code class="docutils literal notranslate"><span class="pre">test_units.py</span></code>).</p>
+</li>
+<li><p><strong>Reconstruction unit closure once its closing flag is received at every position along the unit axes.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">triggers</span></code> of <a class="reference internal" href="../generated/pulserver.recon.ReconPlugin.html#pulserver.recon.ReconPlugin" title="pulserver.recon.ReconPlugin"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReconPlugin</span></code></a>. Test: <em>a unit waits for its flag at every position along its axes</em> (<code class="docutils literal notranslate"><span class="pre">test_units.py</span></code>).</p>
+</li>
+<li><p><strong>Placement of each readout in k-space according to its encoding counters; calibration readouts in <code class="docutils literal notranslate"><span class="pre">ref</span></code>.</strong></p>
+<p>Code: <a class="reference internal" href="../generated/pulserver.recon.ReconBuffer.html#pulserver.recon.ReconBuffer" title="pulserver.recon.ReconBuffer"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReconBuffer</span></code></a>. Tests: <em>each acquisition lands where its own counters say</em>; <em>a partial fourier scan keeps its lines where the centre puts them</em> (<code class="docutils literal notranslate"><span class="pre">test_buffers.py</span></code>).</p>
+</li>
+<li><p><strong>Buffering of open reconstruction units rather than the entire series.</strong></p>
+<p>Code: <a class="reference internal" href="../generated/pulserver.recon.ReconData.html#pulserver.recon.ReconData" title="pulserver.recon.ReconData"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReconData</span></code></a>. Test: <em>the bytes held stay those of one frame over a hundred frames</em> (<code class="docutils literal notranslate"><span class="pre">test_units.py</span></code>).</p>
+</li>
+<li><p><strong>Reconstruction of closed units in a worker thread during acquisition, with output in closure order.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">recon_in_worker</span></code> of <a class="reference internal" href="../generated/pulserver.recon.ReconPlugin.html#pulserver.recon.ReconPlugin" title="pulserver.recon.ReconPlugin"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReconPlugin</span></code></a>. Tests: <em>units reconstructed in a worker give the outputs of the stream in its order</em>; <em>an exception raised by a unit in the worker reaches the stream</em> (<code class="docutils literal notranslate"><span class="pre">test_units.py</span></code>).</p>
+</li>
+<li><p><strong>Image geometry derived from the acquisition nearest the k-space centre.</strong></p>
+<p>Code: <a class="reference internal" href="../generated/pulserver.recon.ReconResult.html#pulserver.recon.ReconResult" title="pulserver.recon.ReconResult"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReconResult</span></code></a>. Tests: <em>the position and physiology are those of the acquisition nearest the k space centre</em>; <em>the ratios between the images of a series survive to the mrd images and the dicom pixels</em> (<code class="docutils literal notranslate"><span class="pre">test_images.py</span></code>).</p>
+</li>
+<li><p><strong>Prewhitening of incoming readouts using noise acquisitions from the series or the exam’s noise covariance.</strong></p>
+<p>Code: <a class="reference internal" href="../generated/pulserver.recon.Prewhiten.html#pulserver.recon.Prewhiten" title="pulserver.recon.Prewhiten"><code class="xref py py-class docutils literal notranslate"><span class="pre">Prewhiten</span></code></a>. Test: <em>noise readouts whiten the imaging readouts</em> (<code class="docutils literal notranslate"><span class="pre">test_prewhiten.py</span></code>).</p>
+</li>
+<li><p><strong>Coil compression on readout arrival (one basis per stream) or unit closure (one basis per slice).</strong></p>
+<p>Code: <a class="reference internal" href="../generated/pulserver.recon.CompressChannels.html#pulserver.recon.CompressChannels" title="pulserver.recon.CompressChannels"><code class="xref py py-class docutils literal notranslate"><span class="pre">CompressChannels</span></code></a>, <a class="reference internal" href="../generated/pulserver.recon.CoilCompression.html#pulserver.recon.CoilCompression" title="pulserver.recon.CoilCompression"><code class="xref py py-class docutils literal notranslate"><span class="pre">CoilCompression</span></code></a>. Tests: <em>virtual channels are uncorrelated and carry the leading eigenvalues</em>; <em>compressed data and maps reconstruct the uncompressed image</em> (<code class="docutils literal notranslate"><span class="pre">test_coil_compression.py</span></code>).</p>
+</li>
+<li><p><strong>Coil sensitivity maps from the reconstruction unit, series or exam, resampled onto the unit’s grid.</strong></p>
+<p>Code: <a class="reference internal" href="../generated/pulserver.recon.coil_maps.html#pulserver.recon.coil_maps" title="pulserver.recon.coil_maps"><code class="xref py py-func docutils literal notranslate"><span class="pre">coil_maps()</span></code></a>, <code class="docutils literal notranslate"><span class="pre">CoilSensitivities</span></code>. Tests: <em>a later unit without calibration readouts is given the maps of its slice</em>; <em>maps that differ in a field are refused naming it with both values</em> (<code class="docutils literal notranslate"><span class="pre">test_calibration.py</span></code>).</p>
+</li>
+<li><p><strong>Shared exam cache across series of a single exam.</strong></p>
+<p>Code: <a class="reference internal" href="../generated/pulserver.recon.ExamCache.html#pulserver.recon.ExamCache" title="pulserver.recon.ExamCache"><code class="xref py py-class docutils literal notranslate"><span class="pre">ExamCache</span></code></a>. Test: <em>a value one cache stores is read by the next on its directory</em> (<code class="docutils literal notranslate"><span class="pre">test_app.py</span></code>).</p>
+</li>
+<li><p><strong>Shipped <code class="docutils literal notranslate"><span class="pre">pics</span></code> plugin with prewhitening, coil compression, partial Fourier and asymmetric echo support.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">src/pulserver/_zoo/recon/pics.py</span></code>. Tests: <em>every other phase encode and the centre reconstruct to the image of all lines</em>; <em>a partial fourier image is closer to the full one than the solve of its lines alone</em> (<code class="docutils literal notranslate"><span class="pre">test_pics.py</span></code>).</p>
+</li>
+<li><p><strong>Fermi filtering, gradient nonlinearity correction and N4 receive-field correction in the shipped reconstructions.</strong></p>
+<p>Code: <a class="reference internal" href="../generated/pulserver.recon.Corrections.html#pulserver.recon.Corrections" title="pulserver.recon.Corrections"><code class="xref py py-class docutils literal notranslate"><span class="pre">Corrections</span></code></a>, <code class="docutils literal notranslate"><span class="pre">fermi_filtered</span></code>, <code class="docutils literal notranslate"><span class="pre">gradient_unwarped</span></code>, <code class="docutils literal notranslate"><span class="pre">IntensityCorrection</span></code>. Tests: <em>each correction is made unless the header turns it off</em>; <em>the corrections run in order fermi then unwarp then n4 and each says so</em> (<code class="docutils literal notranslate"><span class="pre">test_pics.py</span></code>).</p>
+</li>
+<li><p><strong>Reuse of calibration data computed once per series.</strong></p>
+<p>Code: <a class="reference internal" href="../generated/pulserver.recon.ReconContext.memoized.html#pulserver.recon.ReconContext.memoized" title="pulserver.recon.ReconContext.memoized"><code class="xref py py-meth docutils literal notranslate"><span class="pre">memoized()</span></code></a>. Tests: <em>a value is computed once for its key and reused after</em> (<code class="docutils literal notranslate"><span class="pre">test_memo.py</span></code>); <em>the maps density and eigenvalue of a slice are computed once for all its repetitions</em> (<code class="docutils literal notranslate"><span class="pre">test_pics_noncart.py</span></code>).</p>
+</li>
+<li><p><strong>Volumetric reconstruction of non-Cartesian stacks.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">PicsNoncartRecon</span></code> in <code class="docutils literal notranslate"><span class="pre">src/pulserver/recon/handlers/pics_noncart.py</span></code>. Tests: <em>a stack of segments is one solve its partitions the kz encodes of its shots</em>; <em>the image of a stack of blades is the object it samples partition by partition</em> (<code class="docutils literal notranslate"><span class="pre">test_pics_noncart.py</span></code>).</p>
+</li>
+<li><p><strong>Host-resident data with GPU-accelerated encoding.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">pics_image</span></code> in <code class="docutils literal notranslate"><span class="pre">src/pulserver/recon/handlers/pics.py</span></code>. Test: <em>the solve on host k space is bartorchs pics with the image on the host</em> (<code class="docutils literal notranslate"><span class="pre">test_pics.py</span></code>).</p>
+</li>
+<li><p><strong>Offline execution of an unmodified reconstruction plugin on a saved series.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pulserver.recon</span></code>. Test: <em>plugin runs unchanged offline</em> (<code class="docutils literal notranslate"><span class="pre">test_app.py</span></code>).</p>
+</li>
+</ul>
+</div>
+</section>
+<section id="virtual-scanner-model">
+<h2>Virtual scanner model<a class="headerlink" href="#virtual-scanner-model" title="Link to this heading">#</a></h2>
+<div class="capabilities docutils container">
+<ul>
+<li><p><strong>IR execution through the same C library used by the interpreter.</strong></p>
+<p>Code: <a class="reference internal" href="../generated/pulserver.ir.playout.html#pulserver.ir.playout" title="pulserver.ir.playout"><code class="xref py py-func docutils literal notranslate"><span class="pre">playout()</span></code></a>. Tests: <em>the played trajectory is the one each file designs turned as it is checked</em>; <em>the prescription turns a block after its own rotation unless it is labelled norot</em> (<code class="docutils literal notranslate"><span class="pre">test_virtual.py</span></code>).</p>
+</li>
+<li><p><strong>Acquisition simulation along the executed trajectory.</strong></p>
+<p>Code: <a class="reference internal" href="../generated/pulserver.virtual.simulate.html#pulserver.virtual.simulate" title="pulserver.virtual.simulate"><code class="xref py py-func docutils literal notranslate"><span class="pre">simulate()</span></code></a>. Tests: <em>the enrichment states the trajectory the scanner plays</em>; <em>a virtual scan reconstructs the phantom where it is prescribed</em> (<code class="docutils literal notranslate"><span class="pre">test_virtual.py</span></code>).</p>
+</li>
+<li><p><strong>Extended-phase-graph simulation for each tissue class, with NUFFT encoding.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">FourierPlayer</span></code>. Tests: <em>the fourier engine acquires what a bloch simulation does of a phantom filling its slices</em>; <em>the fourier engine acquires what a bloch simulation does of an unspoiled steady state</em> (<code class="docutils literal notranslate"><span class="pre">test_virtual_fourier.py</span></code>).</p>
+</li>
+<li><p><strong>Bloch simulation of individual RF pulse waveforms.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">FourierPlayer</span></code>. Tests: <em>a pulse played without a gradient selects by frequency</em>; <em>a spectral spatial pulse selects by frequency and by position along its slab</em> (<code class="docutils literal notranslate"><span class="pre">test_virtual_fourier.py</span></code>).</p>
+</li>
+<li><p><strong>Placement of the phantom at the prescribed position, with end-to-end testing of field-of-view offsets.</strong></p>
+<p>Code: <a class="reference internal" href="../generated/pulserver.virtual.Phantom.html#pulserver.virtual.Phantom" title="pulserver.virtual.Phantom"><code class="xref py py-class docutils literal notranslate"><span class="pre">Phantom</span></code></a>. Tests: <em>an object posed as prescribed is acquired as at the isocentre</em> (<code class="docutils literal notranslate"><span class="pre">test_virtual.py</span></code>).</p>
+</li>
+<li><p><strong>Chemical shift and off-resonance modelling at the specified magnetic field strength.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">Tissue</span></code>. Tests: <em>fat precesses at its chemical shift at the field of the magnet</em>; <em>off resonance accrues from the excitation and refocuses at the echo</em> (<code class="docutils literal notranslate"><span class="pre">test_virtual.py</span></code>).</p>
+</li>
+<li><p><strong>Receive sensitivity models from the body coil, BART head arrays or simulated field maps.</strong></p>
+<p>Code: <a class="reference internal" href="../generated/pulserver.virtual.COILS.html#pulserver.virtual.COILS" title="pulserver.virtual.COILS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">COILS</span></code></a>. Tests: <em>the body coil is one channel of unit sensitivity each way</em>; <em>receive sensitivities have a root sum of squares of one at the isocentre</em> (<code class="docutils literal notranslate"><span class="pre">test_virtual_coils.py</span></code>).</p>
+</li>
+<li><p><strong>BrainWeb head acquisition simulation with field-dependent in vivo relaxation parameters.</strong></p>
+<p>Code: <a class="reference internal" href="../generated/pulserver.virtual.Phantom.html#pulserver.virtual.Phantom" title="pulserver.virtual.Phantom"><code class="xref py py-class docutils literal notranslate"><span class="pre">Phantom</span></code></a>. Tests: <em>brain t1 follows rooney s fits and csf s holds at 4 3 s</em>; <em>brain t2 matches cox and gowland at the fields they measured</em> (<code class="docutils literal notranslate"><span class="pre">test_virtual_brainweb.py</span></code>).</p>
+</li>
+<li><p><strong>Simulation of diffusion, rigid motion and gradient impulse response.</strong></p>
+<p>Code: <a class="reference internal" href="../generated/pulserver.virtual.RigidMotion.html#pulserver.virtual.RigidMotion" title="pulserver.virtual.RigidMotion"><code class="xref py py-class docutils literal notranslate"><span class="pre">RigidMotion</span></code></a>, <a class="reference internal" href="../generated/pulserver.virtual.Girf.html#pulserver.virtual.Girf" title="pulserver.virtual.Girf"><code class="xref py py-class docutils literal notranslate"><span class="pre">Girf</span></code></a>. Tests: <em>a diffusing tissue loses exp minus b d of its echo to the lobes</em>; <em>a subject held in a pose acquires what a phantom placed in it does</em> (<code class="docutils literal notranslate"><span class="pre">test_virtual_fourier.py</span></code>).</p>
+</li>
+<li><p><strong>Real-time scan playback with gradient sound.</strong></p>
+<p>Code: <a class="reference internal" href="../generated/pulserver.virtual.Scan.html#pulserver.virtual.Scan" title="pulserver.virtual.Scan"><code class="xref py py-class docutils literal notranslate"><span class="pre">Scan</span></code></a>. Tests: <em>a scan played at a speed yields each span once its clock passes it</em>; <em>the spans of a scan sound as its design sounds</em> (<code class="docutils literal notranslate"><span class="pre">test_virtual_clock.py</span></code>).</p>
+</li>
+<li><p><strong>Virtual scanner console using the same design calls as a physical scanner.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">pulserver.virtual</span></code> console. Tests: <em>a console makes only the design calls</em>; <em>a scan streams its clock and returns the reconstruction as dicom</em> (<code class="docutils literal notranslate"><span class="pre">test_console.py</span></code>).</p>
+</li>
+<li><p><strong>Export of the IR cache to Pulseq 1.5.1 for use with external Bloch simulators.</strong></p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">pulserver.virtual</span></code> export. Test: <em>every shipped sequence exports the trajectory its cache plays</em> (<code class="docutils literal notranslate"><span class="pre">test_virtual_export.py</span></code>).</p>
+</li>
+</ul>
+</div>
+</section>
+</section>
+
+
+                </article>
+              
+
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="continuous-integration.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Continuous integration and publishing</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="../misc/index.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Miscellaneous</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item"><div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> Contents
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#scan-pipeline-and-design-store">Scan pipeline and design store</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#protocol-resolution">Protocol resolution</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#safety-checks">Safety checks</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulseg-representation">PulSeg representation</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#mrd-enrichment">MRD enrichment</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reconstruction-session">Reconstruction session</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reconstruction-units-and-calibration-context">Reconstruction units and calibration context</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#virtual-scanner-model">Virtual scanner model</a></li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+<div class="bd-footer-content__inner container">
+  
+  <div class="footer-item">
+    
+<p class="component-author">
+By pulserver contributors
+</p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+
+  <p class="copyright">
+    
+      © Copyright 2024-2026, pulserver contributors.
+      <br/>
+    
+  </p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+</div>
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9"></script>
+
+  <footer class="bd-footer">
+  </footer>
+  </body>
+</html>

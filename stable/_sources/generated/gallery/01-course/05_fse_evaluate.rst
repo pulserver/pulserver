@@ -148,7 +148,7 @@ volume and 45 acquired echoes per train; only one train's views are retained.
 
  .. code-block:: none
 
-    one fitted train: 8.4 s, 51 refocusing pulses
+    one fitted train: 9.7 s, 51 refocusing pulses
 
 
 
@@ -243,7 +243,7 @@ pseudo-centric ordering around the Busse centre echo
 (:func:`pypulseqpp.make_view_trains`). Startup echoes have no spatial
 encoding and precede the acquired views.
 
-.. GENERATED FROM PYTHON SOURCE LINES 198-364
+.. GENERATED FROM PYTHON SOURCE LINES 198-361
 
 .. code-block:: Python
 
@@ -263,8 +263,6 @@ encoding and precede the acquired views.
         startup = [None] * STARTUP_ECHOES
         return [startup + train for train in trains]
 
-
-    from blochsim.sequence import execution_device
 
     from pulserver.design import (
         Evaluation,
@@ -403,8 +401,7 @@ encoding and precede the acquired views.
         def generate(self, system, protocol):
             args = protocol.arguments
             # The fit runs on the CPU, whatever card the scanner host carries.
-            with execution_device("cpu"):
-                main = busse(system, **args)
+            main = busse(system, **args)
             main.set_definition(key="EnableSarBurstMode", value=1)
             n_samples, dwell = imaging_readout(main)
             noise = sequences.noise_scan(system, dwell=dwell, n_samples=n_samples)
@@ -420,7 +417,7 @@ encoding and precede the acquired views.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 365-377
+.. GENERATED FROM PYTHON SOURCE LINES 362-374
 
 Comparison with the built-in plugin
 -----------------------------------
@@ -435,7 +432,7 @@ millisecond or two because the console derives gradient limits for the
 spatial prescription, increasing the echo spacing used in the Busse
 solution relative to the full limits of ``system`` used here.
 
-.. GENERATED FROM PYTHON SOURCE LINES 377-422
+.. GENERATED FROM PYTHON SOURCE LINES 374-419
 
 .. code-block:: Python
 
@@ -499,14 +496,14 @@ solution relative to the full limits of ``system`` used here.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 423-427
+.. GENERATED FROM PYTHON SOURCE LINES 420-424
 
 Latency
 -------
 
 Measure the latency of protocol evaluation for a change in effective TE:
 
-.. GENERATED FROM PYTHON SOURCE LINES 427-438
+.. GENERATED FROM PYTHON SOURCE LINES 424-435
 
 .. code-block:: Python
 
@@ -529,13 +526,13 @@ Measure the latency of protocol evaluation for a change in effective TE:
 
  .. code-block:: none
 
-    validate: 106 ms, valid: True
+    validate: 130 ms, valid: True
     TE 53.8 ms, TR 1800 ms, echo spacing 4.39 ms, scan time 30.3 min
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 439-470
+.. GENERATED FROM PYTHON SOURCE LINES 436-467
 
 Evaluation requires only a fraction of the time needed to generate the fitted train,
 even for a scan lasting over half an hour. Its main operations are two
@@ -569,7 +566,7 @@ the ``EchoSpacing`` definition of the representative train, whose timing
 matches the complete design. The three numerical fields appear in
 ``validation.display``; the note appears in ``validation.info``:
 
-.. GENERATED FROM PYTHON SOURCE LINES 470-472
+.. GENERATED FROM PYTHON SOURCE LINES 467-469
 
 .. code-block:: Python
 
@@ -588,7 +585,7 @@ matches the complete design. The three numerical fields appear in
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 473-480
+.. GENERATED FROM PYTHON SOURCE LINES 470-477
 
 Evaluation against the generated design
 ---------------------------------------
@@ -598,7 +595,7 @@ Timing estimates should be accurate, and the inputs used for hardware
 estimates should be conservative. A reduced protocol limits the generation
 time of this example to 96 by 64 views with 32 acquired echoes per train.
 
-.. GENERATED FROM PYTHON SOURCE LINES 480-504
+.. GENERATED FROM PYTHON SOURCE LINES 477-501
 
 .. code-block:: Python
 
@@ -641,7 +638,7 @@ time of this example to 96 by 64 views with 32 acquired echoes per train.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 505-515
+.. GENERATED FROM PYTHON SOURCE LINES 502-512
 
 TR and scan time agree because the constant-angle and Busse trains have the
 same duration and both calculations include the same noise prescan.
@@ -654,7 +651,7 @@ unfitted solution with that of the fitted train; for the same pulse shape,
 duration and count, their squared RMS angles are proportional to the
 refocusing RF energy:
 
-.. GENERATED FROM PYTHON SOURCE LINES 515-534
+.. GENERATED FROM PYTHON SOURCE LINES 512-531
 
 .. code-block:: Python
 
@@ -685,7 +682,7 @@ refocusing RF energy:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 535-540
+.. GENERATED FROM PYTHON SOURCE LINES 532-537
 
 In this comparison, the fitted RMS refocusing angle does not exceed that of
 the unfitted solution, and both use the same prescribed maximum angle.
@@ -693,7 +690,7 @@ The evaluation layout is intended to provide a conservative RF estimate;
 the scanner still checks the generated design.
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 542-550
+.. GENERATED FROM PYTHON SOURCE LINES 539-547
 
 Exercise
 --------
@@ -704,7 +701,7 @@ compare the maximum gradient amplitudes with those of the representative
 train. Relate the comparison to the preliminary nerve stimulation check.
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 552-610
+.. GENERATED FROM PYTHON SOURCE LINES 549-607
 
 Options
 -------
@@ -765,7 +762,7 @@ This schematic example shows the diffusion metadata interface rather than
 a complete diffusion-weighted sequence. Directions are expressed in the
 logical gradient frame and rotate with the spatial prescription.
 
-.. GENERATED FROM PYTHON SOURCE LINES 612-627
+.. GENERATED FROM PYTHON SOURCE LINES 609-624
 
 Configuration keys
 ------------------
@@ -783,7 +780,7 @@ For example, the 3D FSE plugin requests SAR burst mode:
    >>> f"{ConfigKey.ENABLE_SAR_BURST_MODE}"
    'enable_sar_burst_mode'
 
-.. GENERATED FROM PYTHON SOURCE LINES 629-664
+.. GENERATED FROM PYTHON SOURCE LINES 626-661
 
 Take-home
 ---------
@@ -821,7 +818,7 @@ Task statement
    against generate() exactly, the effective TE to a fraction of a
    millisecond, and that the scan's RMS angle does not exceed the preview's.
 
-.. GENERATED FROM PYTHON SOURCE LINES 666-671
+.. GENERATED FROM PYTHON SOURCE LINES 663-668
 
 API reference
 -------------
@@ -832,7 +829,7 @@ API reference
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 15.816 seconds)
+   **Total running time of the script:** (0 minutes 18.310 seconds)
 
 
 .. _sphx_glr_download_generated_gallery_01-course_05_fse_evaluate.py:

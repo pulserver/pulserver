@@ -349,7 +349,7 @@ API reference
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 1.199 seconds)
+   **Total running time of the script:** (0 minutes 1.231 seconds)
 
 
 .. _sphx_glr_download_generated_gallery_01-course_04_scanner_representation.py:

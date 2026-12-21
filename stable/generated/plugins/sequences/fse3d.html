@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../../../_static/documentation_options.js?v=878aa279"></script>
+    <script src="../../../_static/documentation_options.js?v=90fe221f"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -56,7 +56,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/pulserver/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.4.81';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.4.82';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -70,7 +70,7 @@
     <link rel="prev" title="epi3d" href="epi3d.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.4.81" />
+  <meta name="docsearch:version" content="v0.4.82" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -1131,10 +1131,8 @@ by the sequence design.</p>
         <span class="c1"># CPU: the scanner host's card may be one blochsim carries no kernels</span>
         <span class="c1"># for, and a train the size of a clinical protocol would cross</span>
         <span class="c1"># blochsim's CUDA work threshold.</span>
-        <span class="kn">from</span><span class="w"> </span><span class="nn">blochsim.sequence</span><span class="w"> </span><span class="kn">import</span> <span class="n">execution_device</span>
 
-        <span class="k">with</span> <span class="n">execution_device</span><span class="p">(</span><span class="s2">"cpu"</span><span class="p">):</span>
-            <span class="n">designed</span> <span class="o">=</span> <span class="n">fse3d</span><span class="p">(</span><span class="n">system</span><span class="p">,</span> <span class="o">**</span><span class="n">args</span><span class="p">)</span>
+        <span class="n">designed</span> <span class="o">=</span> <span class="n">fse3d</span><span class="p">(</span><span class="n">system</span><span class="p">,</span> <span class="o">**</span><span class="n">args</span><span class="p">)</span>
         <span class="c1"># Costed under the SAR burst limits, as ENABLE_SAR_BURST_MODE declares.</span>
         <span class="n">main</span> <span class="o">=</span> <span class="n">designed</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">designed</span><span class="p">,</span> <span class="n">pp</span><span class="o">.</span><span class="n">Sequence</span><span class="p">)</span> <span class="k">else</span> <span class="n">designed</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
         <span class="n">main</span><span class="o">.</span><span class="n">set_definition</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="s2">"EnableSarBurstMode"</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>

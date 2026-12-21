@@ -1,0 +1,1447 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>pulserver.recon.gadgets &#8212; pulserver documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../../_static/styles/theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/styles/sphinx-book-theme.css?v=4418a689" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery.css?v=c83e6b79" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-binder.css?v=f4aeca0c" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-dataframe.css?v=2082cf3c" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/pulserver.css?v=5a57a824" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
+<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
+
+    <script src="../../../_static/documentation_options.js?v=90fe221f"></script>
+    <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../../_static/copybutton.js?v=f281be69"></script>
+    <script src="../../../_static/sg-tags.js?v=d80f6fa4"></script>
+    <script src="../../../_static/scripts/sphinx-book-theme.js?v=fab101a9"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = '_modules/pulserver/recon/gadgets';</script>
+    <script>
+        DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/pulserver/versions.json';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.4.82';
+        DOCUMENTATION_OPTIONS.show_version_warning_banner =
+            true;
+        </script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <script src="../../../_static/capabilities.js?v=421ebb92"></script>
+    <link rel="canonical" href="https://pulserver.github.io/pulserver/stable/_modules/pulserver/recon/gadgets.html" />
+    <link rel="icon" href="../../../_static/pulserver-mark.svg"/>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="v0.4.82" />
+  
+    
+    <script src="../../../_static/searchtools.js"></script>
+    <script src="../../../_static/language_data.js"></script>
+    <script src="../../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search..."
+         aria-label="Search..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+        
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../../index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../../../_static/pulserver-mark.svg" class="logo__image only-light" alt="pulserver"/>
+    <img src="../../../_static/pulserver-mark-dark.svg" class="logo__image only-dark pst-js-only" alt="pulserver"/>
+  
+  
+</a></div>
+        <div class="sidebar-primary-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-2"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-2"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-2"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-2">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+        <div class="sidebar-primary-item">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button></div>
+        <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
+    <div class="bd-toc-item navbar-nav active">
+        
+        <ul class="nav bd-sidenav bd-sidenav__home-link">
+            <li class="toctree-l1">
+                <a class="reference internal" href="../../../index.html">
+                    Pulserver
+                </a>
+            </li>
+        </ul>
+        <ul class="nav bd-sidenav">
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../user-guide/index.html">User guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/running.html">Command-line services</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/scanner-limits.html">Scanner limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/virtual-scanner.html">Running the virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../examples/course.html">Course</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/01_protocol_to_image.html">1. First scan on the virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/02_three_hooks.html">2. Sequence plugin hooks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/03_evaluate.html">3. Efficient evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/04_scanner_representation.html">4. Safety checks and PulSeg representation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/05_fse_evaluate.html">5. 3D FSE with an approximate evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/06_reconstruction_plugin.html">6. MRD data received by the recon</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/07_recon_plugin.html">7. Recon plugin</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/01-course/08_receive.html">8. Per-readout processing with gadgets</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../examples/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/01_evaluation_tools.html">Evaluation tools on a 3D gradient echo</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/gallery/02-tours/02_waveform_memory.html">Fitting a spiral scan into the waveform memory</a></li>
+</ul>
+</details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/architecture.html">Scan pipeline and design store</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/protocol.html">Protocol resolution</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/safety-checks.html">Safety checks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/scanner-representation.html">PulSeg representation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/rf-phase-conventions.html">RF and ADC phase conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/raw-data.html">MRD enrichment</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction.html">Reconstruction units</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/calibration-context.html">Calibration context</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction-session.html">Reconstruction session</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/virtual-scanner.html">Virtual scanner model</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/writing.html">Writing plugins</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/design.html">Sequence plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/protocol.html">Protocol keys</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/tools.html">Plugin tools</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/recon.html">Reconstruction plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/mrd.html">MRD data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/zoo.html">Built-in plugins</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/virtual.html">Virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/internals.html">Service internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/host.html">Design calls</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/ir.html">IR conversion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/validate.html">Playout validation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/proxy.html">Reconstruction proxy</a></li>
+</ul>
+</details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../technical-reference/index.html">Technical reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/layout.html">Design store and interfaces</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/protocol-wire.html">Protocol text blocks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/design-calls.html">Design call implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/sequence-definitions.html">Sequence definitions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/ir-cache.html">IR cache</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/sar-ratios.html">SAR ratios against a reference pulse</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/reconstruction-client.html">Reconstruction client messages</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/reconstruction-proxy.html">Reconstruction proxy implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/calibration.html">Calibration, noise and coil compression</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/shipped-recons.html">Shipped reconstructions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/virtual-scanner.html">Virtual scanner implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/site-packages.html">Site packages</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/documentation.html">Documentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/terminology.html">Terminology and conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/continuous-integration.html">Continuous integration and publishing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/test-coverage.html">Test coverage of the explained behaviour</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../misc/index.html">Miscellaneous</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../misc/license.html">License and notices</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../misc/related.html">Related projects</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../misc/contributors.html">Contributors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../misc/support.html">Reporting problems</a></li>
+</ul>
+</details></li>
+</ul>
+
+    </div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+<div class="sbt-scroll-pixel-helper"></div>
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button class="sidebar-toggle primary-toggle btn btn-sm" title="Toggle primary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="article-header-buttons">
+
+
+
+
+
+<div class="dropdown dropdown-source-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Source repositories">
+    <i class="fab fa-github"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="https://github.com/pulserver/pulserver" target="_blank"
+   class="btn btn-sm btn-source-repository-button dropdown-item"
+   title="Source repository"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fab fa-github"></i>
+  </span>
+<span class="btn__text-container">Repository</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/pulserver/pulserver/issues/new?title=Issue%20on%20page%20%2F_modules/pulserver/recon/gadgets.html&body=Your%20issue%20content%20here." target="_blank"
+   class="btn btn-sm btn-source-issues-button dropdown-item"
+   title="Open an issue"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-lightbulb"></i>
+  </span>
+<span class="btn__text-container">Open issue</span>
+</a>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+<button onclick="toggleFullScreen()"
+  class="btn btn-sm btn-fullscreen-button pst-navbar-icon"
+  title="Fullscreen mode"
+  data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-expand"></i>
+  </span>
+
+</button>
+
+
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div>
+
+
+<button class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+
+</div></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+
+<div id="jb-print-docs-body" class="onlyprint">
+    <h1></h1>
+    <!-- Table of contents -->
+    <div id="print-main-content">
+        <div id="jb-print-toc">
+            
+        </div>
+    </div>
+</div>
+
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <h1>Source code for pulserver.recon.gadgets</h1><div class="highlight"><pre>
+<span></span><span class="sd">"""Gadgets applied to each readout on arrival: prewhitening, coil compression, asymmetric-echo filling and readout oversampling removal."""</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+
+<span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="s2">"CompressChannels"</span><span class="p">,</span>
+    <span class="s2">"Prewhiten"</span><span class="p">,</span>
+    <span class="s2">"RemoveReadoutOversampling"</span><span class="p">,</span>
+    <span class="s2">"ZeroFillAsymmetricEcho"</span><span class="p">,</span>
+<span class="p">]</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">..mrd._acquisitions</span><span class="w"> </span><span class="kn">import</span> <span class="n">AcquisitionFlag</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">..mrd._metadata</span><span class="w"> </span><span class="kn">import</span> <span class="n">acquisition_label</span><span class="p">,</span> <span class="n">has_acquisition_flag</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">._buffers</span><span class="w"> </span><span class="kn">import</span> <span class="n">discards</span><span class="p">,</span> <span class="n">echo_centre</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">._calibration</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">MissingCalibration</span><span class="p">,</span>
+    <span class="n">Whitening</span><span class="p">,</span>
+    <span class="n">basis_of</span><span class="p">,</span>
+    <span class="n">coil_labels</span><span class="p">,</span>
+    <span class="n">digest</span><span class="p">,</span>
+    <span class="n">geometric_basis_of</span><span class="p">,</span>
+    <span class="n">geometric_basis_on</span><span class="p">,</span>
+    <span class="n">projected_readout</span><span class="p">,</span>
+    <span class="n">projected_readouts</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">._units</span><span class="w"> </span><span class="kn">import</span> <span class="n">carries</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.plugin</span><span class="w"> </span><span class="kn">import</span> <span class="n">NOISE_COVARIANCE</span><span class="p">,</span> <span class="n">Gadget</span>
+
+<span class="c1">#: The flags either of which marks a navigator readout: pypulseqpp's ``NAV``</span>
+<span class="c1">#: label, or ``RTFEEDBACK``.</span>
+<span class="n">NAVIGATOR</span> <span class="o">=</span> <span class="n">AcquisitionFlag</span><span class="o">.</span><span class="n">IS_NAVIGATION_DATA</span> <span class="o">|</span> <span class="n">AcquisitionFlag</span><span class="o">.</span><span class="n">IS_RTFEEDBACK_DATA</span>
+
+<span class="c1">#: Readouts that are not sampled on the imaging grid: the gadgets pass them on</span>
+<span class="c1">#: as they are.</span>
+<span class="n">_OFF_GRID</span> <span class="o">=</span> <span class="n">NAVIGATOR</span> <span class="o">|</span> <span class="n">AcquisitionFlag</span><span class="o">.</span><span class="n">IS_NOISE_MEASUREMENT</span>
+
+<span class="c1">#: Readouts that take the channels of the scan they are played in: navigators</span>
+<span class="c1">#: and odd/even phase references.</span>
+<span class="n">_FOLLOWING</span> <span class="o">=</span> <span class="n">NAVIGATOR</span> <span class="o">|</span> <span class="n">AcquisitionFlag</span><span class="o">.</span><span class="n">IS_PHASECORR_DATA</span>
+
+<span class="c1">#: The flags either of which marks a calibration readout: pypulseqpp's ``REF``</span>
+<span class="c1">#: and ``IMA`` labels.</span>
+<span class="n">CALIBRATION</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="n">AcquisitionFlag</span><span class="o">.</span><span class="n">IS_PARALLEL_CALIBRATION</span>
+    <span class="o">|</span> <span class="n">AcquisitionFlag</span><span class="o">.</span><span class="n">IS_PARALLEL_CALIBRATION_AND_IMAGING</span>
+<span class="p">)</span>
+
+<span class="c1">#: The flags that end the readouts of an image or a segment, any of which a</span>
+<span class="c1">#: unit may close at: a :class:`CompressChannels` that batches its readouts</span>
+<span class="c1">#: gives on those it holds at each.</span>
+<span class="n">_ENDS_IMAGE</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="n">AcquisitionFlag</span><span class="o">.</span><span class="n">LAST_IN_SLICE</span>
+    <span class="o">|</span> <span class="n">AcquisitionFlag</span><span class="o">.</span><span class="n">LAST_IN_CONTRAST</span>
+    <span class="o">|</span> <span class="n">AcquisitionFlag</span><span class="o">.</span><span class="n">LAST_IN_PHASE</span>
+    <span class="o">|</span> <span class="n">AcquisitionFlag</span><span class="o">.</span><span class="n">LAST_IN_REPETITION</span>
+    <span class="o">|</span> <span class="n">AcquisitionFlag</span><span class="o">.</span><span class="n">LAST_IN_SET</span>
+    <span class="o">|</span> <span class="n">AcquisitionFlag</span><span class="o">.</span><span class="n">LAST_IN_AVERAGE</span>
+    <span class="o">|</span> <span class="n">AcquisitionFlag</span><span class="o">.</span><span class="n">LAST_IN_SEGMENT</span>
+    <span class="o">|</span> <span class="n">AcquisitionFlag</span><span class="o">.</span><span class="n">LAST_IN_MEASUREMENT</span>
+<span class="p">)</span>
+
+
+<div class="viewcode-block" id="Prewhiten">
+<a class="viewcode-back" href="../../../generated/pulserver.recon.Prewhiten.html#pulserver.recon.Prewhiten">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">Prewhiten</span><span class="p">(</span><span class="n">Gadget</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Whiten the channels of each readout with the stream's noise measurement.</span>
+
+<span class="sd">    Readouts flagged ``IS_NOISE_MEASUREMENT`` are collected and consumed before</span>
+<span class="sd">    reconstruction. At the first non-noise readout, compute the whitening matrix ``W``</span>
+<span class="sd">    from the accumulated noise samples (:class:`bartorch.tools.NoiseWhitening`), store it in</span>
+<span class="sd">    ``context.noise``, and left-multiply this and subsequent readouts by ``W`` to obtain</span>
+<span class="sd">    unit channel noise covariance.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    required : bool, default=False</span>
+<span class="sd">        Raise :class:`~pulserver.recon.MissingCalibration` instead of warning if whitening</span>
+<span class="sd">        is unavailable for the first non-noise readout.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If noise samples do not outnumber channels, or a readout has a channel count</span>
+<span class="sd">        incompatible with ``W``.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    - ``W Ψ W^H = I`` for the channel covariance ``Ψ`` of the collected samples.</span>
+<span class="sd">    - Correct for a difference between the imaging and calibration dwell times</span>
+<span class="sd">      (``sample_time_us``) by multiplying by the square root of their ratio, since sample</span>
+<span class="sd">      noise variance is inversely proportional to dwell time. Noise readouts after the</span>
+<span class="sd">      first non-noise acquisition are discarded.</span>
+<span class="sd">    - If no noise measurement is available, use the exam's ``NOISE_COVARIANCE`` loaded</span>
+<span class="sd">      during :meth:`startup` when coil labels match the header. With neither source</span>
+<span class="sd">      available, pass readouts unchanged and issue a single warning (or raise if</span>
+<span class="sd">      required).</span>
+<span class="sd">    - A plugin that rejects noise acquisitions via ``reject_flags`` cannot estimate noise</span>
+<span class="sd">      covariance in this gadget. Zero-valued noise readouts from noiseless simulations</span>
+<span class="sd">      also provide no calibration.</span>
+<span class="sd">    - Corresponds to Gadgetron's ``NoiseAdjustGadget``.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">        &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">        &gt;&gt;&gt; from types import SimpleNamespace as NS</span>
+<span class="sd">        &gt;&gt;&gt; import ismrmrd</span>
+<span class="sd">        &gt;&gt;&gt; import pulserver.recon as recon</span>
+<span class="sd">        &gt;&gt;&gt; def readout(samples, **fields):</span>
+<span class="sd">        ...     acquisition = ismrmrd.Acquisition.from_array(samples.astype(np.complex64))</span>
+<span class="sd">        ...     for name, value in fields.items():</span>
+<span class="sd">        ...         setattr(acquisition, name, value)</span>
+<span class="sd">        ...     return acquisition</span>
+<span class="sd">        &gt;&gt;&gt; xyz = lambda x, y, z: NS(x=x, y=y, z=z)</span>
+<span class="sd">        &gt;&gt;&gt; space = NS(matrixSize=xyz(8, 4, 1), fieldOfView_mm=xyz(200.0, 100.0, 5.0))</span>
+<span class="sd">        &gt;&gt;&gt; header = NS(</span>
+<span class="sd">        ...     encoding=[NS(encodedSpace=space, reconSpace=space)],</span>
+<span class="sd">        ...     acquisitionSystemInformation=NS(receiverChannels=2),</span>
+<span class="sd">        ... )</span>
+<span class="sd">        &gt;&gt;&gt; context = recon.ReconContext.offline(header)</span>
+<span class="sd">        &gt;&gt;&gt; rng = np.random.default_rng(0)</span>
+<span class="sd">        &gt;&gt;&gt; gadget = recon.Prewhiten()</span>
+<span class="sd">        &gt;&gt;&gt; gadget.startup(context)</span>
+<span class="sd">        &gt;&gt;&gt; for _ in range(2):</span>
+<span class="sd">        ...     noise = readout(rng.standard_normal((2, 16)))</span>
+<span class="sd">        ...     noise.setFlag(ismrmrd.ACQ_IS_NOISE_MEASUREMENT)</span>
+<span class="sd">        ...     _ = gadget(noise, noise.data)</span>
+<span class="sd">        &gt;&gt;&gt; acquisition = readout(np.ones((2, 8)))</span>
+<span class="sd">        &gt;&gt;&gt; gadget(acquisition, acquisition.data).shape</span>
+<span class="sd">        (2, 8)</span>
+<span class="sd">        &gt;&gt;&gt; context.noise.matrix.shape</span>
+<span class="sd">        (2, 2)</span>
+<span class="sd">    """</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">required</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">required</span> <span class="o">=</span> <span class="n">required</span>
+
+<div class="viewcode-block" id="Prewhiten.startup">
+<a class="viewcode-back" href="../../../generated/pulserver.recon.Prewhiten.startup.html#pulserver.recon.Prewhiten.startup">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">startup</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Initialize the stream using exam noise covariance if its coil labels match the MRD header.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        context : ReconContext</span>
+<span class="sd">            The stream's scan context; ``context.noise`` is reset.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">        &gt;&gt;&gt; from types import SimpleNamespace as NS</span>
+<span class="sd">        &gt;&gt;&gt; import ismrmrd</span>
+<span class="sd">        &gt;&gt;&gt; import pulserver.recon as recon</span>
+<span class="sd">        &gt;&gt;&gt; def readout(samples, **fields):</span>
+<span class="sd">        ...     acquisition = ismrmrd.Acquisition.from_array(samples.astype(np.complex64))</span>
+<span class="sd">        ...     for name, value in fields.items():</span>
+<span class="sd">        ...         setattr(acquisition, name, value)</span>
+<span class="sd">        ...     return acquisition</span>
+<span class="sd">        &gt;&gt;&gt; xyz = lambda x, y, z: NS(x=x, y=y, z=z)</span>
+<span class="sd">        &gt;&gt;&gt; space = NS(matrixSize=xyz(8, 4, 1), fieldOfView_mm=xyz(200.0, 100.0, 5.0))</span>
+<span class="sd">        &gt;&gt;&gt; header = NS(</span>
+<span class="sd">        ...     encoding=[NS(encodedSpace=space, reconSpace=space)],</span>
+<span class="sd">        ...     acquisitionSystemInformation=NS(receiverChannels=2),</span>
+<span class="sd">        ... )</span>
+<span class="sd">        &gt;&gt;&gt; context = recon.ReconContext.offline(header)</span>
+<span class="sd">        &gt;&gt;&gt; rng = np.random.default_rng(0)</span>
+<span class="sd">        &gt;&gt;&gt; gadget = recon.Prewhiten()</span>
+<span class="sd">        &gt;&gt;&gt; gadget.startup(context)</span>
+<span class="sd">        &gt;&gt;&gt; context.noise is None</span>
+<span class="sd">        True</span>
+<span class="sd">        """</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">startup</span><span class="p">(</span><span class="n">context</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_noise</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_dwell_us</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_resolved</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="n">context</span><span class="o">.</span><span class="n">noise</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="n">stored</span> <span class="o">=</span> <span class="n">context</span><span class="o">.</span><span class="n">exam</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">NOISE_COVARIANCE</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">stored</span><span class="p">,</span> <span class="n">Whitening</span><span class="p">)</span> <span class="ow">and</span> <span class="n">stored</span><span class="o">.</span><span class="n">coils</span> <span class="o">==</span> <span class="n">coil_labels</span><span class="p">(</span>
+            <span class="n">context</span><span class="o">.</span><span class="n">header</span>
+        <span class="p">):</span>
+            <span class="n">context</span><span class="o">.</span><span class="n">noise</span> <span class="o">=</span> <span class="n">stored</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">acquisition</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">has_acquisition_flag</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="s2">"ACQ_IS_NOISE_MEASUREMENT"</span><span class="p">):</span>
+            <span class="c1"># A noiseless simulation's noise readouts hold only zeros: they</span>
+            <span class="c1"># state no covariance and count as no noise readouts.</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_resolved</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">data</span><span class="p">):</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_noise</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">data</span><span class="p">))</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_dwell_us</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_dwell_us</span> <span class="ow">or</span> <span class="n">_dwell</span><span class="p">(</span><span class="n">acquisition</span><span class="p">)</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_resolved</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_resolve</span><span class="p">()</span>
+        <span class="n">whitening</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">context</span><span class="o">.</span><span class="n">noise</span>
+        <span class="k">return</span> <span class="n">data</span> <span class="k">if</span> <span class="n">whitening</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">_whitened</span><span class="p">(</span><span class="n">whitening</span><span class="p">,</span> <span class="n">acquisition</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span>
+
+<div class="viewcode-block" id="Prewhiten.publish">
+<a class="viewcode-back" href="../../../generated/pulserver.recon.Prewhiten.publish.html#pulserver.recon.Prewhiten.publish">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">publish</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Store the stream's prewhitening calibration as the exam's ``NOISE_COVARIANCE``.</span>
+
+<span class="sd">        Call from the ``finish`` hook of a noise-only reconstruction plugin: no non-noise</span>
+<span class="sd">        readout is available to trigger the whitening calculation.</span>
+
+<span class="sd">        Raises</span>
+<span class="sd">        ------</span>
+<span class="sd">        MissingCalibration</span>
+<span class="sd">            If the stream has neither noise readouts nor a stored covariance.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">        &gt;&gt;&gt; from types import SimpleNamespace as NS</span>
+<span class="sd">        &gt;&gt;&gt; import ismrmrd</span>
+<span class="sd">        &gt;&gt;&gt; import pulserver.recon as recon</span>
+<span class="sd">        &gt;&gt;&gt; def readout(samples, **fields):</span>
+<span class="sd">        ...     acquisition = ismrmrd.Acquisition.from_array(samples.astype(np.complex64))</span>
+<span class="sd">        ...     for name, value in fields.items():</span>
+<span class="sd">        ...         setattr(acquisition, name, value)</span>
+<span class="sd">        ...     return acquisition</span>
+<span class="sd">        &gt;&gt;&gt; xyz = lambda x, y, z: NS(x=x, y=y, z=z)</span>
+<span class="sd">        &gt;&gt;&gt; space = NS(matrixSize=xyz(8, 4, 1), fieldOfView_mm=xyz(200.0, 100.0, 5.0))</span>
+<span class="sd">        &gt;&gt;&gt; header = NS(</span>
+<span class="sd">        ...     encoding=[NS(encodedSpace=space, reconSpace=space)],</span>
+<span class="sd">        ...     acquisitionSystemInformation=NS(receiverChannels=2),</span>
+<span class="sd">        ... )</span>
+<span class="sd">        &gt;&gt;&gt; context = recon.ReconContext.offline(header)</span>
+<span class="sd">        &gt;&gt;&gt; rng = np.random.default_rng(0)</span>
+<span class="sd">        &gt;&gt;&gt; gadget = recon.Prewhiten()</span>
+<span class="sd">        &gt;&gt;&gt; gadget.startup(context)</span>
+<span class="sd">        &gt;&gt;&gt; for _ in range(2):</span>
+<span class="sd">        ...     noise = readout(rng.standard_normal((2, 16)))</span>
+<span class="sd">        ...     noise.setFlag(ismrmrd.ACQ_IS_NOISE_MEASUREMENT)</span>
+<span class="sd">        ...     _ = gadget(noise, noise.data)</span>
+<span class="sd">        &gt;&gt;&gt; gadget.publish()</span>
+<span class="sd">        &gt;&gt;&gt; list(context.exam)</span>
+<span class="sd">        ['noise_covariance']</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_noise</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_resolve</span><span class="p">()</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">context</span><span class="o">.</span><span class="n">noise</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">MissingCalibration</span><span class="p">(</span><span class="s2">"the stream has no noise to publish"</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">context</span><span class="o">.</span><span class="n">exam</span><span class="p">[</span><span class="n">NOISE_COVARIANCE</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">context</span><span class="o">.</span><span class="n">noise</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_resolve</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">context</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">context</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_noise</span><span class="p">:</span>
+            <span class="n">context</span><span class="o">.</span><span class="n">noise</span> <span class="o">=</span> <span class="n">_whitening</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_noise</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_dwell_us</span><span class="p">,</span> <span class="n">context</span><span class="o">.</span><span class="n">header</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_noise</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">elif</span> <span class="n">context</span><span class="o">.</span><span class="n">noise</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">message</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="s2">"readouts are not prewhitened: the stream has no noise readouts "</span>
+                <span class="s2">"before its first other readout, and the exam stores no noise "</span>
+                <span class="s2">"covariance for its coil labels"</span>
+            <span class="p">)</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">required</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="n">MissingCalibration</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
+            <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_resolved</span> <span class="o">=</span> <span class="kc">True</span></div>
+
+
+
+<div class="viewcode-block" id="CompressChannels">
+<a class="viewcode-back" href="../../../generated/pulserver.recon.CompressChannels.html#pulserver.recon.CompressChannels">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">CompressChannels</span><span class="p">(</span><span class="n">Gadget</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Project incoming readouts onto ``n_virtual`` virtual receiver channels.</span>
+
+<span class="sd">    Buffer the initial calibration readouts (``REF`` or ``IMA``) until the first</span>
+<span class="sd">    non-calibration readout and, for multislice encodings, until every prescribed slice</span>
+<span class="sd">    has contributed calibration data. The compression basis contains the ``n_virtual``</span>
+<span class="sd">    leading eigenvectors of channel covariance (:class:`bartorch.tools.CoilCompression`), estimated from</span>
+<span class="sd">    the first contrast (all calibration readouts if that contrast is absent), and is</span>
+<span class="sd">    stored in ``context.coil_compression``.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    n_virtual : int</span>
+<span class="sd">        Virtual channels kept.</span>
+<span class="sd">    geometric : bool, default=False</span>
+<span class="sd">        Keep a basis per position along the readout.</span>
+<span class="sd">    leading : int, default=0</span>
+<span class="sd">        Number of initial non-Cartesian readouts used to estimate the basis if no leading</span>
+<span class="sd">        calibration is available.</span>
+<span class="sd">    batch : int, default=1</span>
+<span class="sd">        Maximum number of readouts projected together; 1 processes each readout on</span>
+<span class="sd">        arrival.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If ``n_virtual`` or ``batch`` is below 1, or ``leading`` is negative.</span>
+
+<span class="sd">    Attributes</span>
+<span class="sd">    ----------</span>
+<span class="sd">    grid : Callable or None</span>
+<span class="sd">        Takes ``(acquisition, samples)`` to the readout's grid matrix and</span>
+<span class="sd">        direction.</span>
+<span class="sd">    geometry : Callable or None</span>
+<span class="sd">        Takes an encoding space to the ``(columns, fov)`` of its readout grid,</span>
+<span class="sd">        ``fov`` in m, or ``None``.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    - Once the basis is available, release compressed buffered readouts before processing</span>
+<span class="sd">      the readout that triggered release. Subsequent readouts are compressed on arrival,</span>
+<span class="sd">      producing buffers with ``n_virtual`` channels. :meth:`release` processes readouts</span>
+<span class="sd">      remaining at the end of the stream. Coil maps estimated by</span>
+<span class="sd">      :func:`~pulserver.recon.coil_maps` retain the corresponding compression basis.</span>
+<span class="sd">    - Navigator and odd/even phase-reference readouts are compressed and released with</span>
+<span class="sd">      neighbouring readouts, so all samples used by a buffer or phase fit have matching</span>
+<span class="sd">      virtual channels. They do not contribute to basis estimation.</span>
+<span class="sd">    - If a Cartesian stream starts without calibration readouts (excluding navigators and</span>
+<span class="sd">      phase references), buffer acquisitions until every prescribed slice has acquired the</span>
+<span class="sd">      central k-space line specified by ``center``. Estimate the basis from those lines.</span>
+<span class="sd">    - For a non-Cartesian encoding without leading calibration data, estimate the basis</span>
+<span class="sd">      from the first ``leading`` eligible readouts, e.g. for trajectories crossing the</span>
+<span class="sd">      k-space centre on every readout. With ``leading=0``, readouts pass unchanged.</span>
+<span class="sd">    - A stream whose readouts have no more than ``n_virtual`` channels passes</span>
+<span class="sd">      unchanged, as do noise readouts.</span>
+<span class="sd">    - Place after :class:`Prewhiten` so compression operates on whitened channels, and</span>
+<span class="sd">      before gadgets that modify readout headers: retained acquisitions are released with</span>
+<span class="sd">      their metadata as received by this gadget.</span>
+<span class="sd">    - With geometric compression, estimate a separate basis at each image-space position</span>
+<span class="sd">      along the readout from gridded calibration data. Align neighbouring bases to</span>
+<span class="sd">      maintain smooth virtual-coil sensitivities along readout (Zhang et al., Magn Reson</span>
+<span class="sd">      Med 2013, doi:10.1002/mrm.24267). Apply the projection position by position.</span>
+<span class="sd">    - The ``grid(acquisition, samples)`` callback returns ``(matrix, reverse[,</span>
+<span class="sd">      on_grid])``: ``data @ matrix`` maps samples onto the grid, with order reversed when</span>
+<span class="sd">      requested; ``None`` denotes samples already on the grid. Projection returns data on</span>
+<span class="sd">      the original sampling grid unless ``on_grid`` is set, in which case output is marked</span>
+<span class="sd">      as gridded for subsequent resampling. Without a callback, input is assumed to be on</span>
+<span class="sd">      the grid. If the readout and basis grids have different lengths (e.g. a field pair</span>
+<span class="sd">      on its own matrix), resample the basis in physical coordinates using</span>
+<span class="sd">      ``geometric_basis_on`` and the respective ``(columns, fov)`` values returned by</span>
+<span class="sd">      ``geometry(space)``. Without this geometry callback, projection between these grids</span>
+<span class="sd">      is unavailable.</span>
+<span class="sd">    - With ``batch&gt;1``, buffer subsequent readouts and project them in arrival order with</span>
+<span class="sd">      a single matrix product on ``context.device`` (CPU if ``None``;</span>
+<span class="sd">      ``projected_readouts``). Release a batch when full or at any image, segment or</span>
+<span class="sd">      measurement boundary (``LAST_IN_SLICE``, ``CONTRAST``, ``PHASE``, ``REPETITION``,</span>
+<span class="sd">      ``SET``, ``AVERAGE``, ``SEGMENT`` or ``MEASUREMENT``) to avoid delaying unit</span>
+<span class="sd">      closure. Release immediately at navigator or phase-reference readouts and after a</span>
+<span class="sd">      contiguous run of them, since downstream fits (e.g. read-gradient delay) may change</span>
+<span class="sd">      the next projection grid. Results agree with ``batch=1`` to single-precision</span>
+<span class="sd">      rounding.</span>
+<span class="sd">    - Corresponds to Gadgetron's ``PCACoilGadget`` and ``CoilReductionGadget``.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">        &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">        &gt;&gt;&gt; from types import SimpleNamespace as NS</span>
+<span class="sd">        &gt;&gt;&gt; import ismrmrd</span>
+<span class="sd">        &gt;&gt;&gt; import pulserver.recon as recon</span>
+<span class="sd">        &gt;&gt;&gt; def readout(samples, **fields):</span>
+<span class="sd">        ...     acquisition = ismrmrd.Acquisition.from_array(samples.astype(np.complex64))</span>
+<span class="sd">        ...     for name, value in fields.items():</span>
+<span class="sd">        ...         setattr(acquisition, name, value)</span>
+<span class="sd">        ...     return acquisition</span>
+<span class="sd">        &gt;&gt;&gt; xyz = lambda x, y, z: NS(x=x, y=y, z=z)</span>
+<span class="sd">        &gt;&gt;&gt; space = NS(matrixSize=xyz(8, 4, 1), fieldOfView_mm=xyz(200.0, 100.0, 5.0))</span>
+<span class="sd">        &gt;&gt;&gt; header = NS(</span>
+<span class="sd">        ...     encoding=[NS(encodedSpace=space, reconSpace=space)],</span>
+<span class="sd">        ...     acquisitionSystemInformation=NS(receiverChannels=2),</span>
+<span class="sd">        ... )</span>
+<span class="sd">        &gt;&gt;&gt; context = recon.ReconContext.offline(header)</span>
+<span class="sd">        &gt;&gt;&gt; rng = np.random.default_rng(0)</span>
+<span class="sd">        &gt;&gt;&gt; gadget = recon.CompressChannels(1)</span>
+<span class="sd">        &gt;&gt;&gt; gadget.startup(context)</span>
+<span class="sd">        &gt;&gt;&gt; for line in range(3):</span>
+<span class="sd">        ...     acquisition = readout(rng.standard_normal((2, 8)))</span>
+<span class="sd">        ...     acquisition.idx.kspace_encode_step_1 = line</span>
+<span class="sd">        ...     given = gadget(acquisition, acquisition.data)</span>
+<span class="sd">        &gt;&gt;&gt; [readout.shape for _, readout in given]</span>
+<span class="sd">        [(1, 8), (1, 8), (1, 8)]</span>
+<span class="sd">        &gt;&gt;&gt; context.coil_compression.n_virtual</span>
+<span class="sd">        1</span>
+<span class="sd">    """</span>
+
+    <span class="n">grid</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">geometry</span> <span class="o">=</span> <span class="kc">None</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">n_virtual</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">geometric</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="n">leading</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="n">batch</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">n_virtual</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"n_virtual is </span><span class="si">{</span><span class="n">n_virtual</span><span class="si">}</span><span class="s2">; it has to be at least 1"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">leading</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"leading is </span><span class="si">{</span><span class="n">leading</span><span class="si">}</span><span class="s2">; it cannot be negative"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">batch</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"batch is </span><span class="si">{</span><span class="n">batch</span><span class="si">}</span><span class="s2">; it has to be at least 1"</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">n_virtual</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">n_virtual</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">geometric</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">geometric</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">leading</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">leading</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">batch</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">batch</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_placement</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">acquisition</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">basis</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return the basis and the grid a readout is projected by (:func:`projected_readout`)."""</span>
+        <span class="k">if</span> <span class="n">basis</span><span class="o">.</span><span class="n">matrix</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">2</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">basis</span><span class="p">,</span> <span class="kc">None</span>
+        <span class="n">grid</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">grid</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
+        <span class="n">columns</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="n">grid</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">grid</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">columns</span> <span class="o">!=</span> <span class="n">basis</span><span class="o">.</span><span class="n">matrix</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]:</span>
+            <span class="n">basis</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_resampled</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">basis</span><span class="p">,</span> <span class="n">columns</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">basis</span><span class="p">,</span> <span class="n">grid</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_project</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">acquisition</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">basis</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">projected_readout</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="o">*</span><span class="bp">self</span><span class="o">.</span><span class="n">_placement</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">basis</span><span class="p">))</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_projected</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">held</span><span class="p">:</span> <span class="nb">list</span><span class="p">,</span> <span class="n">basis</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]]:</span>
+<span class="w">        </span><span class="sd">"""Return ``(acquisition, readout)`` pairs projected together, one call per basis."""</span>
+        <span class="n">placed</span> <span class="o">=</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_placement</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">d</span><span class="p">,</span> <span class="n">basis</span><span class="p">)</span> <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">held</span><span class="p">]</span>
+        <span class="n">device</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">context</span><span class="p">,</span> <span class="s2">"device"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="n">projected</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="kc">None</span><span class="p">]</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">held</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">chosen</span> <span class="ow">in</span> <span class="p">{</span><span class="nb">id</span><span class="p">(</span><span class="n">on</span><span class="p">):</span> <span class="n">on</span> <span class="k">for</span> <span class="n">on</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">placed</span><span class="p">}</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+            <span class="n">rows</span> <span class="o">=</span> <span class="p">[</span><span class="n">i</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="p">(</span><span class="n">on</span><span class="p">,</span> <span class="n">_</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">placed</span><span class="p">)</span> <span class="k">if</span> <span class="n">on</span> <span class="ow">is</span> <span class="n">chosen</span><span class="p">]</span>
+            <span class="n">readouts</span> <span class="o">=</span> <span class="n">projected_readouts</span><span class="p">(</span>
+                <span class="p">[</span><span class="n">held</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">],</span> <span class="n">chosen</span><span class="p">,</span> <span class="p">[</span><span class="n">placed</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">],</span> <span class="n">device</span>
+            <span class="p">)</span>
+            <span class="k">for</span> <span class="n">row</span><span class="p">,</span> <span class="n">readout</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="n">readouts</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+                <span class="n">projected</span><span class="p">[</span><span class="n">row</span><span class="p">]</span> <span class="o">=</span> <span class="n">readout</span>
+        <span class="k">return</span> <span class="p">[</span>
+            <span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">readout</span><span class="p">)</span>
+            <span class="k">for</span> <span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">_</span><span class="p">),</span> <span class="n">readout</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">held</span><span class="p">,</span> <span class="n">projected</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="p">]</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_resampled</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">acquisition</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">basis</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">columns</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return the geometric ``basis`` on the readout grid of the space of ``acquisition``, by :attr:`geometry`; ``basis`` where it cannot be placed."""</span>
+        <span class="n">space</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">acquisition_label</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="s2">"encoding_space_ref"</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">)</span>
+        <span class="n">key</span> <span class="o">=</span> <span class="p">(</span><span class="n">basis</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="n">space</span><span class="p">,</span> <span class="n">columns</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_on_spaces</span><span class="p">:</span>
+            <span class="n">source</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">geometry</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">geometry</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_space</span><span class="p">)</span>
+            <span class="n">target</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">geometry</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">geometry</span><span class="p">(</span><span class="n">space</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">source</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">target</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">target</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">!=</span> <span class="n">columns</span><span class="p">:</span>
+                <span class="k">return</span> <span class="n">basis</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_on_spaces</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">geometric_basis_on</span><span class="p">(</span>
+                <span class="n">basis</span><span class="p">,</span> <span class="n">source</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">columns</span><span class="p">,</span> <span class="n">target</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+            <span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_on_spaces</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
+
+<div class="viewcode-block" id="CompressChannels.startup">
+<a class="viewcode-back" href="../../../generated/pulserver.recon.CompressChannels.startup.html#pulserver.recon.CompressChannels.startup">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">startup</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Initialize an empty readout queue for the stream.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        context : ReconContext</span>
+<span class="sd">            The stream's scan context; its header gives the k-space centre</span>
+<span class="sd">            line and slice count of each encoding space.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">        &gt;&gt;&gt; from types import SimpleNamespace as NS</span>
+<span class="sd">        &gt;&gt;&gt; import ismrmrd</span>
+<span class="sd">        &gt;&gt;&gt; import pulserver.recon as recon</span>
+<span class="sd">        &gt;&gt;&gt; def readout(samples, **fields):</span>
+<span class="sd">        ...     acquisition = ismrmrd.Acquisition.from_array(samples.astype(np.complex64))</span>
+<span class="sd">        ...     for name, value in fields.items():</span>
+<span class="sd">        ...         setattr(acquisition, name, value)</span>
+<span class="sd">        ...     return acquisition</span>
+<span class="sd">        &gt;&gt;&gt; xyz = lambda x, y, z: NS(x=x, y=y, z=z)</span>
+<span class="sd">        &gt;&gt;&gt; space = NS(matrixSize=xyz(8, 4, 1), fieldOfView_mm=xyz(200.0, 100.0, 5.0))</span>
+<span class="sd">        &gt;&gt;&gt; header = NS(</span>
+<span class="sd">        ...     encoding=[NS(encodedSpace=space, reconSpace=space)],</span>
+<span class="sd">        ...     acquisitionSystemInformation=NS(receiverChannels=2),</span>
+<span class="sd">        ... )</span>
+<span class="sd">        &gt;&gt;&gt; context = recon.ReconContext.offline(header)</span>
+<span class="sd">        &gt;&gt;&gt; rng = np.random.default_rng(0)</span>
+<span class="sd">        &gt;&gt;&gt; gadget = recon.CompressChannels(1)</span>
+<span class="sd">        &gt;&gt;&gt; gadget.startup(context)</span>
+<span class="sd">        &gt;&gt;&gt; gadget.release()</span>
+<span class="sd">        []</span>
+<span class="sd">        """</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">startup</span><span class="p">(</span><span class="n">context</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_held</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_held_calibrated</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">set</span><span class="p">[</span><span class="nb">int</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_held_leading</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_queued</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_after_following</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_passing</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_centres</span> <span class="o">=</span> <span class="n">_kspace_centres</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">context</span><span class="p">,</span> <span class="s2">"header"</span><span class="p">,</span> <span class="kc">None</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_slices</span> <span class="o">=</span> <span class="n">_slice_counts</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">context</span><span class="p">,</span> <span class="s2">"header"</span><span class="p">,</span> <span class="kc">None</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_centred</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_space</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_on_spaces</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">tuple</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">acquisition</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_passing</span> <span class="ow">or</span> <span class="n">carries</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">AcquisitionFlag</span><span class="o">.</span><span class="n">IS_NOISE_MEASUREMENT</span><span class="p">):</span>
+            <span class="k">return</span> <span class="p">[</span><span class="o">*</span><span class="bp">self</span><span class="o">.</span><span class="n">release</span><span class="p">(),</span> <span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">data</span><span class="p">)]</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_queued</span> <span class="k">else</span> <span class="n">data</span>
+        <span class="n">basis</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">context</span><span class="o">.</span><span class="n">coil_compression</span>
+        <span class="k">if</span> <span class="n">basis</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">batch</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+                <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_project</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">basis</span><span class="p">)</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_batched</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&lt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">n_virtual</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_passing</span> <span class="o">=</span> <span class="kc">True</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_unchanged</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_held</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">data</span><span class="p">)))</span>
+        <span class="k">if</span> <span class="n">carries</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">CALIBRATION</span><span class="p">):</span>
+            <span class="n">calibration_space</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span>
+                <span class="n">acquisition_label</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="s2">"encoding_space_ref"</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="ow">or</span> <span class="mi">0</span>
+            <span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_held_calibrated</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">calibration_space</span><span class="p">,</span> <span class="nb">set</span><span class="p">())</span><span class="o">.</span><span class="n">add</span><span class="p">(</span>
+                <span class="nb">int</span><span class="p">(</span><span class="n">acquisition_label</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="s2">"slice"</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">)</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">carries</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">_FOLLOWING</span><span class="p">):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_held_leading</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="k">if</span> <span class="n">carries</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">CALIBRATION</span> <span class="o">|</span> <span class="n">_FOLLOWING</span><span class="p">):</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="n">space</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">acquisition_label</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="s2">"encoding_space_ref"</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">)</span>
+        <span class="n">calibrated</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_held_calibrated</span>
+        <span class="k">if</span> <span class="nb">any</span><span class="p">(</span>
+            <span class="nb">len</span><span class="p">(</span><span class="n">slices</span><span class="p">)</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">_slices</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">on</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span> <span class="k">for</span> <span class="n">on</span><span class="p">,</span> <span class="n">slices</span> <span class="ow">in</span> <span class="n">calibrated</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+        <span class="p">):</span>
+            <span class="c1"># Calibration read slice by slice, as a single-shot train carries</span>
+            <span class="c1"># it: the basis waits for every slice its own space states.</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">calibrated</span><span class="p">:</span>
+            <span class="c1"># A Cartesian scan that opens with no calibration gives the basis</span>
+            <span class="c1"># from its own readouts, up to the k-space centre of every slice;</span>
+            <span class="c1"># any other from its first ``leading`` readouts.</span>
+            <span class="n">centre</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_at_centre</span><span class="p">(</span><span class="n">acquisition</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">centre</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_centred</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">acquisition_label</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="s2">"slice"</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">))</span>
+                <span class="n">centre</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_centred</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_slices</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">space</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">centre</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">leading</span><span class="p">:</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">_passing</span> <span class="o">=</span> <span class="kc">True</span>
+                    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_unchanged</span><span class="p">(</span><span class="o">*</span><span class="bp">self</span><span class="o">.</span><span class="n">_held</span><span class="o">.</span><span class="n">pop</span><span class="p">())</span>
+                <span class="n">centre</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_held_leading</span> <span class="o">&gt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">leading</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">centre</span><span class="p">:</span>
+                <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">release</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_at_centre</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">acquisition</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return whether ``acquisition`` reads the k-space centre line of its encoding space; ``None`` where the header states no Cartesian space for it."""</span>
+        <span class="n">space</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">acquisition_label</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="s2">"encoding_space_ref"</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">space</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_centres</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="n">line</span><span class="p">,</span> <span class="n">partition</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_centres</span><span class="p">[</span><span class="n">space</span><span class="p">]</span>
+        <span class="k">if</span> <span class="nb">int</span><span class="p">(</span><span class="n">acquisition_label</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="s2">"kspace_encode_step_1"</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">)</span> <span class="o">!=</span> <span class="n">line</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">False</span>
+        <span class="k">return</span> <span class="p">(</span>
+            <span class="n">partition</span> <span class="ow">is</span> <span class="kc">None</span>
+            <span class="ow">or</span> <span class="nb">int</span><span class="p">(</span><span class="n">acquisition_label</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="s2">"kspace_encode_step_2"</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">)</span>
+            <span class="o">==</span> <span class="n">partition</span>
+        <span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_unchanged</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">acquisition</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return ``data``, after the readouts held as they arrived when there are any."""</span>
+        <span class="n">held</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_held</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_held</span><span class="p">,</span> <span class="p">[]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_held_calibrated</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_held_leading</span> <span class="o">=</span> <span class="p">{},</span> <span class="mi">0</span>
+        <span class="k">return</span> <span class="p">[</span><span class="o">*</span><span class="n">held</span><span class="p">,</span> <span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">data</span><span class="p">)]</span> <span class="k">if</span> <span class="n">held</span> <span class="k">else</span> <span class="n">data</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_batched</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">acquisition</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Hold a readout to be projected with others, returning those held once they are given on."""</span>
+        <span class="n">following</span> <span class="o">=</span> <span class="n">carries</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">_FOLLOWING</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_queued</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">data</span><span class="p">)))</span>
+        <span class="n">ends</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">following</span>
+            <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">_after_following</span>
+            <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_queued</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">batch</span>
+            <span class="ow">or</span> <span class="n">carries</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">_ENDS_IMAGE</span><span class="p">)</span>
+        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_after_following</span> <span class="o">=</span> <span class="n">following</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">release</span><span class="p">()</span> <span class="k">if</span> <span class="n">ends</span> <span class="k">else</span> <span class="kc">None</span>
+
+<div class="viewcode-block" id="CompressChannels.release">
+<a class="viewcode-back" href="../../../generated/pulserver.recon.CompressChannels.release.html#pulserver.recon.CompressChannels.release">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">release</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]]:</span>
+<span class="w">        </span><span class="sd">"""Return buffered readouts in arrival order after estimating and applying their compression basis.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        list of tuple</span>
+<span class="sd">            ``(acquisition, readout)`` with ``n_virtual`` channels; empty when</span>
+<span class="sd">            none is held.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">        &gt;&gt;&gt; from types import SimpleNamespace as NS</span>
+<span class="sd">        &gt;&gt;&gt; import ismrmrd</span>
+<span class="sd">        &gt;&gt;&gt; import pulserver.recon as recon</span>
+<span class="sd">        &gt;&gt;&gt; def readout(samples, **fields):</span>
+<span class="sd">        ...     acquisition = ismrmrd.Acquisition.from_array(samples.astype(np.complex64))</span>
+<span class="sd">        ...     for name, value in fields.items():</span>
+<span class="sd">        ...         setattr(acquisition, name, value)</span>
+<span class="sd">        ...     return acquisition</span>
+<span class="sd">        &gt;&gt;&gt; xyz = lambda x, y, z: NS(x=x, y=y, z=z)</span>
+<span class="sd">        &gt;&gt;&gt; space = NS(matrixSize=xyz(8, 4, 1), fieldOfView_mm=xyz(200.0, 100.0, 5.0))</span>
+<span class="sd">        &gt;&gt;&gt; header = NS(</span>
+<span class="sd">        ...     encoding=[NS(encodedSpace=space, reconSpace=space)],</span>
+<span class="sd">        ...     acquisitionSystemInformation=NS(receiverChannels=2),</span>
+<span class="sd">        ... )</span>
+<span class="sd">        &gt;&gt;&gt; context = recon.ReconContext.offline(header)</span>
+<span class="sd">        &gt;&gt;&gt; rng = np.random.default_rng(0)</span>
+<span class="sd">        &gt;&gt;&gt; gadget = recon.CompressChannels(1)</span>
+<span class="sd">        &gt;&gt;&gt; gadget.startup(context)</span>
+<span class="sd">        &gt;&gt;&gt; for line in range(2):</span>
+<span class="sd">        ...     acquisition = readout(rng.standard_normal((2, 8)))</span>
+<span class="sd">        ...     acquisition.idx.kspace_encode_step_1 = line</span>
+<span class="sd">        ...     held = gadget(acquisition, acquisition.data)</span>
+<span class="sd">        &gt;&gt;&gt; held is None</span>
+<span class="sd">        True</span>
+<span class="sd">        &gt;&gt;&gt; [readout.shape for _, readout in gadget.release()]</span>
+<span class="sd">        [(1, 8), (1, 8)]</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_held</span> <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_queued</span><span class="p">:</span>
+            <span class="k">return</span> <span class="p">[]</span>
+        <span class="n">basis</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">context</span><span class="o">.</span><span class="n">coil_compression</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">_basis</span><span class="p">()</span>
+        <span class="n">held</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_held</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_queued</span> <span class="o">=</span> <span class="p">[</span><span class="o">*</span><span class="bp">self</span><span class="o">.</span><span class="n">_held</span><span class="p">,</span> <span class="o">*</span><span class="bp">self</span><span class="o">.</span><span class="n">_queued</span><span class="p">],</span> <span class="p">[],</span> <span class="p">[]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_held_calibrated</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_held_leading</span> <span class="o">=</span> <span class="p">{},</span> <span class="mi">0</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">batch</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_projected</span><span class="p">(</span><span class="n">held</span><span class="p">,</span> <span class="n">basis</span><span class="p">)</span>
+        <span class="k">return</span> <span class="p">[</span>
+            <span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_project</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">basis</span><span class="p">))</span>
+            <span class="k">for</span> <span class="n">acquisition</span><span class="p">,</span> <span class="n">data</span> <span class="ow">in</span> <span class="n">held</span>
+        <span class="p">]</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_basis</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return the stream's basis, estimated from the held readouts when it has none."""</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">context</span><span class="o">.</span><span class="n">coil_compression</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">calibration</span> <span class="o">=</span> <span class="p">[</span>
+                <span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span>
+                <span class="k">for</span> <span class="n">acquisition</span><span class="p">,</span> <span class="n">data</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_held</span>
+                <span class="k">if</span> <span class="n">carries</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">CALIBRATION</span><span class="p">)</span>
+            <span class="p">]</span> <span class="ow">or</span> <span class="p">[</span>
+                <span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span>
+                <span class="k">for</span> <span class="n">acquisition</span><span class="p">,</span> <span class="n">data</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_held</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">carries</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">_FOLLOWING</span><span class="p">)</span>
+            <span class="p">]</span>
+            <span class="n">first</span> <span class="o">=</span> <span class="p">[</span>
+                <span class="n">data</span>
+                <span class="k">for</span> <span class="n">acquisition</span><span class="p">,</span> <span class="n">data</span> <span class="ow">in</span> <span class="n">calibration</span>
+                <span class="k">if</span> <span class="nb">int</span><span class="p">(</span><span class="n">acquisition_label</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="s2">"contrast"</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span>
+            <span class="p">]</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">geometric</span><span class="p">:</span>
+                <span class="n">lines</span> <span class="o">=</span> <span class="p">[</span>
+                    <span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span>
+                    <span class="k">for</span> <span class="n">acquisition</span><span class="p">,</span> <span class="n">data</span> <span class="ow">in</span> <span class="n">calibration</span>
+                    <span class="k">if</span> <span class="ow">not</span> <span class="n">carries</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">_FOLLOWING</span><span class="p">)</span>
+                <span class="p">]</span> <span class="ow">or</span> <span class="n">calibration</span>
+                <span class="n">chosen</span> <span class="o">=</span> <span class="p">[</span>
+                    <span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span>
+                    <span class="k">for</span> <span class="n">acquisition</span><span class="p">,</span> <span class="n">data</span> <span class="ow">in</span> <span class="n">lines</span>
+                    <span class="k">if</span> <span class="nb">int</span><span class="p">(</span><span class="n">acquisition_label</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="s2">"contrast"</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span>
+                <span class="p">]</span> <span class="ow">or</span> <span class="n">lines</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_space</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span>
+                    <span class="n">acquisition_label</span><span class="p">(</span><span class="n">chosen</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="mi">0</span><span class="p">],</span> <span class="s2">"encoding_space_ref"</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="ow">or</span> <span class="mi">0</span>
+                <span class="p">)</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">context</span><span class="o">.</span><span class="n">coil_compression</span> <span class="o">=</span> <span class="n">geometric_basis_of</span><span class="p">(</span>
+                    <span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">([</span><span class="bp">self</span><span class="o">.</span><span class="n">_on_grid</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">d</span><span class="p">)</span> <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">chosen</span><span class="p">],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">n_virtual</span><span class="p">,</span>
+                <span class="p">)</span>
+                <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">context</span><span class="o">.</span><span class="n">coil_compression</span>
+            <span class="n">readouts</span> <span class="o">=</span> <span class="n">first</span> <span class="ow">or</span> <span class="p">[</span><span class="n">data</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">data</span> <span class="ow">in</span> <span class="n">calibration</span><span class="p">]</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">context</span><span class="o">.</span><span class="n">coil_compression</span> <span class="o">=</span> <span class="n">basis_of</span><span class="p">(</span>
+                <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">(</span><span class="n">readouts</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">n_virtual</span>
+            <span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">context</span><span class="o">.</span><span class="n">coil_compression</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_on_grid</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">acquisition</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return a readout on its grid, in image order."""</span>
+        <span class="n">grid</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">grid</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">grid</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
+        <span class="k">if</span> <span class="n">grid</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">data</span>
+        <span class="n">matrix</span><span class="p">,</span> <span class="n">reverse</span> <span class="o">=</span> <span class="n">grid</span>
+        <span class="n">line</span> <span class="o">=</span> <span class="n">data</span> <span class="o">@</span> <span class="n">matrix</span>
+        <span class="k">return</span> <span class="n">line</span><span class="p">[:,</span> <span class="p">::</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="n">reverse</span> <span class="k">else</span> <span class="n">line</span></div>
+
+
+
+<div class="viewcode-block" id="ZeroFillAsymmetricEcho">
+<a class="viewcode-back" href="../../../generated/pulserver.recon.ZeroFillAsymmetricEcho.html#pulserver.recon.ZeroFillAsymmetricEcho">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">ZeroFillAsymmetricEcho</span><span class="p">(</span><span class="n">Gadget</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Zero-fill a partial echo to the full echo that is symmetric about its ``center_sample``.</span>
+
+<span class="sd">    For an asymmetric echo, pad the shorter side with zeros to ``2 * max(center_sample,</span>
+<span class="sd">    samples - center_sample)`` samples. Record added samples in ``discard_pre`` and</span>
+<span class="sd">    ``discard_post`` and update ``center_sample`` to the centre of the padded readout.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    - Centred echoes, navigator readouts, noise readouts and readouts with trajectories</span>
+<span class="sd">      varying over multiple axes are unchanged. If ``center_sample`` is absent, assume a</span>
+<span class="sd">      centred echo.</span>
+<span class="sd">    - Corresponds to Gadgetron's ``AsymmetricEchoAdjustROGadget``.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">        &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">        &gt;&gt;&gt; from types import SimpleNamespace as NS</span>
+<span class="sd">        &gt;&gt;&gt; import ismrmrd</span>
+<span class="sd">        &gt;&gt;&gt; import pulserver.recon as recon</span>
+<span class="sd">        &gt;&gt;&gt; def readout(samples, **fields):</span>
+<span class="sd">        ...     acquisition = ismrmrd.Acquisition.from_array(samples.astype(np.complex64))</span>
+<span class="sd">        ...     for name, value in fields.items():</span>
+<span class="sd">        ...         setattr(acquisition, name, value)</span>
+<span class="sd">        ...     return acquisition</span>
+<span class="sd">        &gt;&gt;&gt; xyz = lambda x, y, z: NS(x=x, y=y, z=z)</span>
+<span class="sd">        &gt;&gt;&gt; space = NS(matrixSize=xyz(8, 4, 1), fieldOfView_mm=xyz(200.0, 100.0, 5.0))</span>
+<span class="sd">        &gt;&gt;&gt; header = NS(</span>
+<span class="sd">        ...     encoding=[NS(encodedSpace=space, reconSpace=space)],</span>
+<span class="sd">        ...     acquisitionSystemInformation=NS(receiverChannels=2),</span>
+<span class="sd">        ... )</span>
+<span class="sd">        &gt;&gt;&gt; context = recon.ReconContext.offline(header)</span>
+<span class="sd">        &gt;&gt;&gt; rng = np.random.default_rng(0)</span>
+<span class="sd">        &gt;&gt;&gt; acquisition = readout(np.ones((2, 8)), center_sample=2)</span>
+<span class="sd">        &gt;&gt;&gt; filled = recon.ZeroFillAsymmetricEcho()(acquisition, acquisition.data)</span>
+<span class="sd">        &gt;&gt;&gt; filled.shape, acquisition.discard_pre, acquisition.center_sample</span>
+<span class="sd">        ((2, 12), 4, 6)</span>
+<span class="sd">    """</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">acquisition</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">carries</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">_OFF_GRID</span><span class="p">)</span> <span class="ow">or</span> <span class="n">_off_line</span><span class="p">(</span><span class="n">acquisition</span><span class="p">):</span>
+            <span class="k">return</span> <span class="n">data</span>
+        <span class="n">samples</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+        <span class="n">centre</span> <span class="o">=</span> <span class="n">echo_centre</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">samples</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">centre</span> <span class="o">==</span> <span class="n">samples</span> <span class="o">//</span> <span class="mi">2</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">data</span>
+        <span class="n">before</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">samples</span> <span class="o">-</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">centre</span><span class="p">)</span>
+        <span class="n">after</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">centre</span> <span class="o">-</span> <span class="n">samples</span><span class="p">)</span>
+        <span class="n">full</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">before</span> <span class="o">+</span> <span class="n">samples</span> <span class="o">+</span> <span class="n">after</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">data</span><span class="o">.</span><span class="n">dtype</span><span class="p">)</span>
+        <span class="n">full</span><span class="p">[:,</span> <span class="n">before</span> <span class="p">:</span> <span class="n">before</span> <span class="o">+</span> <span class="n">samples</span><span class="p">]</span> <span class="o">=</span> <span class="n">data</span>
+        <span class="n">pre</span><span class="p">,</span> <span class="n">post</span> <span class="o">=</span> <span class="n">discards</span><span class="p">(</span><span class="n">acquisition</span><span class="p">)</span>
+        <span class="n">acquisition</span><span class="o">.</span><span class="n">discard_pre</span> <span class="o">=</span> <span class="n">pre</span> <span class="o">+</span> <span class="n">before</span>
+        <span class="n">acquisition</span><span class="o">.</span><span class="n">discard_post</span> <span class="o">=</span> <span class="n">post</span> <span class="o">+</span> <span class="n">after</span>
+        <span class="n">acquisition</span><span class="o">.</span><span class="n">center_sample</span> <span class="o">=</span> <span class="n">full</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">//</span> <span class="mi">2</span>
+        <span class="k">return</span> <span class="n">full</span></div>
+
+
+
+<div class="viewcode-block" id="RemoveReadoutOversampling">
+<a class="viewcode-back" href="../../../generated/pulserver.recon.RemoveReadoutOversampling.html#pulserver.recon.RemoveReadoutOversampling">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">RemoveReadoutOversampling</span><span class="p">(</span><span class="n">Gadget</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Crop each readout to the readout field of view of the reconstruction.</span>
+
+<span class="sd">    The readout oversampling factor is the ratio of encoded to reconstructed field of</span>
+<span class="sd">    view. Crop an n-sample readout to ``n / ratio`` samples in the image domain</span>
+<span class="sd">    (:func:`bartorch.remove_readout_oversampling`), and divide ``center_sample`` and</span>
+<span class="sd">    discard counts by the same ratio. The input must be a full echo centred at ``samples</span>
+<span class="sd">    // 2``; :class:`ZeroFillAsymmetricEcho` provides this layout for partial echoes.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        From a call, if a readout to be cropped is not a centred full echo.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    - Readouts of a space whose fields of view are equal or not stated pass</span>
+<span class="sd">      unchanged, as do navigator and noise readouts.</span>
+<span class="sd">    - Corresponds to Gadgetron's ``RemoveROOversamplingGadget``.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">        &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">        &gt;&gt;&gt; from types import SimpleNamespace as NS</span>
+<span class="sd">        &gt;&gt;&gt; import ismrmrd</span>
+<span class="sd">        &gt;&gt;&gt; import pulserver.recon as recon</span>
+<span class="sd">        &gt;&gt;&gt; def readout(samples, **fields):</span>
+<span class="sd">        ...     acquisition = ismrmrd.Acquisition.from_array(samples.astype(np.complex64))</span>
+<span class="sd">        ...     for name, value in fields.items():</span>
+<span class="sd">        ...         setattr(acquisition, name, value)</span>
+<span class="sd">        ...     return acquisition</span>
+<span class="sd">        &gt;&gt;&gt; xyz = lambda x, y, z: NS(x=x, y=y, z=z)</span>
+<span class="sd">        &gt;&gt;&gt; space = NS(matrixSize=xyz(8, 4, 1), fieldOfView_mm=xyz(200.0, 100.0, 5.0))</span>
+<span class="sd">        &gt;&gt;&gt; oversampled = NS(matrixSize=xyz(16, 4, 1), fieldOfView_mm=xyz(400.0, 100.0, 5.0))</span>
+<span class="sd">        &gt;&gt;&gt; header = NS(</span>
+<span class="sd">        ...     encoding=[NS(encodedSpace=oversampled, reconSpace=space)],</span>
+<span class="sd">        ...     acquisitionSystemInformation=NS(receiverChannels=2),</span>
+<span class="sd">        ... )</span>
+<span class="sd">        &gt;&gt;&gt; context = recon.ReconContext.offline(header)</span>
+<span class="sd">        &gt;&gt;&gt; rng = np.random.default_rng(0)</span>
+<span class="sd">        &gt;&gt;&gt; gadget = recon.RemoveReadoutOversampling()</span>
+<span class="sd">        &gt;&gt;&gt; gadget.startup(context)</span>
+<span class="sd">        &gt;&gt;&gt; acquisition = readout(np.ones((2, 16)), center_sample=8)</span>
+<span class="sd">        &gt;&gt;&gt; gadget(acquisition, acquisition.data).shape</span>
+<span class="sd">        (2, 8)</span>
+<span class="sd">    """</span>
+
+<div class="viewcode-block" id="RemoveReadoutOversampling.startup">
+<a class="viewcode-back" href="../../../generated/pulserver.recon.RemoveReadoutOversampling.startup.html#pulserver.recon.RemoveReadoutOversampling.startup">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">startup</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Read the readout oversampling of each encoding space from the header.</span>
+
+<span class="sd">        The ratio is that of the encoded to the reconstructed field of view</span>
+<span class="sd">        along the readout; 1 where either is not stated.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        context : ReconContext</span>
+<span class="sd">            The stream's scan context.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">        &gt;&gt;&gt; from types import SimpleNamespace as NS</span>
+<span class="sd">        &gt;&gt;&gt; import ismrmrd</span>
+<span class="sd">        &gt;&gt;&gt; import pulserver.recon as recon</span>
+<span class="sd">        &gt;&gt;&gt; def readout(samples, **fields):</span>
+<span class="sd">        ...     acquisition = ismrmrd.Acquisition.from_array(samples.astype(np.complex64))</span>
+<span class="sd">        ...     for name, value in fields.items():</span>
+<span class="sd">        ...         setattr(acquisition, name, value)</span>
+<span class="sd">        ...     return acquisition</span>
+<span class="sd">        &gt;&gt;&gt; xyz = lambda x, y, z: NS(x=x, y=y, z=z)</span>
+<span class="sd">        &gt;&gt;&gt; space = NS(matrixSize=xyz(8, 4, 1), fieldOfView_mm=xyz(200.0, 100.0, 5.0))</span>
+<span class="sd">        &gt;&gt;&gt; oversampled = NS(matrixSize=xyz(16, 4, 1), fieldOfView_mm=xyz(400.0, 100.0, 5.0))</span>
+<span class="sd">        &gt;&gt;&gt; header = NS(</span>
+<span class="sd">        ...     encoding=[NS(encodedSpace=oversampled, reconSpace=space)],</span>
+<span class="sd">        ...     acquisitionSystemInformation=NS(receiverChannels=2),</span>
+<span class="sd">        ... )</span>
+<span class="sd">        &gt;&gt;&gt; context = recon.ReconContext.offline(header)</span>
+<span class="sd">        &gt;&gt;&gt; rng = np.random.default_rng(0)</span>
+<span class="sd">        &gt;&gt;&gt; gadget = recon.RemoveReadoutOversampling()</span>
+<span class="sd">        &gt;&gt;&gt; gadget.startup(context)</span>
+<span class="sd">        &gt;&gt;&gt; gadget.oversampling</span>
+<span class="sd">        [2.0]</span>
+<span class="sd">        """</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">startup</span><span class="p">(</span><span class="n">context</span><span class="p">)</span>
+        <span class="n">encodings</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">header</span><span class="p">,</span> <span class="s2">"encoding"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">or</span> <span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">oversampling</span> <span class="o">=</span> <span class="p">[</span><span class="n">_oversampling</span><span class="p">(</span><span class="n">encoding</span><span class="p">)</span> <span class="k">for</span> <span class="n">encoding</span> <span class="ow">in</span> <span class="n">encodings</span><span class="p">]</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">acquisition</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+        <span class="n">space</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">acquisition_label</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="s2">"encoding_space_ref"</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">)</span>
+        <span class="n">ratio</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">oversampling</span><span class="p">[</span><span class="n">space</span><span class="p">]</span> <span class="k">if</span> <span class="n">space</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">oversampling</span><span class="p">)</span> <span class="k">else</span> <span class="mf">1.0</span>
+        <span class="k">if</span> <span class="n">ratio</span> <span class="o">&lt;=</span> <span class="mf">1.0</span> <span class="ow">or</span> <span class="n">carries</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">_OFF_GRID</span><span class="p">):</span>
+            <span class="k">return</span> <span class="n">data</span>
+        <span class="n">samples</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+        <span class="n">centre</span> <span class="o">=</span> <span class="n">echo_centre</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="n">samples</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">centre</span> <span class="o">!=</span> <span class="n">samples</span> <span class="o">//</span> <span class="mi">2</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"a readout of </span><span class="si">{</span><span class="n">samples</span><span class="si">}</span><span class="s2"> samples with its echo at </span><span class="si">{</span><span class="n">centre</span><span class="si">}</span><span class="s2"> is not a "</span>
+                <span class="sa">f</span><span class="s2">"centred full echo, which removing the readout oversampling needs; "</span>
+                <span class="sa">f</span><span class="s2">"ZeroFillAsymmetricEcho completes a partial echo"</span>
+            <span class="p">)</span>
+        <span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">bartorch</span><span class="w"> </span><span class="kn">import</span> <span class="n">remove_readout_oversampling</span>
+
+        <span class="n">target</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">samples</span> <span class="o">/</span> <span class="n">ratio</span><span class="p">))</span>
+        <span class="n">cropped</span> <span class="o">=</span> <span class="n">remove_readout_oversampling</span><span class="p">(</span>
+            <span class="n">torch</span><span class="o">.</span><span class="n">from_numpy</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ascontiguousarray</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">complex64</span><span class="p">)),</span>
+            <span class="n">target</span><span class="p">,</span>
+            <span class="n">axis</span><span class="o">=-</span><span class="mi">1</span><span class="p">,</span>
+        <span class="p">)</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span>
+        <span class="n">pre</span><span class="p">,</span> <span class="n">post</span> <span class="o">=</span> <span class="n">discards</span><span class="p">(</span><span class="n">acquisition</span><span class="p">)</span>
+        <span class="n">acquisition</span><span class="o">.</span><span class="n">discard_pre</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="n">pre</span> <span class="o">/</span> <span class="n">ratio</span><span class="p">)</span>
+        <span class="n">acquisition</span><span class="o">.</span><span class="n">discard_post</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="n">post</span> <span class="o">/</span> <span class="n">ratio</span><span class="p">)</span>
+        <span class="n">acquisition</span><span class="o">.</span><span class="n">center_sample</span> <span class="o">=</span> <span class="n">target</span> <span class="o">//</span> <span class="mi">2</span>
+        <span class="k">return</span> <span class="n">cropped</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_oversampling</span><span class="p">(</span><span class="n">encoding</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the encoded to reconstructed field-of-view ratio along the readout; 1 where either is not stated."""</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">readout_fov</span><span class="p">(</span><span class="n">space</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+        <span class="n">fov</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">space</span><span class="p">,</span> <span class="s2">"fieldOfView_mm"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">fov</span><span class="p">,</span> <span class="s2">"x"</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">)</span>
+
+    <span class="n">encoded</span> <span class="o">=</span> <span class="n">readout_fov</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">encoding</span><span class="p">,</span> <span class="s2">"encodedSpace"</span><span class="p">,</span> <span class="kc">None</span><span class="p">))</span>
+    <span class="n">recon</span> <span class="o">=</span> <span class="n">readout_fov</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">encoding</span><span class="p">,</span> <span class="s2">"reconSpace"</span><span class="p">,</span> <span class="kc">None</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">encoded</span> <span class="o">/</span> <span class="n">recon</span> <span class="k">if</span> <span class="n">encoded</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">recon</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="k">else</span> <span class="mf">1.0</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_kspace_centres</span><span class="p">(</span><span class="n">header</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]]:</span>
+<span class="w">    </span><span class="sd">"""Return the k-space centre line and, in a volume, partition of each Cartesian encoding space of ``header``."""</span>
+    <span class="k">if</span> <span class="n">header</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">header</span><span class="p">,</span> <span class="s2">"encoding"</span><span class="p">,</span> <span class="kc">None</span><span class="p">):</span>
+        <span class="k">return</span> <span class="p">{}</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">..mrd._header</span><span class="w"> </span><span class="kn">import</span> <span class="n">EncodingSpace</span>
+
+    <span class="n">centres</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">space</span> <span class="ow">in</span> <span class="n">EncodingSpace</span><span class="o">.</span><span class="n">all_from_header</span><span class="p">(</span><span class="n">header</span><span class="p">):</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">space</span><span class="o">.</span><span class="n">cartesian</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="n">line</span> <span class="o">=</span> <span class="n">space</span><span class="o">.</span><span class="n">phase_center</span>
+        <span class="n">line</span> <span class="o">=</span> <span class="n">space</span><span class="o">.</span><span class="n">phase_encodes</span> <span class="o">//</span> <span class="mi">2</span> <span class="k">if</span> <span class="n">line</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">line</span>
+        <span class="n">partition</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="n">space</span><span class="o">.</span><span class="n">partitions</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="n">partition</span> <span class="o">=</span> <span class="n">space</span><span class="o">.</span><span class="n">partition_center</span>
+            <span class="n">partition</span> <span class="o">=</span> <span class="n">space</span><span class="o">.</span><span class="n">partitions</span> <span class="o">//</span> <span class="mi">2</span> <span class="k">if</span> <span class="n">partition</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">partition</span>
+        <span class="n">centres</span><span class="p">[</span><span class="n">space</span><span class="o">.</span><span class="n">index</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">line</span><span class="p">,</span> <span class="n">partition</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">centres</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_slice_counts</span><span class="p">(</span><span class="n">header</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Return the slices each encoding space of ``header`` states in its encoding limits; 1 where it states none."""</span>
+    <span class="n">encodings</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">header</span><span class="p">,</span> <span class="s2">"encoding"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">or</span> <span class="p">()</span> <span class="k">if</span> <span class="n">header</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">()</span>
+    <span class="n">counts</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">index</span><span class="p">,</span> <span class="n">encoding</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">encodings</span><span class="p">):</span>
+        <span class="n">limits</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">encoding</span><span class="p">,</span> <span class="s2">"encodingLimits"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="n">entry</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">limits</span><span class="p">,</span> <span class="s2">"slice"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="k">if</span> <span class="n">limits</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="n">maximum</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="s2">"maximum"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="k">if</span> <span class="n">entry</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="n">counts</span><span class="p">[</span><span class="n">index</span><span class="p">]</span> <span class="o">=</span> <span class="mi">1</span> <span class="k">if</span> <span class="n">maximum</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">int</span><span class="p">(</span><span class="n">maximum</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
+    <span class="k">return</span> <span class="n">counts</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_off_line</span><span class="p">(</span><span class="n">acquisition</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+    <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">acquisition_label</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="s2">"trajectory_dimensions"</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_dwell</span><span class="p">(</span><span class="n">acquisition</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the dwell time of an acquisition in µs, ``None`` where it states none."""</span>
+    <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">acquisition_label</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <span class="s2">"sample_time_us"</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">)</span> <span class="ow">or</span> <span class="kc">None</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_whitening</span><span class="p">(</span>
+    <span class="n">readouts</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">],</span> <span class="n">dwell_us</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">header</span><span class="p">:</span> <span class="n">Any</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Whitening</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the whitening of noise readouts ``(coils, samples)`` sampled with ``dwell_us``, a dwell of 0 or ``None`` stating none."""</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">bartorch.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">NoiseWhitening</span>
+
+    <span class="n">noise</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ascontiguousarray</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">(</span><span class="n">readouts</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">complex64</span><span class="p">)</span>
+    <span class="n">matrix</span> <span class="o">=</span> <span class="n">NoiseWhitening</span><span class="p">(</span><span class="n">noise</span><span class="p">,</span> <span class="n">dwell_us</span><span class="p">)</span><span class="o">.</span><span class="n">matrix</span><span class="o">.</span><span class="n">cpu</span><span class="p">()</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span>
+    <span class="n">labels</span> <span class="o">=</span> <span class="n">coil_labels</span><span class="p">(</span><span class="n">header</span><span class="p">)</span>
+    <span class="n">dwell_us</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">dwell_us</span><span class="p">)</span> <span class="k">if</span> <span class="n">dwell_us</span> <span class="k">else</span> <span class="kc">None</span>
+    <span class="k">return</span> <span class="n">Whitening</span><span class="p">(</span><span class="n">matrix</span><span class="p">,</span> <span class="n">labels</span><span class="p">,</span> <span class="n">dwell_us</span><span class="p">,</span> <span class="n">digest</span><span class="p">(</span><span class="n">matrix</span><span class="p">,</span> <span class="n">labels</span><span class="p">,</span> <span class="n">dwell_us</span><span class="p">))</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_whitened</span><span class="p">(</span><span class="n">whitening</span><span class="p">:</span> <span class="n">Whitening</span><span class="p">,</span> <span class="n">acquisition</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return ``(coils, samples)`` readout ``data`` multiplied by the whitening matrix, scaled for the dwell time."""</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+
+    <span class="k">return</span> <span class="n">whitening</span><span class="o">.</span><span class="n">transform</span><span class="p">(</span>
+        <span class="n">torch</span><span class="o">.</span><span class="n">from_numpy</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ascontiguousarray</span><span class="p">(</span><span class="n">data</span><span class="p">)),</span> <span class="n">dwell_us</span><span class="o">=</span><span class="n">_dwell</span><span class="p">(</span><span class="n">acquisition</span><span class="p">)</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span>
+</pre></div>
+
+                </article>
+              
+
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+<div class="bd-footer-content__inner container">
+  
+  <div class="footer-item">
+    
+<p class="component-author">
+By pulserver contributors
+</p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+
+  <p class="copyright">
+    
+      © Copyright 2024-2026, pulserver contributors.
+      <br/>
+    
+  </p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+</div>
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9"></script>
+<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9"></script>
+
+  <footer class="bd-footer">
+  </footer>
+  </body>
+</html>

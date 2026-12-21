@@ -117,6 +117,7 @@ from.
    :nosignatures:
 
    UIParam
+   ORIENTATIONS
 
 .. autosummary::
    :toctree: generated
@@ -174,6 +175,7 @@ from.
    ExamImage
    Corrections
    load_recon_plugin
+   write_reconstruction_outputs
 
 .. currentmodule:: pulserver.tools
 
