@@ -1104,7 +1104,7 @@ def test_a_noisy_scan_is_the_noiseless_scan_plus_the_noise_of_each_readout(conve
 
 
 def test_a_played_inversion_turns_each_group_by_its_profile_not_as_an_ideal_inversion():
-    from blochsim.sequence import EventType, RfUse
+    from blochsim.sequence._description import EventType, RfUse
 
     stream = _fourier._Stream(
         kind=np.array([1, 1, 0]),
