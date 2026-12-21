@@ -375,7 +375,11 @@ class FourierPlayer:
 
     def _temporal(self, station: int, events, shifted, selector_of) -> _Basis | None:
         """Return the basis spanning the signals of a station's groups and atoms at its readouts' echoes; None where it excites no entry."""
-        from blochsim.sequence import EpgEngine, TissueProperties, pack_description
+        # The IR station description and packed simulation are not public
+        # BlochSim APIs. Keep this release-pinned integration until the
+        # station model can be migrated without changing the played physics.
+        from blochsim.sequence._accelerators import pack_description
+        from blochsim.sequence._simulation import EpgEngine, TissueProperties
 
         readouts = np.flatnonzero(self._station_of == station)
         members = np.flatnonzero(
@@ -2278,8 +2282,8 @@ def _description(
     instead, scaled by the group's profile, and blochsim integrates it at each
     atom's transmit field.
     """
-    from blochsim.sequence import (
-        AdcRole,
+    from blochsim.operators import AdcRole
+    from blochsim.sequence._description import (
         EventAction,
         EventType,
         RfUse,
@@ -2365,7 +2369,7 @@ def _description(
 
 def _across(description, b1: torch.Tensor):
     """Return where a description's swept pulses are integrated: at the centre of their band alone, over the effective flips the atoms' transmit fields drive them to; None when it has none."""
-    from blochsim.sequence import ExactSliceProfile
+    from blochsim.sequence._transition import SliceProfile
 
     swept = [
         event.params[2]
@@ -2376,7 +2380,7 @@ def _across(description, b1: torch.Tensor):
         return None
     largest = max(float(torch.as_tensor(amp).abs().max()) for amp in swept)
     strongest = float(b1.max()) if b1.numel() else 1.0
-    return ExactSliceProfile(
+    return SliceProfile(
         points=torch.zeros(1),
         theta_max=max(2.0 * math.pi, 1.05 * largest * strongest),
     )
