@@ -364,35 +364,34 @@ plugin = Fse3D()
 #
 # The shipped ``fse3d`` plugin exposes additional parameters for resolution,
 # acceleration, partial Fourier, Busse angles, view ordering and wave-CAIPI.
-# Compare its replies, through the virtual console from lesson 1, with
-# this example for the parameters shared by both plugins. The shipped
-# plugin specifies partition thickness rather than count; the edits retain
+# Compare the host design service replies with this example for the
+# parameters shared by both plugins, as the console from lesson 1 does.
+# No virtual acquisition is required. The shipped plugin specifies
+# partition thickness rather than count; the edits retain
 # the 160 mm slab. TR and scan time agree exactly. Effective TE differs by a
-# millisecond or two because the console derives gradient limits for the
-# spatial prescription, increasing the echo spacing used in the Busse
+# millisecond or two because the design service derives gradient limits
+# for the spatial prescription, increasing the echo spacing used in the Busse
 # solution relative to the full limits of ``system`` used here.
 import tempfile
 from pathlib import Path
 
-from pulserver import virtual
+from pulserver.host import answer_design_call
 from pulserver.protocol import format_values, parse_listing, parse_validation
 
-limits = """[Limits]
-B0: 3.0
-max_grad: 50
-grad_unit: mT/m
-max_slew: 200
-slew_unit: T/m/s
-rf_raster_time: 2e-6
-grad_raster_time: 4e-6
-adc_raster_time: 2e-6
-block_duration_raster: 4e-6
-[Limits End]
-"""
-console = virtual.Console(
-    plugins=[], limits=limits, store=Path(tempfile.mkdtemp()), recon_plugins=[]
-)
-listing = console.design("list", "fse3d")["reply"]
+limits = {
+    "B0": 3.0,
+    "max_grad": 50,
+    "grad_unit": "mT/m",
+    "max_slew": 200,
+    "slew_unit": "T/m/s",
+    "rf_raster_time": 2e-6,
+    "grad_raster_time": 4e-6,
+    "adc_raster_time": 2e-6,
+    "block_duration_raster": 4e-6,
+}
+status, listing = answer_design_call("list", plugins=[], plugin="fse3d")
+if status:
+    raise RuntimeError(listing)
 entries = parse_listing(listing[listing.index("[Protocol]") :])
 for edit in (
     {UIParam.TE: 90_000},
@@ -402,8 +401,16 @@ for edit in (
     values = {key: entry.value for key, entry in entries.items()}
     values.update(edit)
     values[UIParam.SLICE_THICKNESS] = 160 / values[UIParam.NSLICES]
-    reply = console.design("validate", "fse3d", format_values(values, entries))
-    shipped = parse_validation(reply["reply"], entries)
+    status, reply = answer_design_call(
+        "validate",
+        plugins=[],
+        plugin="fse3d",
+        limits=limits,
+        block=format_values(values, entries),
+    )
+    if status:
+        raise RuntimeError(reply)
+    shipped = parse_validation(reply, entries)
     ours = plugin.validate(system, edit)
     same = (
         ours.values[UIParam.TR] == shipped.values[UIParam.TR]

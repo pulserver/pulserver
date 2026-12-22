@@ -26,13 +26,25 @@ REPOSITORY = "pulserver/pulserver"
 PACKAGES = ["bartorch", "matplotlib"]
 SECTION_PACKAGES: dict[str, list[str]] = {}
 
+#: Course notebooks that replay recorded scanner output.
+RECORDED_LESSONS = {
+    "01_protocol_to_image",
+    "06_reconstruction_plugin",
+    "07_recon_plugin",
+    "08_receive",
+}
+
 #: The gallery's output directory under the documentation sources.
 GALLERY = "generated/gallery"
 
 
 def requirement(release: str) -> str:
     """pulserver as the notebook installs it: the release a page documents, or the newest."""
-    return "pulserver" if release == "latest" else f"pulserver=={release.removeprefix('v')}"
+    return (
+        "pulserver"
+        if release == "latest"
+        else f"pulserver=={release.removeprefix('v')}"
+    )
 
 
 def figure_style_url(release: str) -> str:
@@ -49,8 +61,8 @@ def colab_url(relative: str, release: str) -> str:
     )
 
 
-def setup_cells(section: str, release: str) -> list[dict]:
-    """The note and the install cell a Colab copy starts with."""
+def setup_cells(section: str, release: str, *, recorded: bool = False) -> list[dict]:
+    """Create the note and install cell for a Colab copy."""
     packages = [requirement(release), *PACKAGES, *SECTION_PACKAGES.get(section, [])]
     text = (
         "Setup for Colab: installs pulserver and the packages this example uses, "
@@ -72,13 +84,23 @@ def setup_cells(section: str, release: str) -> list[dict]:
             f"!wget --quiet --no-clobber {figure_style_url(release)}",
         ],
     }
+    if recorded:
+        ref = "main" if release == "latest" else release
+        files = (
+            f"https://raw.githubusercontent.com/{REPOSITORY}/{ref}/docs/course_data.py",
+            f"https://pulserver.github.io/pulserver/{release}/_static/course-data.zip",
+        )
+        install["source"][-1] += "\n"
+        install["source"].extend(f"!wget --quiet --no-clobber {url}\n" for url in files)
     return [note, install]
 
 
-def colab_notebook(notebook: dict, section: str, release: str) -> dict:
+def colab_notebook(
+    notebook: dict, section: str, release: str, *, recorded: bool = False
+) -> dict:
     """``notebook`` with the setup cells in front."""
     out = copy.deepcopy(notebook)
-    out["cells"] = setup_cells(section, release) + out["cells"]
+    out["cells"] = setup_cells(section, release, recorded=recorded) + out["cells"]
     return out
 
 
@@ -122,7 +144,17 @@ def write(source: Path, site: Path, release: str) -> int:
         target.parent.mkdir(parents=True, exist_ok=True)
         content = json.loads(notebook.read_text(encoding="utf-8"))
         target.write_text(
-            json.dumps(colab_notebook(content, section, release), indent=1) + "\n",
+            json.dumps(
+                colab_notebook(
+                    content,
+                    section,
+                    release,
+                    recorded=section == "01-course"
+                    and notebook.stem in RECORDED_LESSONS,
+                ),
+                indent=1,
+            )
+            + "\n",
             encoding="utf-8",
         )
         count += 1
