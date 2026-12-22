@@ -6,7 +6,7 @@
 
 Computation times
 =================
-**00:26.986** total execution time for 10 files **from all galleries**:
+**00:17.562** total execution time for 10 files **from all galleries**:
 
 .. container::
 
@@ -33,32 +33,32 @@ Computation times
      - Time
      - Mem (MB)
    * - :ref:`sphx_glr_generated_gallery_01-course_05_fse_evaluate.py` (``../gallery/01-course/05_fse_evaluate.py``)
-     - 00:21.876
+     - 00:14.416
      - 0.0
    * - :ref:`sphx_glr_generated_gallery_01-course_04_scanner_representation.py` (``../gallery/01-course/04_scanner_representation.py``)
-     - 00:01.512
-     - 0.0
-   * - :ref:`sphx_glr_generated_gallery_02-tours_02_waveform_memory.py` (``../gallery/02-tours/02_waveform_memory.py``)
-     - 00:00.623
-     - 0.0
-   * - :ref:`sphx_glr_generated_gallery_01-course_03_evaluate.py` (``../gallery/01-course/03_evaluate.py``)
-     - 00:00.585
-     - 0.0
-   * - :ref:`sphx_glr_generated_gallery_01-course_08_receive.py` (``../gallery/01-course/08_receive.py``)
-     - 00:00.569
+     - 00:00.913
      - 0.0
    * - :ref:`sphx_glr_generated_gallery_01-course_06_reconstruction_plugin.py` (``../gallery/01-course/06_reconstruction_plugin.py``)
-     - 00:00.552
-     - 0.0
-   * - :ref:`sphx_glr_generated_gallery_01-course_07_recon_plugin.py` (``../gallery/01-course/07_recon_plugin.py``)
-     - 00:00.475
-     - 0.0
-   * - :ref:`sphx_glr_generated_gallery_01-course_01_protocol_to_image.py` (``../gallery/01-course/01_protocol_to_image.py``)
      - 00:00.357
      - 0.0
+   * - :ref:`sphx_glr_generated_gallery_01-course_03_evaluate.py` (``../gallery/01-course/03_evaluate.py``)
+     - 00:00.352
+     - 0.0
+   * - :ref:`sphx_glr_generated_gallery_01-course_08_receive.py` (``../gallery/01-course/08_receive.py``)
+     - 00:00.337
+     - 0.0
+   * - :ref:`sphx_glr_generated_gallery_02-tours_02_waveform_memory.py` (``../gallery/02-tours/02_waveform_memory.py``)
+     - 00:00.321
+     - 0.0
+   * - :ref:`sphx_glr_generated_gallery_01-course_07_recon_plugin.py` (``../gallery/01-course/07_recon_plugin.py``)
+     - 00:00.311
+     - 0.0
+   * - :ref:`sphx_glr_generated_gallery_01-course_01_protocol_to_image.py` (``../gallery/01-course/01_protocol_to_image.py``)
+     - 00:00.267
+     - 0.0
    * - :ref:`sphx_glr_generated_gallery_02-tours_01_evaluation_tools.py` (``../gallery/02-tours/01_evaluation_tools.py``)
-     - 00:00.273
+     - 00:00.182
      - 0.0
    * - :ref:`sphx_glr_generated_gallery_01-course_02_three_hooks.py` (``../gallery/01-course/02_three_hooks.py``)
-     - 00:00.163
+     - 00:00.107
      - 0.0
