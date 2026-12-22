@@ -4,7 +4,7 @@ name: Retry unacquired jobs
 # an hour, which macOS jobs often are. Rerun such a run's dropped jobs, up to
 # 30 attempts; a run in which any failed job ran a step is left as it is.
 on:
-  workflow_run:
+  workflow_run: # zizmor: ignore[dangerous-triggers] -- checks out and runs nothing from the triggering run
     workflows: [Release]
     types: [completed]
 
