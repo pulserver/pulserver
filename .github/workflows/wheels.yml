@@ -47,6 +47,10 @@ jobs:
           CIBW_ARCHS_LINUX: x86_64
           CIBW_ARCHS_WINDOWS: AMD64
           CIBW_ARCHS_MACOS: arm64
+          # Installing the wheel for its test builds bartorch from its sdist
+          # when PyPI has no macOS wheel of that version, and that build needs
+          # omp.h.
+          CIBW_BEFORE_TEST_MACOS: brew install libomp
           # Loads the compiled extension, not only the package.
           CIBW_TEST_COMMAND: "python -c \"from pulserver._accelerators import require; print(require().__name__)\""
           # Windows: also the conversion and checks, which must not reach the
