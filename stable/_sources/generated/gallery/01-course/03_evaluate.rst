@@ -384,43 +384,39 @@ shipped plugin:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 331-339
+.. GENERATED FROM PYTHON SOURCE LINES 331-340
 
 Comparison with the built-in plugin
 -----------------------------------
 
-The virtual console from Lesson 1 uses the built-in ``gre2d`` plugin.
-For the following numeric TE and TR settings, its evaluation results agree with
-those of this plugin. The console derives design limits for the prescribed
-geometry, so a resolved minimum timing may differ from one calculated
-using the full limits of ``system``.
+Call the host design service directly with the shipped ``gre2d`` plugin,
+as the console from Lesson 1 does. For the following numeric TE and TR
+settings, its evaluation results agree with those of this plugin. The
+service derives design limits for the prescribed geometry, so a resolved
+minimum timing may differ from one calculated using the full limits of
+``system``. A virtual acquisition is not required for this comparison.
 
-.. GENERATED FROM PYTHON SOURCE LINES 339-378
+.. GENERATED FROM PYTHON SOURCE LINES 340-382
 
 .. code-block:: Python
 
-    from pulserver import virtual
+    from pulserver.host import answer_design_call
     from pulserver.protocol import format_values, parse_listing, parse_validation
 
-    limits = """[Limits]
-    B0: 3.0
-    max_grad: 50
-    grad_unit: mT/m
-    max_slew: 200
-    slew_unit: T/m/s
-    rf_raster_time: 2e-6
-    grad_raster_time: 4e-6
-    adc_raster_time: 2e-6
-    block_duration_raster: 4e-6
-    [Limits End]
-    """
-    import tempfile
-    from pathlib import Path
-
-    console = virtual.Console(
-        plugins=[], limits=limits, store=Path(tempfile.mkdtemp()), recon_plugins=[]
-    )
-    listing = console.design("list", "gre2d")["reply"]
+    limits = {
+        "B0": 3.0,
+        "max_grad": 50,
+        "grad_unit": "mT/m",
+        "max_slew": 200,
+        "slew_unit": "T/m/s",
+        "rf_raster_time": 2e-6,
+        "grad_raster_time": 4e-6,
+        "adc_raster_time": 2e-6,
+        "block_duration_raster": 4e-6,
+    }
+    status, listing = answer_design_call("list", plugins=[], plugin="gre2d")
+    if status:
+        raise RuntimeError(listing)
     entries = parse_listing(listing[listing.index("[Protocol]") :])
     for edit in (
         {UIParam.NY: 64},
@@ -428,8 +424,16 @@ using the full limits of ``system``.
         {UIParam.NSLICES: 20, UIParam.TR: 50_000, UIParam.RY: 2},
     ):
         values = {key: entry.value for key, entry in entries.items()} | edit
-        reply = console.design("validate", "gre2d", format_values(values, entries))
-        shipped = parse_validation(reply["reply"], entries)
+        status, reply = answer_design_call(
+            "validate",
+            plugins=[],
+            plugin="gre2d",
+            limits=limits,
+            block=format_values(values, entries),
+        )
+        if status:
+            raise RuntimeError(reply)
+        shipped = parse_validation(reply, entries)
         ours = plugin.validate(system, edit)
         same = (
             ours.values == {k: shipped.values[k] for k in ours.values}
@@ -453,7 +457,7 @@ using the full limits of ``system``.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 379-385
+.. GENERATED FROM PYTHON SOURCE LINES 383-389
 
 Console values
 --------------
@@ -462,7 +466,7 @@ The following requests repeat the edits from lesson 2 with the new
 evaluation hook. A timing preset is represented by a negative code on
 the wire (``TEPreset.MINIMUM.value``).
 
-.. GENERATED FROM PYTHON SOURCE LINES 385-401
+.. GENERATED FROM PYTHON SOURCE LINES 389-405
 
 .. code-block:: Python
 
@@ -497,7 +501,7 @@ the wire (``TEPreset.MINIMUM.value``).
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 402-412
+.. GENERATED FROM PYTHON SOURCE LINES 406-416
 
 The requested TE of 2 ms is rejected during protocol evaluation, with the
 diagnostic from ``gre2d``. The *Minimum* preset resolves to the shortest
@@ -510,7 +514,7 @@ The scanner uses these layouts to estimate SAR, peak B1 and gradient heating,
 as in the timing calculations of a product sequence. It can reject the
 protocol or increase its TR before scan initiation.
 
-.. GENERATED FROM PYTHON SOURCE LINES 412-422
+.. GENERATED FROM PYTHON SOURCE LINES 416-426
 
 .. code-block:: Python
 
@@ -538,7 +542,7 @@ protocol or increase its TR before scan initiation.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 423-491
+.. GENERATED FROM PYTHON SOURCE LINES 427-495
 
 In this one-slice example, the layout describes one RF pulse per TR and
 one gradient repetition with period TR.
@@ -609,7 +613,7 @@ Pulserver returns the results of ``evaluate()`` to the console. To test
 their accuracy, compare the evaluated TR and scan time with the values
 recorded in the generated sequences for several protocols.
 
-.. GENERATED FROM PYTHON SOURCE LINES 491-518
+.. GENERATED FROM PYTHON SOURCE LINES 495-522
 
 .. code-block:: Python
 
@@ -656,7 +660,7 @@ recorded in the generated sequences for several protocols.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 519-526
+.. GENERATED FROM PYTHON SOURCE LINES 523-530
 
 The evaluated and generated timing values agree. Include this comparison in your plugin tests.
 
@@ -666,7 +670,7 @@ Latency
 Compare the latency of protocol evaluation (``plugin.validate``) and
 full scan generation (``plugin.design``) as the number of acquired lines increases.
 
-.. GENERATED FROM PYTHON SOURCE LINES 526-565
+.. GENERATED FROM PYTHON SOURCE LINES 530-569
 
 .. code-block:: Python
 
@@ -707,7 +711,7 @@ full scan generation (``plugin.design``) as the number of acquired lines increas
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 566-578
+.. GENERATED FROM PYTHON SOURCE LINES 570-582
 
 In this experiment, evaluation latency remains nearly independent of
 the number of lines, whereas sequence generation latency increases with
@@ -722,7 +726,7 @@ Prescribe 12 slices at *Minimum* TR, then at a numeric TR of 100 ms.
 Determine the number of slices per TR and the number of slice packets in
 each case, and relate the packet counts to the respective scan times.
 
-.. GENERATED FROM PYTHON SOURCE LINES 580-601
+.. GENERATED FROM PYTHON SOURCE LINES 584-605
 
 .. raw:: html
 
@@ -746,7 +750,7 @@ the noise prescan duration).
    </details>
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 603-713
+.. GENERATED FROM PYTHON SOURCE LINES 607-717
 
 Listing and validating a protocol
 ---------------------------------
@@ -859,7 +863,7 @@ The normal scan workflow writes and prepares the sequence automatically.
 See :doc:`/explanations/architecture` for the design and conversion stages.
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 715-774
+.. GENERATED FROM PYTHON SOURCE LINES 719-778
 
 .. _evaluating-a-protocol:
 
@@ -921,7 +925,7 @@ by default; override it to build the sequence another way. Do not override
 ``validate`` or ``design``.
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 776-811
+.. GENERATED FROM PYTHON SOURCE LINES 780-815
 
 .. _stating-the-rf-layout:
 
@@ -959,7 +963,7 @@ The layout is optional; the scanner performs its checks on the complete design
 regardless of whether the preliminary layout is supplied.
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 813-853
+.. GENERATED FROM PYTHON SOURCE LINES 817-857
 
 .. _stating-the-gradient-layout:
 
@@ -1002,7 +1006,7 @@ repetition. The plugin needs no additional code for this operation
 complete design regardless.
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 855-887
+.. GENERATED FROM PYTHON SOURCE LINES 859-891
 
 .. _exam-cache:
 
@@ -1037,7 +1041,7 @@ measured. Use :meth:`~pulserver.recon.ExamImage.resample` when a different
 grid is required. Lesson :doc:`08_receive` covers the reconstruction side
 of this interface.
 
-.. GENERATED FROM PYTHON SOURCE LINES 891-931
+.. GENERATED FROM PYTHON SOURCE LINES 895-935
 
 Reported values and dummy repetitions
 -------------------------------------
@@ -1080,7 +1084,7 @@ at the prescribed flip angle and TR:
    >>> dummy_count({"n_dummy": None, "flip_angle_deg": 15.0}, 5e-3) > 0
    True
 
-.. GENERATED FROM PYTHON SOURCE LINES 933-978
+.. GENERATED FROM PYTHON SOURCE LINES 937-982
 
 Prescan periods, saturation bands and slice packets
 ---------------------------------------------------
@@ -1128,7 +1132,7 @@ the number of single-slice acquisitions that fit within one TR:
    >>> [len(packet) for packet in pp.make_slice_packets(7, 4)]
    [4, 3]
 
-.. GENERATED FROM PYTHON SOURCE LINES 980-1010
+.. GENERATED FROM PYTHON SOURCE LINES 984-1014
 
 Take-home
 ---------
@@ -1161,7 +1165,7 @@ Task statement
    TR and scan time for three protocols, and time validate against design
    from 32 to 512 lines.
 
-.. GENERATED FROM PYTHON SOURCE LINES 1012-1018
+.. GENERATED FROM PYTHON SOURCE LINES 1016-1022
 
 API reference
 -------------
@@ -1173,7 +1177,7 @@ API reference
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.415 seconds)
+   **Total running time of the script:** (0 minutes 0.521 seconds)
 
 
 .. _sphx_glr_download_generated_gallery_01-course_03_evaluate.py:

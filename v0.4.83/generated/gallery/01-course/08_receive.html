@@ -1,0 +1,995 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>8. Per-readout processing with gadgets &#8212; pulserver documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../../_static/styles/theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/styles/sphinx-book-theme.css?v=4418a689" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery.css?v=c83e6b79" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-binder.css?v=f4aeca0c" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-dataframe.css?v=2082cf3c" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/pulserver.css?v=5a57a824" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
+<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
+
+    <script src="../../../_static/documentation_options.js?v=2b02a002"></script>
+    <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../../_static/copybutton.js?v=f281be69"></script>
+    <script src="../../../_static/sg-tags.js?v=d80f6fa4"></script>
+    <script src="../../../_static/scripts/sphinx-book-theme.js?v=fab101a9"></script>
+    <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
+    <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'generated/gallery/01-course/08_receive';</script>
+    <script>
+        DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/pulserver/versions.json';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.4.83';
+        DOCUMENTATION_OPTIONS.show_version_warning_banner =
+            true;
+        </script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <script src="../../../_static/capabilities.js?v=421ebb92"></script>
+    <link rel="canonical" href="https://pulserver.github.io/pulserver/stable/generated/gallery/01-course/08_receive.html" />
+    <link rel="icon" href="../../../_static/pulserver-mark.svg"/>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" />
+    <link rel="next" title="Tours" href="../../../examples/tours.html" />
+    <link rel="prev" title="7. Recon plugin" href="07_recon_plugin.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="v0.4.83" />
+  
+    
+    <script src="../../../_static/searchtools.js"></script>
+    <script src="../../../_static/language_data.js"></script>
+    <script src="../../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search..."
+         aria-label="Search..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../../index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../../../_static/pulserver-mark.svg" class="logo__image only-light" alt="pulserver"/>
+    <img src="../../../_static/pulserver-mark-dark.svg" class="logo__image only-dark pst-js-only" alt="pulserver"/>
+  
+  
+</a></div>
+        <div class="sidebar-primary-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-2"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-2"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-2"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-2">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+        <div class="sidebar-primary-item">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button></div>
+        <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
+    <div class="bd-toc-item navbar-nav active">
+        
+        <ul class="nav bd-sidenav bd-sidenav__home-link">
+            <li class="toctree-l1">
+                <a class="reference internal" href="../../../index.html">
+                    Pulserver
+                </a>
+            </li>
+        </ul>
+        <ul class="current nav bd-sidenav">
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../user-guide/index.html">User guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/running.html">Command-line services</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/scanner-limits.html">Scanner limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../user-guide/virtual-scanner.html">Running the virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="../../../examples/index.html">Examples</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2 current active has-children"><a class="reference internal" href="../../../examples/course.html">Course</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="01_protocol_to_image.html">1. From protocol to scanner image</a></li>
+<li class="toctree-l3"><a class="reference internal" href="02_three_hooks.html">2. Sequence plugin hooks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="03_evaluate.html">3. Efficient evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="04_scanner_representation.html">4. Safety checks and PulSeg representation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="05_fse_evaluate.html">5. 3D FSE with an approximate evaluate()</a></li>
+<li class="toctree-l3"><a class="reference internal" href="06_reconstruction_plugin.html">6. MRD data received by the recon</a></li>
+<li class="toctree-l3"><a class="reference internal" href="07_recon_plugin.html">7. Recon plugin</a></li>
+<li class="toctree-l3 current active"><a class="current reference internal" href="#">8. Per-readout processing with gadgets</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../examples/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../02-tours/01_evaluation_tools.html">Evaluation tools on a 3D gradient echo</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../02-tours/02_waveform_memory.html">Fitting a spiral scan into the waveform memory</a></li>
+</ul>
+</details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/architecture.html">Scan pipeline and design store</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/protocol.html">Protocol resolution</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/safety-checks.html">Safety checks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/scanner-representation.html">PulSeg representation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/rf-phase-conventions.html">RF and ADC phase conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/raw-data.html">MRD enrichment</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction.html">Reconstruction units</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/calibration-context.html">Calibration context</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/reconstruction-session.html">Reconstruction session</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../explanations/virtual-scanner.html">Virtual scanner model</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/writing.html">Writing plugins</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/design.html">Sequence plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/protocol.html">Protocol keys</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/tools.html">Plugin tools</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/recon.html">Reconstruction plugins</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/mrd.html">MRD data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/zoo.html">Built-in plugins</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/virtual.html">Virtual scanner</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../api/internals.html">Service internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/host.html">Design calls</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/ir.html">IR conversion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/validate.html">Playout validation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/proxy.html">Reconstruction proxy</a></li>
+</ul>
+</details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../technical-reference/index.html">Technical reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/layout.html">Design store and interfaces</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/protocol-wire.html">Protocol text blocks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/design-calls.html">Design call implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/sequence-definitions.html">Sequence definitions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/ir-cache.html">IR cache</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/sar-ratios.html">SAR ratios against a reference pulse</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/reconstruction-client.html">Reconstruction client messages</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/reconstruction-proxy.html">Reconstruction proxy implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/calibration.html">Calibration, noise and coil compression</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/shipped-recons.html">Shipped reconstructions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/virtual-scanner.html">Virtual scanner implementation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../technical-reference/site-packages.html">Site packages</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/documentation.html">Documentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/terminology.html">Terminology and conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/continuous-integration.html">Continuous integration and publishing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../developer-guide/test-coverage.html">Test coverage of the explained behaviour</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../misc/index.html">Miscellaneous</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../misc/license.html">License and notices</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../misc/related.html">Related projects</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../misc/contributors.html">Contributors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../misc/support.html">Reporting problems</a></li>
+</ul>
+</details></li>
+</ul>
+
+    </div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+<div class="sbt-scroll-pixel-helper"></div>
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button class="sidebar-toggle primary-toggle btn btn-sm" title="Toggle primary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="article-header-buttons">
+
+
+
+
+
+<div class="dropdown dropdown-source-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Source repositories">
+    <i class="fab fa-github"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="https://github.com/pulserver/pulserver" target="_blank"
+   class="btn btn-sm btn-source-repository-button dropdown-item"
+   title="Source repository"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fab fa-github"></i>
+  </span>
+<span class="btn__text-container">Repository</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/pulserver/pulserver/edit/main/docs/generated/gallery/01-course/08_receive.rst" target="_blank"
+   class="btn btn-sm btn-source-edit-button dropdown-item"
+   title="Suggest edit"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-pencil-alt"></i>
+  </span>
+<span class="btn__text-container">Suggest edit</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/pulserver/pulserver/issues/new?title=Issue%20on%20page%20%2Fgenerated/gallery/01-course/08_receive.html&body=Your%20issue%20content%20here." target="_blank"
+   class="btn btn-sm btn-source-issues-button dropdown-item"
+   title="Open an issue"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-lightbulb"></i>
+  </span>
+<span class="btn__text-container">Open issue</span>
+</a>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+
+
+<div class="dropdown dropdown-download-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Download this page">
+    <i class="fas fa-download"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="../../../_sources/generated/gallery/01-course/08_receive.rst" target="_blank"
+   class="btn btn-sm btn-download-source-button dropdown-item"
+   title="Download source file"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file"></i>
+  </span>
+<span class="btn__text-container">.rst</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li>
+<button onclick="window.print()"
+  class="btn btn-sm btn-download-pdf-button dropdown-item"
+  title="Print to PDF"
+  data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file-pdf"></i>
+  </span>
+<span class="btn__text-container">.pdf</span>
+</button>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+<button onclick="toggleFullScreen()"
+  class="btn btn-sm btn-fullscreen-button pst-navbar-icon"
+  title="Fullscreen mode"
+  data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-expand"></i>
+  </span>
+
+</button>
+
+
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div>
+
+
+<button class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+<button class="sidebar-toggle secondary-toggle btn btn-sm pst-navbar-icon" title="Toggle secondary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <span class="fa-solid fa-list"></span>
+</button>
+</div></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+
+<div id="jb-print-docs-body" class="onlyprint">
+    <h1>8. Per-readout processing with gadgets</h1>
+    <!-- Table of contents -->
+    <div id="print-main-content">
+        <div id="jb-print-toc">
+            
+            <div>
+                <h2> Contents </h2>
+            </div>
+            <nav aria-label="Page">
+                <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#simulated-series">Simulated series</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gadget-chain">Gadget chain</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#a-custom-gadget">A custom gadget</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-recon-plugin">The recon plugin</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#exercise">Exercise</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#readout-gadgets">Readout gadgets</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#calibration-within-a-series">Calibration within a series</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#calibration-across-series">Calibration across series</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#encoding-spaces-and-labels">Encoding spaces and labels</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#take-home">Take-home</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#api-reference">API reference</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#task-statement">Task statement</a></li>
+</ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <div class="sphx-glr-download-link-note admonition note">
+<p class="admonition-title">Note</p>
+<p><a class="reference internal" href="#sphx-glr-download-generated-gallery-01-course-08-receive-py"><span class="std std-ref">Go to the end</span></a>
+to download the full example code.</p>
+</div>
+<section class="sphx-glr-example-title" id="per-readout-processing-with-gadgets">
+<span id="sphx-glr-generated-gallery-01-course-08-receive-py"></span><h1>8. Per-readout processing with gadgets<a class="headerlink" href="#per-readout-processing-with-gadgets" title="Link to this heading">#</a></h1>
+<a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/pulserver/blob/gh-pages/v0.4.83/_colab/01-course/08_receive.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
+</a>
+<p>Noise prewhitening, coil compression and readout conditioning can operate on
+each acquisition before it enters the reconstruction buffer. A Pulserver
+reconstruction plugin specifies these operations as a chain of <em>gadgets</em>.
+This lesson reconstructs a simulated acquisition with a 32-channel head coil,
+then demonstrates how plugins share calibration between series of an exam.</p>
+<p><strong>Learning objectives</strong></p>
+<ul class="simple">
+<li><p>Prewhiten readouts using noise measurements acquired in a prescan.</p></li>
+<li><p>Reduce 32 receiver channels to 6 virtual channels before buffering.</p></li>
+<li><p>Write a gadget and inspect the data passed between stages.</p></li>
+<li><p>Reuse coil sensitivity maps estimated in a calibration series.</p></li>
+</ul>
+<p>Previous: <a class="reference internal" href="07_recon_plugin.html"><span class="doc">7. Recon plugin</span></a>. Last lesson; the
+<a class="reference internal" href="../../../examples/tours.html"><span class="doc">tours</span></a> follow.</p>
+<section id="simulated-series">
+<h2>Simulated series<a class="headerlink" href="#simulated-series" title="Link to this heading">#</a></h2>
+<p>Use a recorded <code class="docutils literal notranslate"><span class="pre">gre2d</span></code> acquisition with 64 phase-encoding lines,
+a 32-channel head array and simulated correlated receiver noise.
+The noise prescan precedes the imaging readouts.</p>
+<div class="highlight-Python notranslate"><div class="highlight"><pre><span class="kn">import</span><span class="w"> </span><span class="nn">ismrmrd</span><span class="w">
+</span><span class="w">
+</span><span class="n">dataset</span> <span class="o">=</span> <span class="n">ismrmrd</span><span class="o">.</span><span class="n">Dataset</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><a class="sphx-glr-backref-module-pathlib sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.PosixPath" title="pathlib.PosixPath"><span class="n">series</span></a><span class="p">)</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">dataset</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">create_if_needed</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span><span class="w">
+</span><span class="n">first</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">read_acquisition</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="w">
+</span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">dataset</span><span class="o">.</span><span class="n">number_of_acquisitions</span><span class="p">(</span><span class="p">)</span><span class="si">}</span><span class="s2"> readouts</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
+</span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="s2">each: </span><span class="si">{</span><span class="n">first</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2"> channels x </span><span class="si">{</span><span class="n">first</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2"> samples</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
+</span><span class="n">dataset</span><span class="o">.</span><span class="n">close</span><span class="p">(</span><span class="p">)</span><span class="w">
+</span></pre></div></div>
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>96 readouts
+each: 32 channels x 256 samples
+</pre></div>
+</div>
+</section>
+<section id="gadget-chain">
+<h2>Gadget chain<a class="headerlink" href="#gadget-chain" title="Link to this heading">#</a></h2>
+<p>The plugin uses the following gadgets from the shipped <code class="docutils literal notranslate"><span class="pre">pics</span></code>
+reconstruction, in the indicated order:</p>
+<ol class="arabic simple">
+<li><p><a class="reference internal" href="../../pulserver.recon.Prewhiten.html#pulserver.recon.Prewhiten" title="pulserver.recon.Prewhiten"><code class="xref py py-class docutils literal notranslate"><span class="pre">Prewhiten</span></code></a> consumes the noise readouts and
+estimates the whitening matrix <span class="math notranslate nohighlight">\(W\)</span> from the noise covariance
+<span class="math notranslate nohighlight">\(\Psi\)</span>, so that <span class="math notranslate nohighlight">\(W \Psi W^H = I\)</span> using
+<code class="docutils literal notranslate"><span class="pre">bartorch.tools.NoiseWhitening</span></code>. It applies the matrix to subsequent
+non-noise readouts.</p></li>
+<li><p><a class="reference internal" href="../../pulserver.recon.CompressChannels.html#pulserver.recon.CompressChannels" title="pulserver.recon.CompressChannels"><code class="xref py py-class docutils literal notranslate"><span class="pre">CompressChannels</span></code></a> projects data onto 6 virtual
+channels using <code class="docutils literal notranslate"><span class="pre">bartorch.tools.CoilCompression</span></code> and a basis estimated from the
+readouts through the centre of k-space.</p></li>
+<li><p><a class="reference internal" href="../../pulserver.recon.ZeroFillAsymmetricEcho.html#pulserver.recon.ZeroFillAsymmetricEcho" title="pulserver.recon.ZeroFillAsymmetricEcho"><code class="xref py py-class docutils literal notranslate"><span class="pre">ZeroFillAsymmetricEcho</span></code></a> extends a partial
+echo to a symmetric echo by zero-filling. Readouts in this sequence
+already contain the complete echo.</p></li>
+<li><p><a class="reference internal" href="../../pulserver.recon.RemoveReadoutOversampling.html#pulserver.recon.RemoveReadoutOversampling" title="pulserver.recon.RemoveReadoutOversampling"><code class="xref py py-class docutils literal notranslate"><span class="pre">RemoveReadoutOversampling</span></code></a> removes
+oversampling and reduces each readout to 128 samples.</p></li>
+</ol>
+<p>Whitening precedes compression so the compression basis is estimated in the
+prewhitened channel space.</p>
+</section>
+<section id="a-custom-gadget">
+<h2>A custom gadget<a class="headerlink" href="#a-custom-gadget" title="Link to this heading">#</a></h2>
+<p>Implement the <a class="reference internal" href="../../pulserver.recon.Gadget.html#pulserver.recon.Gadget" title="pulserver.recon.Gadget"><code class="xref py py-class docutils literal notranslate"><span class="pre">Gadget</span></code></a> hook
+<code class="docutils literal notranslate"><span class="pre">__call__(acquisition,</span> <span class="pre">data)</span></code> to transform the samples or return <code class="docutils literal notranslate"><span class="pre">None</span></code>
+to consume a readout. The following gadget records the shape of the data
+without modifying it:</p>
+<div class="highlight-Python notranslate"><div class="highlight"><pre><span class="kn">from</span><span class="w"> </span><span class="nn">pulserver</span><span class="w"> </span><span class="kn">import</span> <span class="n">recon</span><span class="w">
+</span><span class="kn">from</span><span class="w"> </span><span class="nn">pulserver</span><span class="nn">.</span><span class="nn">mrd</span><span class="w"> </span><span class="kn">import</span> <span class="n">AcquisitionFlag</span><span class="w">
+</span><span class="w">
+</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">seen</span></a> <span class="o">=</span> <span class="p">{</span><span class="p">}</span><span class="w">
+</span><span class="w">
+</span><span class="w">
+</span><span class="k">class</span><span class="w"> </span><a class="sphx-glr-backref-module-pulserver-recon sphx-glr-backref-type-py-class reference internal" href="../../pulserver.recon.Gadget.html#pulserver.recon.Gadget" title="pulserver.recon.Gadget"><span class="nc">Watch</span></a><span class="p">(</span><a class="sphx-glr-backref-module-pulserver-recon sphx-glr-backref-type-py-class reference internal" href="../../pulserver.recon.Gadget.html#pulserver.recon.Gadget" title="pulserver.recon.Gadget"><span class="n">recon</span><span class="o">.</span><span class="n">Gadget</span></a><span class="p">)</span><span class="p">:</span><span class="w">
+</span>    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="str"><span class="n">stage</span></a><span class="p">)</span><span class="p">:</span><span class="w">
+</span>        <span class="bp">self</span><span class="o">.</span><span class="n">stage</span> <span class="o">=</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="str"><span class="n">stage</span></a><span class="w">
+</span><span class="w">
+</span>    <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">acquisition</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span><span class="p">:</span>  <span class="c1"># noqa: ARG002</span><span class="w">
+</span>        <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="list"><span class="n">shapes</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">seen</span></a><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">stage</span><span class="p">,</span> <span class="p">[</span><span class="p">]</span><span class="p">)</span><span class="w">
+</span>        <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="list"><span class="n">shapes</span></a><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span><span class="w">
+</span>        <span class="k">return</span> <span class="n">data</span><span class="w">
+</span></pre></div></div>
+</section>
+<section id="the-recon-plugin">
+<h2>The recon plugin<a class="headerlink" href="#the-recon-plugin" title="Link to this heading">#</a></h2>
+<p>The plugin estimates coil sensitivity maps and reconstructs the image using
+the bartorch routines introduced in <a class="reference internal" href="07_recon_plugin.html"><span class="doc">7. Recon plugin</span></a>. Each of its
+reconstruction units now has 6 virtual channels.</p>
+<div class="highlight-Python notranslate"><div class="highlight"><pre><span class="kn">import</span><span class="w"> </span><span class="nn">time</span><span class="w">
+</span><span class="w">
+</span><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span><span class="w">
+</span><span class="kn">from</span><span class="w"> </span><span class="nn">bartorch</span><span class="w"> </span><span class="kn">import</span> <span class="n">apps</span><span class="p">,</span> <span class="n">priors</span><span class="w">
+</span><span class="w">
+</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">timing</span></a> <span class="o">=</span> <span class="p">{</span><span class="p">}</span><span class="w">
+</span><span class="w">
+</span><span class="w">
+</span><span class="k">class</span><span class="w"> </span><a class="sphx-glr-backref-module-pulserver-recon sphx-glr-backref-type-py-class reference internal" href="../../pulserver.recon.ReconPlugin.html#pulserver.recon.ReconPlugin" title="pulserver.recon.ReconPlugin"><span class="nc">Pics</span></a><span class="p">(</span><a class="sphx-glr-backref-module-pulserver-recon sphx-glr-backref-type-py-class reference internal" href="../../pulserver.recon.ReconPlugin.html#pulserver.recon.ReconPlugin" title="pulserver.recon.ReconPlugin"><span class="n">recon</span><span class="o">.</span><span class="n">ReconPlugin</span></a><span class="p">)</span><span class="p">:</span><span class="w">
+</span>    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span><span class="p">:</span><span class="w">
+</span>        <span class="nb">super</span><span class="p">(</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="w">
+</span>            <span class="n">gadgets</span><span class="o">=</span><span class="p">[</span><span class="w">
+</span>                <a class="sphx-glr-backref-module-pulserver-recon sphx-glr-backref-type-py-class reference internal" href="../../pulserver.recon.Gadget.html#pulserver.recon.Gadget" title="pulserver.recon.Gadget"><span class="n">Watch</span></a><span class="p">(</span><span class="s2">&quot;</span><span class="s2">arrived</span><span class="s2">&quot;</span><span class="p">)</span><span class="p">,</span><span class="w">
+</span>                <a class="sphx-glr-backref-module-pulserver-recon sphx-glr-backref-type-py-class reference internal" href="../../pulserver.recon.Prewhiten.html#pulserver.recon.Prewhiten" title="pulserver.recon.Prewhiten"><span class="n">recon</span><span class="o">.</span><span class="n">Prewhiten</span></a><span class="p">(</span><span class="n">required</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="p">,</span><span class="w">
+</span>                <a class="sphx-glr-backref-module-pulserver-recon sphx-glr-backref-type-py-class reference internal" href="../../pulserver.recon.Gadget.html#pulserver.recon.Gadget" title="pulserver.recon.Gadget"><span class="n">Watch</span></a><span class="p">(</span><span class="s2">&quot;</span><span class="s2">whitened</span><span class="s2">&quot;</span><span class="p">)</span><span class="p">,</span><span class="w">
+</span>                <a class="sphx-glr-backref-module-pulserver-recon sphx-glr-backref-type-py-class reference internal" href="../../pulserver.recon.CompressChannels.html#pulserver.recon.CompressChannels" title="pulserver.recon.CompressChannels"><span class="n">recon</span><span class="o">.</span><span class="n">CompressChannels</span></a><span class="p">(</span><span class="mi">6</span><span class="p">)</span><span class="p">,</span><span class="w">
+</span>                <a class="sphx-glr-backref-module-pulserver-recon sphx-glr-backref-type-py-class reference internal" href="../../pulserver.recon.Gadget.html#pulserver.recon.Gadget" title="pulserver.recon.Gadget"><span class="n">Watch</span></a><span class="p">(</span><span class="s2">&quot;</span><span class="s2">compressed</span><span class="s2">&quot;</span><span class="p">)</span><span class="p">,</span><span class="w">
+</span>                <a class="sphx-glr-backref-module-pulserver-recon sphx-glr-backref-type-py-class reference internal" href="../../pulserver.recon.ZeroFillAsymmetricEcho.html#pulserver.recon.ZeroFillAsymmetricEcho" title="pulserver.recon.ZeroFillAsymmetricEcho"><span class="n">recon</span><span class="o">.</span><span class="n">ZeroFillAsymmetricEcho</span></a><span class="p">(</span><span class="p">)</span><span class="p">,</span><span class="w">
+</span>                <a class="sphx-glr-backref-module-pulserver-recon sphx-glr-backref-type-py-class reference internal" href="../../pulserver.recon.RemoveReadoutOversampling.html#pulserver.recon.RemoveReadoutOversampling" title="pulserver.recon.RemoveReadoutOversampling"><span class="n">recon</span><span class="o">.</span><span class="n">RemoveReadoutOversampling</span></a><span class="p">(</span><span class="p">)</span><span class="p">,</span><span class="w">
+</span>                <a class="sphx-glr-backref-module-pulserver-recon sphx-glr-backref-type-py-class reference internal" href="../../pulserver.recon.Gadget.html#pulserver.recon.Gadget" title="pulserver.recon.Gadget"><span class="n">Watch</span></a><span class="p">(</span><span class="s2">&quot;</span><span class="s2">cropped</span><span class="s2">&quot;</span><span class="p">)</span><span class="p">,</span><span class="w">
+</span>            <span class="p">]</span><span class="p">,</span><span class="w">
+</span>            <span class="n">triggers</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;</span><span class="s2">imaging</span><span class="s2">&quot;</span><span class="p">:</span> <a class="sphx-glr-backref-module-pulserver-mrd sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../pulserver.mrd.AcquisitionFlag.html#pulserver.mrd.AcquisitionFlag" title="pulserver.mrd.AcquisitionFlag"><span class="n">AcquisitionFlag</span><span class="o">.</span><span class="n">LAST_IN_SLICE</span></a><span class="p">}</span><span class="p">,</span><span class="w">
+</span>        <span class="p">)</span><span class="w">
+</span><span class="w">
+</span>    <span class="k">def</span><span class="w"> </span><span class="nf">recon</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">,</span> <span class="n">branch</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span><span class="p">:</span>  <span class="c1"># noqa: ARG002</span><span class="w">
+</span>        <span class="n">start</span> <span class="o">=</span> <a class="sphx-glr-backref-module-time sphx-glr-backref-type-py-function reference external" href="https://docs.python.org/3/library/time.html#time.perf_counter" title="time.perf_counter"><span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span></a><span class="p">(</span><span class="p">)</span><span class="w">
+</span>        <span class="n">kspace</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">from_numpy</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">kspace</span><span class="p">)</span><span class="p">[</span><span class="p">:</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span>  <span class="c1"># (coils, z, y, x)</span><span class="w">
+</span>        <span class="n">maps</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-apps sphx-glr-backref-type-py-function reference external" href="https://pulserver.github.io/bartorch/latest/generated/bartorch.apps.nlinv_maps.html#bartorch.apps.nlinv_maps" title="bartorch.apps.nlinv_maps"><span class="n">apps</span><span class="o">.</span><span class="n">nlinv_maps</span></a><span class="p">(</span><span class="n">kspace</span><span class="p">,</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="int"><span class="n">size</span></a><span class="o">=</span><span class="mi">48</span><span class="p">,</span> <span class="n">radius</span><span class="o">=</span><span class="mi">24</span><span class="p">,</span> <span class="n">phase_pole</span><span class="o">=</span><span class="mi">6</span><span class="p">)</span><span class="w">
+</span>        <span class="n">wavelet</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-priors sphx-glr-backref-type-py-class reference external" href="https://pulserver.github.io/bartorch/latest/generated/bartorch.priors.Wavelet.html#bartorch.priors.Wavelet" title="bartorch.priors.Wavelet"><span class="n">priors</span><span class="o">.</span><span class="n">Wavelet</span></a><span class="p">(</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">2</span><span class="p">)</span><span class="p">,</span> <span class="mf">0.005</span><span class="p">)</span><span class="w">
+</span>        <a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="numpy.ndarray"><span class="n">image</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-apps sphx-glr-backref-type-py-function reference external" href="https://pulserver.github.io/bartorch/latest/generated/bartorch.apps.pics.html#bartorch.apps.pics" title="bartorch.apps.pics"><span class="n">apps</span><span class="o">.</span><span class="n">pics</span></a><span class="p">(</span><span class="n">kspace</span><span class="p">,</span> <span class="n">maps</span><span class="p">,</span> <span class="n">regularizers</span><span class="o">=</span><span class="n">wavelet</span><span class="p">,</span> <span class="n">maxiter</span><span class="o">=</span><span class="mi">30</span><span class="p">)</span><span class="w">
+</span>        <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">timing</span></a><span class="p">[</span><span class="s2">&quot;</span><span class="s2">recon</span><span class="s2">&quot;</span><span class="p">]</span> <span class="o">=</span> <a class="sphx-glr-backref-module-time sphx-glr-backref-type-py-function reference external" href="https://docs.python.org/3/library/time.html#time.perf_counter" title="time.perf_counter"><span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span></a><span class="p">(</span><span class="p">)</span> <span class="o">-</span> <span class="n">start</span><span class="w">
+</span>        <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">timing</span></a><span class="p">[</span><span class="s2">&quot;</span><span class="s2">buffer</span><span class="s2">&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">kspace</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span> <span class="n">data</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">kspace</span><span class="o">.</span><span class="n">nbytes</span><span class="w">
+</span>        <span class="k">return</span> <a class="sphx-glr-backref-module-pulserver-recon sphx-glr-backref-type-py-class reference internal" href="../../pulserver.recon.ReconResult.html#pulserver.recon.ReconResult" title="pulserver.recon.ReconResult"><span class="n">recon</span><span class="o">.</span><span class="n">ReconResult</span></a><span class="p">(</span><a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="numpy.ndarray"><span class="n">image</span><span class="o">.</span><span class="n">abs</span></a><span class="p">(</span><span class="p">)</span><span class="o">.</span><span class="n">squeeze</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">numpy</span><span class="p">(</span><span class="p">)</span><span class="p">)</span><span class="w">
+</span><span class="w">
+</span><span class="w">
+</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="list"><span class="n">outputs</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-pulserver-recon sphx-glr-backref-type-py-class reference internal" href="../../pulserver.recon.ReconPlugin.html#pulserver.recon.ReconPlugin" title="pulserver.recon.ReconPlugin"><span class="n">Pics</span></a><span class="p">(</span><span class="p">)</span><span class="o">.</span><span class="n">reconstruct_file</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><a class="sphx-glr-backref-module-pathlib sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.PosixPath" title="pathlib.PosixPath"><span class="n">series</span></a><span class="p">)</span><span class="p">,</span> <a class="sphx-glr-backref-module-pathlib sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.PosixPath" title="pathlib.PosixPath"><span class="n">store</span></a><span class="o">=</span><span class="nb">str</span><span class="p">(</span><a class="sphx-glr-backref-module-pathlib sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.PosixPath" title="pathlib.PosixPath"><span class="n">store</span></a><span class="p">)</span><span class="p">)</span><span class="w">
+</span><a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="numpy.ndarray"><span class="n">image</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-function reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.squeeze.html#numpy.squeeze" title="numpy.squeeze"><span class="n">np</span><span class="o">.</span><span class="n">squeeze</span></a><span class="p">(</span><span class="w">
+</span>    <span class="nb">next</span><span class="p">(</span><span class="n">output</span> <span class="k">for</span> <span class="n">output</span> <span class="ow">in</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="list"><span class="n">outputs</span></a> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">output</span><span class="p">,</span> <span class="n">ismrmrd</span><span class="o">.</span><span class="n">Image</span><span class="p">)</span><span class="p">)</span><span class="o">.</span><span class="n">data</span><span class="w">
+</span><span class="p">)</span><span class="w">
+</span><span class="w">
+</span><span class="k">for</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="str"><span class="n">stage</span></a><span class="p">,</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="list"><span class="n">shapes</span></a> <span class="ow">in</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">seen</span></a><span class="o">.</span><span class="n">items</span><span class="p">(</span><span class="p">)</span><span class="p">:</span><span class="w">
+</span>    <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="int"><span class="n">channels</span></a><span class="p">,</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="int"><span class="n">samples</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="list"><span class="n">shapes</span></a><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="w">
+</span>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="str"><span class="n">stage</span></a><span class="si">:</span><span class="s2">&gt;10</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="list"><span class="n">shapes</span></a><span class="p">)</span><span class="si">:</span><span class="s2">3d</span><span class="si">}</span><span class="s2"> readouts, </span><span class="si">{</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="int"><span class="n">channels</span></a><span class="si">}</span><span class="s2"> x </span><span class="si">{</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="int"><span class="n">samples</span></a><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
+</span></pre></div></div>
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>   arrived:  96 readouts, 32 x 256
+  whitened:  64 readouts, 32 x 256
+compressed:  64 readouts, 6 x 256
+   cropped:  64 readouts, 6 x 128
+</pre></div>
+</div>
+<p>The 96 input acquisitions contain 32 receiver channels each. The 32 noise
+acquisitions are consumed by the prewhitening gadget. After the complete gadget
+chain, the 64 imaging readouts contain 6 virtual channels and 128 samples each.</p>
+<div class="highlight-Python notranslate"><div class="highlight"><pre><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="tuple"><span class="n">shape</span></a><span class="p">,</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="int"><span class="n">size</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">timing</span></a><span class="p">[</span><span class="s2">&quot;</span><span class="s2">buffer</span><span class="s2">&quot;</span><span class="p">]</span><span class="w">
+</span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="s2">buffer recon receives: </span><span class="si">{</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="tuple"><span class="n">shape</span></a><span class="si">}</span><span class="s2">, </span><span class="si">{</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="int"><span class="n">size</span></a><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">1e6</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> MB</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
+</span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="s2">recon after the last line: </span><span class="si">{</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="dict"><span class="n">timing</span></a><span class="p">[</span><span class="s1">'</span><span class="s1">recon</span><span class="s1">'</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> s</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
+</span></pre></div></div>
+<img src="../../../_images/sphx_glr_08_receive_001.png" srcset="../../../_images/sphx_glr_08_receive_001.png" alt="noise, as received, noise, whitened, image, 6 virtual channels" class = "sphx-glr-single-img"/><div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>buffer recon receives: (6, 64, 128), 0.39 MB
+recon after the last line: 0.17 s
+</pre></div>
+</div>
+<p>Left: noise correlations between receiver channels. Middle: after applying
+<span class="math notranslate nohighlight">\(W\)</span>. Right: the reconstructed image.</p>
+<p>Each imaging readout entering the reconstruction buffer has 6 channels
+and 128 samples instead of 32 and 256. The noise readouts have already
+been consumed. This reduces the size of the active buffers.</p>
+</section>
+<section id="exercise">
+<h2>Exercise<a class="headerlink" href="#exercise" title="Link to this heading">#</a></h2>
+<p>Move <code class="docutils literal notranslate"><span class="pre">RemoveReadoutOversampling</span></code> to the front of the chain. Compare
+the intermediate readout shapes with those of the original chain. Explain
+why readout-oversampling removal normally follows the other gadgets.</p>
+</section>
+<section id="readout-gadgets">
+<h2>Readout gadgets<a class="headerlink" href="#readout-gadgets" title="Link to this heading">#</a></h2>
+<p>The echo-conditioning gadgets prepare readouts for the reconstruction matrix.
+<a class="reference internal" href="../../pulserver.recon.ZeroFillAsymmetricEcho.html#pulserver.recon.ZeroFillAsymmetricEcho" title="pulserver.recon.ZeroFillAsymmetricEcho"><code class="xref py py-class docutils literal notranslate"><span class="pre">ZeroFillAsymmetricEcho</span></code></a> zero-fills an asymmetric
+echo to produce a symmetric readout about <code class="docutils literal notranslate"><span class="pre">center_sample</span></code> and records
+which samples were padded in the discard fields.
+<a class="reference internal" href="../../pulserver.recon.RemoveReadoutOversampling.html#pulserver.recon.RemoveReadoutOversampling" title="pulserver.recon.RemoveReadoutOversampling"><code class="xref py py-class docutils literal notranslate"><span class="pre">RemoveReadoutOversampling</span></code></a> then crops the image
+along the readout direction to the prescribed field of view. A gadget
+updates <code class="docutils literal notranslate"><span class="pre">center_sample</span></code>, <code class="docutils literal notranslate"><span class="pre">discard_pre</span></code> and <code class="docutils literal notranslate"><span class="pre">discard_post</span></code> in
+its copy of the acquisition:</p>
+<div class="highlight-pycon notranslate"><div class="highlight"><pre><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">ismrmrd</span><span class="w">
+</span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span><span class="w">
+</span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">pulserver</span><span class="w"> </span><span class="kn">import</span> <span class="n">recon</span><span class="w">
+</span><span class="gp">&gt;&gt;&gt; </span><span class="n">acquisition</span> <span class="o">=</span> <span class="n">ismrmrd</span><span class="o">.</span><span class="n">Acquisition</span><span class="p">(</span><span class="p">)</span><span class="w">
+</span><span class="gp">&gt;&gt;&gt; </span><span class="n">acquisition</span><span class="o">.</span><span class="n">resize</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span><span class="w">
+</span><span class="gp">&gt;&gt;&gt; </span><span class="n">acquisition</span><span class="o">.</span><span class="n">center_sample</span> <span class="o">=</span> <span class="mi">1</span><span class="w">
+</span><span class="gp">&gt;&gt;&gt; </span><span class="n">full</span> <span class="o">=</span> <a class="sphx-glr-backref-module-pulserver-recon sphx-glr-backref-type-py-class reference internal" href="../../pulserver.recon.ZeroFillAsymmetricEcho.html#pulserver.recon.ZeroFillAsymmetricEcho" title="pulserver.recon.ZeroFillAsymmetricEcho"><span class="n">recon</span><span class="o">.</span><span class="n">ZeroFillAsymmetricEcho</span></a><span class="p">(</span><span class="p">)</span><span class="p">(</span><span class="n">acquisition</span><span class="p">,</span> <a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-function reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ones.html#numpy.ones" title="numpy.ones"><span class="n">np</span><span class="o">.</span><span class="n">ones</span></a><span class="p">(</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">5</span><span class="p">)</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-attribute reference external" href="https://numpy.org/doc/stable/reference/arrays.scalars.html#numpy.complex64" title="numpy.complex64"><span class="n">np</span><span class="o">.</span><span class="n">complex64</span></a><span class="p">)</span><span class="p">)</span><span class="w">
+</span><span class="gp">&gt;&gt;&gt; </span><span class="n">full</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="p">,</span> <span class="n">acquisition</span><span class="o">.</span><span class="n">discard_pre</span><span class="p">,</span> <span class="n">acquisition</span><span class="o">.</span><span class="n">center_sample</span><span class="w">
+</span><span class="go">(8, 3, 4)
+</span></pre></div></div>
+</section>
+<section id="calibration-within-a-series">
+<h2>Calibration within a series<a class="headerlink" href="#calibration-within-a-series" title="Link to this heading">#</a></h2>
+<p>In the example above, we estimated coil sensitivity maps directly from
+the imaging data. A series may instead contain dedicated calibration
+readouts. <a class="reference internal" href="../../pulserver.recon.coil_maps.html#pulserver.recon.coil_maps" title="pulserver.recon.coil_maps"><code class="xref py py-func docutils literal notranslate"><span class="pre">coil_maps()</span></code></a> estimates maps from these
+readouts and keeps them for later reconstruction units of the series. The
+estimation routine is supplied by the plugin.</p>
+<p>Channel compression can also be performed on completed reconstruction
+units rather than on individual readouts, using
+<a class="reference internal" href="../../pulserver.recon.CoilCompression.html#pulserver.recon.CoilCompression" title="pulserver.recon.CoilCompression"><code class="xref py py-class docutils literal notranslate"><span class="pre">CoilCompression</span></code></a>. If we choose this approach,
+we remove <code class="docutils literal notranslate"><span class="pre">CompressChannels</span></code> from the gadget chain and compress the
+unit before requesting maps:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span class="c1"># In the plugin's __init__:</span><span class="w">
+</span><span class="bp">self</span><span class="o">.</span><span class="n">compression</span> <span class="o">=</span> <span class="n">recon</span><span class="o">.</span><span class="n">CoilCompression</span><span class="p">(</span><span class="mi">6</span><span class="p">)</span><span class="w">
+</span><span class="w">
+</span><span class="c1"># Reconstruction hook:</span><span class="w">
+</span><span class="k">def</span><span class="w"> </span><span class="nf">recon</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">,</span> <span class="n">branch</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span><span class="p">:</span><span class="w">
+</span>    <span class="n">data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">compression</span><span class="p">(</span><span class="n">context</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span><span class="w">
+</span>    <span class="n">maps</span> <span class="o">=</span> <a class="sphx-glr-backref-module-pulserver-recon sphx-glr-backref-type-py-function reference internal" href="../../pulserver.recon.coil_maps.html#pulserver.recon.coil_maps" title="pulserver.recon.coil_maps"><span class="n">recon</span><span class="o">.</span><span class="n">coil_maps</span></a><span class="p">(</span><span class="n">context</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">estimate</span><span class="o">=</span><a class="sphx-glr-backref-module-bartorch-apps sphx-glr-backref-type-py-function reference external" href="https://pulserver.github.io/bartorch/latest/generated/bartorch.apps.nlinv_maps.html#bartorch.apps.nlinv_maps" title="bartorch.apps.nlinv_maps"><span class="n">apps</span><span class="o">.</span><span class="n">nlinv_maps</span></a><span class="p">)</span><span class="w">
+</span>    <span class="k">if</span> <span class="n">data</span><span class="o">.</span><span class="n">data</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span><span class="w">
+</span>        <span class="k">return</span> <span class="kc">None</span>  <span class="c1"># calibration-only unit</span><span class="w">
+</span>    <span class="n">kspace</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">from_numpy</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">kspace</span><span class="p">)</span><span class="w">
+</span>    <a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="numpy.ndarray"><span class="n">image</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-apps sphx-glr-backref-type-py-function reference external" href="https://pulserver.github.io/bartorch/latest/generated/bartorch.apps.pics.html#bartorch.apps.pics" title="bartorch.apps.pics"><span class="n">apps</span><span class="o">.</span><span class="n">pics</span></a><span class="p">(</span><span class="n">kspace</span><span class="p">,</span> <span class="n">maps</span><span class="p">,</span> <span class="n">regularizers</span><span class="o">=</span><a class="sphx-glr-backref-module-bartorch-priors sphx-glr-backref-type-py-class reference external" href="https://pulserver.github.io/bartorch/latest/generated/bartorch.priors.Wavelet.html#bartorch.priors.Wavelet" title="bartorch.priors.Wavelet"><span class="n">priors</span><span class="o">.</span><span class="n">Wavelet</span></a><span class="p">(</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">2</span><span class="p">)</span><span class="p">,</span> <span class="mf">0.005</span><span class="p">)</span><span class="p">)</span><span class="w">
+</span>    <span class="k">return</span> <a class="sphx-glr-backref-module-pulserver-recon sphx-glr-backref-type-py-class reference internal" href="../../pulserver.recon.ReconResult.html#pulserver.recon.ReconResult" title="pulserver.recon.ReconResult"><span class="n">recon</span><span class="o">.</span><span class="n">ReconResult</span></a><span class="p">(</span><a class="sphx-glr-backref-module-numpy sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="numpy.ndarray"><span class="n">image</span><span class="o">.</span><span class="n">abs</span></a><span class="p">(</span><span class="p">)</span><span class="o">.</span><span class="n">numpy</span><span class="p">(</span><span class="p">)</span><span class="p">)</span><span class="w">
+</span></pre></div></div>
+<p>For other computations that can be shared by reconstruction units, such as
+density compensation or the spectral norm of an encoding operator, use
+<a class="reference internal" href="../../pulserver.recon.ReconContext.memoized.html#pulserver.recon.ReconContext.memoized" title="pulserver.recon.ReconContext.memoized"><code class="xref py py-meth docutils literal notranslate"><span class="pre">memoized()</span></code></a>. Its key must identify all
+the inputs the cached value depends on. For instance, if geometry and
+encoding are fixed within a series, a slice-specific computation can use
+its slice counter as part of the key.</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">context.device</span></code> when allocating tensors or constructing
+device-aware reconstruction operators for the GPU assigned to the series.</p>
+</section>
+<section id="calibration-across-series">
+<h2>Calibration across series<a class="headerlink" href="#calibration-across-series" title="Link to this heading">#</a></h2>
+<p>A calibration series can publish its results to the exam cache, so that
+subsequent series can reuse them. In contrast with <code class="docutils literal notranslate"><span class="pre">context.coil_maps</span></code>
+and <code class="docutils literal notranslate"><span class="pre">context.memoized</span></code>, this cache is not limited to one series.</p>
+<p>Consider two series with compatible acquisition geometry and receiver
+channels. The first contains calibration readouts; the second contains
+imaging readouts only. We first prepare two synthetic reconstruction
+units on the same small Cartesian grid.</p>
+<p>The calibration plugin estimates a unit’s maps and publishes the complete
+sensitivity-map object, including its geometry and receiver-channel
+metadata. To focus on data sharing rather than map estimation, we use
+synthetic unit-valued maps here; a real plugin would use an estimator
+such as <code class="docutils literal notranslate"><span class="pre">bartorch.apps.nlinv_maps</span></code>.</p>
+<div class="highlight-Python notranslate"><div class="highlight"><pre><span class="k">class</span><span class="w"> </span><a class="sphx-glr-backref-module-pulserver-recon sphx-glr-backref-type-py-class reference internal" href="../../pulserver.recon.ReconPlugin.html#pulserver.recon.ReconPlugin" title="pulserver.recon.ReconPlugin"><span class="nc">Calibrate</span></a><span class="p">(</span><a class="sphx-glr-backref-module-pulserver-recon sphx-glr-backref-type-py-class reference internal" href="../../pulserver.recon.ReconPlugin.html#pulserver.recon.ReconPlugin" title="pulserver.recon.ReconPlugin"><span class="n">recon</span><span class="o">.</span><span class="n">ReconPlugin</span></a><span class="p">)</span><span class="p">:</span><span class="w">
+</span>    <span class="k">def</span><span class="w"> </span><span class="nf">recon</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">,</span> <span class="n">branch</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span><span class="p">:</span>  <span class="c1"># noqa: ARG002</span><span class="w">
+</span>        <a class="sphx-glr-backref-module-pulserver-recon sphx-glr-backref-type-py-function reference internal" href="../../pulserver.recon.coil_maps.html#pulserver.recon.coil_maps" title="pulserver.recon.coil_maps"><span class="n">recon</span><span class="o">.</span><span class="n">coil_maps</span></a><span class="p">(</span><span class="n">context</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">estimate</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">ones_like</span><span class="p">)</span><span class="w">
+</span>        <span class="n">location</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">counters</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;</span><span class="s2">slice</span><span class="s2">&quot;</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span><span class="w">
+</span>        <span class="n">context</span><span class="o">.</span><span class="n">coil_sensitivities</span> <span class="o">=</span> <span class="n">context</span><span class="o">.</span><span class="n">coil_maps</span><span class="p">[</span><span class="n">location</span><span class="p">]</span><span class="w">
+</span><span class="w">
+</span><span class="w">
+</span><span class="k">class</span><span class="w"> </span><a class="sphx-glr-backref-module-pulserver-recon sphx-glr-backref-type-py-class reference internal" href="../../pulserver.recon.ReconPlugin.html#pulserver.recon.ReconPlugin" title="pulserver.recon.ReconPlugin"><span class="nc">ReuseMaps</span></a><span class="p">(</span><a class="sphx-glr-backref-module-pulserver-recon sphx-glr-backref-type-py-class reference internal" href="../../pulserver.recon.ReconPlugin.html#pulserver.recon.ReconPlugin" title="pulserver.recon.ReconPlugin"><span class="n">recon</span><span class="o">.</span><span class="n">ReconPlugin</span></a><span class="p">)</span><span class="p">:</span><span class="w">
+</span>    <span class="k">def</span><span class="w"> </span><span class="nf">recon</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">,</span> <span class="n">branch</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span><span class="p">:</span>  <span class="c1"># noqa: ARG002</span><span class="w">
+</span>        <span class="c1"># This series has no calibration readouts of its own.</span><span class="w">
+</span>        <span class="n">maps</span> <span class="o">=</span> <a class="sphx-glr-backref-module-pulserver-recon sphx-glr-backref-type-py-function reference internal" href="../../pulserver.recon.coil_maps.html#pulserver.recon.coil_maps" title="pulserver.recon.coil_maps"><span class="n">recon</span><span class="o">.</span><span class="n">coil_maps</span></a><span class="p">(</span><span class="n">context</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">estimate</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span><span class="w">
+</span>        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="s2">Reused maps: </span><span class="si">{</span><span class="nb">tuple</span><span class="p">(</span><span class="n">maps</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
+</span>        <span class="n">torch</span><span class="o">.</span><span class="n">testing</span><span class="o">.</span><span class="n">assert_close</span><span class="p">(</span><span class="n">maps</span><span class="p">,</span> <span class="n">maps</span><span class="o">.</span><span class="n">new_ones</span><span class="p">(</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">8</span><span class="p">)</span><span class="p">)</span><span class="p">)</span><span class="w">
+</span>        <span class="c1"># A real plugin would use the maps in its image reconstruction.</span><span class="w">
+</span>        <span class="k">return</span> <span class="kc">None</span><span class="w">
+</span></pre></div></div>
+<p>The reconstruction runtime supplies each hook with its series context.
+Offline, separate contexts can reference the same exam cache to reproduce
+this exchange. The second series requests the cached sensitivity maps
+without supplying a map estimator.</p>
+<div class="highlight-Python notranslate"><div class="highlight"><pre><a class="sphx-glr-backref-module-pulserver-recon sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../pulserver.recon.ExamCache.html#pulserver.recon.ExamCache" title="pulserver.recon.ExamCache"><span class="n">exam</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-pulserver-recon sphx-glr-backref-type-py-class reference internal" href="../../pulserver.recon.ExamCache.html#pulserver.recon.ExamCache" title="pulserver.recon.ExamCache"><span class="n">recon</span><span class="o">.</span><span class="n">ExamCache</span></a><span class="p">(</span><span class="s2">&quot;</span><span class="s2">calibration-demo</span><span class="s2">&quot;</span><span class="p">,</span> <a class="sphx-glr-backref-module-pathlib sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.PosixPath" title="pathlib.PosixPath"><span class="n">work</span></a> <span class="o">/</span> <span class="s2">&quot;</span><span class="s2">exam-cache</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
+</span><a class="sphx-glr-backref-module-pulserver-recon sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../pulserver.recon.ReconContext.html#pulserver.recon.ReconContext" title="pulserver.recon.ReconContext"><span class="n">first_context</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-pulserver-recon sphx-glr-backref-type-py-class reference internal" href="../../pulserver.recon.ReconContext.html#pulserver.recon.ReconContext" title="pulserver.recon.ReconContext"><span class="n">recon</span><span class="o">.</span><span class="n">ReconContext</span></a><span class="p">(</span><a class="sphx-glr-backref-module-types sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/library/types.html#types.SimpleNamespace" title="types.SimpleNamespace"><span class="n">header</span></a><span class="o">=</span><a class="sphx-glr-backref-module-types sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/library/types.html#types.SimpleNamespace" title="types.SimpleNamespace"><span class="n">header</span></a><span class="p">,</span> <a class="sphx-glr-backref-module-pulserver-recon sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../pulserver.recon.ExamCache.html#pulserver.recon.ExamCache" title="pulserver.recon.ExamCache"><span class="n">exam</span></a><span class="o">=</span><a class="sphx-glr-backref-module-pulserver-recon sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../pulserver.recon.ExamCache.html#pulserver.recon.ExamCache" title="pulserver.recon.ExamCache"><span class="n">exam</span></a><span class="p">)</span><span class="w">
+</span><a class="sphx-glr-backref-module-pulserver-recon sphx-glr-backref-type-py-class reference internal" href="../../pulserver.recon.ReconPlugin.html#pulserver.recon.ReconPlugin" title="pulserver.recon.ReconPlugin"><span class="n">Calibrate</span></a><span class="p">(</span><span class="p">)</span><span class="o">.</span><span class="n">recon</span><span class="p">(</span><a class="sphx-glr-backref-module-pulserver-recon sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../pulserver.recon.ReconContext.html#pulserver.recon.ReconContext" title="pulserver.recon.ReconContext"><span class="n">first_context</span></a><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">imaging</span><span class="s2">&quot;</span><span class="p">,</span> <a class="sphx-glr-backref-module-pulserver-recon sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../pulserver.recon.ReconData.html#pulserver.recon.ReconData" title="pulserver.recon.ReconData"><span class="n">calibration_unit</span></a><span class="p">)</span><span class="w">
+</span><span class="w">
+</span><a class="sphx-glr-backref-module-pulserver-recon sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../pulserver.recon.ReconContext.html#pulserver.recon.ReconContext" title="pulserver.recon.ReconContext"><span class="n">later_context</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-pulserver-recon sphx-glr-backref-type-py-class reference internal" href="../../pulserver.recon.ReconContext.html#pulserver.recon.ReconContext" title="pulserver.recon.ReconContext"><span class="n">recon</span><span class="o">.</span><span class="n">ReconContext</span></a><span class="p">(</span><a class="sphx-glr-backref-module-types sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/library/types.html#types.SimpleNamespace" title="types.SimpleNamespace"><span class="n">header</span></a><span class="o">=</span><a class="sphx-glr-backref-module-types sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/library/types.html#types.SimpleNamespace" title="types.SimpleNamespace"><span class="n">header</span></a><span class="p">,</span> <a class="sphx-glr-backref-module-pulserver-recon sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../pulserver.recon.ExamCache.html#pulserver.recon.ExamCache" title="pulserver.recon.ExamCache"><span class="n">exam</span></a><span class="o">=</span><a class="sphx-glr-backref-module-pulserver-recon sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../pulserver.recon.ExamCache.html#pulserver.recon.ExamCache" title="pulserver.recon.ExamCache"><span class="n">exam</span></a><span class="p">)</span><span class="w">
+</span><a class="sphx-glr-backref-module-pulserver-recon sphx-glr-backref-type-py-class reference internal" href="../../pulserver.recon.ReconPlugin.html#pulserver.recon.ReconPlugin" title="pulserver.recon.ReconPlugin"><span class="n">ReuseMaps</span></a><span class="p">(</span><span class="p">)</span><span class="o">.</span><span class="n">recon</span><span class="p">(</span><a class="sphx-glr-backref-module-pulserver-recon sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../pulserver.recon.ReconContext.html#pulserver.recon.ReconContext" title="pulserver.recon.ReconContext"><span class="n">later_context</span></a><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">imaging</span><span class="s2">&quot;</span><span class="p">,</span> <a class="sphx-glr-backref-module-pulserver-recon sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../pulserver.recon.ReconData.html#pulserver.recon.ReconData" title="pulserver.recon.ReconData"><span class="n">imaging_unit</span></a><span class="p">)</span><span class="w">
+</span><a class="sphx-glr-backref-module-pulserver-recon sphx-glr-backref-type-py-method reference internal" href="../../pulserver.recon.ExamCache.close.html#pulserver.recon.ExamCache.close" title="pulserver.recon.ExamCache.close"><span class="n">exam</span><span class="o">.</span><span class="n">close</span></a><span class="p">(</span><span class="p">)</span><span class="w">
+</span></pre></div></div>
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>Reused maps: (2, 4, 8)
+</pre></div>
+</div>
+<p>Reuse is not based on the slice number alone: the receiver-channel
+configuration, prewhitening, frame of reference and table position must
+agree. Pulserver can reslice maps onto a new prescribed grid when their
+geometry is known and the calibration volume covers the target grid.
+It can also project uncompressed maps onto the active channel compression
+basis. If no compatible maps are available,
+<a class="reference internal" href="../../pulserver.recon.MissingCalibration.html#pulserver.recon.MissingCalibration" title="pulserver.recon.MissingCalibration"><code class="xref py py-class docutils literal notranslate"><span class="pre">MissingCalibration</span></code></a> describes why each source
+failed (<code class="docutils literal notranslate"><span class="pre">required=False</span></code> returns <code class="docutils literal notranslate"><span class="pre">None</span></code> instead).</p>
+<p>Similarly, a noise-only series can publish its whitening information
+by calling <code class="docutils literal notranslate"><span class="pre">self.gadget(recon.Prewhiten).publish()</span></code> from its
+<code class="docutils literal notranslate"><span class="pre">finish(context)</span></code> hook. A subsequent series using
+<a class="reference internal" href="../../pulserver.recon.Prewhiten.html#pulserver.recon.Prewhiten" title="pulserver.recon.Prewhiten"><code class="xref py py-class docutils literal notranslate"><span class="pre">Prewhiten</span></code></a> can then share the noise covariance.
+With <code class="docutils literal notranslate"><span class="pre">required=True</span></code>, the gadget raises if no noise information is
+available rather than passing unwhitened data.</p>
+<p>Other calibration images, such as B0 or B1 maps, can be stored as
+<a class="reference internal" href="../../pulserver.recon.ExamImage.html#pulserver.recon.ExamImage" title="pulserver.recon.ExamImage"><code class="xref py py-class docutils literal notranslate"><span class="pre">ExamImage</span></code></a> objects. For example, a later series
+can use <code class="docutils literal notranslate"><span class="pre">context.b1_map.resample_to_unit(context,</span> <span class="pre">data)</span></code> to resample a
+published B1 map using the recorded geometries.</p>
+<p>See <a class="reference internal" href="../../../technical-reference/calibration.html"><span class="doc">Calibration, noise and coil compression</span></a> for the rules governing
+calibration reuse, map resampling and compatibility.</p>
+</section>
+<section id="encoding-spaces-and-labels">
+<h2>Encoding spaces and labels<a class="headerlink" href="#encoding-spaces-and-labels" title="Link to this heading">#</a></h2>
+<p>The <a class="reference internal" href="../../pulserver.mrd.EncodingSpace.html#pulserver.mrd.EncodingSpace" title="pulserver.mrd.EncodingSpace"><code class="xref py py-class docutils literal notranslate"><span class="pre">EncodingSpace</span></code></a> class describes the buffer layout
+of one encoding space in the MRD header.
+<a class="reference internal" href="../../pulserver.mrd.acquisition_label.html#pulserver.mrd.acquisition_label" title="pulserver.mrd.acquisition_label"><code class="xref py py-func docutils literal notranslate"><span class="pre">acquisition_label()</span></code></a> retrieves an acquisition’s
+encoding counter by its MRD field name, as a gadget can do:</p>
+<div class="highlight-pycon notranslate"><div class="highlight"><pre><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">pulserver</span><span class="nn">.</span><span class="nn">mrd</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">mrd</span><span class="w">
+</span><span class="gp">&gt;&gt;&gt; </span><a class="sphx-glr-backref-module-types sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/library/types.html#types.SimpleNamespace" title="types.SimpleNamespace"><span class="n">space</span></a> <span class="o">=</span> <span class="n">mrd</span><span class="o">.</span><span class="n">EncodingSpace</span><span class="p">(</span><span class="w">
+</span><span class="gp">... </span>    <span class="n">index</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">coils</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">readout</span><span class="o">=</span><span class="mi">64</span><span class="p">,</span> <span class="n">phase_encodes</span><span class="o">=</span><span class="mi">32</span><span class="p">,</span> <span class="n">partitions</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span><span class="w">
+</span><span class="gp">... </span>    <span class="n">loops</span><span class="o">=</span><span class="p">(</span><span class="s2">&quot;</span><span class="s2">slice</span><span class="s2">&quot;</span><span class="p">,</span><span class="p">)</span><span class="p">,</span> <span class="n">loop_sizes</span><span class="o">=</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span><span class="p">)</span><span class="p">,</span> <span class="n">recon_matrix</span><span class="o">=</span><span class="p">(</span><span class="mi">32</span><span class="p">,</span> <span class="mi">32</span><span class="p">)</span><span class="p">,</span><span class="w">
+</span><span class="gp">... </span><span class="p">)</span><span class="w">
+</span><span class="gp">&gt;&gt;&gt; </span><a class="sphx-glr-backref-module-types sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/library/types.html#types.SimpleNamespace" title="types.SimpleNamespace"><span class="n">space</span></a><span class="o">.</span><span class="n">shape</span><span class="w">
+</span><span class="go">(4, 2, 32, 64)
+</span></pre></div></div>
+</section>
+<section id="take-home">
+<h2>Take-home<a class="headerlink" href="#take-home" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p>Gadgets operate before buffering, reducing the data that the reconstruction
+hook must handle.</p></li>
+<li><p>Use noise measurements from the series or exam for prewhitening.</p></li>
+<li><p>Compress before estimating coil sensitivity maps, so the maps and data
+occupy the same channel space.</p></li>
+<li><p>Keep per-series computations on the context; share calibration between
+series in the exam cache.</p></li>
+</ul>
+</section>
+<section id="api-reference">
+<h2>API reference<a class="headerlink" href="#api-reference" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><a class="reference internal" href="../../pulserver.recon.Gadget.html#pulserver.recon.Gadget" title="pulserver.recon.Gadget"><code class="xref py py-class docutils literal notranslate"><span class="pre">Gadget</span></code></a> and <a class="reference internal" href="../../pulserver.recon.ReconPlugin.html#pulserver.recon.ReconPlugin" title="pulserver.recon.ReconPlugin"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReconPlugin</span></code></a></p></li>
+<li><p><a class="reference internal" href="../../pulserver.recon.Prewhiten.html#pulserver.recon.Prewhiten" title="pulserver.recon.Prewhiten"><code class="xref py py-class docutils literal notranslate"><span class="pre">Prewhiten</span></code></a>, <a class="reference internal" href="../../pulserver.recon.CompressChannels.html#pulserver.recon.CompressChannels" title="pulserver.recon.CompressChannels"><code class="xref py py-class docutils literal notranslate"><span class="pre">CompressChannels</span></code></a>,
+<a class="reference internal" href="../../pulserver.recon.ZeroFillAsymmetricEcho.html#pulserver.recon.ZeroFillAsymmetricEcho" title="pulserver.recon.ZeroFillAsymmetricEcho"><code class="xref py py-class docutils literal notranslate"><span class="pre">ZeroFillAsymmetricEcho</span></code></a> and
+<a class="reference internal" href="../../pulserver.recon.RemoveReadoutOversampling.html#pulserver.recon.RemoveReadoutOversampling" title="pulserver.recon.RemoveReadoutOversampling"><code class="xref py py-class docutils literal notranslate"><span class="pre">RemoveReadoutOversampling</span></code></a></p></li>
+<li><p><a class="reference internal" href="../../pulserver.recon.coil_maps.html#pulserver.recon.coil_maps" title="pulserver.recon.coil_maps"><code class="xref py py-func docutils literal notranslate"><span class="pre">coil_maps()</span></code></a>, <a class="reference internal" href="../../pulserver.recon.CoilCompression.html#pulserver.recon.CoilCompression" title="pulserver.recon.CoilCompression"><code class="xref py py-class docutils literal notranslate"><span class="pre">CoilCompression</span></code></a>
+and <a class="reference internal" href="../../pulserver.recon.ReconContext.html#pulserver.recon.ReconContext" title="pulserver.recon.ReconContext"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReconContext</span></code></a></p></li>
+<li><p><a class="reference internal" href="../../pulserver.recon.ExamImage.html#pulserver.recon.ExamImage" title="pulserver.recon.ExamImage"><code class="xref py py-class docutils literal notranslate"><span class="pre">ExamImage</span></code></a> and <a class="reference internal" href="../../pulserver.recon.ExamCache.html#pulserver.recon.ExamCache" title="pulserver.recon.ExamCache"><code class="xref py py-class docutils literal notranslate"><span class="pre">ExamCache</span></code></a></p></li>
+</ul>
+</section>
+<section id="task-statement">
+<h2>Task statement<a class="headerlink" href="#task-statement" title="Link to this heading">#</a></h2>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>Write a pulserver recon plugin for the gre2d plugin of lesson 3 with
+gadgets, in order: Prewhiten(required=True) on the noise prescan,
+CompressChannels(6), ZeroFillAsymmetricEcho(),
+RemoveReadoutOversampling(); trigger on LAST_IN_SLICE. In recon, estimate
+maps with bartorch.apps.nlinv_maps(size=48, radius=24, phase_pole=6) and
+solve with bartorch.apps.pics, a wavelet prior of 0.005 and 30 iterations. Show the shape after
+each gadget with a pass-through gadget, the channel noise correlation
+before and after whitening, and the size of the buffer recon receives.
+</pre></div>
+</div>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.599 seconds)</p>
+<div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-generated-gallery-01-course-08-receive-py">
+<div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
+<p><a class="reference download internal" download="" href="../../../_downloads/2200454540995d22ebd358ec40cc5bb8/08_receive.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">08_receive.ipynb</span></code></a></p>
+</div>
+<div class="sphx-glr-download sphx-glr-download-python docutils container">
+<p><a class="reference download internal" download="" href="../../../_downloads/59ade9a03b0c3afe3da4b4cdfdf2c3fc/08_receive.py"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Python</span> <span class="pre">source</span> <span class="pre">code:</span> <span class="pre">08_receive.py</span></code></a></p>
+</div>
+<div class="sphx-glr-download sphx-glr-download-zip docutils container">
+<p><a class="reference download internal" download="" href="../../../_downloads/802b6f20a914d1f9f82b55ccb0e1e36b/08_receive.zip"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">zipped:</span> <span class="pre">08_receive.zip</span></code></a></p>
+</div>
+</div>
+<p class="sphx-glr-signature"><a class="reference external" href="https://sphinx-gallery.github.io">Gallery generated by Sphinx-Gallery</a></p>
+</section>
+</section>
+
+
+                </article>
+              
+
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="07_recon_plugin.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">7. Recon plugin</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="../../../examples/tours.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Tours</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item"><div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> Contents
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#simulated-series">Simulated series</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gadget-chain">Gadget chain</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#a-custom-gadget">A custom gadget</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-recon-plugin">The recon plugin</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#exercise">Exercise</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#readout-gadgets">Readout gadgets</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#calibration-within-a-series">Calibration within a series</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#calibration-across-series">Calibration across series</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#encoding-spaces-and-labels">Encoding spaces and labels</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#take-home">Take-home</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#api-reference">API reference</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#task-statement">Task statement</a></li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+<div class="bd-footer-content__inner container">
+  
+  <div class="footer-item">
+    
+<p class="component-author">
+By pulserver contributors
+</p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+
+  <p class="copyright">
+    
+      © Copyright 2024-2026, pulserver contributors.
+      <br/>
+    
+  </p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+</div>
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9"></script>
+<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9"></script>
+
+  <footer class="bd-footer">
+  </footer>
+  </body>
+</html>

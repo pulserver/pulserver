@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=90fe221f"></script>
+    <script src="../_static/documentation_options.js?v=2b02a002"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -56,7 +56,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/pulserver/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.4.82';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.4.83';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -66,11 +66,11 @@
     <link rel="icon" href="../_static/pulserver-mark.svg"/>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="1. First scan on the virtual scanner" href="../generated/gallery/01-course/01_protocol_to_image.html" />
+    <link rel="next" title="1. From protocol to scanner image" href="../generated/gallery/01-course/01_protocol_to_image.html" />
     <link rel="prev" title="Examples" href="index.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.4.82" />
+  <meta name="docsearch:version" content="v0.4.83" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -205,7 +205,7 @@
 </details></li>
 <li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">Examples</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
 <li class="toctree-l2 current active has-children"><a class="current reference internal" href="#">Course</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/01_protocol_to_image.html">1. First scan on the virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/01_protocol_to_image.html">1. From protocol to scanner image</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/02_three_hooks.html">2. Sequence plugin hooks</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/03_evaluate.html">3. Efficient evaluate()</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../generated/gallery/01-course/04_scanner_representation.html">4. Safety checks and PulSeg representation</a></li>
@@ -508,9 +508,13 @@
   <section class="tex2jax_ignore mathjax_ignore" id="course">
 <h1>Course<a class="headerlink" href="#course" title="Link to this heading">#</a></h1>
 <p>The eight lessons introduce sequence and reconstruction plugin development in
-Pulserver, from a complete virtual acquisition to user-defined plugins. They
-are intended to be read in order and can be run on the virtual scanner without
-access to scanner hardware, including in Google Colab.</p>
+Pulserver, from protocol design and recorded virtual acquisitions to user-defined plugins.
+The lessons run without scanner hardware; the independent virtual scanner can
+reproduce the acquisitions. The Colab setup cells download the recorded course data. For local notebooks, download
+<a class="reference download internal" download="" href="../_downloads/d22bc43a3f9637579e55af5b81c009de/course-data.zip"><code class="xref download docutils literal notranslate"><span class="pre">course-data.zip</span></code></a> and
+<a class="reference download internal" download="" href="../_downloads/e9eaa082f8eb8b0090c70f3bd257f582/course_data.py"><code class="xref download docutils literal notranslate"><span class="pre">course_data.py</span></code></a> into the notebook directory. The archive
+contains actual synthetic MRD and DICOM output and its source/version/file provenance;
+no scanner package is required for replay.</p>
 <p>The <a class="reference external" href="https://pulserver.github.io/pypulseqpp/stable/examples/course.html">pypulseqpp course</a> covers
 Pulseq sequence construction, and the <a class="reference external" href="https://pulserver.github.io/bartorch/stable/examples/index.html">bartorch course</a>
 covers numerical reconstruction. The emphasis here is on integrating these
@@ -522,7 +526,7 @@ operations into the scanner acquisition and reconstruction workflow.</p>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/gallery/01-course/01_protocol_to_image.html"><span class="doc">1. First scan on the virtual scanner</span></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="../generated/gallery/01-course/01_protocol_to_image.html"><span class="doc">1. From protocol to scanner image</span></a></p></td>
 <td><p>Interactive protocol, sequence design, acquisition and reconstruction</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="../generated/gallery/01-course/02_three_hooks.html"><span class="doc">2. Sequence plugin hooks</span></a></p></td>
@@ -580,7 +584,7 @@ introduced in the course. The <a class="reference internal" href="tours.html"><s
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">1. First scan on the virtual scanner</p>
+        <p class="prev-next-title">1. From protocol to scanner image</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>

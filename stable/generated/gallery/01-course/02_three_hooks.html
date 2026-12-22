@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../../../_static/documentation_options.js?v=90fe221f"></script>
+    <script src="../../../_static/documentation_options.js?v=2b02a002"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -56,7 +56,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/pulserver/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.4.82';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.4.83';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -67,10 +67,10 @@
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
     <link rel="next" title="3. Efficient evaluate()" href="03_evaluate.html" />
-    <link rel="prev" title="1. First scan on the virtual scanner" href="01_protocol_to_image.html" />
+    <link rel="prev" title="1. From protocol to scanner image" href="01_protocol_to_image.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.4.82" />
+  <meta name="docsearch:version" content="v0.4.83" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -205,7 +205,7 @@
 </details></li>
 <li class="toctree-l1 current active has-children"><a class="reference internal" href="../../../examples/index.html">Examples</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
 <li class="toctree-l2 current active has-children"><a class="reference internal" href="../../../examples/course.html">Course</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
-<li class="toctree-l3"><a class="reference internal" href="01_protocol_to_image.html">1. First scan on the virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="01_protocol_to_image.html">1. From protocol to scanner image</a></li>
 <li class="toctree-l3 current active"><a class="current reference internal" href="#">2. Sequence plugin hooks</a></li>
 <li class="toctree-l3"><a class="reference internal" href="03_evaluate.html">3. Efficient evaluate()</a></li>
 <li class="toctree-l3"><a class="reference internal" href="04_scanner_representation.html">4. Safety checks and PulSeg representation</a></li>
@@ -537,7 +537,7 @@ to download the full example code.</p>
 </div>
 <section class="sphx-glr-example-title" id="sequence-plugin-hooks">
 <span id="sphx-glr-generated-gallery-01-course-02-three-hooks-py"></span><h1>2. Sequence plugin hooks<a class="headerlink" href="#sequence-plugin-hooks" title="Link to this heading">#</a></h1>
-<a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/pulserver/blob/gh-pages/v0.4.82/_colab/01-course/02_three_hooks.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
+<a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/pulserver/blob/gh-pages/v0.4.83/_colab/01-course/02_three_hooks.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
 </a>
 <p>A sequence plugin exposes a Pulseq sequence function to the scanner through
 a protocol and two hooks:</p>
@@ -557,7 +557,7 @@ Lesson 3 introduces the evaluation hook.</p>
 <li><p>Include a noise prescan in <code class="docutils literal notranslate"><span class="pre">generate()</span></code>.</p></li>
 <li><p>Inspect the default protocol evaluation when <code class="docutils literal notranslate"><span class="pre">evaluate()</span></code> is not overridden.</p></li>
 </ul>
-<p>Previous: <a class="reference internal" href="01_protocol_to_image.html"><span class="doc">1. First scan on the virtual scanner</span></a>. Next: <a class="reference internal" href="03_evaluate.html"><span class="doc">3. Efficient evaluate()</span></a>.</p>
+<p>Previous: <a class="reference internal" href="01_protocol_to_image.html"><span class="doc">1. From protocol to scanner image</span></a>. Next: <a class="reference internal" href="03_evaluate.html"><span class="doc">3. Efficient evaluate()</span></a>.</p>
 <section id="the-sequence">
 <h2>The sequence<a class="headerlink" href="#the-sequence" title="Link to this heading">#</a></h2>
 <p>A sequence function receives the scanner limits and keyword arguments
@@ -1293,7 +1293,7 @@ the readout is, before the main sequence.
 <li><p><a class="reference internal" href="../../pulserver.design.SequencePlugin.html#pulserver.design.SequencePlugin" title="pulserver.design.SequencePlugin"><code class="xref py py-class docutils literal notranslate"><span class="pre">SequencePlugin</span></code></a> and <a class="reference internal" href="../../pulserver.design.Protocol.html#pulserver.design.Protocol" title="pulserver.design.Protocol"><code class="xref py py-class docutils literal notranslate"><span class="pre">Protocol</span></code></a>.</p></li>
 <li><p><a class="reference internal" href="../../../api/design.html"><span class="doc">Sequence plugins</span></a> for entry types and dynamic options; <a class="reference internal" href="../../../api/protocol.html"><span class="doc">Protocol keys</span></a> for console keys and presets.</p></li>
 </ul>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.135 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.189 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-generated-gallery-01-course-02-three-hooks-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../../_downloads/c61ce344d2f25b0b479d857e123288da/02_three_hooks.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">02_three_hooks.ipynb</span></code></a></p>
@@ -1326,7 +1326,7 @@ the readout is, before the main sequence.
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">1. First scan on the virtual scanner</p>
+        <p class="prev-next-title">1. From protocol to scanner image</p>
       </div>
     </a>
     <a class="right-next"

@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=90fe221f"></script>
+    <script src="../_static/documentation_options.js?v=2b02a002"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -56,7 +56,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/pulserver/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.4.82';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.4.83';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -70,7 +70,7 @@
     <link rel="prev" title="Console.coils" href="pulserver.virtual.Console.coils.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.4.82" />
+  <meta name="docsearch:version" content="v0.4.83" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -205,7 +205,7 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../examples/course.html">Course</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="gallery/01-course/01_protocol_to_image.html">1. First scan on the virtual scanner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/01-course/01_protocol_to_image.html">1. From protocol to scanner image</a></li>
 <li class="toctree-l3"><a class="reference internal" href="gallery/01-course/02_three_hooks.html">2. Sequence plugin hooks</a></li>
 <li class="toctree-l3"><a class="reference internal" href="gallery/01-course/03_evaluate.html">3. Efficient evaluate()</a></li>
 <li class="toctree-l3"><a class="reference internal" href="gallery/01-course/04_scanner_representation.html">4. Safety checks and PulSeg representation</a></li>
@@ -504,7 +504,6 @@
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.virtual.Console.design"><code class="docutils literal notranslate"><span class="pre">Console.design()</span></code></a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gallery-examples-using-console-design">Gallery examples using <code class="docutils literal notranslate"><span class="pre">Console.design</span></code></a></li>
 </ul>
             </nav>
         </div>
@@ -559,27 +558,6 @@ import.</p></li>
 </div>
 </dd></dl>
 
-<section id="gallery-examples-using-console-design">
-<h2>Gallery examples using <code class="docutils literal notranslate"><span class="pre">Console.design</span></code><a class="headerlink" href="#gallery-examples-using-console-design" title="Link to this heading">#</a></h2>
-<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="Run an acquisition and reconstruction on a digital phantom using the shipped gre2d sequence and pics reconstruction plugins. The same sequence design and reconstruction interfaces are used on a physical scanner. In subsequent lessons, you will implement the plugins that supply these steps."><img alt="" src="../_images/sphx_glr_01_protocol_to_image_thumb.png" />
-<p><a class="reference internal" href="gallery/01-course/01_protocol_to_image.html"><span class="doc">1. First scan on the virtual scanner</span></a></p>
-  <div class="sphx-glr-thumbnail-title">1. First scan on the virtual scanner</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="The evaluation hook resolves the protocol and estimates scan time whenever the operator edits a parameter. It can reject a request before the full sequence is generated. This lesson builds an efficient evaluation of the 2D gradient-echo sequence, then compares it with the shipped plugin."><img alt="" src="../_images/sphx_glr_03_evaluate_thumb.png" />
-<p><a class="reference internal" href="gallery/01-course/03_evaluate.html"><span class="doc">3. Efficient evaluate()</span></a></p>
-  <div class="sphx-glr-thumbnail-title">3. Efficient evaluate()</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="Lesson 3 evaluated a gradient-echo protocol from a representative repetition. In 3D fast spin echo with variable refocusing angles, a repetition contains an entire echo train, and optimizing its refocusing angles for every protocol edit is computationally expensive."><img alt="" src="../_images/sphx_glr_05_fse_evaluate_thumb.png" />
-<p><a class="reference internal" href="gallery/01-course/05_fse_evaluate.html"><span class="doc">5. 3D FSE with an approximate evaluate()</span></a></p>
-  <div class="sphx-glr-thumbnail-title">5. 3D FSE with an approximate evaluate()</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="The scanner sends raw data as an MRD stream consisting of a header and one acquisition per readout. Pulserver enriches this stream using the Pulseq design before the reconstruction plugin receives it. This lesson examines the MRD metadata and the grouping of readouts into reconstruction units. Lesson 7 uses these units to reconstruct images."><img alt="" src="../_images/sphx_glr_06_reconstruction_plugin_thumb.png" />
-<p><a class="reference internal" href="gallery/01-course/06_reconstruction_plugin.html"><span class="doc">6. MRD data received by the recon</span></a></p>
-  <div class="sphx-glr-thumbnail-title">6. MRD data received by the recon</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="In this lesson, you write a reconstruction plugin that returns an image. You start with the inverse FFT and then replace the reconstruction hook with a regularized reconstruction from undersampled k-space, using bartorch. The same plugin interface can be used for non-Cartesian data."><img alt="" src="../_images/sphx_glr_07_recon_plugin_thumb.png" />
-<p><a class="reference internal" href="gallery/01-course/07_recon_plugin.html"><span class="doc">7. Recon plugin</span></a></p>
-  <div class="sphx-glr-thumbnail-title">7. Recon plugin</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="Noise prewhitening, coil compression and readout conditioning can operate on each acquisition before it enters the reconstruction buffer. A Pulserver reconstruction plugin specifies these operations as a chain of gadgets. This lesson reconstructs a simulated acquisition with a 32-channel head coil, then demonstrates how plugins share calibration between series of an exam."><img alt="" src="../_images/sphx_glr_08_receive_thumb.png" />
-<p><a class="reference internal" href="gallery/01-course/08_receive.html"><span class="doc">8. Per-readout processing with gadgets</span></a></p>
-  <div class="sphx-glr-thumbnail-title">8. Per-readout processing with gadgets</div>
-</div></div></section>
 </section>
 
 
@@ -630,7 +608,6 @@ import.</p></li>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulserver.virtual.Console.design"><code class="docutils literal notranslate"><span class="pre">Console.design()</span></code></a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gallery-examples-using-console-design">Gallery examples using <code class="docutils literal notranslate"><span class="pre">Console.design</span></code></a></li>
 </ul>
   </nav></div>
 

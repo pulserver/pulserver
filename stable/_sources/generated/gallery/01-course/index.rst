@@ -23,7 +23,7 @@ Course
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="Run an acquisition and reconstruction on a digital phantom using the shipped gre2d sequence and pics reconstruction plugins. The same sequence design and reconstruction interfaces are used on a physical scanner. In subsequent lessons, you will implement the plugins that supply these steps.">
+    <div class="sphx-glr-thumbcontainer" tooltip="Prepare an acquisition and inspect recorded images of a digital phantom from the shipped gre2d sequence and pics reconstruction plugins. The same sequence design and reconstruction interfaces are used on a physical scanner. In subsequent lessons, you will implement the plugins that supply these steps.">
 
 .. only:: html
 
@@ -34,7 +34,7 @@ Course
 
 .. raw:: html
 
-      <div class="sphx-glr-thumbnail-title">1. First scan on the virtual scanner</div>
+      <div class="sphx-glr-thumbnail-title">1. From protocol to scanner image</div>
     </div>
 
 
