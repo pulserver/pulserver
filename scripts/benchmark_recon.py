@@ -18,7 +18,10 @@ Examples
 The default limits are a virtual 7 T fixture, not a scanner certification.
 Supply --limits with the target scanner's exported limits block for a
 site-specific virtual acquisition. Keep the same work directory for the two
-stream counts so both reconstruct exactly the same raw data.
+stream counts so both reconstruct exactly the same raw data. New acquisitions
+use the independent scanner installed in a compatible pinned environment;
+pass --scanner /path/to/venv/bin/pulserver-virtual-scanner, or put it on PATH.
+Replaying cached data requires no scanner installation.
 """
 
 from __future__ import annotations
@@ -111,7 +114,13 @@ CASES = {
 }
 
 
-def scan(name: str, work: Path, limits: str, device: str | None) -> tuple[Path, Path]:
+def scan(
+    name: str,
+    work: Path,
+    limits: str,
+    device: str | None,
+    scanner: str | None = None,
+) -> tuple[Path, Path]:
     """Scan once; reuse raw data only under an identical protocol and limits."""
     from pulserver.protocol._wire import PROTOCOL_BEGIN, PROTOCOL_END
 
@@ -133,13 +142,20 @@ def scan(name: str, work: Path, limits: str, device: str | None) -> tuple[Path, 
             raise RuntimeError(f"{name}: cached acquisition's design store is missing")
         return raw, store
 
+    executable = shutil.which(scanner or "pulserver-virtual-scanner")
+    if executable is None:
+        raise RuntimeError(
+            "New acquisitions require pulserver-virtual-scanner in a compatible "
+            "environment; pass --scanner /path/to/venv/bin/pulserver-virtual-scanner. "
+            "Existing cached series can be replayed without the scanner."
+        )
+    # The scanner process runs from the case directory, not the caller's cwd.
+    executable = str(Path(executable).resolve())
     directory.mkdir(parents=True, exist_ok=True)
     (directory / "limits.txt").write_text(limits)
     (directory / "protocol.txt").write_text(block)
     command = [
-        sys.executable,
-        "-c",
-        "import sys; from pulserver._cli import main; sys.exit(main(sys.argv[1:]))",
+        executable,
         "scan",
         "--plugins",
         str(SEQUENCES),
@@ -420,6 +436,10 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
         "--scan-device",
         help="simulation device for new acquisitions; automatic if omitted",
     )
+    parser.add_argument(
+        "--scanner",
+        help="independent scanner executable (may be in a separate pinned environment)",
+    )
     parser.add_argument("--vram-budget-gib", type=float)
     parser.add_argument(
         "--compare", type=Path, help="baseline JSON from the same raw acquisitions"
@@ -459,7 +479,7 @@ def main(argv: list[str] | None = None) -> int:
     baseline = json.loads(args.compare.read_text()) if args.compare else None
     results = {}
     for name in args.cases:
-        raw, store = scan(name, work, limits, args.scan_device)
+        raw, store = scan(name, work, limits, args.scan_device, args.scanner)
         runs = [
             replay(
                 name,
