@@ -483,8 +483,16 @@ class MrdDicomBuilder:
 
         The default window spans the 5th to 95th percentile of the values. Image
         meta attributes override the series description, image comment, image
-        type, window, TE and TI. When the manufacturer names GE, the image type
-        is written to a private tag.
+        type, window and sequence timing. Explicit image metadata for
+        EchoTime, InversionTime, RepetitionTime and FlipAngle supersedes the
+        scan-wide header values. OmitSequenceParameters names any of these
+        four keywords whose header-derived tags should be omitted.
+        An explicit DiffusionDirectionality (NONE, ISOTROPIC or DIRECTIONAL)
+        supersedes the header-derived diffusion tags. NONE without a b-value
+        omits diffusion tags; other values require DiffusionBValue, and
+        DIRECTIONAL also requires DiffusionGradientOrientation in the patient
+        frame. When the manufacturer names GE, the image type is written to a
+        private tag.
 
         The image's rows run along ``read_dir`` and its columns along
         ``phase_dir``, or along the meta attributes ``ImageRowDir`` and
@@ -685,11 +693,20 @@ class MrdDicomBuilder:
         if meta.get("WindowWidth") is not None:
             dicomDset.WindowWidth = meta["WindowWidth"]
 
-        if meta.get("EchoTime") is not None:
-            dicomDset.EchoTime = meta["EchoTime"]
-
-        if meta.get("InversionTime") is not None:
-            dicomDset.InversionTime = meta["InversionTime"]
+        # A mixed-contrast stream may carry several acquisition timings and
+        # derived diffusion images. Image-local metadata takes priority over
+        # scan-wide defaults and conventional diffusion-series numbers.
+        omit = meta.get("OmitSequenceParameters") or ()
+        if isinstance(omit, str):
+            omit = (omit,)
+        for keyword in ("EchoTime", "InversionTime", "RepetitionTime", "FlipAngle"):
+            if keyword in omit:
+                if keyword in dicomDset:
+                    delattr(dicomDset, keyword)
+            elif meta.get(keyword) is not None:
+                setattr(dicomDset, keyword, meta[keyword])
+        if "DiffusionDirectionality" in meta:
+            self._image_diffusion(dicomDset, meta)
 
         # ----- Set DICOM image from MRD Image Data -----
         # mrdImg.data is [cha z y x]; squeezed to [y x] for [row col].
@@ -815,6 +832,36 @@ class MrdDicomBuilder:
         dicomDset.DiffusionGradientOrientation = [
             round(float(value), 6) for value in g[volume] @ axes
         ]
+
+    @staticmethod
+    def _image_diffusion(dicomDset: pydicom.Dataset, meta: Any) -> None:
+        """Replace inferred diffusion tags with explicit image metadata."""
+        direction = meta["DiffusionDirectionality"]
+        if direction not in ("NONE", "ISOTROPIC", "DIRECTIONAL"):
+            raise ValueError(f"Invalid image DiffusionDirectionality: {direction!r}")
+        for keyword in (
+            "DiffusionBValue",
+            "DiffusionDirectionality",
+            "DiffusionGradientOrientation",
+        ):
+            if keyword in dicomDset:
+                delattr(dicomDset, keyword)
+        b = meta.get("DiffusionBValue")
+        if direction == "NONE" and b is None:
+            return
+        if b is None or not math.isfinite(float(b)) or float(b) < 0:
+            raise ValueError(
+                "An explicit diffusion image needs a finite nonnegative b-value"
+            )
+        dicomDset.DiffusionBValue = float(b)
+        dicomDset.DiffusionDirectionality = direction
+        if direction == "DIRECTIONAL":
+            gradient = np.asarray(meta.get("DiffusionGradientOrientation"), dtype=float)
+            if gradient.shape != (3,) or not np.isfinite(gradient).all():
+                raise ValueError(
+                    "A directional diffusion image needs a patient-frame gradient"
+                )
+            dicomDset.DiffusionGradientOrientation = gradient.tolist()
 
     def _store(
         self, series: int, values: np.ndarray, meta: Any
