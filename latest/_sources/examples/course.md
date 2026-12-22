@@ -1,9 +1,13 @@
 # Course
 
 The eight lessons introduce sequence and reconstruction plugin development in
-Pulserver, from a complete virtual acquisition to user-defined plugins. They
-are intended to be read in order and can be run on the virtual scanner without
-access to scanner hardware, including in Google Colab.
+Pulserver, from protocol design and recorded virtual acquisitions to user-defined plugins.
+The lessons run without scanner hardware; the independent virtual scanner can
+reproduce the acquisitions. The Colab setup cells download the recorded course data. For local notebooks, download
+{download}`course-data.zip <../_static/course-data.zip>` and
+{download}`course_data.py <../course_data.py>` into the notebook directory. The archive
+contains actual synthetic MRD and DICOM output and its source/version/file provenance;
+no scanner package is required for replay.
 
 The [pypulseqpp course](https://pulserver.github.io/pypulseqpp/stable/examples/course.html) covers
 Pulseq sequence construction, and the [bartorch course](https://pulserver.github.io/bartorch/stable/examples/index.html)
@@ -12,7 +16,7 @@ operations into the scanner acquisition and reconstruction workflow.
 
 | Lesson | Contents |
 | --- | --- |
-| {doc}`1. First scan on the virtual scanner </generated/gallery/01-course/01_protocol_to_image>` | Interactive protocol, sequence design, acquisition and reconstruction |
+| {doc}`1. From protocol to scanner image </generated/gallery/01-course/01_protocol_to_image>` | Interactive protocol, sequence design, acquisition and reconstruction |
 | {doc}`2. Sequence plugin hooks </generated/gallery/01-course/02_three_hooks>` | Bind protocol parameters to a sequence function, generate a sequence chain and use the default evaluation |
 | {doc}`3. Efficient evaluate() </generated/gallery/01-course/03_evaluate>` | Evaluate a representative repetition and report timing and waveform layouts |
 | {doc}`4. Safety checks and PulSeg representation </generated/gallery/01-course/04_scanner_representation>` | Verify a design offline and inspect its scanner representation |

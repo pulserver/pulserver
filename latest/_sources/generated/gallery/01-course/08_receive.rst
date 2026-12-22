@@ -38,31 +38,25 @@ then demonstrates how plugins share calibration between series of an exam.
 Previous: :doc:`07_recon_plugin`. Last lesson; the
 :doc:`tours </examples/tours>` follow.
 
-.. GENERATED FROM PYTHON SOURCE LINES 22-76
+.. GENERATED FROM PYTHON SOURCE LINES 22-39
 
 
 
 
 
-.. rst-class:: sphx-glr-script-out
-
- .. code-block:: none
-
-
-    96
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 77-83
+.. GENERATED FROM PYTHON SOURCE LINES 40-46
 
 Simulated series
 ----------------
 
-Simulate the ``gre2d`` sequence from lesson 3 with 64 phase-encoding
-lines, using a 32-channel head array and correlated receiver noise.
+Use a recorded ``gre2d`` acquisition with 64 phase-encoding lines,
+a 32-channel head array and simulated correlated receiver noise.
 The noise prescan precedes the imaging readouts.
 
-.. GENERATED FROM PYTHON SOURCE LINES 83-91
+.. GENERATED FROM PYTHON SOURCE LINES 46-54
 
 .. code-block:: Python
 
@@ -88,7 +82,7 @@ The noise prescan precedes the imaging readouts.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 92-122
+.. GENERATED FROM PYTHON SOURCE LINES 55-85
 
 Gadget chain
 ------------
@@ -121,7 +115,7 @@ Implement the :class:`~pulserver.recon.Gadget` hook
 to consume a readout. The following gadget records the shape of the data
 without modifying it:
 
-.. GENERATED FROM PYTHON SOURCE LINES 122-138
+.. GENERATED FROM PYTHON SOURCE LINES 85-101
 
 .. code-block:: Python
 
@@ -148,7 +142,7 @@ without modifying it:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 139-145
+.. GENERATED FROM PYTHON SOURCE LINES 102-108
 
 The recon plugin
 ----------------
@@ -157,7 +151,7 @@ The plugin estimates coil sensitivity maps and reconstructs the image using
 the bartorch routines introduced in :doc:`07_recon_plugin`. Each of its
 reconstruction units now has 6 virtual channels.
 
-.. GENERATED FROM PYTHON SOURCE LINES 145-189
+.. GENERATED FROM PYTHON SOURCE LINES 108-152
 
 .. code-block:: Python
 
@@ -221,13 +215,13 @@ reconstruction units now has 6 virtual channels.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 190-193
+.. GENERATED FROM PYTHON SOURCE LINES 153-156
 
 The 96 input acquisitions contain 32 receiver channels each. The 32 noise
 acquisitions are consumed by the prewhitening gadget. After the complete gadget
 chain, the 64 imaging readouts contain 6 virtual channels and 128 samples each.
 
-.. GENERATED FROM PYTHON SOURCE LINES 193-254
+.. GENERATED FROM PYTHON SOURCE LINES 156-217
 
 .. code-block:: Python
 
@@ -250,12 +244,12 @@ chain, the 64 imaging readouts contain 6 virtual channels and 128 samples each.
  .. code-block:: none
 
     buffer recon receives: (6, 64, 128), 0.39 MB
-    recon after the last line: 0.16 s
+    recon after the last line: 0.14 s
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 255-269
+.. GENERATED FROM PYTHON SOURCE LINES 218-232
 
 Left: noise correlations between receiver channels. Middle: after applying
 :math:`W`. Right: the reconstructed image.
@@ -272,7 +266,7 @@ the intermediate readout shapes with those of the original chain. Explain
 why readout-oversampling removal normally follows the other gadgets.
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 271-298
+.. GENERATED FROM PYTHON SOURCE LINES 234-261
 
 Readout gadgets
 ---------------
@@ -302,7 +296,7 @@ its copy of the acquisition:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 300-339
+.. GENERATED FROM PYTHON SOURCE LINES 263-302
 
 Calibration within a series
 ---------------------------
@@ -344,7 +338,7 @@ its slice counter as part of the key.
 Use ``context.device`` when allocating tensors or constructing
 device-aware reconstruction operators for the GPU assigned to the series.
 
-.. GENERATED FROM PYTHON SOURCE LINES 341-352
+.. GENERATED FROM PYTHON SOURCE LINES 304-315
 
 Calibration across series
 -------------------------
@@ -358,7 +352,7 @@ channels. The first contains calibration readouts; the second contains
 imaging readouts only. We first prepare two synthetic reconstruction
 units on the same small Cartesian grid.
 
-.. GENERATED FROM PYTHON SOURCE LINES 352-376
+.. GENERATED FROM PYTHON SOURCE LINES 315-339
 
 
 
@@ -367,7 +361,7 @@ units on the same small Cartesian grid.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 377-382
+.. GENERATED FROM PYTHON SOURCE LINES 340-345
 
 The calibration plugin estimates a unit's maps and publishes the complete
 sensitivity-map object, including its geometry and receiver-channel
@@ -375,7 +369,7 @@ metadata. To focus on data sharing rather than map estimation, we use
 synthetic unit-valued maps here; a real plugin would use an estimator
 such as ``bartorch.apps.nlinv_maps``.
 
-.. GENERATED FROM PYTHON SOURCE LINES 382-399
+.. GENERATED FROM PYTHON SOURCE LINES 345-362
 
 .. code-block:: Python
 
@@ -403,14 +397,14 @@ such as ``bartorch.apps.nlinv_maps``.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 400-404
+.. GENERATED FROM PYTHON SOURCE LINES 363-367
 
 The reconstruction runtime supplies each hook with its series context.
 Offline, separate contexts can reference the same exam cache to reproduce
 this exchange. The second series requests the cached sensitivity maps
 without supplying a map estimator.
 
-.. GENERATED FROM PYTHON SOURCE LINES 404-412
+.. GENERATED FROM PYTHON SOURCE LINES 367-375
 
 .. code-block:: Python
 
@@ -435,7 +429,7 @@ without supplying a map estimator.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 413-436
+.. GENERATED FROM PYTHON SOURCE LINES 376-399
 
 Reuse is not based on the slice number alone: the receiver-channel
 configuration, prewhitening, frame of reference and table position must
@@ -461,7 +455,7 @@ published B1 map using the recorded geometries.
 See :doc:`/technical-reference/calibration` for the rules governing
 calibration reuse, map resampling and compatibility.
 
-.. GENERATED FROM PYTHON SOURCE LINES 438-455
+.. GENERATED FROM PYTHON SOURCE LINES 401-418
 
 Encoding spaces and labels
 --------------------------
@@ -481,7 +475,7 @@ encoding counter by its MRD field name, as a gadget can do:
    >>> space.shape
    (4, 2, 32, 64)
 
-.. GENERATED FROM PYTHON SOURCE LINES 457-492
+.. GENERATED FROM PYTHON SOURCE LINES 420-455
 
 Take-home
 ---------
@@ -522,7 +516,7 @@ Task statement
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 10.979 seconds)
+   **Total running time of the script:** (0 minutes 0.434 seconds)
 
 
 .. _sphx_glr_download_generated_gallery_01-course_08_receive.py:

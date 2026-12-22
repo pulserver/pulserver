@@ -148,7 +148,7 @@ volume and 45 acquired echoes per train; only one train's views are retained.
 
  .. code-block:: none
 
-    one fitted train: 11.1 s, 51 refocusing pulses
+    one fitted train: 8.5 s, 51 refocusing pulses
 
 
 
@@ -417,47 +417,46 @@ encoding and precede the acquired views.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 362-374
+.. GENERATED FROM PYTHON SOURCE LINES 362-375
 
 Comparison with the built-in plugin
 -----------------------------------
 
 The shipped ``fse3d`` plugin exposes additional parameters for resolution,
 acceleration, partial Fourier, Busse angles, view ordering and wave-CAIPI.
-Compare its replies, through the virtual console from lesson 1, with
-this example for the parameters shared by both plugins. The shipped
-plugin specifies partition thickness rather than count; the edits retain
+Compare the host design service replies with this example for the
+parameters shared by both plugins, as the console from lesson 1 does.
+No virtual acquisition is required. The shipped plugin specifies
+partition thickness rather than count; the edits retain
 the 160 mm slab. TR and scan time agree exactly. Effective TE differs by a
-millisecond or two because the console derives gradient limits for the
-spatial prescription, increasing the echo spacing used in the Busse
+millisecond or two because the design service derives gradient limits
+for the spatial prescription, increasing the echo spacing used in the Busse
 solution relative to the full limits of ``system`` used here.
 
-.. GENERATED FROM PYTHON SOURCE LINES 374-419
+.. GENERATED FROM PYTHON SOURCE LINES 375-426
 
 .. code-block:: Python
 
     import tempfile
     from pathlib import Path
 
-    from pulserver import virtual
+    from pulserver.host import answer_design_call
     from pulserver.protocol import format_values, parse_listing, parse_validation
 
-    limits = """[Limits]
-    B0: 3.0
-    max_grad: 50
-    grad_unit: mT/m
-    max_slew: 200
-    slew_unit: T/m/s
-    rf_raster_time: 2e-6
-    grad_raster_time: 4e-6
-    adc_raster_time: 2e-6
-    block_duration_raster: 4e-6
-    [Limits End]
-    """
-    console = virtual.Console(
-        plugins=[], limits=limits, store=Path(tempfile.mkdtemp()), recon_plugins=[]
-    )
-    listing = console.design("list", "fse3d")["reply"]
+    limits = {
+        "B0": 3.0,
+        "max_grad": 50,
+        "grad_unit": "mT/m",
+        "max_slew": 200,
+        "slew_unit": "T/m/s",
+        "rf_raster_time": 2e-6,
+        "grad_raster_time": 4e-6,
+        "adc_raster_time": 2e-6,
+        "block_duration_raster": 4e-6,
+    }
+    status, listing = answer_design_call("list", plugins=[], plugin="fse3d")
+    if status:
+        raise RuntimeError(listing)
     entries = parse_listing(listing[listing.index("[Protocol]") :])
     for edit in (
         {UIParam.TE: 90_000},
@@ -467,8 +466,16 @@ solution relative to the full limits of ``system`` used here.
         values = {key: entry.value for key, entry in entries.items()}
         values.update(edit)
         values[UIParam.SLICE_THICKNESS] = 160 / values[UIParam.NSLICES]
-        reply = console.design("validate", "fse3d", format_values(values, entries))
-        shipped = parse_validation(reply["reply"], entries)
+        status, reply = answer_design_call(
+            "validate",
+            plugins=[],
+            plugin="fse3d",
+            limits=limits,
+            block=format_values(values, entries),
+        )
+        if status:
+            raise RuntimeError(reply)
+        shipped = parse_validation(reply, entries)
         ours = plugin.validate(system, edit)
         same = (
             ours.values[UIParam.TR] == shipped.values[UIParam.TR]
@@ -496,14 +503,14 @@ solution relative to the full limits of ``system`` used here.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 420-424
+.. GENERATED FROM PYTHON SOURCE LINES 427-431
 
 Latency
 -------
 
 Measure the latency of protocol evaluation for a change in effective TE:
 
-.. GENERATED FROM PYTHON SOURCE LINES 424-435
+.. GENERATED FROM PYTHON SOURCE LINES 431-442
 
 .. code-block:: Python
 
@@ -526,13 +533,13 @@ Measure the latency of protocol evaluation for a change in effective TE:
 
  .. code-block:: none
 
-    validate: 144 ms, valid: True
+    validate: 110 ms, valid: True
     TE 53.8 ms, TR 1800 ms, echo spacing 4.39 ms, scan time 30.3 min
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 436-467
+.. GENERATED FROM PYTHON SOURCE LINES 443-474
 
 Evaluation requires only a fraction of the time needed to generate the fitted train,
 even for a scan lasting over half an hour. Its main operations are two
@@ -566,7 +573,7 @@ the ``EchoSpacing`` definition of the representative train, whose timing
 matches the complete design. The three numerical fields appear in
 ``validation.display``; the note appears in ``validation.info``:
 
-.. GENERATED FROM PYTHON SOURCE LINES 467-469
+.. GENERATED FROM PYTHON SOURCE LINES 474-476
 
 .. code-block:: Python
 
@@ -585,7 +592,7 @@ matches the complete design. The three numerical fields appear in
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 470-477
+.. GENERATED FROM PYTHON SOURCE LINES 477-484
 
 Evaluation against the generated design
 ---------------------------------------
@@ -595,7 +602,7 @@ Timing estimates should be accurate, and the inputs used for hardware
 estimates should be conservative. A reduced protocol limits the generation
 time of this example to 96 by 64 views with 32 acquired echoes per train.
 
-.. GENERATED FROM PYTHON SOURCE LINES 477-501
+.. GENERATED FROM PYTHON SOURCE LINES 484-508
 
 .. code-block:: Python
 
@@ -638,7 +645,7 @@ time of this example to 96 by 64 views with 32 acquired echoes per train.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 502-512
+.. GENERATED FROM PYTHON SOURCE LINES 509-519
 
 TR and scan time agree because the constant-angle and Busse trains have the
 same duration and both calculations include the same noise prescan.
@@ -651,7 +658,7 @@ unfitted solution with that of the fitted train; for the same pulse shape,
 duration and count, their squared RMS angles are proportional to the
 refocusing RF energy:
 
-.. GENERATED FROM PYTHON SOURCE LINES 512-531
+.. GENERATED FROM PYTHON SOURCE LINES 519-538
 
 .. code-block:: Python
 
@@ -682,7 +689,7 @@ refocusing RF energy:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 532-537
+.. GENERATED FROM PYTHON SOURCE LINES 539-544
 
 In this comparison, the fitted RMS refocusing angle does not exceed that of
 the unfitted solution, and both use the same prescribed maximum angle.
@@ -690,7 +697,7 @@ The evaluation layout is intended to provide a conservative RF estimate;
 the scanner still checks the generated design.
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 539-547
+.. GENERATED FROM PYTHON SOURCE LINES 546-554
 
 Exercise
 --------
@@ -701,7 +708,7 @@ compare the maximum gradient amplitudes with those of the representative
 train. Relate the comparison to the preliminary nerve stimulation check.
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 549-607
+.. GENERATED FROM PYTHON SOURCE LINES 556-614
 
 Options
 -------
@@ -762,7 +769,7 @@ This schematic example shows the diffusion metadata interface rather than
 a complete diffusion-weighted sequence. Directions are expressed in the
 logical gradient frame and rotate with the spatial prescription.
 
-.. GENERATED FROM PYTHON SOURCE LINES 609-624
+.. GENERATED FROM PYTHON SOURCE LINES 616-631
 
 Configuration keys
 ------------------
@@ -780,7 +787,7 @@ For example, the 3D FSE plugin requests SAR burst mode:
    >>> f"{ConfigKey.ENABLE_SAR_BURST_MODE}"
    'enable_sar_burst_mode'
 
-.. GENERATED FROM PYTHON SOURCE LINES 626-661
+.. GENERATED FROM PYTHON SOURCE LINES 633-668
 
 Take-home
 ---------
@@ -818,7 +825,7 @@ Task statement
    against generate() exactly, the effective TE to a fraction of a
    millisecond, and that the scan's RMS angle does not exceed the preview's.
 
-.. GENERATED FROM PYTHON SOURCE LINES 663-668
+.. GENERATED FROM PYTHON SOURCE LINES 670-675
 
 API reference
 -------------
@@ -829,7 +836,7 @@ API reference
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 20.816 seconds)
+   **Total running time of the script:** (0 minutes 15.980 seconds)
 
 
 .. _sphx_glr_download_generated_gallery_01-course_05_fse_evaluate.py:

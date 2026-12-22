@@ -6,7 +6,7 @@
 
 Computation times
 =================
-**00:36.432** total execution time for 8 files **from generated/gallery/01-course**:
+**00:19.082** total execution time for 8 files **from generated/gallery/01-course**:
 
 .. container::
 
@@ -33,26 +33,26 @@ Computation times
      - Time
      - Mem (MB)
    * - :ref:`sphx_glr_generated_gallery_01-course_05_fse_evaluate.py` (``05_fse_evaluate.py``)
-     - 00:20.816
-     - 0.0
-   * - :ref:`sphx_glr_generated_gallery_01-course_08_receive.py` (``08_receive.py``)
-     - 00:10.979
+     - 00:15.980
      - 0.0
    * - :ref:`sphx_glr_generated_gallery_01-course_04_scanner_representation.py` (``04_scanner_representation.py``)
-     - 00:01.501
+     - 00:01.147
      - 0.0
-   * - :ref:`sphx_glr_generated_gallery_01-course_07_recon_plugin.py` (``07_recon_plugin.py``)
-     - 00:00.945
+   * - :ref:`sphx_glr_generated_gallery_01-course_08_receive.py` (``08_receive.py``)
+     - 00:00.434
      - 0.0
    * - :ref:`sphx_glr_generated_gallery_01-course_06_reconstruction_plugin.py` (``06_reconstruction_plugin.py``)
-     - 00:00.828
-     - 0.0
-   * - :ref:`sphx_glr_generated_gallery_01-course_01_protocol_to_image.py` (``01_protocol_to_image.py``)
-     - 00:00.693
+     - 00:00.413
      - 0.0
    * - :ref:`sphx_glr_generated_gallery_01-course_03_evaluate.py` (``03_evaluate.py``)
-     - 00:00.519
+     - 00:00.408
+     - 0.0
+   * - :ref:`sphx_glr_generated_gallery_01-course_07_recon_plugin.py` (``07_recon_plugin.py``)
+     - 00:00.348
+     - 0.0
+   * - :ref:`sphx_glr_generated_gallery_01-course_01_protocol_to_image.py` (``01_protocol_to_image.py``)
+     - 00:00.238
      - 0.0
    * - :ref:`sphx_glr_generated_gallery_01-course_02_three_hooks.py` (``02_three_hooks.py``)
-     - 00:00.151
+     - 00:00.115
      - 0.0

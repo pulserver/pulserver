@@ -331,33 +331,29 @@ plugin = Gre2D()
 # Comparison with the built-in plugin
 # -----------------------------------
 #
-# The virtual console from Lesson 1 uses the built-in ``gre2d`` plugin.
-# For the following numeric TE and TR settings, its evaluation results agree with
-# those of this plugin. The console derives design limits for the prescribed
-# geometry, so a resolved minimum timing may differ from one calculated
-# using the full limits of ``system``.
-from pulserver import virtual
+# Call the host design service directly with the shipped ``gre2d`` plugin,
+# as the console from Lesson 1 does. For the following numeric TE and TR
+# settings, its evaluation results agree with those of this plugin. The
+# service derives design limits for the prescribed geometry, so a resolved
+# minimum timing may differ from one calculated using the full limits of
+# ``system``. A virtual acquisition is not required for this comparison.
+from pulserver.host import answer_design_call
 from pulserver.protocol import format_values, parse_listing, parse_validation
 
-limits = """[Limits]
-B0: 3.0
-max_grad: 50
-grad_unit: mT/m
-max_slew: 200
-slew_unit: T/m/s
-rf_raster_time: 2e-6
-grad_raster_time: 4e-6
-adc_raster_time: 2e-6
-block_duration_raster: 4e-6
-[Limits End]
-"""
-import tempfile
-from pathlib import Path
-
-console = virtual.Console(
-    plugins=[], limits=limits, store=Path(tempfile.mkdtemp()), recon_plugins=[]
-)
-listing = console.design("list", "gre2d")["reply"]
+limits = {
+    "B0": 3.0,
+    "max_grad": 50,
+    "grad_unit": "mT/m",
+    "max_slew": 200,
+    "slew_unit": "T/m/s",
+    "rf_raster_time": 2e-6,
+    "grad_raster_time": 4e-6,
+    "adc_raster_time": 2e-6,
+    "block_duration_raster": 4e-6,
+}
+status, listing = answer_design_call("list", plugins=[], plugin="gre2d")
+if status:
+    raise RuntimeError(listing)
 entries = parse_listing(listing[listing.index("[Protocol]") :])
 for edit in (
     {UIParam.NY: 64},
@@ -365,8 +361,16 @@ for edit in (
     {UIParam.NSLICES: 20, UIParam.TR: 50_000, UIParam.RY: 2},
 ):
     values = {key: entry.value for key, entry in entries.items()} | edit
-    reply = console.design("validate", "gre2d", format_values(values, entries))
-    shipped = parse_validation(reply["reply"], entries)
+    status, reply = answer_design_call(
+        "validate",
+        plugins=[],
+        plugin="gre2d",
+        limits=limits,
+        block=format_values(values, entries),
+    )
+    if status:
+        raise RuntimeError(reply)
+    shipped = parse_validation(reply, entries)
     ours = plugin.validate(system, edit)
     same = (
         ours.values == {k: shipped.values[k] for k in ours.values}

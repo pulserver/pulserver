@@ -1,17 +1,17 @@
 """
-====================================
-1. First scan on the virtual scanner
-====================================
+=================================
+1. From protocol to scanner image
+=================================
 
-Run an acquisition and reconstruction on a digital phantom using the shipped
-``gre2d`` sequence and ``pics`` reconstruction plugins. The same sequence
+Prepare an acquisition and inspect recorded images of a digital phantom from the
+shipped ``gre2d`` sequence and ``pics`` reconstruction plugins. The same sequence
 design and reconstruction interfaces are used on a physical scanner. In
 subsequent lessons, you will implement the plugins that supply these steps.
 
 **Learning objectives**
 
 - Inspect and edit a scanner protocol, distinguishing requested and achieved values.
-- Generate a design and reconstruct the simulated raw data.
+- Generate a design and inspect images reconstructed from recorded simulated raw data.
 - Identify the acquisition and reconstruction steps implemented by plugins.
 
 Next: :doc:`02_three_hooks`, where you write the sequence plugin yourself.
@@ -28,13 +28,11 @@ logging.disable(logging.WARNING)
 # sphinx_gallery_end_ignore
 
 # %%
-# The virtual scanner
-# -------------------
+# The design service
+# ------------------
 #
-# The :class:`~pulserver.virtual.Console` exposes the scanner workflow in
-# Python. Calling each operation explicitly clarifies the role of the
-# sequence and reconstruction plugins. On a physical scanner, the interpreter
-# coordinates these operations automatically.
+# The public :func:`~pulserver.host.answer_design_call` processes design requests
+# in Python. The physical or virtual scanner calls the same service.
 #
 # The scanner limits specify the magnetic field strength, gradient amplitude
 # and slew rate, and the RF, gradient, ADC and block rasters (respectively
@@ -45,24 +43,29 @@ logging.disable(logging.WARNING)
 import tempfile
 from pathlib import Path
 
-import numpy as np
+from pulserver.host import DesignStore, answer_design_call
 
-from pulserver import virtual
-
-system = """[Limits]
-B0: 3.0
-max_grad: 50
-grad_unit: mT/m
-max_slew: 200
-slew_unit: T/m/s
-rf_raster_time: 2e-6
-grad_raster_time: 4e-6
-adc_raster_time: 2e-6
-block_duration_raster: 4e-6
-[Limits End]
-"""
+limits = {
+    "B0": 3.0,
+    "max_grad": 50,
+    "grad_unit": "mT/m",
+    "max_slew": 200,
+    "slew_unit": "T/m/s",
+    "rf_raster_time": 2e-6,
+    "grad_raster_time": 4e-6,
+    "adc_raster_time": 2e-6,
+    "block_duration_raster": 4e-6,
+}
 store = Path(tempfile.mkdtemp())
-console = virtual.Console(plugins=[], limits=system, store=store, recon_plugins=[])
+scan = "first-scan"
+
+
+def checked(call, **inputs):
+    status, reply = answer_design_call(call, plugins=[], plugin="gre2d", **inputs)
+    if status:
+        raise RuntimeError(reply)
+    return reply
+
 
 # %%
 # 1. Protocol
@@ -72,7 +75,7 @@ console = virtual.Console(plugins=[], limits=system, store=store, recon_plugins=
 # one line per parameter, with the type, value, range and unit.
 from pulserver.protocol import UIParam, format_values, parse_listing, parse_validation
 
-listing = console.design("list", "gre2d")["reply"]
+listing = checked("list")
 block = listing[listing.index("[Protocol]") :]
 print("\n".join(block.splitlines()[:12]) + "\n...")
 
@@ -90,7 +93,7 @@ values.update({UIParam.NX: 64, UIParam.NY: 64})
 request = format_values(values, entries)
 
 validation = parse_validation(
-    console.design("validate", "gre2d", request)["reply"], entries
+    checked("validate", limits=limits, block=request), entries
 )
 print(f"valid: {validation.valid}, scan time {validation.duration:.1f} s")
 for key, value in validation.values.items():
@@ -104,44 +107,31 @@ for key, value in validation.values.items():
 # When the operator starts the scan, pulserver generates and checks the
 # sequence, converts it to the scanner's IR representation and stores the
 # Pulseq sequence and IR cache.
-generated = console.design("generate", "gre2d", request)
-scan, design = generated["scan"], generated["design"]
-print(generated["reply"])
+generated = checked(
+    "generate", limits=limits, block=request, store=DesignStore(store, scan)
+)
+design = generated.split()[1]
+print(generated)
 print(sorted(path.name for path in (store / scan / design).iterdir()))
 
 # %%
 # 4 to 6. Scan and reconstruction
 # -------------------------------
 #
-# This exam uses a phantom with seven water vials and one fat vial, acquired
-# with the body coil. A localizer depicts the vial positions.
-#
-# The virtual interpreter executes the design; pulserver enriches the raw
-# data, and the ``pics`` plugin reconstructs them. The output images are
-# returned as DICOM.
-import base64
-import io
-
+# The recorded exam uses seven water vials and one fat vial, with the body
+# coil. The independent virtual scanner played this prescription, Pulserver
+# enriched the raw data, and the ``pics`` plugin reconstructed the image.
+# The DICOMs are actual outputs of that acquisition with the released scanner
+# 0.0.2 and Pulserver 0.4.82, not regenerated by this listing and design call.
+# To run an acquisition yourself, follow the `virtual scanner first-scan example
+# <https://pulserver.github.io/pulserver-virtual-scanner/latest/examples/first-scan.html>`_.
 import pydicom
+from course_data import recorded_course
 
-localizer = [
-    pydicom.dcmread(io.BytesIO(f)) for f in console.start_exam("vials", coil="body")
-]
-
-received = []
-status = console.scan(
-    design,
-    rotation=np.eye(3),
-    centre_mm=(0.0, 0.0, 0.0),
-    emit=received.append,
-    recon="pics",
-)
-images = [
-    pydicom.dcmread(io.BytesIO(base64.b64decode(item["dicom"])))
-    for item in received
-    if "dicom" in item
-]
-print(f"status {status}, {len(images)} image of {images[0].pixel_array.shape}")
+recording, metadata = recorded_course("01_protocol_to_image", Path(tempfile.mkdtemp()))
+localizer = pydicom.dcmread(recording / "localizer.dcm")
+reconstructed = pydicom.dcmread(recording / "image.dcm")
+print("recorded design:", metadata["design"], "image:", reconstructed.pixel_array.shape)
 
 # sphinx_gallery_start_ignore
 from figure_style import MUTED, PAGE_WIDTH, SERIES
@@ -149,7 +139,7 @@ from figure_style import MUTED, PAGE_WIDTH, SERIES
 fig, axes = plt.subplots(1, 2, figsize=(0.8 * PAGE_WIDTH, 0.42 * PAGE_WIDTH))
 for ax, image, title in zip(
     axes,
-    (localizer[0], images[0]),
+    (localizer, reconstructed),
     ("the phantom (localizer)", "your scan: gre2d + pics"),
     strict=True,
 ):
@@ -228,7 +218,7 @@ plt.show()
 # .. code-block:: text
 #
 #    Repeat the acquisition with weaker gradients (40 mT/m, 150 T/m/s) on
-#    the 3 T virtual scanner: list the
+#    the independent 3 T virtual scanner in the linked example: list the
 #    shipped gre2d protocol, set a 64 x 64 matrix, generate the design, and
 #    scan it on the vials phantom in the body coil with the pics
 #    reconstruction. Show the localizer next to the image.
@@ -237,5 +227,5 @@ plt.show()
 # API reference
 # -------------
 #
-# - :doc:`/api/virtual` for the virtual scanner, phantom and coils.
+# - `Virtual scanner API <https://pulserver.github.io/pulserver-virtual-scanner/latest/api/index.html>`_ for phantoms and acquisition.
 # - :doc:`/api/design` and :doc:`/api/protocol` for the plugin and protocol interfaces developed in the next lessons.
