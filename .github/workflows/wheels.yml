@@ -10,12 +10,20 @@ on:
         description: Interpreters to build, as a CIBW_BUILD pattern.
         type: string
         required: true
+      macos:
+        description: Build the macOS wheels instead of the Linux and Windows ones and the sdist.
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       cibw-build:
         description: Interpreters to build, as a CIBW_BUILD pattern.
         type: string
         default: "cp310-* cp311-* cp312-* cp313-* cp314-*"
+      macos:
+        description: Build the macOS wheels instead of the Linux and Windows ones and the sdist.
+        type: boolean
+        default: false
 
 jobs:
   wheels:
@@ -24,7 +32,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        # macOS runners are scarce, so the release builds the macOS wheels in
+        # a call of their own that nothing else waits for.
+        os: ${{ fromJSON(inputs.macos && '["macos-latest"]' || '["ubuntu-latest", "windows-latest"]') }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -36,6 +46,7 @@ jobs:
           CIBW_SKIP: "*-musllinux_*"
           CIBW_ARCHS_LINUX: x86_64
           CIBW_ARCHS_WINDOWS: AMD64
+          CIBW_ARCHS_MACOS: arm64
           # Loads the compiled extension, not only the package.
           CIBW_TEST_COMMAND: "python -c \"from pulserver._accelerators import require; print(require().__name__)\""
           # Windows: also the conversion and checks, which must not reach the
@@ -49,6 +60,7 @@ jobs:
           if-no-files-found: error
 
   sdist:
+    if: ${{ !inputs.macos }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
