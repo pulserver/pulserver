@@ -27,58 +27,21 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
-
-from pulserver import virtual
-from pulserver.protocol import UIParam, format_values, parse_listing
+from course_data import recorded_course
 
 logging.disable(logging.WARNING)
 
-work = Path(tempfile.mkdtemp())
-system = """[Limits]
-B0: 3.0
-max_grad: 50
-grad_unit: mT/m
-max_slew: 200
-slew_unit: T/m/s
-rf_raster_time: 2e-6
-grad_raster_time: 4e-6
-adc_raster_time: 2e-6
-block_duration_raster: 4e-6
-[Limits End]
-"""
+work, _ = recorded_course("08_receive", Path(tempfile.mkdtemp()))
 store = work / "designs"
-console = virtual.Console(plugins=[], limits=system, store=store)
-listing = console.design("list", "gre2d")["reply"]
-entries = parse_listing(listing[listing.index("[Protocol]") :])
-values = {key: entry.value for key, entry in entries.items()}
-values[UIParam.NY] = 64
-generated = console.design("generate", "gre2d", format_values(values, entries))
-scan, design = generated["scan"], generated["design"]
-
-phantom = virtual.Phantom(
-    [
-        virtual.Ellipse((0.0, 0.0, 0.0), (0.08, 0.065), t1=0.8, t2=0.08),
-        virtual.Ellipse(
-            (0.03, 0.01, 0.0), (0.015, 0.015), intensity=-0.5, t1=0.8, t2=0.08
-        ),
-        virtual.Ellipse(
-            (-0.035, -0.015, 0.0), (0.01, 0.02), intensity=0.6, t1=1.5, t2=0.2
-        ),
-    ]
-)
-tissue = phantom.tissue(2e-3, field_t=3.0, coil=virtual.COILS["head8/head32"])
-noise = virtual.ReceiveNoise.from_tissue(tissue, std=2e-6)
-readouts = virtual.simulate(store / scan / design / "sequence.seq", tissue, noise=noise)
 series = work / "series.h5"
-virtual.write_series(series, scan, design, readouts)
 # sphinx_gallery_end_ignore
 
 # %%
 # Simulated series
 # ----------------
 #
-# Simulate the ``gre2d`` sequence from lesson 3 with 64 phase-encoding
-# lines, using a 32-channel head array and correlated receiver noise.
+# Use a recorded ``gre2d`` acquisition with 64 phase-encoding lines,
+# a 32-channel head array and simulated correlated receiver noise.
 # The noise prescan precedes the imaging readouts.
 import ismrmrd
 
