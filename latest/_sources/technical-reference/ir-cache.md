@@ -612,7 +612,7 @@ and, optionally, the RF and gradient waveforms. This permits comparison
 with the Pulseq file without access to the scanner. Tests compare
 every resolved block of each fixture with its source block, compare
 waves with the corresponding rotated gradients and compare the
-resulting trajectories ({doc}`virtual-scanner`). The waveform
+resulting trajectories (see the [virtual scanner model](https://pulserver.github.io/pulserver-virtual-scanner/latest/technical-reference/index.html)). The waveform
 records produced by {func}`~pulserver.ir.playout` through preparation
 and execution also match those obtained using the cursor, bit for bit.
 

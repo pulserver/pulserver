@@ -201,25 +201,3 @@ from.
 
    validate
 
-.. currentmodule:: pulserver.virtual
-
-.. autosummary::
-   :toctree: generated
-   :nosignatures:
-
-   Console
-   Phantom
-   BrainWeb
-   Ellipse
-   localizer
-   Coil
-   COILS
-   simulate
-   Scan
-   write_series
-   send_series
-   RigidMotion
-   Girf
-   ReceiveNoise
-   PhysiologicalField
-

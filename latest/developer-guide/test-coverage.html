@@ -200,7 +200,6 @@
 <li class="toctree-l1 has-children"><a class="reference internal" href="../user-guide/index.html">User guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../user-guide/running.html">Command-line services</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../user-guide/scanner-limits.html">Scanner limits</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../user-guide/virtual-scanner.html">Running the virtual scanner</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -232,7 +231,6 @@
 <li class="toctree-l2"><a class="reference internal" href="../explanations/reconstruction.html">Reconstruction units</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../explanations/calibration-context.html">Calibration context</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../explanations/reconstruction-session.html">Reconstruction session</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanations/virtual-scanner.html">Virtual scanner model</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -243,10 +241,6 @@
 <li class="toctree-l3"><a class="reference internal" href="../api/recon.html">Reconstruction plugins</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/mrd.html">MRD data</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/zoo.html">Built-in plugins</a></li>
-</ul>
-</details></li>
-<li class="toctree-l2 has-children"><a class="reference internal" href="../api/simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../api/virtual.html">Virtual scanner</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../api/internals.html">Service internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -269,7 +263,6 @@
 <li class="toctree-l2"><a class="reference internal" href="../technical-reference/reconstruction-proxy.html">Reconstruction proxy implementation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../technical-reference/calibration.html">Calibration, noise and coil compression</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../technical-reference/shipped-recons.html">Shipped reconstructions</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../technical-reference/virtual-scanner.html">Virtual scanner implementation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../technical-reference/site-packages.html">Site packages</a></li>
 </ul>
 </details></li>
@@ -510,7 +503,7 @@
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#mrd-enrichment">MRD enrichment</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reconstruction-session">Reconstruction session</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reconstruction-units-and-calibration-context">Reconstruction units and calibration context</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#virtual-scanner-model">Virtual scanner model</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#ir-execution-and-simulator-integration">IR execution and simulator integration</a></li>
 </ul>
             </nav>
         </div>
@@ -664,7 +657,7 @@
 <p>Code: <code class="docutils literal notranslate"><span class="pre">sar_ratios</span></code>, <code class="docutils literal notranslate"><span class="pre">SarRatio</span></code>. Tests: <em>a repetition’s SAR is measured against the same repetition of reference pulses</em>; <em>the checks apply no SAR limit</em> (<code class="docutils literal notranslate"><span class="pre">test_ir_checks.py</span></code>).</p>
 </li>
 <li><p><strong>Rejection of VOP files with a mismatched transmit configuration.</strong></p>
-<p>Code: <code class="docutils literal notranslate"><span class="pre">CheckLimits(vop_coil=...)</span></code>. Tests: <em>the VOP file must name the transmit configuration the scanner reports</em> (<code class="docutils literal notranslate"><span class="pre">test_ir_checks.py</span></code>); <em>a design is made under the VOPs of the exam’s transmit coil</em> (<code class="docutils literal notranslate"><span class="pre">test_console.py</span></code>).</p>
+<p>Code: <code class="docutils literal notranslate"><span class="pre">CheckLimits(vop_coil=...)</span></code>. Test: <em>the VOP file must name the transmit configuration the scanner reports</em> (<code class="docutils literal notranslate"><span class="pre">test_ir_checks.py</span></code>). The independent scanner also tests <a class="reference external" href="https://github.com/pulserver/pulserver-virtual-scanner/blob/v0.0.5/tests/test_console.py">design under the VOPs of the exam’s transmit coil</a>.</p>
 </li>
 <li><p><strong>Storage of the request for SAR burst limits in the IR cache.</strong></p>
 <p>Code: <code class="docutils literal notranslate"><span class="pre">EnableSarBurstMode</span></code> definition. Test: <em>a scan asking for SAR burst limits says so in its cache</em> (<code class="docutils literal notranslate"><span class="pre">test_ir_repetition.py</span></code>).</p>
@@ -865,48 +858,20 @@
 </ul>
 </div>
 </section>
-<section id="virtual-scanner-model">
-<h2>Virtual scanner model<a class="headerlink" href="#virtual-scanner-model" title="Link to this heading">#</a></h2>
+<section id="ir-execution-and-simulator-integration">
+<h2>IR execution and simulator integration<a class="headerlink" href="#ir-execution-and-simulator-integration" title="Link to this heading">#</a></h2>
 <div class="capabilities docutils container">
 <ul>
-<li><p><strong>IR execution through the same C library used by the interpreter.</strong></p>
-<p>Code: <a class="reference internal" href="../generated/pulserver.ir.playout.html#pulserver.ir.playout" title="pulserver.ir.playout"><code class="xref py py-func docutils literal notranslate"><span class="pre">playout()</span></code></a>. Tests: <em>the played trajectory is the one each file designs turned as it is checked</em>; <em>the prescription turns a block after its own rotation unless it is labelled norot</em> (<code class="docutils literal notranslate"><span class="pre">test_virtual.py</span></code>).</p>
+<li><p><strong>IR execution through the C library used by the interpreter.</strong></p>
+<p>Code: <a class="reference internal" href="../generated/pulserver.ir.playout.html#pulserver.ir.playout" title="pulserver.ir.playout"><code class="xref py py-func docutils literal notranslate"><span class="pre">playout()</span></code></a>. Tests: <em>the played trajectory is the one each file designs turned as it is checked</em>; <em>the prescription turns a block after its own rotation unless it is labelled norot</em>; <em>every shipped sequence plays its design turned as it is checked</em> (<code class="docutils literal notranslate"><span class="pre">test_ir_reference_trajectory.py</span></code>).</p>
 </li>
-<li><p><strong>Acquisition simulation along the executed trajectory.</strong></p>
-<p>Code: <a class="reference internal" href="../generated/pulserver.virtual.simulate.html#pulserver.virtual.simulate" title="pulserver.virtual.simulate"><code class="xref py py-func docutils literal notranslate"><span class="pre">simulate()</span></code></a>. Tests: <em>the enrichment states the trajectory the scanner plays</em>; <em>a virtual scan reconstructs the phantom where it is prescribed</em> (<code class="docutils literal notranslate"><span class="pre">test_virtual.py</span></code>).</p>
-</li>
-<li><p><strong>Extended-phase-graph simulation for each tissue class, with NUFFT encoding.</strong></p>
-<p>Code: <code class="docutils literal notranslate"><span class="pre">FourierPlayer</span></code>. Tests: <em>the fourier engine acquires what a bloch simulation does of a phantom filling its slices</em>; <em>the fourier engine acquires what a bloch simulation does of an unspoiled steady state</em> (<code class="docutils literal notranslate"><span class="pre">test_virtual_fourier.py</span></code>).</p>
-</li>
-<li><p><strong>Bloch simulation of individual RF pulse waveforms.</strong></p>
-<p>Code: <code class="docutils literal notranslate"><span class="pre">FourierPlayer</span></code>. Tests: <em>a pulse played without a gradient selects by frequency</em>; <em>a spectral spatial pulse selects by frequency and by position along its slab</em> (<code class="docutils literal notranslate"><span class="pre">test_virtual_fourier.py</span></code>).</p>
-</li>
-<li><p><strong>Placement of the phantom at the prescribed position, with end-to-end testing of field-of-view offsets.</strong></p>
-<p>Code: <a class="reference internal" href="../generated/pulserver.virtual.Phantom.html#pulserver.virtual.Phantom" title="pulserver.virtual.Phantom"><code class="xref py py-class docutils literal notranslate"><span class="pre">Phantom</span></code></a>. Tests: <em>an object posed as prescribed is acquired as at the isocentre</em> (<code class="docutils literal notranslate"><span class="pre">test_virtual.py</span></code>).</p>
-</li>
-<li><p><strong>Chemical shift and off-resonance modelling at the specified magnetic field strength.</strong></p>
-<p>Code: <code class="docutils literal notranslate"><span class="pre">Tissue</span></code>. Tests: <em>fat precesses at its chemical shift at the field of the magnet</em>; <em>off resonance accrues from the excitation and refocuses at the echo</em> (<code class="docutils literal notranslate"><span class="pre">test_virtual.py</span></code>).</p>
-</li>
-<li><p><strong>Receive sensitivity models from the body coil, BART head arrays or simulated field maps.</strong></p>
-<p>Code: <a class="reference internal" href="../generated/pulserver.virtual.COILS.html#pulserver.virtual.COILS" title="pulserver.virtual.COILS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">COILS</span></code></a>. Tests: <em>the body coil is one channel of unit sensitivity each way</em>; <em>receive sensitivities have a root sum of squares of one at the isocentre</em> (<code class="docutils literal notranslate"><span class="pre">test_virtual_coils.py</span></code>).</p>
-</li>
-<li><p><strong>BrainWeb head acquisition simulation with field-dependent in vivo relaxation parameters.</strong></p>
-<p>Code: <a class="reference internal" href="../generated/pulserver.virtual.Phantom.html#pulserver.virtual.Phantom" title="pulserver.virtual.Phantom"><code class="xref py py-class docutils literal notranslate"><span class="pre">Phantom</span></code></a>. Tests: <em>brain t1 follows rooney s fits and csf s holds at 4 3 s</em>; <em>brain t2 matches cox and gowland at the fields they measured</em> (<code class="docutils literal notranslate"><span class="pre">test_virtual_brainweb.py</span></code>).</p>
-</li>
-<li><p><strong>Simulation of diffusion, rigid motion and gradient impulse response.</strong></p>
-<p>Code: <a class="reference internal" href="../generated/pulserver.virtual.RigidMotion.html#pulserver.virtual.RigidMotion" title="pulserver.virtual.RigidMotion"><code class="xref py py-class docutils literal notranslate"><span class="pre">RigidMotion</span></code></a>, <a class="reference internal" href="../generated/pulserver.virtual.Girf.html#pulserver.virtual.Girf" title="pulserver.virtual.Girf"><code class="xref py py-class docutils literal notranslate"><span class="pre">Girf</span></code></a>. Tests: <em>a diffusing tissue loses exp minus b d of its echo to the lobes</em>; <em>a subject held in a pose acquires what a phantom placed in it does</em> (<code class="docutils literal notranslate"><span class="pre">test_virtual_fourier.py</span></code>).</p>
-</li>
-<li><p><strong>Real-time scan playback with gradient sound.</strong></p>
-<p>Code: <a class="reference internal" href="../generated/pulserver.virtual.Scan.html#pulserver.virtual.Scan" title="pulserver.virtual.Scan"><code class="xref py py-class docutils literal notranslate"><span class="pre">Scan</span></code></a>. Tests: <em>a scan played at a speed yields each span once its clock passes it</em>; <em>the spans of a scan sound as its design sounds</em> (<code class="docutils literal notranslate"><span class="pre">test_virtual_clock.py</span></code>).</p>
-</li>
-<li><p><strong>Virtual scanner console using the same design calls as a physical scanner.</strong></p>
-<p>Code: <code class="docutils literal notranslate"><span class="pre">pulserver.virtual</span></code> console. Tests: <em>a console makes only the design calls</em>; <em>a scan streams its clock and returns the reconstruction as dicom</em> (<code class="docutils literal notranslate"><span class="pre">test_console.py</span></code>).</p>
-</li>
-<li><p><strong>Export of the IR cache to Pulseq 1.5.1 for use with external Bloch simulators.</strong></p>
-<p>Code: <code class="docutils literal notranslate"><span class="pre">pulserver.virtual</span></code> export. Test: <em>every shipped sequence exports the trajectory its cache plays</em> (<code class="docutils literal notranslate"><span class="pre">test_virtual_export.py</span></code>).</p>
+<li><p><strong>MRD trajectory enrichment and RF waveforms.</strong></p>
+<p>Code: <a class="reference internal" href="../generated/pulserver.proxy.SequenceTable.html#pulserver.proxy.SequenceTable" title="pulserver.proxy.SequenceTable"><code class="xref py py-class docutils literal notranslate"><span class="pre">SequenceTable</span></code></a>. Tests: <em>the enrichment states the trajectory the scanner plays</em>; <em>the cache plays every rf pulse as its design draws it</em>; <em>the proxy curvature is the modulation the shift stores</em> (<code class="docutils literal notranslate"><span class="pre">test_ir_reference_trajectory.py</span></code>).</p>
 </li>
 </ul>
 </div>
+<p>The <a class="reference external" href="https://github.com/pulserver/pulserver-virtual-scanner/tree/main/tests">independent virtual scanner test suite</a>
+covers acquisition simulation, coil and phantom models, clock, console and reconstruction integration.</p>
 </section>
 </section>
 
@@ -964,7 +929,7 @@
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#mrd-enrichment">MRD enrichment</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reconstruction-session">Reconstruction session</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reconstruction-units-and-calibration-context">Reconstruction units and calibration context</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#virtual-scanner-model">Virtual scanner model</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#ir-execution-and-simulator-integration">IR execution and simulator integration</a></li>
 </ul>
   </nav></div>
 

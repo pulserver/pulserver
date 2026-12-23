@@ -200,7 +200,6 @@
 <li class="toctree-l1 has-children"><a class="reference internal" href="user-guide/index.html">User guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="user-guide/running.html">Command-line services</a></li>
 <li class="toctree-l2"><a class="reference internal" href="user-guide/scanner-limits.html">Scanner limits</a></li>
-<li class="toctree-l2"><a class="reference internal" href="user-guide/virtual-scanner.html">Running the virtual scanner</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -232,7 +231,6 @@
 <li class="toctree-l2"><a class="reference internal" href="explanations/reconstruction.html">Reconstruction units</a></li>
 <li class="toctree-l2"><a class="reference internal" href="explanations/calibration-context.html">Calibration context</a></li>
 <li class="toctree-l2"><a class="reference internal" href="explanations/reconstruction-session.html">Reconstruction session</a></li>
-<li class="toctree-l2"><a class="reference internal" href="explanations/virtual-scanner.html">Virtual scanner model</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -243,10 +241,6 @@
 <li class="toctree-l3"><a class="reference internal" href="api/recon.html">Reconstruction plugins</a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/mrd.html">MRD data</a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/zoo.html">Built-in plugins</a></li>
-</ul>
-</details></li>
-<li class="toctree-l2 has-children"><a class="reference internal" href="api/simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="api/virtual.html">Virtual scanner</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="api/internals.html">Service internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -269,7 +263,6 @@
 <li class="toctree-l2"><a class="reference internal" href="technical-reference/reconstruction-proxy.html">Reconstruction proxy implementation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="technical-reference/calibration.html">Calibration, noise and coil compression</a></li>
 <li class="toctree-l2"><a class="reference internal" href="technical-reference/shipped-recons.html">Shipped reconstructions</a></li>
-<li class="toctree-l2"><a class="reference internal" href="technical-reference/virtual-scanner.html">Virtual scanner implementation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="technical-reference/site-packages.html">Site packages</a></li>
 </ul>
 </details></li>
@@ -877,56 +870,6 @@ from.</p>
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.validate.validate.html#pulserver.validate.validate" title="pulserver.validate.validate"><code class="xref py py-obj docutils literal notranslate"><span class="pre">validate</span></code></a></p></td>
 <td><p>Compare sequence waveforms with a machine recording or an IR cache.</p></td>
-</tr>
-</tbody>
-</table>
-</div>
-<div class="pst-scrollable-table-container"><table class="autosummary longtable table">
-<tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.virtual.Console.html#pulserver.virtual.Console" title="pulserver.virtual.Console"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Console</span></code></a></p></td>
-<td><p>In-process virtual scanner console for design, acquisition and reconstruction.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.virtual.Phantom.html#pulserver.virtual.Phantom" title="pulserver.virtual.Phantom"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Phantom</span></code></a></p></td>
-<td><p>Analytic phantom with superimposed ellipses and one or more receive coils.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.virtual.BrainWeb.html#pulserver.virtual.BrainWeb" title="pulserver.virtual.BrainWeb"><code class="xref py py-obj docutils literal notranslate"><span class="pre">BrainWeb</span></code></a></p></td>
-<td><p>BrainWeb normal-brain phantom with one or more receive coils.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.virtual.Ellipse.html#pulserver.virtual.Ellipse" title="pulserver.virtual.Ellipse"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Ellipse</span></code></a></p></td>
-<td><p>An ellipse of uniform magnetization in a plane of constant z.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.virtual.localizer.html#pulserver.virtual.localizer" title="pulserver.virtual.localizer"><code class="xref py py-obj docutils literal notranslate"><span class="pre">localizer</span></code></a></p></td>
-<td><p>Return the axial, coronal and sagittal images of a phantom's proton density, as DICOM.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.virtual.Coil.html#pulserver.virtual.Coil" title="pulserver.virtual.Coil"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Coil</span></code></a></p></td>
-<td><p>Transmit and receive RF coil models fixed in the physical frame.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.virtual.COILS.html#pulserver.virtual.COILS" title="pulserver.virtual.COILS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">COILS</span></code></a></p></td>
-<td><p>the body coil both ways, the body coil transmitting to a 48-channel receive head array, and an 8-channel head coil for parallel transmission with a 32-channel receive head array.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.virtual.simulate.html#pulserver.virtual.simulate" title="pulserver.virtual.simulate"><code class="xref py py-obj docutils literal notranslate"><span class="pre">simulate</span></code></a></p></td>
-<td><p>Simulate all readouts of a stored IR cache on the specified phantom tissue.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.virtual.Scan.html#pulserver.virtual.Scan" title="pulserver.virtual.Scan"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Scan</span></code></a></p></td>
-<td><p>Clock-synchronized virtual acquisition of phantom tissue from the stored IR cache.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.virtual.write_series.html#pulserver.virtual.write_series" title="pulserver.virtual.write_series"><code class="xref py py-obj docutils literal notranslate"><span class="pre">write_series</span></code></a></p></td>
-<td><p>Write one series to an ISMRMRD file using the format of <a class="reference internal" href="generated/pulserver.virtual.send_series.html#pulserver.virtual.send_series" title="pulserver.virtual.send_series"><code class="xref py py-func docutils literal notranslate"><span class="pre">send_series()</span></code></a>, and return the acquisition count.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.virtual.send_series.html#pulserver.virtual.send_series" title="pulserver.virtual.send_series"><code class="xref py py-obj docutils literal notranslate"><span class="pre">send_series</span></code></a></p></td>
-<td><p>Send one MRD series to the reconstruction proxy and return its outputs.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.virtual.RigidMotion.html#pulserver.virtual.RigidMotion" title="pulserver.virtual.RigidMotion"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RigidMotion</span></code></a></p></td>
-<td><p>Rigid-body motion model in physical scanner coordinates.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.virtual.Girf.html#pulserver.virtual.Girf" title="pulserver.virtual.Girf"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Girf</span></code></a></p></td>
-<td><p>A gradient impulse response function per physical axis.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/pulserver.virtual.ReceiveNoise.html#pulserver.virtual.ReceiveNoise" title="pulserver.virtual.ReceiveNoise"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ReceiveNoise</span></code></a></p></td>
-<td><p>Complex Gaussian noise added to every sample, correlated between channels by <code class="docutils literal notranslate"><span class="pre">covariance</span></code>.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/pulserver.virtual.PhysiologicalField.html#pulserver.virtual.PhysiologicalField" title="pulserver.virtual.PhysiologicalField"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PhysiologicalField</span></code></a></p></td>
-<td><p>Spatially uniform, time-varying field offset represented by a sum of sinusoids.</p></td>
 </tr>
 </tbody>
 </table>

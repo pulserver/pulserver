@@ -200,7 +200,6 @@
 <li class="toctree-l1 has-children"><a class="reference internal" href="../user-guide/index.html">User guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../user-guide/running.html">Command-line services</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../user-guide/scanner-limits.html">Scanner limits</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../user-guide/virtual-scanner.html">Running the virtual scanner</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -232,7 +231,6 @@
 <li class="toctree-l2"><a class="reference internal" href="../explanations/reconstruction.html">Reconstruction units</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../explanations/calibration-context.html">Calibration context</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../explanations/reconstruction-session.html">Reconstruction session</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanations/virtual-scanner.html">Virtual scanner model</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -243,10 +241,6 @@
 <li class="toctree-l3"><a class="reference internal" href="../api/recon.html">Reconstruction plugins</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/mrd.html">MRD data</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/zoo.html">Built-in plugins</a></li>
-</ul>
-</details></li>
-<li class="toctree-l2 has-children"><a class="reference internal" href="../api/simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../api/virtual.html">Virtual scanner</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../api/internals.html">Service internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -269,7 +263,6 @@
 <li class="toctree-l2"><a class="reference internal" href="../technical-reference/reconstruction-proxy.html">Reconstruction proxy implementation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../technical-reference/calibration.html">Calibration, noise and coil compression</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../technical-reference/shipped-recons.html">Shipped reconstructions</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../technical-reference/virtual-scanner.html">Virtual scanner implementation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../technical-reference/site-packages.html">Site packages</a></li>
 </ul>
 </details></li>
@@ -569,13 +562,11 @@ these sources. Python imports do not rebuild the extension.</p>
 </dd>
 <dt><strong>src/pulserver/validate</strong></dt><dd><p>Comparison of a Pulseq sequence with a recording of scanner playout or its IR cache.</p>
 </dd>
-<dt><strong>src/pulserver/virtual</strong></dt><dd><p>The virtual scanner: console, scan clock, phantom, Fourier engine and raw-data client.</p>
-</dd>
 <dt><strong>src/pulserver/tools</strong></dt><dd><p>General helpers for plugin authors.</p>
 </dd>
 <dt><strong>src/pulserver/_zoo</strong></dt><dd><p>The shipped sequence and reconstruction plugins; they call the public API only.</p>
 </dd>
-<dt><strong>src/cpp</strong></dt><dd><p>Sources of the host-side extension <code class="docutils literal notranslate"><span class="pre">pulserver._ext</span></code>: IR conversion in <code class="docutils literal notranslate"><span class="pre">ir/</span></code> and the Fourier engine’s timeline in <code class="docutils literal notranslate"><span class="pre">fourier/</span></code>.</p>
+<dt><strong>src/cpp</strong></dt><dd><p>Sources of the host-side extension <code class="docutils literal notranslate"><span class="pre">pulserver._ext</span></code>: IR conversion in <code class="docutils literal notranslate"><span class="pre">ir/</span></code>.</p>
 </dd>
 <dt><strong>src/c</strong></dt><dd><p>C89 library linked by the scanner: cache reader and writer, accessors and protocol interface. It has no dependency on <code class="docutils literal notranslate"><span class="pre">src/cpp/</span></code>.</p>
 </dd>

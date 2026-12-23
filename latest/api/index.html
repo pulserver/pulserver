@@ -67,7 +67,7 @@
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="Writing plugins" href="writing.html" />
-    <link rel="prev" title="Virtual scanner model" href="../explanations/virtual-scanner.html" />
+    <link rel="prev" title="Reconstruction session" href="../explanations/reconstruction-session.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="latest" />
@@ -200,7 +200,6 @@
 <li class="toctree-l1 has-children"><a class="reference internal" href="../user-guide/index.html">User guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../user-guide/running.html">Command-line services</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../user-guide/scanner-limits.html">Scanner limits</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../user-guide/virtual-scanner.html">Running the virtual scanner</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -232,7 +231,6 @@
 <li class="toctree-l2"><a class="reference internal" href="../explanations/reconstruction.html">Reconstruction units</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../explanations/calibration-context.html">Calibration context</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../explanations/reconstruction-session.html">Reconstruction session</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanations/virtual-scanner.html">Virtual scanner model</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 current active has-children"><a class="current reference internal" href="#">API reference</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -243,10 +241,6 @@
 <li class="toctree-l3"><a class="reference internal" href="recon.html">Reconstruction plugins</a></li>
 <li class="toctree-l3"><a class="reference internal" href="mrd.html">MRD data</a></li>
 <li class="toctree-l3"><a class="reference internal" href="zoo.html">Built-in plugins</a></li>
-</ul>
-</details></li>
-<li class="toctree-l2 has-children"><a class="reference internal" href="simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="virtual.html">Virtual scanner</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="internals.html">Service internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -269,7 +263,6 @@
 <li class="toctree-l2"><a class="reference internal" href="../technical-reference/reconstruction-proxy.html">Reconstruction proxy implementation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../technical-reference/calibration.html">Calibration, noise and coil compression</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../technical-reference/shipped-recons.html">Shipped reconstructions</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../technical-reference/virtual-scanner.html">Virtual scanner implementation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../technical-reference/site-packages.html">Site packages</a></li>
 </ul>
 </details></li>
@@ -576,22 +569,7 @@
 </section>
 <section id="simulation">
 <h2>Simulation<a class="headerlink" href="#simulation" title="Link to this heading">#</a></h2>
-<div class="pst-scrollable-table-container"><table class="table">
-<thead>
-<tr class="row-odd"><th class="head"><p>Task</p></th>
-<th class="head"><p>Reference</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p>Run a plugin acquisition without a scanner</p></td>
-<td><p><a class="reference internal" href="virtual.html"><span class="doc">Virtual scanner</span></a>: <a class="reference internal" href="../generated/pulserver.virtual.Console.html#pulserver.virtual.Console" title="pulserver.virtual.Console"><code class="xref py py-class docutils literal notranslate"><span class="pre">Console</span></code></a>, <a class="reference internal" href="../generated/pulserver.virtual.Phantom.html#pulserver.virtual.Phantom" title="pulserver.virtual.Phantom"><code class="xref py py-class docutils literal notranslate"><span class="pre">Phantom</span></code></a>, <a class="reference internal" href="../generated/pulserver.virtual.Coil.html#pulserver.virtual.Coil" title="pulserver.virtual.Coil"><code class="xref py py-class docutils literal notranslate"><span class="pre">Coil</span></code></a></p></td>
-</tr>
-<tr class="row-odd"><td><p>Simulate readouts and physical effects</p></td>
-<td><p><a class="reference internal" href="virtual.html"><span class="doc">Virtual scanner</span></a>: <a class="reference internal" href="../generated/pulserver.virtual.simulate.html#pulserver.virtual.simulate" title="pulserver.virtual.simulate"><code class="xref py py-func docutils literal notranslate"><span class="pre">simulate()</span></code></a>, <a class="reference internal" href="../generated/pulserver.virtual.Scan.html#pulserver.virtual.Scan" title="pulserver.virtual.Scan"><code class="xref py py-class docutils literal notranslate"><span class="pre">Scan</span></code></a> and simulation models</p></td>
-</tr>
-</tbody>
-</table>
-</div>
+<p>See the <a class="reference external" href="https://pulserver.github.io/pulserver-virtual-scanner/latest/api/index.html">independent virtual scanner API</a> for phantoms, simulated acquisitions and console interfaces.</p>
 </section>
 <section id="shipped-plugins-and-integration-interfaces">
 <h2>Shipped plugins and integration interfaces<a class="headerlink" href="#shipped-plugins-and-integration-interfaces" title="Link to this heading">#</a></h2>
@@ -616,12 +594,12 @@
                   
 <div class="prev-next-area">
     <a class="left-prev"
-       href="../explanations/virtual-scanner.html"
+       href="../explanations/reconstruction-session.html"
        title="previous page">
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">Virtual scanner model</p>
+        <p class="prev-next-title">Reconstruction session</p>
       </div>
     </a>
     <a class="right-next"

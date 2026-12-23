@@ -200,7 +200,6 @@
 <li class="toctree-l1 has-children"><a class="reference internal" href="../user-guide/index.html">User guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../user-guide/running.html">Command-line services</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../user-guide/scanner-limits.html">Scanner limits</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../user-guide/virtual-scanner.html">Running the virtual scanner</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -232,7 +231,6 @@
 <li class="toctree-l2"><a class="reference internal" href="../explanations/reconstruction.html">Reconstruction units</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../explanations/calibration-context.html">Calibration context</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../explanations/reconstruction-session.html">Reconstruction session</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanations/virtual-scanner.html">Virtual scanner model</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -243,10 +241,6 @@
 <li class="toctree-l3"><a class="reference internal" href="../api/recon.html">Reconstruction plugins</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/mrd.html">MRD data</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/zoo.html">Built-in plugins</a></li>
-</ul>
-</details></li>
-<li class="toctree-l2 has-children"><a class="reference internal" href="../api/simulation.html">Simulation</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../api/virtual.html">Virtual scanner</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../api/internals.html">Service internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -269,7 +263,6 @@
 <li class="toctree-l2"><a class="reference internal" href="../technical-reference/reconstruction-proxy.html">Reconstruction proxy implementation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../technical-reference/calibration.html">Calibration, noise and coil compression</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../technical-reference/shipped-recons.html">Shipped reconstructions</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../technical-reference/virtual-scanner.html">Virtual scanner implementation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../technical-reference/site-packages.html">Site packages</a></li>
 </ul>
 </details></li>
@@ -517,25 +510,28 @@
 <tr class="row-even"><td><p><a class="reference external" href="https://github.com/pulserver/pypulseqpp">pypulseqpp</a></p></td>
 <td><p>Sequence design engine and Pulseq reader and writer.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/mcencini/bartorch">bartorch</a></p></td>
+<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/pulserver/pulserver-virtual-scanner">pulserver-virtual-scanner</a></p></td>
+<td><p>Simulated acquisitions and console using the Pulserver interfaces.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference external" href="https://github.com/mcencini/bartorch">bartorch</a></p></td>
 <td><p>Numerical reconstruction engine and NUFFT implementation for the virtual scanner.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference external" href="https://github.com/pulserver/blochsim">blochsim</a></p></td>
+<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/pulserver/blochsim">blochsim</a></p></td>
 <td><p>Differentiable MR signal simulation, including extended phase graphs for the virtual scanner.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference external" href="https://pulseq.github.io/">Pulseq</a></p></td>
+<tr class="row-even"><td><p><a class="reference external" href="https://pulseq.github.io/">Pulseq</a></p></td>
 <td><p>Open file format used for the Pulseq sequence representation of stored designs.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference external" href="https://ismrmrd.readthedocs.io/">ISMRMRD</a></p></td>
+<tr class="row-odd"><td><p><a class="reference external" href="https://ismrmrd.readthedocs.io/">ISMRMRD</a></p></td>
 <td><p>Library and format for MRD data exchange and reconstruction.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/kspaceKelvin/python-ismrmrd-server">python-ismrmrd-server</a></p></td>
+<tr class="row-even"><td><p><a class="reference external" href="https://github.com/kspaceKelvin/python-ismrmrd-server">python-ismrmrd-server</a></p></td>
 <td><p>Reference MRD streaming server; Pulserver’s proxy implements its protocol and parts of <code class="docutils literal notranslate"><span class="pre">pulserver.recon</span></code> are adapted from it.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference external" href="https://github.com/gadgetron/gadgetron-python">gadgetron-python</a></p></td>
+<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/gadgetron/gadgetron-python">gadgetron-python</a></p></td>
 <td><p>Python interface to Gadgetron; the stream connection in <code class="docutils literal notranslate"><span class="pre">pulserver.recon</span></code> is adapted from it.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference external" href="https://gadgetron.github.io/">Gadgetron</a></p></td>
+<tr class="row-even"><td><p><a class="reference external" href="https://gadgetron.github.io/">Gadgetron</a></p></td>
 <td><p>Reconstruction framework; the acquisition-bucket layout in <code class="docutils literal notranslate"><span class="pre">pulserver.mrd</span></code> follows its conventions.</p></td>
 </tr>
 </tbody>
