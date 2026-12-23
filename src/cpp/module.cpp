@@ -26,7 +26,6 @@
 #include <unordered_map>
 #include <vector>
 
-#include "fourier/bindings.hpp"
 #include "ir/from_libraries.hpp"
 #include "native.hpp"
 #include "playout.hpp"
@@ -1198,6 +1197,4 @@ PYBIND11_MODULE(_ext, module)
         },
         "One axis of a written cache's wave on a playout's raster.");
 
-    py::module_ fourier = module.def_submodule("fourier");
-    bind_fourier(fourier);
 }

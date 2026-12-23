@@ -1,7 +1,7 @@
 [![Tests](https://github.com/pulserver/pulserver/actions/workflows/test-ci.yml/badge.svg)](https://github.com/pulserver/pulserver/actions/workflows/test-ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/pulserver.svg)](https://pypi.org/project/pulserver/)
 [![Docs: stable](https://img.shields.io/badge/docs-stable-2b76ad)](https://pulserver.github.io/pulserver/stable/)
-[![Virtual scanner: try it](https://img.shields.io/badge/virtual%20scanner-try%20it-ffbd28)](https://pulserver.github.io/MaRGE/)
+[![Virtual scanner](https://img.shields.io/badge/virtual%20scanner-project-ffbd28)](https://github.com/pulserver/pulserver-virtual-scanner)
 [![License: MIT](https://img.shields.io/badge/license-MIT-ffbd28.svg)](https://github.com/pulserver/pulserver/blob/main/LICENSE)
 
 <!-- docs-start -->
@@ -12,7 +12,7 @@
 
 <p align="center"><b>pulserver is a Python framework for running <a href="https://pulseq.github.io/">Pulseq</a> sequences and their reconstructions on clinical MR scanners as vendor-native sequences.</b></p>
 
-A built-in virtual scanner runs the same plugins in simulation, without hardware.
+The independent [virtual scanner](https://github.com/pulserver/pulserver-virtual-scanner) runs the same plugins in simulation, without scanner hardware.
 
 - **Documentation:** <https://pulserver.github.io/pulserver/stable/>
 - **Source code:** <a href="https://github.com/pulserver/pulserver"><img src="https://cdn.simpleicons.org/github/808080" alt="" height="14"> pulserver/pulserver</a>
@@ -25,7 +25,6 @@ A built-in virtual scanner runs the same plugins in simulation, without hardware
 - **Reconstruction plugins.** A class that receives readouts sorted into k-space and returns images.
 - **Live protocol feedback.** TE, TR, scan time and refusals on every edit.
 - **Pre-playout checks.** Timing, gradient and slew limits, nerve stimulation, mechanical resonance, acoustic noise.
-- **Virtual scanner.** The same plugins run on a phantom without hardware.
 
 <p align="center"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/pulserver/pulserver/main/docs/_static/architecture-dark.svg">
@@ -81,7 +80,7 @@ class Gre(SequencePlugin):
 
 ```bash
 printf '[Limits]\nB0: 3.0\n[Limits End]\n' > system.txt
-pulserver scan --plugins sequences --plugin gre --limits system.txt --mrd raw.h5
+pulserver design list --plugins sequences --plugin gre --limits system.txt
 ```
 
 ## Documentation

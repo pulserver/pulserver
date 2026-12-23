@@ -1,6 +1,5 @@
 """The device a scan is simulated on, from what blochsim and bartorch can run on."""
 
-import argparse
 import logging
 
 import bartorch
@@ -16,7 +15,6 @@ from pulserver._devices import (
     simulation_device,
     unusable_cuda,
 )
-from pulserver.virtual._command import check_device
 
 
 @pytest.fixture
@@ -121,14 +119,6 @@ def test_without_a_card_torch_is_the_reason(monkeypatch):
         assert simulation_device() == torch.device("cpu")
     finally:
         unusable_cuda.cache_clear()
-
-
-def test_the_scan_command_refuses_a_device_it_cannot_simulate_on(card, capsys):
-    card(blochsim=False)
-    with pytest.raises(SystemExit) as exited:
-        check_device(argparse.ArgumentParser(prog="pulserver scan"), "cuda")
-    assert exited.value.code == 2
-    assert "blochsim[cu12]" in capsys.readouterr().err
 
 
 def test_blochsim_work_on_the_host_stays_there_where_its_kernels_do_not_load(

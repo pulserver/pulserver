@@ -9,13 +9,12 @@ For sequence and reconstruction plugin development, start with the
 
 running
 scanner-limits
-virtual-scanner
 ```
 
 ## Choose a workflow
 
-- **Develop plugins:** the {doc}`course <../examples/course>` starts with an acquisition on the virtual scanner and introduces the programming interfaces.
-- **Run a virtual acquisition:** {doc}`virtual-scanner` describes command-line scans and the MaRGE console connected to the virtual scanner backend.
+- **Develop plugins:** the {doc}`course <../examples/course>` introduces the programming interfaces using a protocol and recorded MRD data.
+- **Run a virtual acquisition:** The [independent virtual scanner user guide](https://pulserver.github.io/pulserver-virtual-scanner/latest/user-guide/index.html) covers simulation and the MaRGE console.
 - **Configure scanner services:** {doc}`running` describes the design and reconstruction services; {doc}`scanner-limits` describes the scanner configuration used for sequence design, verification and conversion.
 
 ## Installation
@@ -25,8 +24,7 @@ pip install pulserver
 ```
 
 Python 3.10 to 3.14 is supported. Installation includes pypulseqpp, bartorch
-with PyTorch, blochsim, the ISMRMRD and DICOM libraries, brainweb-dl and
-websockets.
+with PyTorch, blochsim, and the ISMRMRD and DICOM libraries.
 
 Optional dependency for the shipped EPI reconstruction:
 

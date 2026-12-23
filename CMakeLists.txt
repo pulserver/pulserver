@@ -29,10 +29,7 @@ pybind11_add_module(_ext
     ${CMAKE_SOURCE_DIR}/src/cpp/ir/waves.cpp
     ${CMAKE_SOURCE_DIR}/src/cpp/ir/wave_plan.cpp
     ${CMAKE_SOURCE_DIR}/src/cpp/ir/gradient_stretch.cpp
-    ${CMAKE_SOURCE_DIR}/src/cpp/fourier/bindings.cpp
-    ${CMAKE_SOURCE_DIR}/src/cpp/fourier/timeline.cpp
 )
-# The Fourier engine's timeline partitions its work across standard C++ threads.
 target_link_libraries(_ext PRIVATE pulseg Threads::Threads)
 # The passes are pulseg's own and see its private headers.
 target_include_directories(_ext PRIVATE

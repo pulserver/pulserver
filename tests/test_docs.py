@@ -19,7 +19,6 @@ SUBPACKAGES = (
     "recon",
     "tools",
     "validate",
-    "virtual",
 )
 #: The top-level sections in the documentation's reading order.
 SECTIONS = (

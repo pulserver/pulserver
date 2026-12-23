@@ -5,6 +5,7 @@ import sys
 
 import ismrmrd
 import numpy as np
+import pytest
 
 from pulserver.protocol import ORIENTATIONS
 from pulserver.recon import write_reconstruction_outputs
@@ -50,3 +51,21 @@ def test_replay_does_not_import_virtual_scanner(tmp_path):
         check=True,
         cwd=tmp_path,
     )
+
+
+@pytest.mark.parametrize("name", sorted(ORIENTATIONS))
+def test_an_orientation_is_a_rotation_that_reads_encodes_and_selects_along_its_axes(
+    name,
+):
+    rotation = ORIENTATIONS[name]
+    np.testing.assert_allclose(rotation.T @ rotation, np.eye(3))
+    assert np.linalg.det(rotation) == pytest.approx(1.0)
+    columns = {
+        "axial": ("x", "y", "z"),
+        "coronal": ("x", "z", "-y"),
+        "sagittal": ("y", "z", "x"),
+    }
+    for column, axis in zip(rotation.T, columns[name], strict=True):
+        expected = np.zeros(3)
+        expected["xyz".index(axis[-1])] = -1.0 if axis.startswith("-") else 1.0
+        np.testing.assert_array_equal(column, expected)

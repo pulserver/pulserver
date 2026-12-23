@@ -2,8 +2,7 @@
 # receive maps and the transmit coils' VOPs, solved by mariepy's
 # examples/brainweb.py, published with the normal brain they are solved in as
 # an image that holds only those files, /fields and /brainweb, which
-# docker/Dockerfile copies in by digest, so that no build of pulserver's image
-# reaches BrainWeb's server. mariepy runs here as a program; none of its code
+# the independent virtual scanner consumes by digest. mariepy runs here as a program; none of its code
 # enters pulserver or its image.
 name: Fields
 
