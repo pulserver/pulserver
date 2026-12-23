@@ -39,10 +39,13 @@ Wheels are published for:
 | Platform | Architectures |
 | --- | --- |
 | Linux | x86-64, glibc (`manylinux`) |
+| macOS | arm64 |
 | Windows | x86-64 |
 
-Windows supports sequence design only. The design server and reconstruction
-require Linux. macOS support is temporarily suspended and unvalidated.
+macOS and Windows support sequence design only. The design server and
+reconstruction require Linux. macOS wheels may be added to a release after the
+Linux and Windows wheels have been published; until then, `pip` builds the
+sdist on macOS.
 Building from source requires a C compiler, a C++17 compiler,
 CMake and the Python development headers ({doc}`../developer-guide/index`).
 

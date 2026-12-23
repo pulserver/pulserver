@@ -44,7 +44,7 @@ The independent [virtual scanner](https://github.com/pulserver/pulserver-virtual
 pip install pulserver
 ```
 
-Python 3.10 to 3.14; services need Linux and Windows supports sequence design only. macOS support is temporarily suspended and unvalidated.
+Python 3.10 to 3.14; services need Linux, and macOS and Windows support sequence design only.
 
 ## Usage
 

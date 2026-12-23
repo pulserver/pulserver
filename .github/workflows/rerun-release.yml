@@ -1,0 +1,33 @@
+name: Retry unacquired jobs
+
+# GitHub drops a job that no hosted runner acquires within about a quarter of
+# an hour, which macOS jobs often are. Rerun such a run's dropped jobs, up to
+# 30 attempts; a run in which any failed job ran a step is left as it is.
+on:
+  workflow_run: # zizmor: ignore[dangerous-triggers] -- checks out and runs nothing from the triggering run
+    workflows: [Release]
+    types: [completed]
+
+permissions:
+  actions: write
+
+jobs:
+  rerun:
+    if: >-
+      github.event.workflow_run.event != 'pull_request' &&
+      contains(fromJSON('["failure", "cancelled"]'), github.event.workflow_run.conclusion) &&
+      github.event.workflow_run.run_attempt < 30
+    runs-on: ubuntu-latest
+    steps:
+      - name: Rerun the jobs no runner acquired
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.event.workflow_run.id }}
+          REPO: ${{ github.repository }}
+        run: |
+          ran=$(gh run view "$RUN" -R "$REPO" --json jobs --jq '[.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled") | select(.steps | length > 0)] | length')
+          if [ "$ran" != "0" ]; then
+            echo "a job ran and failed: not rerunning"
+            exit 0
+          fi
+          gh run rerun "$RUN" -R "$REPO" --failed
