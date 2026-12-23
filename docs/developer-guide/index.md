@@ -58,9 +58,6 @@ these sources. Python imports do not rebuild the extension.
 **src/pulserver/validate**
 : Comparison of a Pulseq sequence with a recording of scanner playout or its IR cache.
 
-**src/pulserver/virtual**
-: The virtual scanner: console, scan clock, phantom, Fourier engine and raw-data client.
-
 **src/pulserver/tools**
 : General helpers for plugin authors.
 
@@ -68,7 +65,7 @@ these sources. Python imports do not rebuild the extension.
 : The shipped sequence and reconstruction plugins; they call the public API only.
 
 **src/cpp**
-: Sources of the host-side extension `pulserver._ext`: IR conversion in `ir/` and the Fourier engine's timeline in `fourier/`.
+: Sources of the host-side extension `pulserver._ext`: IR conversion in `ir/`.
 
 **src/c**
 : C89 library linked by the scanner: cache reader and writer, accessors and protocol interface. It has no dependency on `src/cpp/`.

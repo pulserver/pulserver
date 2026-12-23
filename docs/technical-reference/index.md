@@ -23,7 +23,7 @@ The {doc}`../explanations/index` introduce the underlying concepts, and the
 
 ## Simulation and deployment
 
-- {doc}`virtual-scanner` — Signal model, waveform simulation and Fourier encoding.
+- [Virtual scanner technical reference](https://pulserver.github.io/pulserver-virtual-scanner/latest/technical-reference/index.html) — Signal model, waveform simulation and spatial encoding.
 - {doc}`site-packages` — Dependency checks and provenance of site-installed plugins.
 
 ```{toctree}
@@ -39,6 +39,5 @@ reconstruction-client
 reconstruction-proxy
 calibration
 shipped-recons
-virtual-scanner
 site-packages
 ```

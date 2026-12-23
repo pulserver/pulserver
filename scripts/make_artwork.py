@@ -524,44 +524,6 @@ def context(theme: str) -> str:
     )
 
 
-def virtual(theme: str) -> str:
-    """Draw the virtual scanner's stand-ins between pulserver's production code."""
-    body = "\n".join(
-        (
-            ARROW_HEAD,
-            _box("box", 40, 20, 280, 70, "Design calls", "pulserver"),
-            _arrow(320, 55, 377, 55),
-            _box("a", 380, 20, 280, 70, "Virtual interpreter", "plays the IR cache"),
-            _arrow(660, 55, 717, 55),
-            _box("a", 720, 20, 240, 70, "Fourier engine", "EPG + NUFFT"),
-            _arrow(840, 210, 840, 93, "tissue"),
-            _box("a", 720, 210, 240, 70, "Phantom, coils,", "motion, GIRF"),
-            _arrow(730, 90, 640, 207, "samples", "left"),
-            _box("a", 380, 210, 280, 70, "Virtual client", "sends as the scanner does"),
-            _arrow(380, 245, 323, 245),
-            _box("box", 40, 210, 280, 70, "Proxy and your", "recon plugin"),
-            _box(
-                "core",
-                40,
-                310,
-                920,
-                50,
-                "Stand-ins (shaded) replace the scanner; everything else is production code",
-            ),
-        )
-    )
-    return _svg(
-        "0 0 1000 380",
-        "The virtual scanner",
-        "The design calls write the IR cache, which a virtual interpreter plays "
-        "through the C library; the Fourier engine acquires a phantom with coils "
-        "along the played waveforms, and a virtual client streams MRD to the "
-        "proxy and the recon plugin, which are production code",
-        body,
-        theme,
-    )
-
-
 #: Every image written, by the stem of its file.
 ARTWORK = {
     "pulserver-logo": logo,
@@ -572,7 +534,6 @@ ARTWORK = {
     "safety": safety,
     "session": session,
     "context": context,
-    "virtual": virtual,
 }
 
 

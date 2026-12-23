@@ -8,8 +8,6 @@ from ._threads import serial_blas
 
 _USAGE = (
     "usage: pulserver design {list,validate,generate,import,prune,push,serve} ...\n"
-    "       pulserver scan (--seq FILE | --plugin NAME --plugins DIR) --limits FILE ...\n"
-    "       pulserver console --plugins DIR --limits FILE --store DIR ...\n"
     "       pulserver validate SEQ [--vendor NAME] [--played FILE] ...\n"
     "       pulserver proxy --store DIR --port N (--plugins DIR | --forward HOST:PORT) ...\n"
     "       pulserver recon --plugins DIR --port N ...\n"
@@ -32,10 +30,6 @@ def main(argv: list[str] | None = None) -> int:
         from .host._command import main as design
 
         return design(argv[1:])
-    if argv and argv[0] == "scan":
-        from .virtual._command import main as scan
-
-        return scan(argv[1:])
     if argv and argv[0] == "proxy":
         from .proxy.__main__ import main as proxy
 
@@ -56,10 +50,6 @@ def main(argv: list[str] | None = None) -> int:
         from .validate._command import main as check
 
         return check(argv[1:])
-    if argv and argv[0] == "console":
-        from .virtual._console import main as console
-
-        return console(argv[1:])
     sys.stderr.write(_USAGE)
     return 2
 

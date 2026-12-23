@@ -37,7 +37,6 @@ SUBPACKAGES = (
     "recon",
     "mrd",
     "ir",
-    "virtual",
     "host",
     "proxy",
     "validate",
