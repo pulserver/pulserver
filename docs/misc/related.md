@@ -3,6 +3,7 @@
 | Project | Relationship |
 | --- | --- |
 | [pypulseqpp](https://github.com/pulserver/pypulseqpp) | Sequence design engine and Pulseq reader and writer. |
+| [pulserver-virtual-scanner](https://github.com/pulserver/pulserver-virtual-scanner) | Simulated acquisitions and console using the Pulserver interfaces. |
 | [bartorch](https://github.com/mcencini/bartorch) | Numerical reconstruction engine and NUFFT implementation for the virtual scanner. |
 | [blochsim](https://github.com/pulserver/blochsim) | Differentiable MR signal simulation, including extended phase graphs for the virtual scanner. |
 | [Pulseq](https://pulseq.github.io/) | Open file format used for the Pulseq sequence representation of stored designs. |

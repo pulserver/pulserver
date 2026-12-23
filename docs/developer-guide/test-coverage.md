@@ -143,7 +143,7 @@ This page links the behaviour described in the explanations to the implementing 
   Code: `sar_ratios`, `SarRatio`. Tests: *a repetition's SAR is measured against the same repetition of reference pulses*; *the checks apply no SAR limit* (`test_ir_checks.py`).
 - **Rejection of VOP files with a mismatched transmit configuration.**
 
-  Code: `CheckLimits(vop_coil=...)`. Tests: *the VOP file must name the transmit configuration the scanner reports* (`test_ir_checks.py`); *a design is made under the VOPs of the exam's transmit coil* (`test_console.py`).
+  Code: `CheckLimits(vop_coil=...)`. Test: *the VOP file must name the transmit configuration the scanner reports* (`test_ir_checks.py`). The independent scanner also tests [design under the VOPs of the exam's transmit coil](https://github.com/pulserver/pulserver-virtual-scanner/blob/v0.0.5/tests/test_console.py).
 - **Storage of the request for SAR burst limits in the IR cache.**
 
   Code: `EnableSarBurstMode` definition. Test: *a scan asking for SAR burst limits says so in its cache* (`test_ir_repetition.py`).
@@ -348,45 +348,18 @@ This page links the behaviour described in the explanations to the implementing 
 :::
 
 
-## Virtual scanner model
+## IR execution and simulator integration
 
 :::{container} capabilities
 
-- **IR execution through the same C library used by the interpreter.**
+- **IR execution through the C library used by the interpreter.**
 
-  Code: {func}`~pulserver.ir.playout`. Tests: *the played trajectory is the one each file designs turned as it is checked*; *the prescription turns a block after its own rotation unless it is labelled norot* (`test_virtual.py`).
-- **Acquisition simulation along the executed trajectory.**
+  Code: {func}`~pulserver.ir.playout`. Tests: *the played trajectory is the one each file designs turned as it is checked*; *the prescription turns a block after its own rotation unless it is labelled norot*; *every shipped sequence plays its design turned as it is checked* (`test_ir_reference_trajectory.py`).
+- **MRD trajectory enrichment and RF waveforms.**
 
-  Code: {func}`~pulserver.virtual.simulate`. Tests: *the enrichment states the trajectory the scanner plays*; *a virtual scan reconstructs the phantom where it is prescribed* (`test_virtual.py`).
-- **Extended-phase-graph simulation for each tissue class, with NUFFT encoding.**
-
-  Code: `FourierPlayer`. Tests: *the fourier engine acquires what a bloch simulation does of a phantom filling its slices*; *the fourier engine acquires what a bloch simulation does of an unspoiled steady state* (`test_virtual_fourier.py`).
-- **Bloch simulation of individual RF pulse waveforms.**
-
-  Code: `FourierPlayer`. Tests: *a pulse played without a gradient selects by frequency*; *a spectral spatial pulse selects by frequency and by position along its slab* (`test_virtual_fourier.py`).
-- **Placement of the phantom at the prescribed position, with end-to-end testing of field-of-view offsets.**
-
-  Code: {class}`~pulserver.virtual.Phantom`. Tests: *an object posed as prescribed is acquired as at the isocentre* (`test_virtual.py`).
-- **Chemical shift and off-resonance modelling at the specified magnetic field strength.**
-
-  Code: `Tissue`. Tests: *fat precesses at its chemical shift at the field of the magnet*; *off resonance accrues from the excitation and refocuses at the echo* (`test_virtual.py`).
-- **Receive sensitivity models from the body coil, BART head arrays or simulated field maps.**
-
-  Code: {obj}`~pulserver.virtual.COILS`. Tests: *the body coil is one channel of unit sensitivity each way*; *receive sensitivities have a root sum of squares of one at the isocentre* (`test_virtual_coils.py`).
-- **BrainWeb head acquisition simulation with field-dependent in vivo relaxation parameters.**
-
-  Code: {class}`~pulserver.virtual.Phantom`. Tests: *brain t1 follows rooney s fits and csf s holds at 4 3 s*; *brain t2 matches cox and gowland at the fields they measured* (`test_virtual_brainweb.py`).
-- **Simulation of diffusion, rigid motion and gradient impulse response.**
-
-  Code: {class}`~pulserver.virtual.RigidMotion`, {class}`~pulserver.virtual.Girf`. Tests: *a diffusing tissue loses exp minus b d of its echo to the lobes*; *a subject held in a pose acquires what a phantom placed in it does* (`test_virtual_fourier.py`).
-- **Real-time scan playback with gradient sound.**
-
-  Code: {class}`~pulserver.virtual.Scan`. Tests: *a scan played at a speed yields each span once its clock passes it*; *the spans of a scan sound as its design sounds* (`test_virtual_clock.py`).
-- **Virtual scanner console using the same design calls as a physical scanner.**
-
-  Code: `pulserver.virtual` console. Tests: *a console makes only the design calls*; *a scan streams its clock and returns the reconstruction as dicom* (`test_console.py`).
-- **Export of the IR cache to Pulseq 1.5.1 for use with external Bloch simulators.**
-
-  Code: `pulserver.virtual` export. Test: *every shipped sequence exports the trajectory its cache plays* (`test_virtual_export.py`).
+  Code: {class}`~pulserver.proxy.SequenceTable`. Tests: *the enrichment states the trajectory the scanner plays*; *the cache plays every rf pulse as its design draws it*; *the proxy curvature is the modulation the shift stores* (`test_ir_reference_trajectory.py`).
 
 :::
+
+The [independent virtual scanner test suite](https://github.com/pulserver/pulserver-virtual-scanner/tree/main/tests)
+covers acquisition simulation, coil and phantom models, clock, console and reconstruction integration.

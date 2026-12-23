@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 from _host import LIMITS
-from _virtual import OBLIQUE
+from _prescriptions import OBLIQUE
 
 from pulserver.host import DesignStore, _memo, _slew
 from pulserver.host import _service as service

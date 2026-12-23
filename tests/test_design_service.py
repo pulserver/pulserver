@@ -14,7 +14,7 @@ import numpy as np
 import pypulseqpp as pp
 import pytest
 from _host import ANY_ORIENTATION, FIXTURE_LIMITS, LIMITS, PLUGINS, VENDOR_IR
-from _virtual import OBLIQUE
+from _prescriptions import OBLIQUE
 
 from pulserver import ir
 from pulserver.host import DesignStore, design_id, prune

@@ -27,7 +27,7 @@ specifications, consult the {doc}`../technical-reference/index`.
 
 ## Simulation
 
-- {doc}`virtual-scanner` — Simulation of MR signal acquisition from the executed pulse sequence.
+- [Virtual scanner explanations](https://pulserver.github.io/pulserver-virtual-scanner/latest/explanations/index.html) — MR signal acquisition simulation.
 
 ```{toctree}
 :hidden:
@@ -41,5 +41,4 @@ raw-data
 reconstruction
 calibration-context
 reconstruction-session
-virtual-scanner
 ```

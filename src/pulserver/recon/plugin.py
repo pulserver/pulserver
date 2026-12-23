@@ -1339,7 +1339,7 @@ class ReconPlugin(ABC):
 
         Waveforms are delivered before acquisitions. When ``store`` or ``design`` is
         supplied, the file is treated as raw scanner output (e.g.
-        :func:`pulserver.virtual.write_series` or the proxy's ``--save-data``). MRD
+        the independent virtual scanner or the proxy's ``--save-data``). MRD
         enrichment uses the acquired design and the header field-of-view offset, as for
         the online proxy.
 

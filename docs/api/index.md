@@ -23,10 +23,7 @@ Find the programming interfaces by task. The {doc}`../examples/course` introduce
 
 ## Simulation
 
-| Task | Reference |
-| --- | --- |
-| Run a plugin acquisition without a scanner | {doc}`virtual`: {class}`~pulserver.virtual.Console`, {class}`~pulserver.virtual.Phantom`, {class}`~pulserver.virtual.Coil` |
-| Simulate readouts and physical effects | {doc}`virtual`: {func}`~pulserver.virtual.simulate`, {class}`~pulserver.virtual.Scan` and simulation models |
+See the [independent virtual scanner API](https://pulserver.github.io/pulserver-virtual-scanner/latest/api/index.html) for phantoms, simulated acquisitions and console interfaces.
 
 ## Shipped plugins and integration interfaces
 
@@ -37,6 +34,5 @@ Find the programming interfaces by task. The {doc}`../examples/course` introduce
 :hidden:
 
 writing
-simulation
 internals
 ```
