@@ -244,7 +244,7 @@ chain, the 64 imaging readouts contain 6 virtual channels and 128 samples each.
  .. code-block:: none
 
     buffer recon receives: (6, 64, 128), 0.39 MB
-    recon after the last line: 0.17 s
+    recon after the last line: 0.13 s
 
 
 
@@ -516,7 +516,7 @@ Task statement
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.599 seconds)
+   **Total running time of the script:** (0 minutes 0.421 seconds)
 
 
 .. _sphx_glr_download_generated_gallery_01-course_08_receive.py:

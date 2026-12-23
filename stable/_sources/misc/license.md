@@ -10,7 +10,7 @@ the applicable copyright and licence notices:
 | [gadgetron-python](https://github.com/gadgetron/gadgetron-python) | `pulserver.recon`: the MRD stream connection, readers and writers | MIT | [`LICENSES/gadgetron-python-MIT.txt`](https://github.com/pulserver/pulserver/blob/main/LICENSES/gadgetron-python-MIT.txt) |
 | [python-ismrmrd-server](https://github.com/kspaceKelvin/python-ismrmrd-server) | `pulserver.recon`: the message identifiers, the stream capture, and the DICOM converter | MIT | [`LICENSES/python-ismrmrd-server-MIT.txt`](https://github.com/pulserver/pulserver/blob/main/LICENSES/python-ismrmrd-server-MIT.txt) |
 
-The container image includes the normal-brain fuzzy tissue model from the
+The independent virtual scanner container and the BrainWeb fields image include the normal-brain fuzzy tissue model from the
 [BrainWeb](https://brainweb.bic.mni.mcgill.ca/) Simulated Brain Database
 (McConnell Brain Imaging Centre), downloaded with
 [brainweb-dl](https://github.com/paquiteau/brainweb-dl). It also includes coil

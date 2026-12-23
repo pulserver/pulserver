@@ -91,7 +91,7 @@ reconstruction services.
 
 ```{tip}
 {doc}`../generated/gallery/01-course/01_protocol_to_image` demonstrates the
-acquisition workflow on the virtual scanner.
+protocol and reconstruction workflow using recorded MRD data.
 ```
 
 ## References

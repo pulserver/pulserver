@@ -14,8 +14,7 @@ reconstruction. The current scanner integration is for GE MR scanners.
 - **Integrated reconstruction.** Enrich acquired raw data with sequence metadata
   and process them using reconstruction plugins.
 
-The built-in virtual scanner exercises the same design and reconstruction
-workflows on a digital phantom, without access to scanner hardware.
+The independent [virtual scanner](https://pulserver.github.io/pulserver-virtual-scanner/latest/) exercises the same design and reconstruction workflows on a digital phantom.
 
 ```{figure} _static/architecture.svg
 :figclass: only-light
@@ -32,8 +31,7 @@ Acquisition and reconstruction workflow.
 ## Getting started
 
 The {doc}`Course <examples/course>` introduces sequence and reconstruction
-plugin development, starting with a complete acquisition on the virtual
-scanner.
+plugin development, starting with a protocol and reconstruction of recorded MRD data.
 
 ## Documentation
 
